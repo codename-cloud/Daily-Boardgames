@@ -114,7 +114,7 @@ fun SpiderScreen(
                 .displayCutoutPadding()
         ) {
             ArcadeGameHUD(
-                title = "Spider",
+                title = "Spider Solitaire",
                 leftCounterValue = game.moves,
                 leftCounterTag = "spider_moves_counter",
                 timerSeconds = uiState.timerSeconds,

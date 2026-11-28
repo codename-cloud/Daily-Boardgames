@@ -169,7 +169,7 @@ private fun HomeDestinationContent(
             dailyStreak = solitaireState.dailyStreak,
             isInProgress = solitaireState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF16A34A),
-            imageRes = R.drawable.simple_solitaire_thumb_1795482654755,
+            imageRes = R.drawable.simple_solitaire_v3_thumb_1795889872699,
             testTag = "game_card_solitaire"
         ),
         GameMenuEntry(
@@ -181,7 +181,7 @@ private fun HomeDestinationContent(
             dailyStreak = freeCellState.dailyStreak,
             isInProgress = freeCellState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF0D9488),
-            imageRes = R.drawable.simple_freecell_thumb_1795482655874,
+            imageRes = R.drawable.simple_freecell_v2_thumb_1795889858146,
             testTag = "game_card_freecell"
         ),
         GameMenuEntry(

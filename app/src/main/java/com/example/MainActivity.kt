@@ -192,7 +192,7 @@ private fun HomeDestinationContent(
             dailyStreak = spiderState.dailyStreak,
             isInProgress = spiderState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF7C3AED),
-            imageRes = R.drawable.img_game_spider_solitaire,
+            imageRes = R.drawable.simple_spider_thumb_1795889635229,
             testTag = "game_card_spider_solitaire"
         ),
         GameMenuEntry(

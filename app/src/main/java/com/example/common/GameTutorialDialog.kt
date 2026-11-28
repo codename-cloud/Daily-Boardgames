@@ -76,7 +76,11 @@ enum class TutorialVisualType {
     SUDOKU_GRID,
     SUDOKU_PEERS,
     SUDOKU_NOTES,
-    SUDOKU_TOOLS
+    SUDOKU_TOOLS,
+    WORD_GUESS_GRID,
+    WORD_GUESS_GREEN,
+    WORD_GUESS_YELLOW,
+    WORD_GUESS_KEYBOARD
 }
 
 internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when (game) {
@@ -194,6 +198,29 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.SUDOKU_TOOLS
         )
     )
+
+    GameDestination.WORD_GUESS -> listOf(
+        TutorialStep(
+            title = "Guess the 5-Letter Word",
+            description = "Type any valid 5-letter English word and press ENTER. You have 6 tries to uncover the secret mystery word.",
+            visualType = TutorialVisualType.WORD_GUESS_GRID
+        ),
+        TutorialStep(
+            title = "Green Means Exact Match",
+            description = "A green tile means that letter is in the mystery word and in the exact right spot.",
+            visualType = TutorialVisualType.WORD_GUESS_GREEN
+        ),
+        TutorialStep(
+            title = "Yellow Means Wrong Spot",
+            description = "A yellow tile means the letter is in the word, but in a different position. Gray means it isn't in the word at all.",
+            visualType = TutorialVisualType.WORD_GUESS_YELLOW
+        ),
+        TutorialStep(
+            title = "Track Hints & Hard Mode",
+            description = "The keyboard remembers every clue you've discovered. Want an extra challenge? Turn on Hard Mode in Game Settings.",
+            visualType = TutorialVisualType.WORD_GUESS_KEYBOARD
+        )
+    )
 }
 
 internal fun gameTitleFor(game: GameDestination): String = when (game) {
@@ -202,6 +229,7 @@ internal fun gameTitleFor(game: GameDestination): String = when (game) {
     GameDestination.FREECELL -> "FreeCell"
     GameDestination.SPIDER_SOLITAIRE -> "Spider Solitaire"
     GameDestination.SUDOKU -> "Sudoku"
+    GameDestination.WORD_GUESS -> "Word Guess"
 }
 
 internal fun gameAccentFor(game: GameDestination): Color = when (game) {
@@ -210,6 +238,7 @@ internal fun gameAccentFor(game: GameDestination): Color = when (game) {
     GameDestination.FREECELL -> Color(0xFF0D9488)
     GameDestination.SPIDER_SOLITAIRE -> Color(0xFF7C3AED)
     GameDestination.SUDOKU -> Color(0xFFD97706)
+    GameDestination.WORD_GUESS -> Color(0xFFE11D48)
 }
 
 @Composable
@@ -779,6 +808,95 @@ private fun TutorialIllustration(
                 ArcadePillButton(label = "Undo", selected = false, isOledMode = isOledMode, onClick = {})
                 ArcadePillButton(label = "Erase", selected = false, isOledMode = isOledMode, onClick = {})
                 ArcadePillButton(label = "Notes ON", selected = true, isOledMode = isOledMode, onClick = {})
+            }
+        }
+
+        TutorialVisualType.WORD_GUESS_GRID -> MiniWordGuessRow(
+            letters = listOf('C' to null, 'R' to null, 'A' to null, 'N' to null, 'E' to null),
+            isOledMode = isOledMode,
+            isDark = isDark
+        )
+
+        TutorialVisualType.WORD_GUESS_GREEN -> MiniWordGuessRow(
+            letters = listOf(
+                'W' to Color(0xFF16A34A),
+                'E' to Color(0xFF64748B),
+                'A' to Color(0xFF64748B),
+                'R' to Color(0xFF64748B),
+                'Y' to Color(0xFF64748B)
+            ),
+            isOledMode = isOledMode,
+            isDark = isDark
+        )
+
+        TutorialVisualType.WORD_GUESS_YELLOW -> MiniWordGuessRow(
+            letters = listOf(
+                'P' to Color(0xFF64748B),
+                'I' to Color(0xFFCA8A04),
+                'L' to Color(0xFF64748B),
+                'L' to Color(0xFF64748B),
+                'S' to Color(0xFF64748B)
+            ),
+            isOledMode = isOledMode,
+            isDark = isDark
+        )
+
+        TutorialVisualType.WORD_GUESS_KEYBOARD -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf('Q' to null, 'W' to Color(0xFF16A34A), 'E' to Color(0xFF64748B), 'R' to Color(0xFFCA8A04), 'T' to null).forEach { (ch, color) ->
+                    Box(
+                        modifier = Modifier
+                            .size(width = 28.dp, height = 30.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(
+                                color ?: if (isOledMode) Color(0xFF1F242D) else if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = ch.toString(),
+                            color = if (color != null || isDark || isOledMode) Color.White else Color(0xFF0F172A),
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+            ArcadePillButton(label = "Hard Mode", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+        }
+    }
+}
+
+@Composable
+private fun MiniWordGuessRow(
+    letters: List<Pair<Char, Color?>>,
+    isOledMode: Boolean,
+    isDark: Boolean
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        letters.forEach { (ch, tileColor) ->
+            val bg = tileColor ?: if (isOledMode) Color(0xFF0A0A0A) else if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
+            val border = tileColor ?: if (isDark || isOledMode) Color(0xFF64748B) else Color(0xFF94A3B8)
+            val textColor = if (tileColor != null || isDark || isOledMode) Color.White else Color(0xFF0F172A)
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(bg)
+                    .border(1.5.dp, border, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = ch.toString(),
+                    color = textColor,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
+                )
             }
         }
     }

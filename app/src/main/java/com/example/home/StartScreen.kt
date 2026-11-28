@@ -80,7 +80,8 @@ enum class GameDestination {
     SOLITAIRE,
     FREECELL,
     SPIDER_SOLITAIRE,
-    SUDOKU
+    SUDOKU,
+    WORD_GUESS
 }
 
 data class GameMenuEntry(
@@ -167,7 +168,7 @@ fun StartScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.hudBackground)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -179,12 +180,12 @@ fun StartScreen(
                             text = "Daily Boardgames",
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 24.sp,
+                            fontSize = 22.sp,
                             color = colors.primaryText
                         )
                         Text(
                             text = "Choose a classic puzzle or card game",
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             color = colors.secondaryText
                         )
                     }
@@ -248,8 +249,8 @@ fun StartScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 val columns = when {
-                    maxWidth >= 900.dp -> 5
-                    maxWidth >= 600.dp -> 3
+                    maxWidth >= 1050.dp -> 6
+                    maxWidth >= 580.dp -> 3
                     else -> 2
                 }
 
@@ -259,9 +260,9 @@ fun StartScreen(
                         .widthIn(max = 960.dp)
                         .fillMaxSize()
                         .testTag("start_screen_game_grid"),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Daily Wins summary strip across top
                     item(span = { GridItemSpan(columns) }) {
@@ -286,7 +287,7 @@ fun StartScreen(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(colors.cardBackground)
                                 .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -295,7 +296,7 @@ fun StartScreen(
                                     text = "Daily Wins",
                                     fontFamily = OutfitFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp,
+                                    fontSize = 15.5.sp,
                                     color = colors.primaryText
                                 )
                                 if (totalTrackedGames < games.size) {
@@ -438,7 +439,7 @@ private fun GameSelectionCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(4f / 3f)
+                .aspectRatio(16f / 9f)
         ) {
             Image(
                 painter = painterResource(id = entry.imageRes),
@@ -450,7 +451,7 @@ private fun GameSelectionCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .height(34.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -463,7 +464,7 @@ private fun GameSelectionCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(8.dp)
+                    .padding(6.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.Black.copy(alpha = 0.6f))
             ) {
@@ -480,25 +481,25 @@ private fun GameSelectionCard(
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(
                         if (entry.isInProgress) Color(0xFF16A34A) else entry.accentColor.copy(alpha = 0.92f)
                     )
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(12.dp)
                 )
                 Text(
                     text = if (entry.isInProgress) "Resume" else "Play",
                     color = Color.White,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -507,30 +508,30 @@ private fun GameSelectionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .padding(horizontal = 9.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
                 text = entry.title,
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 color = colors.primaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = entry.subtitle,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = colors.secondaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = entry.statsSummary,
                 fontFamily = JetBrainsMonoFontFamily,
-                fontSize = 10.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF60A5FA),
                 maxLines = 1,

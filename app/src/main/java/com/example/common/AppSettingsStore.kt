@@ -31,6 +31,7 @@ data class AppSettings(
     val dailyWinsGames: Set<GameDestination> = GameDestination.entries.toSet(),
     val solitaireHandedness: Handedness = Handedness.LEFT_HANDED,
     val spiderHandedness: Handedness = Handedness.RIGHT_HANDED,
+    val wordGuessHandedness: Handedness = Handedness.RIGHT_HANDED,
     val githubRepo: String = ""
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -67,7 +68,8 @@ object AppSettingsStore {
                 GameDestination.SOLITAIRE to DailyStreakManager(appContext, "solitaire_daily_streak_prefs"),
                 GameDestination.FREECELL to DailyStreakManager(appContext, "freecell_daily_streak_prefs"),
                 GameDestination.SPIDER_SOLITAIRE to DailyStreakManager(appContext, "spider_daily_streak_prefs"),
-                GameDestination.SUDOKU to DailyStreakManager(appContext, "sudoku_daily_streak_prefs")
+                GameDestination.SUDOKU to DailyStreakManager(appContext, "sudoku_daily_streak_prefs"),
+                GameDestination.WORD_GUESS to DailyStreakManager(appContext, "word_guess_daily_streak_prefs")
             )
             reloadFromPrefs()
             initialized = true
@@ -116,6 +118,14 @@ object AppSettingsStore {
         } catch (_: Exception) {
             Handedness.RIGHT_HANDED
         }
+        val wordGuessHandedness = try {
+            Handedness.valueOf(
+                prefs.getString("word_guess_handedness", Handedness.RIGHT_HANDED.name)
+                    ?: Handedness.RIGHT_HANDED.name
+            )
+        } catch (_: Exception) {
+            Handedness.RIGHT_HANDED
+        }
         _settings.value = AppSettings(
             themeMode = themeMode,
             isOledMode = if (themeMode == ThemeMode.LIGHT) false else storedOled,
@@ -127,6 +137,7 @@ object AppSettingsStore {
             dailyWinsGames = trackedDailyGames,
             solitaireHandedness = solitaireHandedness,
             spiderHandedness = spiderHandedness,
+            wordGuessHandedness = wordGuessHandedness,
             githubRepo = effectiveRepo
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
@@ -225,6 +236,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putString("spider_handedness", handedness.name).apply()
         _settings.update { it.copy(spiderHandedness = handedness) }
+    }
+
+    fun setWordGuessHandedness(context: Context, handedness: Handedness) {
+        init(context)
+        prefs.edit().putString("word_guess_handedness", handedness.name).apply()
+        _settings.update { it.copy(wordGuessHandedness = handedness) }
     }
 
     fun getDailyStreak(game: GameDestination): DailyStreak {

@@ -392,8 +392,17 @@ internal object GitHubApiParser {
         }?.browserDownloadUrl
 
         val runNumber = parseBuildRunNumber(tag) ?: dto.name?.let(::parseBuildRunNumber)
+        val nameVersionMatch = dto.name?.let {
+            Regex("""\b(v\d+\.\d+(?:\.\d+)?)\b""", RegexOption.IGNORE_CASE).find(it)
+        }
+        val tagOrVersion = when {
+            nameVersionMatch != null -> nameVersionMatch.groupValues[1].lowercase()
+            tag.startsWith("build-", ignoreCase = true) && runNumber != null -> "v2.$runNumber"
+            else -> tag
+        }
+        val majorVersion = Regex("""^v(\d+)\.""").find(tagOrVersion)?.groupValues?.get(1)?.toLongOrNull() ?: 2L
         val derivedVersionCode = if (tag.startsWith("build-", ignoreCase = true) && runNumber != null) {
-            (1L + runNumber).toInt()
+            (majorVersion + runNumber).toInt()
         } else {
             null
         }
@@ -401,11 +410,6 @@ internal object GitHubApiParser {
 
         val bodyText = dto.body?.trim().orEmpty()
         val changelogEntries = formatStructuredChangelog(bodyText, isCommitMessage = false)
-        val tagOrVersion = if (tag.startsWith("build-", ignoreCase = true) && runNumber != null) {
-            "v1.$runNumber"
-        } else {
-            tag
-        }
         val title = dto.name?.takeIf { it.isNotBlank() } ?: tag
 
         return GitHubBuildInfo(

@@ -45,6 +45,9 @@ class PerGameDailyStreakTest {
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.SUDOKU).currentStreak)
         assertFalse(AppSettingsStore.getDailyStreak(GameDestination.SUDOKU).isWinAwardedToday)
 
+        assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS).currentStreak)
+        assertFalse(AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS).isWinAwardedToday)
+
         // Win a Solitaire game and verify only Solitaire increments
         val isFirstSolitaire = AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         assertTrue(isFirstSolitaire)
@@ -52,6 +55,7 @@ class PerGameDailyStreakTest {
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.FREECELL).currentStreak)
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE).currentStreak)
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.SUDOKU).currentStreak)
+        assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS).currentStreak)
     }
 
     @Test
@@ -140,10 +144,11 @@ class PerGameDailyStreakTest {
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.FREECELL)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SPIDER_SOLITAIRE)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SUDOKU)
         assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
-        // 5th daily win completes 5/5
-        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SUDOKU)
+        // 6th daily win completes 6/6
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
         assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
         // Subsequent returns to the home screen on the same day should not re-trigger
@@ -166,19 +171,21 @@ class PerGameDailyStreakTest {
         // Exclude Sudoku from Daily Wins
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.SUDOKU, false)
         assertFalse(GameDestination.SUDOKU in AppSettingsStore.settings.value.dailyWinsGames)
-        assertEquals(4, AppSettingsStore.settings.value.dailyWinsGames.size)
+        assertEquals(5, AppSettingsStore.settings.value.dailyWinsGames.size)
 
-        // Winning the remaining 4 games triggers Daily Sweep without winning Sudoku
+        // Winning the remaining 5 games triggers Daily Sweep without winning Sudoku
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.MINESWEEPER)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.FREECELL)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SPIDER_SOLITAIRE)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
         assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
         // Guard prevents disabling the final remaining game
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.MINESWEEPER, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.SOLITAIRE, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.FREECELL, false)
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.WORD_GUESS, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.SPIDER_SOLITAIRE, false)
         assertEquals(setOf(GameDestination.SPIDER_SOLITAIRE), AppSettingsStore.settings.value.dailyWinsGames)
 
@@ -195,17 +202,21 @@ class PerGameDailyStreakTest {
 
         assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.solitaireHandedness)
         assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.spiderHandedness)
+        assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.wordGuessHandedness)
 
         AppSettingsStore.setSolitaireHandedness(fakeContext, Handedness.RIGHT_HANDED)
         AppSettingsStore.setSpiderHandedness(fakeContext, Handedness.LEFT_HANDED)
+        AppSettingsStore.setWordGuessHandedness(fakeContext, Handedness.LEFT_HANDED)
 
         assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.solitaireHandedness)
         assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.spiderHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.wordGuessHandedness)
 
         AppSettingsStore.resetForTesting()
         AppSettingsStore.init(fakeContext)
         assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.solitaireHandedness)
         assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.spiderHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.wordGuessHandedness)
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

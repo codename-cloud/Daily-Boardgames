@@ -107,6 +107,46 @@ class GitHubUpdaterTest {
     }
 
     @Test
+    fun testParseV2GitHubReleaseAndComparison() {
+        val json = """
+            {
+              "tag_name": "build-3",
+              "name": "Daily Boardgames v2.3 (Build #3)",
+              "body": "Automated APK build from workflow run #3 (commit fff9999).",
+              "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-3",
+              "published_at": "2026-11-28T12:00:00Z",
+              "draft": false,
+              "prerelease": false,
+              "assets": []
+            }
+        """.trimIndent()
+
+        val info = GitHubApiParser.parseRelease("kody/daily-boardgames", json)
+        assertNotNull(info)
+        requireNotNull(info)
+        assertEquals("v2.3", info.tagOrVersion)
+        assertEquals(5, info.versionCode)
+        assertTrue(
+            isRemoteBuildNewer(
+                remote = info,
+                localVersionCode = 2,
+                localVersionName = "2.0",
+                localRunNumber = 0L,
+                localCommitSha = ""
+            )
+        )
+        assertFalse(
+            isRemoteBuildNewer(
+                remote = info,
+                localVersionCode = 5,
+                localVersionName = "2.3",
+                localRunNumber = 3L,
+                localCommitSha = "fff9999"
+            )
+        )
+    }
+
+    @Test
     fun testParseWorkflowRunsFallback() {
         val json = """
             {

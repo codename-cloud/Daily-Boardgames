@@ -1,0 +1,325 @@
+package com.example.wordguess
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.common.AppSettingsStore
+import com.example.common.DailyStreak
+import com.example.common.GameStatus
+import com.example.common.Handedness
+import com.example.common.HapticManager
+import com.example.common.SoundManager
+import com.example.home.GameDestination
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+data class WordGuessUiState(
+    val game: WordGuessGameState = WordGuessGameState(),
+    val status: GameStatus = GameStatus.READY,
+    val timerSeconds: Int = 0,
+    val isOledMode: Boolean = false,
+    val isSoundEnabled: Boolean = true,
+    val isHapticsEnabled: Boolean = true,
+    val handedness: Handedness = Handedness.RIGHT_HANDED,
+    val dailyStreak: DailyStreak = DailyStreak(),
+    val stats: WordGuessStats = WordGuessStats(),
+    val isNewBestTime: Boolean = false,
+    val feedbackMessage: String? = null,
+    val shakeRowIndex: Int = -1,
+    val shakeTrigger: Int = 0,
+    val revealRowIndex: Int = -1,
+    val revealTrigger: Int = 0,
+    val showStatsDialog: Boolean = false,
+    val showSettingsDialog: Boolean = false,
+    val showDailyStreakDialog: Boolean = false,
+    val showVictoryDialog: Boolean = false,
+    val showLossDialog: Boolean = false
+)
+
+class WordGuessViewModel(application: Application) : AndroidViewModel(application) {
+    private val statsRepository = WordGuessStatsRepository(application)
+    private val soundManager = SoundManager()
+    private val hapticManager = HapticManager(application)
+
+    private var timerJob: Job? = null
+    private var feedbackJob: Job? = null
+    private var endDialogJob: Job? = null
+    private var currentGameRecorded = false
+
+    private val _uiState = MutableStateFlow(WordGuessUiState())
+    val uiState: StateFlow<WordGuessUiState> = _uiState.asStateFlow()
+
+    init {
+        AppSettingsStore.init(application)
+        refreshSharedSettings()
+        startNewGame(isHardMode = statsRepository.isHardModePreferred())
+    }
+
+    fun refreshSharedSettings() {
+        AppSettingsStore.reloadFromPrefs()
+        val settings = AppSettingsStore.settings.value
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
+        _uiState.update {
+            it.copy(
+                isOledMode = settings.isOledMode,
+                isSoundEnabled = settings.isSoundEnabled,
+                isHapticsEnabled = settings.isHapticsEnabled,
+                handedness = settings.wordGuessHandedness,
+                dailyStreak = streak,
+                stats = statsRepository.getStats()
+            )
+        }
+    }
+
+    fun setHandedness(handedness: Handedness) {
+        AppSettingsStore.setWordGuessHandedness(getApplication(), handedness)
+        _uiState.update { it.copy(handedness = handedness) }
+    }
+
+    fun startNewGame(isHardMode: Boolean = _uiState.value.game.isHardMode) {
+        if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
+            statsRepository.recordGameFinished(
+                won = false,
+                guessesUsed = _uiState.value.game.guessesUsed,
+                timeSeconds = _uiState.value.timerSeconds
+            )
+        }
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        endDialogJob?.cancel()
+        currentGameRecorded = false
+
+        val nextGame = WordGuessEngine.newGame(isHardMode = isHardMode)
+        _uiState.update {
+            it.copy(
+                game = nextGame,
+                status = GameStatus.READY,
+                timerSeconds = 0,
+                isNewBestTime = false,
+                feedbackMessage = null,
+                shakeRowIndex = -1,
+                revealRowIndex = -1,
+                showVictoryDialog = false,
+                showLossDialog = false,
+                stats = statsRepository.getStats()
+            )
+        }
+    }
+
+    fun onLetterClick(letter: Char) {
+        val state = _uiState.value
+        if (state.game.isGameOver) return
+        val next = WordGuessEngine.appendLetter(state.game, letter)
+        if (next === state.game) return
+
+        if (state.status == GameStatus.READY) {
+            startTimer()
+        }
+        if (state.isSoundEnabled) soundManager.playClick()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+
+        _uiState.update {
+            it.copy(
+                game = next,
+                status = GameStatus.RUNNING,
+                feedbackMessage = null
+            )
+        }
+    }
+
+    fun onBackspaceClick() {
+        val state = _uiState.value
+        if (state.game.isGameOver) return
+        val next = WordGuessEngine.deleteLetter(state.game)
+        if (next === state.game) return
+
+        if (state.isSoundEnabled) soundManager.playClick()
+        _uiState.update {
+            it.copy(
+                game = next,
+                feedbackMessage = null
+            )
+        }
+    }
+
+    fun onEnterClick() {
+        val state = _uiState.value
+        if (state.game.isGameOver) return
+
+        val submittedRowIdx = state.game.currentRowIndex
+        when (val result = WordGuessEngine.submitGuess(state.game)) {
+            is WordGuessSubmitResult.Invalid -> {
+                if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+                triggerFeedback(result.message)
+                _uiState.update {
+                    it.copy(
+                        shakeRowIndex = submittedRowIdx,
+                        shakeTrigger = it.shakeTrigger + 1
+                    )
+                }
+            }
+
+            is WordGuessSubmitResult.Success -> {
+                val nextGame = result.nextState
+                if (state.status == GameStatus.READY) {
+                    startTimer()
+                }
+                if (state.isSoundEnabled) soundManager.playFlag()
+                if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+
+                if (nextGame.isWon) {
+                    timerJob?.cancel()
+                    currentGameRecorded = true
+                    val time = _uiState.value.timerSeconds
+                    val updatedStats = statsRepository.recordGameFinished(
+                        won = true,
+                        guessesUsed = nextGame.guessesUsed,
+                        timeSeconds = time
+                    )
+                    val isNewBest = updatedStats.bestTimeSeconds == time
+                    val isFirstWinToday = AppSettingsStore.recordDailyWin(
+                        getApplication(),
+                        GameDestination.WORD_GUESS
+                    )
+                    val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
+                    val compliment = WordGuessEngine.winCompliment(nextGame.guessesUsed)
+
+                    if (state.isSoundEnabled) soundManager.playVictory(viewModelScope)
+                    triggerFeedback(compliment, durationMs = 2400L)
+
+                    _uiState.update {
+                        it.copy(
+                            game = nextGame,
+                            status = GameStatus.WON,
+                            stats = updatedStats,
+                            isNewBestTime = isNewBest,
+                            dailyStreak = streak,
+                            revealRowIndex = submittedRowIdx,
+                            revealTrigger = it.revealTrigger + 1
+                        )
+                    }
+
+                    endDialogJob?.cancel()
+                    endDialogJob = viewModelScope.launch {
+                        delay(850L)
+                        _uiState.update {
+                            it.copy(
+                                showDailyStreakDialog = isFirstWinToday,
+                                showVictoryDialog = !isFirstWinToday
+                            )
+                        }
+                    }
+                } else if (nextGame.isLost) {
+                    timerJob?.cancel()
+                    currentGameRecorded = true
+                    val updatedStats = statsRepository.recordGameFinished(
+                        won = false,
+                        guessesUsed = nextGame.guessesUsed,
+                        timeSeconds = _uiState.value.timerSeconds
+                    )
+                    if (state.isSoundEnabled) soundManager.playExplosion()
+                    if (state.isHapticsEnabled) hapticManager.performExplosionHaptic()
+                    triggerFeedback("Word: ${nextGame.targetWord}", durationMs = 3000L)
+
+                    _uiState.update {
+                        it.copy(
+                            game = nextGame,
+                            status = GameStatus.LOST,
+                            stats = updatedStats,
+                            revealRowIndex = submittedRowIdx,
+                            revealTrigger = it.revealTrigger + 1
+                        )
+                    }
+
+                    endDialogJob?.cancel()
+                    endDialogJob = viewModelScope.launch {
+                        delay(850L)
+                        _uiState.update { it.copy(showLossDialog = true) }
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            game = nextGame,
+                            status = GameStatus.RUNNING,
+                            revealRowIndex = submittedRowIdx,
+                            revealTrigger = it.revealTrigger + 1,
+                            feedbackMessage = null
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun setHardMode(enabled: Boolean) {
+        statsRepository.setHardModePreferred(enabled)
+        val current = _uiState.value
+        if (current.game.guessesUsed == 0 && !current.game.isGameOver) {
+            _uiState.update {
+                it.copy(game = it.game.copy(isHardMode = enabled))
+            }
+        } else {
+            startNewGame(isHardMode = enabled)
+        }
+    }
+
+    fun showSettingsDialog(show: Boolean) {
+        _uiState.update { it.copy(showSettingsDialog = show) }
+    }
+
+    fun showStatsDialog(show: Boolean) {
+        _uiState.update {
+            it.copy(showStatsDialog = show, stats = statsRepository.getStats())
+        }
+    }
+
+    fun showDailyStreakDialog(show: Boolean) {
+        _uiState.update { it.copy(showDailyStreakDialog = show) }
+    }
+
+    fun dismissVictoryDialog() {
+        _uiState.update { it.copy(showVictoryDialog = false) }
+    }
+
+    fun dismissLossDialog() {
+        _uiState.update { it.copy(showLossDialog = false) }
+    }
+
+    fun resetStats() {
+        statsRepository.resetStats()
+        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+    }
+
+    private fun triggerFeedback(message: String, durationMs: Long = 1800L) {
+        feedbackJob?.cancel()
+        _uiState.update { it.copy(feedbackMessage = message) }
+        feedbackJob = viewModelScope.launch {
+            delay(durationMs)
+            _uiState.update { it.copy(feedbackMessage = null) }
+        }
+    }
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (isActive && _uiState.value.timerSeconds < 999) {
+                delay(1000)
+                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        endDialogJob?.cancel()
+        soundManager.release()
+    }
+}

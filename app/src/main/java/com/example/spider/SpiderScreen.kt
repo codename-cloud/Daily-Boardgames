@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -443,7 +444,9 @@ private fun SpiderPlayfield(
                                     cornerRadius = 4.dp,
                                     cardWidth = cardWidth,
                                     cardHeight = cardHeight,
-                                    modifier = Modifier.testTag("spider_completed_$slot")
+                                    modifier = Modifier
+                                        .size(width = cardWidth, height = cardHeight)
+                                        .testTag("spider_completed_$slot")
                                 )
                             } else {
                                 EmptyCardSlot(

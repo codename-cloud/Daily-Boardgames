@@ -86,7 +86,13 @@ fun PlayingCardView(
 
     val hasExplicitSize = cardWidth != Dp.Unspecified && cardHeight != Dp.Unspecified
     val containerModifier = modifier
-        .then(if (hasExplicitSize) Modifier else Modifier.aspectRatio(0.70f))
+        .then(
+            if (hasExplicitSize) {
+                Modifier.size(width = cardWidth, height = cardHeight)
+            } else {
+                Modifier.aspectRatio(0.70f)
+            }
+        )
         .then(
             if (isSelected) {
                 Modifier.shadow(

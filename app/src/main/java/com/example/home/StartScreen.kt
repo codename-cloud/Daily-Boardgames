@@ -3,6 +3,7 @@ package com.example.home
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +32,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -44,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +76,7 @@ import com.example.common.GitHubUpdateManager
 import com.example.common.HapticManager
 import com.example.common.SettingsDialog
 import com.example.common.SoundManager
+import com.example.common.WelcomeTutorialDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -113,6 +120,8 @@ fun StartScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showDailySweepCelebration by remember { mutableStateOf(false) }
+    var showWelcomeTutorial by rememberSaveable { mutableStateOf(false) }
+    var isOtherGamesExpanded by rememberSaveable { mutableStateOf(false) }
     val hapticManager = remember { HapticManager(context) }
     val soundManager = remember { SoundManager() }
     val coroutineScope = rememberCoroutineScope()
@@ -121,14 +130,31 @@ fun StartScreen(
         onDispose { soundManager.release() }
     }
 
+    LaunchedEffect(Unit) {
+        if (!AppSettingsStore.hasSeenWelcomeTutorial()) {
+            showWelcomeTutorial = true
+        }
+    }
+
     LaunchedEffect(settings.githubRepo) {
         if (settings.githubRepo.isNotBlank()) {
             GitHubUpdateManager.autoCheckIfNeeded(settings.githubRepo)
         }
     }
 
-    val trackedGames = games.filter { it.destination in settings.dailyWinsGames }
-        .ifEmpty { games }
+    val orderedGames = remember(games, settings.gameOrder) {
+        val orderRank = settings.gameOrder.withIndex().associate { (index, dest) -> dest to index }
+        games.sortedBy { orderRank[it.destination] ?: Int.MAX_VALUE }
+    }
+
+    val trackedGames = remember(orderedGames, settings.dailyWinsGames) {
+        orderedGames.filter { it.destination in settings.dailyWinsGames }
+            .ifEmpty { orderedGames }
+    }
+    val otherGames = remember(orderedGames, trackedGames) {
+        val trackedSet = trackedGames.map { it.destination }.toSet()
+        orderedGames.filterNot { it.destination in trackedSet }
+    }
     val completedTodayCount = trackedGames.count { entry ->
         (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
     }
@@ -339,15 +365,129 @@ fun StartScreen(
                         }
                     }
 
-                    items(games, key = { it.destination.name }) { entry ->
+                    items(trackedGames, key = { it.destination.name }) { entry ->
                         val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
                         GameSelectionCard(
                             entry = entry.copy(dailyStreak = liveStreak),
                             isOledMode = settings.isOledMode,
                             isDark = isDark,
                             onClick = { onSelectGame(entry.destination) },
-                            onStreakClick = { selectedStreakEntry = entry.copy(dailyStreak = liveStreak) }
+                            onStreakClick = { selectedStreakEntry = entry.copy(dailyStreak = liveStreak) },
+                            modifier = Modifier.animateItem()
                         )
+                    }
+
+                    if (otherGames.isNotEmpty()) {
+                        item(
+                            key = "other_games_folder_header",
+                            span = { GridItemSpan(columns) }
+                        ) {
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (isOtherGamesExpanded) 180f else 0f,
+                                animationSpec = tween(durationMillis = 200),
+                                label = "other_games_chevron_rotation"
+                            )
+                            val folderShape = RoundedCornerShape(10.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(folderShape)
+                                    .background(colors.cardBackground)
+                                    .border(1.dp, colors.cardBorder, folderShape)
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = if (isOtherGamesExpanded) {
+                                            "Collapse Other Games"
+                                        } else {
+                                            "Expand Other Games"
+                                        },
+                                        onClick = { isOtherGamesExpanded = !isOtherGamesExpanded }
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                    .testTag("other_games_folder_header"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isOtherGamesExpanded) {
+                                            Icons.Default.FolderOpen
+                                        } else {
+                                            Icons.Default.Folder
+                                        },
+                                        contentDescription = null,
+                                        tint = Color(0xFF60A5FA),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Other Games",
+                                            fontFamily = OutfitFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.5.sp,
+                                            color = colors.primaryText
+                                        )
+                                        Text(
+                                            text = "Not counted toward Daily Sweep",
+                                            fontSize = 11.sp,
+                                            color = colors.secondaryText
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(colors.pillInactiveBg)
+                                            .border(1.dp, colors.cardBorder, RoundedCornerShape(7.dp))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = "${otherGames.size}",
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            color = colors.primaryText,
+                                            modifier = Modifier.testTag("other_games_count")
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = if (isOtherGamesExpanded) "Collapse" else "Expand",
+                                        tint = colors.secondaryText,
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .graphicsLayer { rotationZ = chevronRotation }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isOtherGamesExpanded) {
+                            items(otherGames, key = { it.destination.name }) { entry ->
+                                val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                                GameSelectionCard(
+                                    entry = entry.copy(dailyStreak = liveStreak),
+                                    isOledMode = settings.isOledMode,
+                                    isDark = isDark,
+                                    onClick = { onSelectGame(entry.destination) },
+                                    onStreakClick = {
+                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                    },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -396,11 +536,30 @@ fun StartScreen(
             onToggleDailyWinsGame = { game, enabled ->
                 AppSettingsStore.setGameCountsForDailyWins(context, game, enabled)
             },
+            gameOrder = settings.gameOrder,
+            onMoveGameOrder = { game, delta ->
+                AppSettingsStore.moveGameOrder(context, game, delta)
+            },
+            onOpenTutorial = {
+                showSettingsDialog = false
+                showWelcomeTutorial = true
+            },
+            tutorialButtonLabel = "Welcome Tutorial",
             onOpenAppUpdates = {
                 showSettingsDialog = false
                 showUpdateDialog = true
             },
             onDismiss = { showSettingsDialog = false }
+        )
+    }
+
+    if (showWelcomeTutorial) {
+        WelcomeTutorialDialog(
+            isOledMode = settings.isOledMode,
+            onDismiss = {
+                AppSettingsStore.markWelcomeTutorialSeen(context)
+                showWelcomeTutorial = false
+            }
         )
     }
 
@@ -418,13 +577,14 @@ private fun GameSelectionCard(
     isOledMode: Boolean,
     isDark: Boolean,
     onClick: () -> Unit,
-    onStreakClick: () -> Unit
+    onStreakClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val shape = RoundedCornerShape(12.dp)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag(entry.testTag)
             .clip(shape)

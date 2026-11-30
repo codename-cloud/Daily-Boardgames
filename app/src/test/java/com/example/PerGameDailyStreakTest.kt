@@ -7,6 +7,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.Handedness
 import com.example.common.ThemeMode
 import com.example.common.tutorialStepsFor
+import com.example.common.welcomeTutorialSteps
 import com.example.home.GameDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -217,6 +218,57 @@ class PerGameDailyStreakTest {
         assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.solitaireHandedness)
         assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.spiderHandedness)
         assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.wordGuessHandedness)
+    }
+
+    @Test
+    fun testGameOrderReorderingAndPersistence() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertEquals(GameDestination.entries, AppSettingsStore.settings.value.gameOrder)
+
+        // Move Word Guess up twice, and try moving Minesweeper up (boundary no-op)
+        AppSettingsStore.moveGameOrder(fakeContext, GameDestination.MINESWEEPER, -1)
+        AppSettingsStore.moveGameOrder(fakeContext, GameDestination.WORD_GUESS, -1)
+        AppSettingsStore.moveGameOrder(fakeContext, GameDestination.WORD_GUESS, -1)
+
+        val expectedOrder = listOf(
+            GameDestination.MINESWEEPER,
+            GameDestination.SOLITAIRE,
+            GameDestination.FREECELL,
+            GameDestination.WORD_GUESS,
+            GameDestination.SPIDER_SOLITAIRE,
+            GameDestination.SUDOKU
+        )
+        assertEquals(expectedOrder, AppSettingsStore.settings.value.gameOrder)
+
+        // Persists across process restart
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertEquals(expectedOrder, AppSettingsStore.settings.value.gameOrder)
+    }
+
+    @Test
+    fun testWelcomeTutorialStepsAndFirstLaunchPersistence() {
+        val steps = welcomeTutorialSteps()
+        assertTrue("Expected multi-step welcome tutorial", steps.size >= 3)
+        steps.forEach { step ->
+            assertTrue(step.title.isNotBlank())
+            assertTrue(step.description.isNotBlank())
+        }
+        assertTrue(steps.any { it.description.contains("Daily Sweep", ignoreCase = true) })
+        assertTrue(steps.any { it.description.contains("Other Games", ignoreCase = true) })
+
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.hasSeenWelcomeTutorial())
+
+        AppSettingsStore.markWelcomeTutorialSeen(fakeContext)
+        assertTrue(AppSettingsStore.hasSeenWelcomeTutorial())
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertTrue(AppSettingsStore.hasSeenWelcomeTutorial())
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

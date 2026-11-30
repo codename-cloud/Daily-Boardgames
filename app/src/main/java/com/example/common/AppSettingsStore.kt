@@ -29,10 +29,12 @@ data class AppSettings(
     val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
     val seenTutorials: Set<GameDestination> = emptySet(),
     val dailyWinsGames: Set<GameDestination> = GameDestination.entries.toSet(),
+    val gameOrder: List<GameDestination> = GameDestination.entries,
     val solitaireHandedness: Handedness = Handedness.LEFT_HANDED,
     val spiderHandedness: Handedness = Handedness.RIGHT_HANDED,
     val wordGuessHandedness: Handedness = Handedness.RIGHT_HANDED,
-    val githubRepo: String = ""
+    val githubRepo: String = "",
+    val hasSeenWelcomeTutorial: Boolean = false
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
         ThemeMode.SYSTEM -> systemDark
@@ -98,6 +100,14 @@ object AppSettingsStore {
         val trackedDailyGames = GameDestination.entries.filter { dest ->
             prefs.getBoolean(dailyWinsPrefKey(dest), true)
         }.toSet().ifEmpty { GameDestination.entries.toSet() }
+        val gameOrder = normalizeGameOrder(
+            prefs.getString("game_order", null)
+                ?.split(',')
+                ?.mapNotNull { token ->
+                    GameDestination.entries.firstOrNull { it.name == token.trim() }
+                }
+                .orEmpty()
+        )
         val defaultRepo = normalizeGithubRepo(BuildConfig.DEFAULT_GITHUB_REPO).orEmpty()
         val storedRepo = prefs.getString("github_repo", null).orEmpty()
         val effectiveRepo = defaultRepo.ifEmpty { storedRepo }
@@ -135,10 +145,12 @@ object AppSettingsStore {
             hapticStrength = strength,
             seenTutorials = seen,
             dailyWinsGames = trackedDailyGames,
+            gameOrder = gameOrder,
             solitaireHandedness = solitaireHandedness,
             spiderHandedness = spiderHandedness,
             wordGuessHandedness = wordGuessHandedness,
-            githubRepo = effectiveRepo
+            githubRepo = effectiveRepo,
+            hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false)
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
     }
@@ -226,6 +238,31 @@ object AppSettingsStore {
         _settings.update { it.copy(dailyWinsGames = updated) }
     }
 
+    fun moveGameOrder(context: Context, game: GameDestination, delta: Int) {
+        init(context)
+        val current = normalizeGameOrder(_settings.value.gameOrder).toMutableList()
+        val index = current.indexOf(game)
+        if (index < 0) return
+        val targetIndex = (index + delta).coerceIn(0, current.lastIndex)
+        if (targetIndex == index) return
+        val item = current.removeAt(index)
+        current.add(targetIndex, item)
+        setGameOrder(context, current)
+    }
+
+    fun setGameOrder(context: Context, order: List<GameDestination>) {
+        init(context)
+        val normalized = normalizeGameOrder(order)
+        prefs.edit().putString("game_order", normalized.joinToString(",") { it.name }).apply()
+        _settings.update { it.copy(gameOrder = normalized) }
+    }
+
+    private fun normalizeGameOrder(order: List<GameDestination>): List<GameDestination> {
+        val unique = order.distinct()
+        val missing = GameDestination.entries.filterNot { it in unique }
+        return unique + missing
+    }
+
     fun setSolitaireHandedness(context: Context, handedness: Handedness) {
         init(context)
         prefs.edit().putString("solitaire_handedness", handedness.name).apply()
@@ -279,6 +316,18 @@ object AppSettingsStore {
         if (lastCelebrated == today) return false
         prefs.edit().putString(KEY_DAILY_SWEEP_CELEBRATED_DATE, today).apply()
         return true
+    }
+
+    private const val KEY_WELCOME_TUTORIAL_SEEN = "welcome_tutorial_seen"
+
+    fun hasSeenWelcomeTutorial(): Boolean {
+        return _settings.value.hasSeenWelcomeTutorial
+    }
+
+    fun markWelcomeTutorialSeen(context: Context) {
+        init(context)
+        prefs.edit().putBoolean(KEY_WELCOME_TUTORIAL_SEEN, true).apply()
+        _settings.update { it.copy(hasSeenWelcomeTutorial = true) }
     }
 
     fun hasSeenTutorial(game: GameDestination): Boolean {

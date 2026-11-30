@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -21,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -34,9 +37,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,11 +68,14 @@ fun SettingsDialog(
     showSoundAndHapticsSection: Boolean = false,
     showFlagHapticsSection: Boolean = false,
     onOpenTutorial: (() -> Unit)? = null,
+    tutorialButtonLabel: String = "Watch Tutorial",
     showAppUpdatesOption: Boolean = false,
     onOpenAppUpdates: (() -> Unit)? = null,
     showDailyWinsSelector: Boolean = false,
     dailyWinsGames: Set<GameDestination> = GameDestination.entries.toSet(),
     onToggleDailyWinsGame: ((GameDestination, Boolean) -> Unit)? = null,
+    gameOrder: List<GameDestination> = GameDestination.entries,
+    onMoveGameOrder: ((GameDestination, Int) -> Unit)? = null,
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -369,6 +377,11 @@ fun SettingsDialog(
                     }
                     hasPreviousSection = true
 
+                    val orderedGames = remember(gameOrder) {
+                        val unique = gameOrder.distinct()
+                        unique + GameDestination.entries.filterNot { it in unique }
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -376,13 +389,17 @@ fun SettingsDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Daily Wins Tracker",
+                            text = if (onMoveGameOrder != null) "Home Order & Daily Wins" else "Daily Wins Tracker",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = titleColor
                         )
                         Text(
-                            text = "Choose which games count toward Daily Wins & Daily Sweep",
+                            text = if (onMoveGameOrder != null) {
+                                "Reorder games on the home screen and toggle Daily Wins"
+                            } else {
+                                "Choose which games count toward Daily Wins & Daily Sweep"
+                            },
                             fontSize = 12.sp,
                             color = subTextColor
                         )
@@ -394,8 +411,8 @@ fun SettingsDialog(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
-                                GameDestination.entries.forEachIndexed { index, game ->
+                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                orderedGames.forEachIndexed { index, game ->
                                     val isIncluded = game in dailyWinsGames
                                     val canToggleOff = !(isIncluded && dailyWinsGames.size <= 1)
                                     Row(
@@ -407,20 +424,62 @@ fun SettingsDialog(
                                     ) {
                                         Text(
                                             text = gameTitleFor(game),
-                                            fontSize = 14.sp,
+                                            fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = titleColor
+                                            color = titleColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 4.dp)
                                         )
-                                        Switch(
-                                            checked = isIncluded,
-                                            enabled = canToggleOff,
-                                            onCheckedChange = { checked ->
-                                                onToggleDailyWinsGame(game, checked)
-                                            },
-                                            modifier = Modifier.testTag("daily_wins_toggle_${game.name.lowercase()}")
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            if (onMoveGameOrder != null) {
+                                                val canMoveUp = index > 0
+                                                val canMoveDown = index < orderedGames.lastIndex
+                                                IconButton(
+                                                    onClick = { onMoveGameOrder(game, -1) },
+                                                    enabled = canMoveUp,
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .testTag("move_game_up_${game.name.lowercase()}")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.KeyboardArrowUp,
+                                                        contentDescription = "Move ${gameTitleFor(game)} up",
+                                                        tint = if (canMoveUp) titleColor else subTextColor.copy(alpha = 0.28f),
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { onMoveGameOrder(game, 1) },
+                                                    enabled = canMoveDown,
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .testTag("move_game_down_${game.name.lowercase()}")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                                        contentDescription = "Move ${gameTitleFor(game)} down",
+                                                        tint = if (canMoveDown) titleColor else subTextColor.copy(alpha = 0.28f),
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                            Switch(
+                                                checked = isIncluded,
+                                                enabled = canToggleOff,
+                                                onCheckedChange = { checked ->
+                                                    onToggleDailyWinsGame(game, checked)
+                                                },
+                                                modifier = Modifier.testTag("daily_wins_toggle_${game.name.lowercase()}")
+                                            )
+                                        }
                                     }
-                                    if (index < GameDestination.entries.lastIndex) {
+                                    if (index < orderedGames.lastIndex) {
                                         HorizontalDivider(
                                             color = subTextColor.copy(alpha = 0.14f)
                                         )
@@ -458,7 +517,7 @@ fun SettingsDialog(
                             modifier = Modifier.padding(end = 6.dp)
                         )
                         Text(
-                            text = "Watch Tutorial",
+                            text = tutorialButtonLabel,
                             fontWeight = FontWeight.SemiBold
                         )
                     }

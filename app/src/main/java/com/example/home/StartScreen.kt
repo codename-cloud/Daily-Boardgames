@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -54,11 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -94,8 +95,7 @@ enum class GameDestination {
 data class GameMenuEntry(
     val destination: GameDestination,
     val title: String,
-    val subtitle: String,
-    val statsSummary: String,
+    val wins: Int,
     val dailyStreak: DailyStreak,
     val isInProgress: Boolean,
     val accentColor: Color,
@@ -189,7 +189,7 @@ fun StartScreen(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Minesweeper-matched Top Bar
+            // Simplified Top Bar
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -201,20 +201,18 @@ fun StartScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Daily Boardgames",
-                            fontFamily = OutfitFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp,
-                            color = colors.primaryText
-                        )
-                        Text(
-                            text = "Choose a classic puzzle or card game",
-                            fontSize = 11.5.sp,
-                            color = colors.secondaryText
-                        )
-                    }
+                    Text(
+                        text = "Daily Boardgames",
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 21.sp,
+                        color = colors.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    )
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -274,9 +272,11 @@ fun StartScreen(
                     .weight(1f),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val fontScale = LocalDensity.current.fontScale
                 val columns = when {
                     maxWidth >= 1050.dp -> 6
                     maxWidth >= 580.dp -> 3
+                    fontScale >= 1.25f -> 1
                     else -> 2
                 }
 
@@ -317,19 +317,27 @@ fun StartScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                            ) {
                                 Text(
                                     text = "Daily Wins",
                                     fontFamily = OutfitFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.5.sp,
-                                    color = colors.primaryText
+                                    color = colors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (totalTrackedGames < games.size) {
                                     Text(
                                         text = "$totalTrackedGames of ${games.size} games selected",
                                         fontSize = 11.sp,
                                         color = colors.secondaryText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.testTag("home_daily_wins_subset_label")
                                     )
                                 }
@@ -367,14 +375,29 @@ fun StartScreen(
 
                     items(trackedGames, key = { it.destination.name }) { entry ->
                         val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        GameSelectionCard(
-                            entry = entry.copy(dailyStreak = liveStreak),
-                            isOledMode = settings.isOledMode,
-                            isDark = isDark,
-                            onClick = { onSelectGame(entry.destination) },
-                            onStreakClick = { selectedStreakEntry = entry.copy(dailyStreak = liveStreak) },
-                            modifier = Modifier.animateItem()
-                        )
+                        if (columns == 1) {
+                            CompactGameRowCard(
+                                entry = entry.copy(dailyStreak = liveStreak),
+                                isOledMode = settings.isOledMode,
+                                isDark = isDark,
+                                onClick = { onSelectGame(entry.destination) },
+                                onStreakClick = {
+                                    selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                },
+                                modifier = Modifier.animateItem()
+                            )
+                        } else {
+                            GameSelectionCard(
+                                entry = entry.copy(dailyStreak = liveStreak),
+                                isOledMode = settings.isOledMode,
+                                isDark = isDark,
+                                onClick = { onSelectGame(entry.destination) },
+                                onStreakClick = {
+                                    selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
                     }
 
                     if (otherGames.isNotEmpty()) {
@@ -476,16 +499,29 @@ fun StartScreen(
                         if (isOtherGamesExpanded) {
                             items(otherGames, key = { it.destination.name }) { entry ->
                                 val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                                GameSelectionCard(
-                                    entry = entry.copy(dailyStreak = liveStreak),
-                                    isOledMode = settings.isOledMode,
-                                    isDark = isDark,
-                                    onClick = { onSelectGame(entry.destination) },
-                                    onStreakClick = {
-                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                    },
-                                    modifier = Modifier.animateItem()
-                                )
+                                if (columns == 1) {
+                                    CompactGameRowCard(
+                                        entry = entry.copy(dailyStreak = liveStreak),
+                                        isOledMode = settings.isOledMode,
+                                        isDark = isDark,
+                                        onClick = { onSelectGame(entry.destination) },
+                                        onStreakClick = {
+                                            selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                        },
+                                        modifier = Modifier.animateItem()
+                                    )
+                                } else {
+                                    GameSelectionCard(
+                                        entry = entry.copy(dailyStreak = liveStreak),
+                                        isOledMode = settings.isOledMode,
+                                        isDark = isDark,
+                                        onClick = { onSelectGame(entry.destination) },
+                                        onStreakClick = {
+                                            selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                        },
+                                        modifier = Modifier.animateItem()
+                                    )
+                                }
                             }
                         }
                     }
@@ -571,6 +607,9 @@ fun StartScreen(
     }
 }
 
+private fun winCountLabel(wins: Int): String =
+    if (wins == 1) "1 win" else "$wins wins"
+
 @Composable
 private fun GameSelectionCard(
     entry: GameMenuEntry,
@@ -608,68 +647,60 @@ private fun GameSelectionCard(
                 modifier = Modifier.fillMaxSize()
             )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(34.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
-                        )
-                    )
-            )
-
-            // Independent per-game Daily Streak badge
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-            ) {
-                DailyStreakBadge(
-                    streak = entry.dailyStreak,
-                    isOledMode = true,
-                    isDark = isDark,
-                    onClick = onStreakClick,
-                    modifier = Modifier.testTag("${entry.testTag}_streak_badge")
-                )
-            }
-
-            // Status / Play badge
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        if (entry.isInProgress) Color(0xFF16A34A) else entry.accentColor.copy(alpha = 0.92f)
-                    )
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = if (entry.isInProgress) "Resume" else "Play",
-                    color = Color.White,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                ) {
+                    DailyStreakBadge(
+                        streak = entry.dailyStreak,
+                        isOledMode = true,
+                        isDark = isDark,
+                        onClick = onStreakClick,
+                        modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+                    )
+                }
+
+                if (entry.isInProgress) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xFF16A34A))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = "Resume",
+                            color = Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 9.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = entry.title,
@@ -681,22 +712,98 @@ private fun GameSelectionCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = entry.subtitle,
-                fontSize = 11.sp,
+                text = winCountLabel(entry.wins),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 color = colors.secondaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(1.dp))
+        }
+    }
+}
+
+@Composable
+private fun CompactGameRowCard(
+    entry: GameMenuEntry,
+    isOledMode: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    onStreakClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val shape = RoundedCornerShape(12.dp)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(entry.testTag)
+            .clip(shape)
+            .background(colors.cardBackground)
+            .border(1.dp, colors.cardBorder, shape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Play ${entry.title}",
+                onClick = onClick
+            )
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Image(
+            painter = painterResource(id = entry.imageRes),
+            contentDescription = "${entry.title} tabletop preview",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .width(96.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp))
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
-                text = entry.statsSummary,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF60A5FA),
-                maxLines = 1,
+                text = entry.title,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.5.sp,
+                color = colors.primaryText,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = winCountLabel(entry.wins),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (entry.isInProgress) {
+                    Text(
+                        text = "• Resume",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                        maxLines = 1
+                    )
+                }
+            }
         }
+
+        DailyStreakBadge(
+            streak = entry.dailyStreak,
+            isOledMode = isOledMode,
+            isDark = isDark,
+            onClick = onStreakClick,
+            modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+        )
     }
 }

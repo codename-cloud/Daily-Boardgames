@@ -152,8 +152,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.MINESWEEPER,
             title = "Minesweeper",
-            subtitle = "Guess-Free Grid Logic",
-            statsSummary = "Wins: $mineWins • ${mineState.difficulty.name}",
+            wins = mineWins,
             dailyStreak = mineState.dailyStreak,
             isInProgress = mineState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF2563EB),
@@ -163,9 +162,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.SOLITAIRE,
             title = "Solitaire",
-            subtitle = "Klondike • Draw 1 & 3",
-            statsSummary = "Wins: ${solitaireState.stats.won}" +
-                (solitaireState.stats.bestTimeSeconds?.let { " • Best ${it}s" } ?: ""),
+            wins = solitaireState.stats.won,
             dailyStreak = solitaireState.dailyStreak,
             isInProgress = solitaireState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF16A34A),
@@ -175,9 +172,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.FREECELL,
             title = "FreeCell",
-            subtitle = "4 Cells • Open Strategy",
-            statsSummary = "Wins: ${freeCellState.stats.won}" +
-                (freeCellState.stats.bestTimeSeconds?.let { " • Best ${it}s" } ?: ""),
+            wins = freeCellState.stats.won,
             dailyStreak = freeCellState.dailyStreak,
             isInProgress = freeCellState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF0D9488),
@@ -187,8 +182,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.SPIDER_SOLITAIRE,
             title = "Spider Solitaire",
-            subtitle = "10 Columns • 1, 2 & 4 Suits",
-            statsSummary = "Wins: ${spiderState.stats.won} • ${spiderState.game.suitMode.label}",
+            wins = spiderState.stats.won,
             dailyStreak = spiderState.dailyStreak,
             isInProgress = spiderState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF7C3AED),
@@ -198,8 +192,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.SUDOKU,
             title = "Sudoku",
-            subtitle = "9×9 Unique Number Grid",
-            statsSummary = "Solved: $sudokuWins • ${sudokuState.difficulty.label}",
+            wins = sudokuWins,
             dailyStreak = sudokuState.dailyStreak,
             isInProgress = sudokuState.status == GameStatus.RUNNING,
             accentColor = Color(0xFFD97706),
@@ -209,8 +202,7 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.WORD_GUESS,
             title = "Word Guess",
-            subtitle = "5 Letters • 6 Guesses",
-            statsSummary = "Wins: ${wordGuessState.stats.won} • Streak: ${wordGuessState.stats.currentStreak}",
+            wins = wordGuessState.stats.won,
             dailyStreak = wordGuessState.dailyStreak,
             isInProgress = wordGuessState.status == GameStatus.RUNNING,
             accentColor = Color(0xFFE11D48),

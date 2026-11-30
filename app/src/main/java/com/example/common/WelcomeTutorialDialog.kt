@@ -54,11 +54,10 @@ import com.example.ui.theme.OutfitFontFamily
 data class WelcomeTutorialStep(
     val title: String,
     val description: String,
-    val visualType: WelcomeTutorialVisualType
+    val visualType: WelcomeTutorialVisualType? = null
 )
 
 enum class WelcomeTutorialVisualType {
-    GAME_SUITE,
     DAILY_SWEEP,
     TOGGLE_AND_ORDER,
     PERSONALIZE
@@ -68,7 +67,7 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
     WelcomeTutorialStep(
         title = "Welcome to Daily Boardgames",
         description = "Six classic puzzle and card games in one offline collection. Every game tracks its own wins, stats, and daily streak.",
-        visualType = WelcomeTutorialVisualType.GAME_SUITE
+        visualType = null
     ),
     WelcomeTutorialStep(
         title = "Chase the Daily Sweep",
@@ -174,24 +173,26 @@ fun WelcomeTutorialDialog(
                     .testTag("welcome_tutorial_dialog"),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (effectiveOled) Color(0xFF07090D) else colors.screenBackground
+                step.visualType?.let { visualType ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (effectiveOled) Color(0xFF07090D) else colors.screenBackground
+                            )
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        WelcomeTutorialIllustration(
+                            visualType = visualType,
+                            isOledMode = effectiveOled
                         )
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    WelcomeTutorialIllustration(
-                        visualType = step.visualType,
-                        isOledMode = effectiveOled
-                    )
-                }
+                    }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
 
                 Text(
                     text = step.title,
@@ -282,53 +283,6 @@ private fun WelcomeTutorialIllustration(
     val isDark = LocalIsDarkTheme.current
 
     when (visualType) {
-        WelcomeTutorialVisualType.GAME_SUITE -> {
-            val miniGames = listOf(
-                "Mines" to Color(0xFF2563EB),
-                "Solitaire" to Color(0xFF16A34A),
-                "FreeCell" to Color(0xFF0D9488),
-                "Spider" to Color(0xFF7C3AED),
-                "Sudoku" to Color(0xFFD97706),
-                "Word" to Color(0xFFE11D48)
-            )
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                miniGames.chunked(3).forEach { rowGames ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        rowGames.forEach { (label, dotColor) ->
-                            Row(
-                                modifier = Modifier
-                                    .width(82.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.cardBackground)
-                                    .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 7.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                Text(
-                                    text = label,
-                                    fontFamily = OutfitFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    color = colors.primaryText,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         WelcomeTutorialVisualType.DAILY_SWEEP -> {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),

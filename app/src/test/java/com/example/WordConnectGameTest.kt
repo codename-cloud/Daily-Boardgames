@@ -1,0 +1,235 @@
+package com.example
+
+import com.example.wordconnect.GridCoord
+import com.example.wordconnect.WordConnectDictionary
+import com.example.wordconnect.WordConnectDifficulty
+import com.example.wordconnect.WordConnectEngine
+import com.example.wordconnect.WordConnectSubmitResult
+import com.example.wordconnect.WordOrientation
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class WordConnectGameTest {
+
+    @Test
+    fun testCrosswordGenerationAcrossAllDifficultiesAndSeeds() {
+        val difficulties = listOf(
+            WordConnectDifficulty.FOUR_LETTERS to WordConnectDictionary.SEEDS_4.size,
+            WordConnectDifficulty.FIVE_LETTERS to WordConnectDictionary.SEEDS_5.size,
+            WordConnectDifficulty.SIX_LETTERS to WordConnectDictionary.SEEDS_6.size,
+            WordConnectDifficulty.SEVEN_LETTERS to WordConnectDictionary.SEEDS_7.size,
+            WordConnectDifficulty.EIGHT_LETTERS to WordConnectDictionary.SEEDS_8.size
+        )
+
+        for ((difficulty, count) in difficulties) {
+            for (n in 1..count) {
+                val puzzle = WordConnectEngine.generatePuzzle(puzzleNumber = n, difficulty = difficulty)
+                assertTrue(
+                    "Expected at least 3 placed words for $difficulty puzzle $n (${puzzle.seedWord})",
+                    puzzle.placedWords.size >= 3
+                )
+                assertEquals(puzzle.seedWord.length, puzzle.wheelLetters.size)
+                assertValidCrosswordGeometry(puzzle.placedWords)
+            }
+        }
+    }
+
+    @Test
+    fun testProgressiveDifficultyScalesUpToSevenAndEightLetters() {
+        val p1 = WordConnectEngine.generatePuzzle(1, WordConnectDifficulty.PROGRESSIVE)
+        val p4 = WordConnectEngine.generatePuzzle(4, WordConnectDifficulty.PROGRESSIVE)
+        val p7 = WordConnectEngine.generatePuzzle(7, WordConnectDifficulty.PROGRESSIVE)
+        val p11 = WordConnectEngine.generatePuzzle(11, WordConnectDifficulty.PROGRESSIVE)
+        val p16 = WordConnectEngine.generatePuzzle(16, WordConnectDifficulty.PROGRESSIVE)
+
+        assertEquals(4, p1.wheelLetters.size)
+        assertEquals(5, p4.wheelLetters.size)
+        assertEquals(6, p7.wheelLetters.size)
+        assertEquals(7, p11.wheelLetters.size)
+        assertEquals(8, p16.wheelLetters.size)
+    }
+
+    @Test
+    fun testSubmitTargetWordsAndWinDetection() {
+        var state = WordConnectEngine.createGame(
+            puzzleNumber = 1,
+            difficulty = WordConnectDifficulty.FOUR_LETTERS,
+            hintsRemaining = 5,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+        val targets = state.puzzle.targetWords.toList()
+        assertTrue(targets.size >= 3)
+
+        targets.dropLast(1).forEach { word ->
+            val res = WordConnectEngine.submitWord(state, word.lowercase())
+            assertTrue(res is WordConnectSubmitResult.TargetWordFound)
+            state = (res as WordConnectSubmitResult.TargetWordFound).nextState
+            assertFalse(state.isWon)
+            assertTrue(word in state.foundWords)
+        }
+
+        // Duplicate target word
+        val dup = WordConnectEngine.submitWord(state, targets.first())
+        assertTrue(dup is WordConnectSubmitResult.AlreadyFound)
+        assertFalse((dup as WordConnectSubmitResult.AlreadyFound).isBonus)
+
+        // Final target word wins puzzle
+        val finalRes = WordConnectEngine.submitWord(state, targets.last())
+        assertTrue(finalRes is WordConnectSubmitResult.TargetWordFound)
+        state = (finalRes as WordConnectSubmitResult.TargetWordFound).nextState
+        assertTrue(state.isWon)
+        assertEquals(0, state.wordsRemaining)
+    }
+
+    @Test
+    fun testBonusWordsEarnHintEveryThreeBonusWords() {
+        var state = WordConnectEngine.createGame(
+            puzzleNumber = 1,
+            difficulty = WordConnectDifficulty.FIVE_LETTERS,
+            hintsRemaining = 2,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+        val bonusCandidates = state.puzzle.validBonusWords.toList()
+        assertTrue("Expected at least 3 bonus words", bonusCandidates.size >= 3)
+
+        // 1st bonus word
+        val res1 = WordConnectEngine.submitWord(state, bonusCandidates[0])
+        assertTrue(res1 is WordConnectSubmitResult.BonusWordFound)
+        val b1 = res1 as WordConnectSubmitResult.BonusWordFound
+        assertFalse(b1.earnedHint)
+        state = b1.nextState
+        assertEquals(2, state.hintsRemaining)
+        assertEquals(1, state.bonusProgressTowardHint)
+
+        // Duplicate bonus word
+        val dup = WordConnectEngine.submitWord(state, bonusCandidates[0])
+        assertTrue(dup is WordConnectSubmitResult.AlreadyFound)
+        assertTrue((dup as WordConnectSubmitResult.AlreadyFound).isBonus)
+
+        // 2nd bonus word
+        val res2 = WordConnectEngine.submitWord(state, bonusCandidates[1]) as WordConnectSubmitResult.BonusWordFound
+        assertFalse(res2.earnedHint)
+        state = res2.nextState
+        assertEquals(2, state.hintsRemaining)
+        assertEquals(2, state.bonusProgressTowardHint)
+
+        // 3rd bonus word grants +1 hint and wraps progress
+        val res3 = WordConnectEngine.submitWord(state, bonusCandidates[2]) as WordConnectSubmitResult.BonusWordFound
+        assertTrue(res3.earnedHint)
+        state = res3.nextState
+        assertEquals(3, state.hintsRemaining)
+        assertEquals(0, state.bonusProgressTowardHint)
+    }
+
+    @Test
+    fun testInvalidAndTooShortWords() {
+        val state = WordConnectEngine.createGame(
+            puzzleNumber = 1,
+            difficulty = WordConnectDifficulty.FOUR_LETTERS,
+            hintsRemaining = 5,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+        val tooShort = WordConnectEngine.submitWord(state, "AB")
+        assertTrue(tooShort is WordConnectSubmitResult.Invalid)
+
+        val nonsense = WordConnectEngine.submitWord(state, "ZZZZ")
+        assertTrue(nonsense is WordConnectSubmitResult.Invalid)
+    }
+
+    @Test
+    fun testRandomHintAndUnlimitedHints() {
+        val base = WordConnectEngine.createGame(
+            puzzleNumber = 1,
+            difficulty = WordConnectDifficulty.SEVEN_LETTERS,
+            hintsRemaining = 1,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+
+        val afterRandom = WordConnectEngine.useRandomHint(base, Random(42))
+        assertNotNull(afterRandom)
+        assertEquals(1, afterRandom!!.revealedCells.size)
+        assertEquals(0, afterRandom.hintsRemaining)
+
+        // Out of hints when unlimitedHints = false
+        assertNull(WordConnectEngine.useRandomHint(afterRandom))
+
+        // Unlimited hints reveals additional cell without decrementing hint count
+        val unlimitedState = afterRandom.copy(unlimitedHints = true)
+        val afterUnlimited = WordConnectEngine.useRandomHint(unlimitedState, Random(7))
+        assertNotNull(afterUnlimited)
+        assertEquals(2, afterUnlimited!!.revealedCells.size)
+        assertEquals(0, afterUnlimited.hintsRemaining)
+    }
+
+    @Test
+    fun testShuffleWheelChangesOrderWhilePreservingLetters() {
+        val state = WordConnectEngine.createGame(
+            puzzleNumber = 2,
+            difficulty = WordConnectDifficulty.EIGHT_LETTERS,
+            hintsRemaining = 5,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+        val shuffled = WordConnectEngine.shuffleWheel(state, Random(7))
+        assertNotEquals(state.wheelOrder, shuffled.wheelOrder)
+        assertEquals(state.wheelOrder.sorted(), shuffled.wheelOrder.sorted())
+    }
+
+    private fun assertValidCrosswordGeometry(placed: List<com.example.wordconnect.PlacedWord>) {
+        val cellMap = mutableMapOf<GridCoord, Char>()
+        val dirsMap = mutableMapOf<GridCoord, MutableSet<WordOrientation>>()
+
+        for (pw in placed) {
+            val dr = if (pw.orientation == WordOrientation.VERTICAL) 1 else 0
+            val dc = if (pw.orientation == WordOrientation.HORIZONTAL) 1 else 0
+            val before = GridCoord(pw.startRow - dr, pw.startCol - dc)
+            val after = GridCoord(pw.startRow + dr * pw.word.length, pw.startCol + dc * pw.word.length)
+
+            for ((coord, ch) in pw.cells()) {
+                val prev = cellMap[coord]
+                if (prev != null) {
+                    assertEquals("Mismatched intersection at $coord", prev, ch)
+                    val dirs = dirsMap[coord].orEmpty()
+                    assertFalse("Collinear overlap at $coord", pw.orientation in dirs)
+                }
+                cellMap[coord] = ch
+                dirsMap.getOrPut(coord) { mutableSetOf() }.add(pw.orientation)
+            }
+
+            assertFalse("Occupied cell before $pw at $before", before in cellMap)
+            assertFalse("Occupied cell after $pw at $after", after in cellMap)
+        }
+
+        // Verify connectivity via BFS
+        if (placed.isNotEmpty()) {
+            val start = placed.first().coords().first()
+            val visited = mutableSetOf(start)
+            val queue = ArrayDeque(listOf(start))
+            while (queue.isNotEmpty()) {
+                val cur = queue.removeFirst()
+                val neighbors = listOf(
+                    GridCoord(cur.row - 1, cur.col),
+                    GridCoord(cur.row + 1, cur.col),
+                    GridCoord(cur.row, cur.col - 1),
+                    GridCoord(cur.row, cur.col + 1)
+                )
+                neighbors.forEach { n ->
+                    if (n in cellMap && visited.add(n)) {
+                        queue.addLast(n)
+                    }
+                }
+            }
+            assertEquals("Crossword graph should be single connected component", cellMap.size, visited.size)
+        }
+    }
+}

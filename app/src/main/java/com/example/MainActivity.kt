@@ -32,6 +32,8 @@ import com.example.spider.SpiderViewModel
 import com.example.sudoku.SudokuScreen
 import com.example.sudoku.SudokuViewModel
 import com.example.ui.theme.MyApplicationTheme
+import com.example.wordconnect.WordConnectScreen
+import com.example.wordconnect.WordConnectViewModel
 import com.example.wordguess.WordGuessScreen
 import com.example.wordguess.WordGuessViewModel
 
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val spiderViewModel: SpiderViewModel by viewModels()
     private val sudokuViewModel: SudokuViewModel by viewModels()
     private val wordGuessViewModel: WordGuessViewModel by viewModels()
+    private val wordConnectViewModel: WordConnectViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
                             spiderViewModel = spiderViewModel,
                             sudokuViewModel = sudokuViewModel,
                             wordGuessViewModel = wordGuessViewModel,
+                            wordConnectViewModel = wordConnectViewModel,
                             onSelectGame = { selected -> activeGame = selected }
                         )
 
@@ -121,6 +125,11 @@ class MainActivity : ComponentActivity() {
                             viewModel = wordGuessViewModel,
                             onBackToHome = { activeGame = null }
                         )
+
+                        GameDestination.WORD_CONNECT -> WordConnectScreen(
+                            viewModel = wordConnectViewModel,
+                            onBackToHome = { activeGame = null }
+                        )
                     }
                 }
             }
@@ -136,6 +145,7 @@ private fun HomeDestinationContent(
     spiderViewModel: SpiderViewModel,
     sudokuViewModel: SudokuViewModel,
     wordGuessViewModel: WordGuessViewModel,
+    wordConnectViewModel: WordConnectViewModel,
     onSelectGame: (GameDestination) -> Unit
 ) {
     val mineState by minesweeperViewModel.uiState.collectAsStateWithLifecycle()
@@ -144,6 +154,7 @@ private fun HomeDestinationContent(
     val spiderState by spiderViewModel.uiState.collectAsStateWithLifecycle()
     val sudokuState by sudokuViewModel.uiState.collectAsStateWithLifecycle()
     val wordGuessState by wordGuessViewModel.uiState.collectAsStateWithLifecycle()
+    val wordConnectState by wordConnectViewModel.uiState.collectAsStateWithLifecycle()
 
     val mineWins = mineState.stats.values.sumOf { it.won }
     val sudokuWins = sudokuState.stats.values.sumOf { it.won }
@@ -208,6 +219,16 @@ private fun HomeDestinationContent(
             accentColor = Color(0xFFE11D48),
             imageRes = R.drawable.simple_word_guess_thumb_1795886862841,
             testTag = "game_card_word_guess"
+        ),
+        GameMenuEntry(
+            destination = GameDestination.WORD_CONNECT,
+            title = "Word Connect",
+            wins = wordConnectState.stats.puzzlesSolved,
+            dailyStreak = wordConnectState.dailyStreak,
+            isInProgress = wordConnectState.status == GameStatus.RUNNING,
+            accentColor = Color(0xFF0284C7),
+            imageRes = R.drawable.simple_word_connect_thumb_1796151791274,
+            testTag = "game_card_word_connect"
         )
     )
 

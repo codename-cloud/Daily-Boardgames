@@ -93,7 +93,8 @@ enum class GameDestination {
     FREECELL,
     SPIDER_SOLITAIRE,
     SUDOKU,
-    WORD_GUESS
+    WORD_GUESS,
+    WORD_CONNECT
 }
 
 data class GameMenuEntry(

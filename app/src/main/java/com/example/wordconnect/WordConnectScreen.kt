@@ -1,0 +1,1274 @@
+package com.example.wordconnect
+
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.common.AppSettingsStore
+import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadePillButton
+import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyStreakDialog
+import com.example.common.GameTutorialDialog
+import com.example.common.SettingsDialog
+import com.example.common.rememberArcadeThemeColors
+import com.example.home.GameDestination
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private val WordConnectAccent = Color(0xFF0284C7)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WordConnectScreen(
+    viewModel: WordConnectViewModel,
+    onBackToHome: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler(onBack = onBackToHome)
+
+    val context = LocalContext.current
+    var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        AppSettingsStore.init(context)
+        viewModel.refreshSharedSettings()
+        if (!AppSettingsStore.hasSeenTutorial(GameDestination.WORD_CONNECT)) {
+            showTutorialDialog = true
+        }
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val isDark = LocalIsDarkTheme.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    var activeDraggedWord by remember { mutableStateOf("") }
+    val puzzle = uiState.game.puzzle
+    val wheelCount = puzzle.wheelLetters.size
+    val puzzleMetaLabel = "Puzzle #${puzzle.puzzleNumber} • $wheelCount Letters"
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.Enter -> {
+                        viewModel.onKeyboardEnter()
+                        true
+                    }
+                    Key.Backspace -> {
+                        viewModel.onKeyboardBackspace()
+                        true
+                    }
+                    else -> {
+                        val unicode = event.nativeKeyEvent.unicodeChar
+                        val ch = unicode.toChar().uppercaseChar()
+                        if (ch in 'A'..'Z') {
+                            viewModel.onKeyboardChar(ch)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                }
+            },
+        containerColor = colors.screenBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { _ ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.screenBackground)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .displayCutoutPadding()
+        ) {
+            ArcadeGameHUD(
+                title = "Word Connect",
+                leftCounterValue = uiState.game.wordsRemaining,
+                leftCounterTag = "wordconnect_remaining_counter",
+                timerSeconds = uiState.timerSeconds,
+                status = uiState.status,
+                isOledMode = uiState.isOledMode,
+                dailyStreak = uiState.dailyStreak,
+                onBackClick = onBackToHome,
+                onResetClick = { viewModel.loadCurrentPuzzle() },
+                onOpenSettings = { viewModel.showSettingsDialog(true) },
+                onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
+                onOpenStats = { viewModel.showStatsDialog(true) },
+                landscapeActionsContent = {
+                    Text(
+                        text = puzzleMetaLabel,
+                        color = colors.secondaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
+                    Text(
+                        text = uiState.difficulty.label,
+                        color = WordConnectAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = puzzleMetaLabel,
+                        color = colors.secondaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("wordconnect_puzzle_label")
+                    )
+
+                    Text(
+                        text = uiState.difficulty.label,
+                        color = WordConnectAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("wordconnect_difficulty_label")
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CrosswordGridBoard(
+                                puzzle = puzzle,
+                                revealedCells = uiState.game.revealedCells,
+                                isDark = isDark,
+                                isOledMode = uiState.isOledMode
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            WordPreviewBar(
+                                activeWord = activeDraggedWord.ifEmpty { uiState.keyboardPreview },
+                                feedbackMessage = uiState.feedbackMessage,
+                                shakeTrigger = uiState.shakePreviewTrigger,
+                                isDark = isDark,
+                                isOledMode = uiState.isOledMode
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            WordWheelDeck(
+                                game = uiState.game,
+                                isDark = isDark,
+                                isOledMode = uiState.isOledMode,
+                                maxWheelDiameter = 204.dp,
+                                onDragWordChanged = { activeDraggedWord = it },
+                                onWheelNodeStepped = viewModel::onWheelNodeStepped,
+                                onSubmitWord = viewModel::submitWord,
+                                onShuffle = viewModel::shuffleWheel,
+                                onRandomHint = viewModel::useRandomHint,
+                                onOpenBonusWords = { viewModel.showBonusWordsDialog(true) }
+                            )
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CrosswordGridBoard(
+                                puzzle = puzzle,
+                                revealedCells = uiState.game.revealedCells,
+                                isDark = isDark,
+                                isOledMode = uiState.isOledMode
+                            )
+                        }
+
+                        WordPreviewBar(
+                            activeWord = activeDraggedWord.ifEmpty { uiState.keyboardPreview },
+                            feedbackMessage = uiState.feedbackMessage,
+                            shakeTrigger = uiState.shakePreviewTrigger,
+                            isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+
+                        WordWheelDeck(
+                            game = uiState.game,
+                            isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            maxWheelDiameter = 236.dp,
+                            onDragWordChanged = { activeDraggedWord = it },
+                            onWheelNodeStepped = viewModel::onWheelNodeStepped,
+                            onSubmitWord = viewModel::submitWord,
+                            onShuffle = viewModel::shuffleWheel,
+                            onRandomHint = viewModel::useRandomHint,
+                            onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
+                            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (uiState.showDailyStreakDialog) {
+        DailyStreakDialog(
+            streak = uiState.dailyStreak,
+            isOledMode = uiState.isOledMode,
+            gameLabel = "Word Connect",
+            onDismiss = {
+                viewModel.showDailyStreakDialog(false)
+                if (uiState.game.isWon) {
+                    viewModel.loadCurrentPuzzle()
+                }
+            }
+        )
+    }
+
+    if (uiState.showVictoryDialog) {
+        val wordCount = uiState.game.puzzle.targetWords.size
+        ArcadeVictoryDialog(
+            title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
+            subtitle = "You solved all $wordCount words in ${uiState.timerSeconds}s and earned +1 Hint.",
+            isNewBest = uiState.isNewBestTime,
+            isOledMode = uiState.isOledMode,
+            onPlayAgain = { viewModel.loadCurrentPuzzle() },
+            onBackToHome = {
+                viewModel.dismissVictoryDialog()
+                onBackToHome()
+            },
+            onDismiss = { viewModel.dismissVictoryDialog() }
+        )
+    }
+
+    if (uiState.showBonusWordsDialog) {
+        WordConnectBonusWordsDialog(
+            bonusWords = uiState.game.bonusWordsFound,
+            progressTowardHint = uiState.game.bonusProgressTowardHint,
+            isOledMode = uiState.isOledMode,
+            onDismiss = { viewModel.showBonusWordsDialog(false) }
+        )
+    }
+
+    if (uiState.showSettingsDialog) {
+        SettingsDialog(
+            title = "Word Connect Settings",
+            isOledMode = uiState.isOledMode,
+            showThemeSection = false,
+            showSoundAndHapticsSection = false,
+            showFlagHapticsSection = false,
+            showAppUpdatesOption = false,
+            onOpenTutorial = {
+                viewModel.showSettingsDialog(false)
+                showTutorialDialog = true
+            },
+            onDismiss = { viewModel.showSettingsDialog(false) },
+            gameOptionsContent = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Wheel Difficulty",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        Text(
+                            text = "Higher difficulties add more letters to the wheel",
+                            fontSize = 12.sp,
+                            color = colors.secondaryText
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            WordConnectDifficulty.entries.forEach { diff ->
+                                ArcadePillButton(
+                                    label = diff.label,
+                                    selected = uiState.difficulty == diff,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = WordConnectAccent,
+                                    onClick = { viewModel.setDifficulty(diff) },
+                                    testTag = "wordconnect_diff_${diff.name.lowercase()}"
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            Text(
+                                text = "Unlimited Hints",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                                color = colors.primaryText
+                            )
+                            Text(
+                                text = "Use lightbulb hints freely",
+                                fontSize = 12.sp,
+                                color = colors.secondaryText
+                            )
+                        }
+                        Switch(
+                            checked = uiState.game.unlimitedHints,
+                            onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
+                            modifier = Modifier.testTag("wordconnect_unlimited_hints_switch")
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    if (uiState.showStatsDialog) {
+        WordConnectStatsDialog(
+            stats = uiState.stats,
+            hintsRemaining = uiState.game.hintsRemaining,
+            unlimitedHints = uiState.game.unlimitedHints,
+            isOledMode = uiState.isOledMode,
+            onReset = { viewModel.resetStats() },
+            onDismiss = { viewModel.showStatsDialog(false) }
+        )
+    }
+
+    if (showTutorialDialog) {
+        GameTutorialDialog(
+            game = GameDestination.WORD_CONNECT,
+            isOledMode = uiState.isOledMode,
+            onDismiss = {
+                showTutorialDialog = false
+                AppSettingsStore.markTutorialSeen(context, GameDestination.WORD_CONNECT)
+            }
+        )
+    }
+}
+
+@Composable
+private fun CrosswordGridBoard(
+    puzzle: CrosswordPuzzle,
+    revealedCells: Set<GridCoord>,
+    isDark: Boolean,
+    isOledMode: Boolean
+) {
+    val rows = puzzle.rows.coerceAtLeast(1)
+    val cols = puzzle.cols.coerceAtLeast(1)
+    val effectiveOled = isDark && isOledMode
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("wordconnect_grid"),
+        contentAlignment = Alignment.Center
+    ) {
+        val gap = if (cols >= 9 || rows >= 9) 3.dp else 4.dp
+        val maxTileW = (maxWidth - gap * (cols - 1)) / cols
+        val maxTileH = (maxHeight - gap * (rows - 1)) / rows
+        val tileSize = minOf(maxTileW, maxTileH).coerceIn(22.dp, 46.dp)
+        val cornerRadius = (tileSize.value * 0.2f).coerceIn(4f, 8f).dp
+        val letterSize = (tileSize.value * 0.52f).coerceIn(12f, 24f).sp
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(gap),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            for (r in 0 until rows) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (c in 0 until cols) {
+                        val coord = GridCoord(r, c)
+                        val letter = puzzle.cellLetters[coord]
+                        if (letter == null) {
+                            Spacer(modifier = Modifier.size(tileSize))
+                        } else {
+                            val isRevealed = coord in revealedCells
+                            val popScale by animateFloatAsState(
+                                targetValue = if (isRevealed) 1f else 0.96f,
+                                animationSpec = spring(dampingRatio = 0.55f, stiffness = 450f),
+                                label = "wc_cell_${r}_$c"
+                            )
+                            val tileBg = when {
+                                isRevealed -> WordConnectAccent
+                                effectiveOled -> Color(0xFF141821)
+                                isDark -> Color(0xFF1E293B)
+                                else -> Color.White.copy(alpha = 0.92f)
+                            }
+                            val tileBorder = when {
+                                isRevealed -> WordConnectAccent
+                                effectiveOled -> Color(0xFF334155)
+                                isDark -> Color(0xFF475569)
+                                else -> Color(0xFF94A3B8)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(tileSize)
+                                    .graphicsLayer {
+                                        scaleX = popScale
+                                        scaleY = popScale
+                                    }
+                                    .clip(RoundedCornerShape(cornerRadius))
+                                    .background(tileBg)
+                                    .border(
+                                        width = 1.25.dp,
+                                        color = tileBorder,
+                                        shape = RoundedCornerShape(cornerRadius)
+                                    )
+                                    .testTag("wordconnect_cell_${r}_${c}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isRevealed) {
+                                    Text(
+                                        text = letter.toString(),
+                                        color = Color.White,
+                                        fontFamily = OutfitFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = letterSize,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WordPreviewBar(
+    activeWord: String,
+    feedbackMessage: String?,
+    shakeTrigger: Int,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val shakeOffset = remember { Animatable(0f) }
+
+    LaunchedEffect(shakeTrigger) {
+        if (shakeTrigger > 0) {
+            val offsets = listOf(-12f, 12f, -9f, 9f, -5f, 5f, 0f)
+            for (target in offsets) {
+                shakeOffset.animateTo(target, tween(durationMillis = 36))
+            }
+        }
+    }
+
+    val effectiveOled = isDark && isOledMode
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            activeWord.isNotEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer { translationX = shakeOffset.value }
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(WordConnectAccent)
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                        .testTag("wordconnect_preview_pill"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = activeWord,
+                        color = Color.White,
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        letterSpacing = 2.sp
+                    )
+                }
+            }
+
+            feedbackMessage != null -> {
+                val text = feedbackMessage.orEmpty()
+                val bg = if (effectiveOled) {
+                    Color(0xFF1E293B)
+                } else if (isDark) {
+                    Color(0xFFF8FAFC)
+                } else {
+                    Color(0xFF0F172A)
+                }
+                val fg = if (!effectiveOled && isDark) {
+                    Color(0xFF0F172A)
+                } else {
+                    Color.White
+                }
+
+                AnimatedVisibility(
+                    visible = true,
+                    enter = fadeIn(tween(120)),
+                    exit = fadeOut(tween(160))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .graphicsLayer { translationX = shakeOffset.value }
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(bg)
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("wordconnect_feedback_banner"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = text,
+                            color = fg,
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WordWheelDeck(
+    game: WordConnectGameState,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    maxWheelDiameter: Dp,
+    onDragWordChanged: (String) -> Unit,
+    onWheelNodeStepped: () -> Unit,
+    onSubmitWord: (String) -> Unit,
+    onShuffle: () -> Unit,
+    onRandomHint: () -> Unit,
+    onOpenBonusWords: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val wheelSize = maxWheelDiameter
+    val hintBadgeText = if (game.unlimitedHints) "∞" else game.hintsRemaining.toString()
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 368.dp)
+            .height(wheelSize + 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Top-Left: Shuffle
+        WheelSideButton(
+            icon = Icons.Default.Shuffle,
+            contentDescription = "Shuffle Letters",
+            badgeText = null,
+            isDark = isDark,
+            isOledMode = isOledMode,
+            onClick = onShuffle,
+            testTag = "wordconnect_shuffle_button",
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 6.dp, top = 4.dp)
+        )
+
+        // Top-Right: Hint
+        WheelSideButton(
+            icon = Icons.Default.Lightbulb,
+            contentDescription = "Reveal Letter Hint ($hintBadgeText remaining)",
+            badgeText = hintBadgeText,
+            isDark = isDark,
+            isOledMode = isOledMode,
+            onClick = onRandomHint,
+            testTag = "wordconnect_hint_button",
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 6.dp, top = 4.dp)
+        )
+
+        // Bottom-Left: Bonus Words Book
+        WheelSideButton(
+            icon = Icons.Default.MenuBook,
+            contentDescription = "Bonus Words (${game.bonusWordsFound.size})",
+            badgeText = game.bonusWordsFound.size.toString(),
+            isDark = isDark,
+            isOledMode = isOledMode,
+            onClick = onOpenBonusWords,
+            testTag = "wordconnect_bonus_button",
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 6.dp, bottom = 4.dp)
+        )
+
+        CircularLetterWheel(
+            orderedLetters = game.orderedWheelLetters,
+            wheelDiameter = wheelSize,
+            isDark = isDark,
+            isOledMode = isOledMode,
+            onDragWordChanged = onDragWordChanged,
+            onWheelNodeStepped = onWheelNodeStepped,
+            onSubmitWord = onSubmitWord
+        )
+    }
+}
+
+@Composable
+private fun WheelSideButton(
+    icon: ImageVector,
+    contentDescription: String,
+    badgeText: String?,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    val effectiveOled = isDark && isOledMode
+    val bg = when {
+        effectiveOled -> Color(0xFF141821)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White
+    }
+    val borderColor = when {
+        effectiveOled -> Color(0xFF2D3748)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFFCBD5E1)
+    }
+    val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
+
+    Box(
+        modifier = modifier.size(54.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(1.5.dp, borderColor, CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = contentDescription,
+                    onClick = onClick
+                )
+                .testTag(testTag),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        if (badgeText != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(WordConnectAccent)
+                    .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = badgeText,
+                    color = Color.White,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircularLetterWheel(
+    orderedLetters: List<Pair<Int, Char>>,
+    wheelDiameter: Dp,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    onDragWordChanged: (String) -> Unit,
+    onWheelNodeStepped: () -> Unit,
+    onSubmitWord: (String) -> Unit
+) {
+    val effectiveOled = isDark && isOledMode
+    val density = LocalDensity.current
+    val letterCount = orderedLetters.size.coerceAtLeast(1)
+
+    val nodeDiameter = when {
+        letterCount <= 5 -> 50.dp
+        letterCount == 6 -> 45.dp
+        letterCount == 7 -> 41.dp
+        else -> 37.dp
+    }
+    val letterFontSize = when {
+        letterCount <= 5 -> 24.sp
+        letterCount == 6 -> 21.sp
+        letterCount == 7 -> 19.sp
+        else -> 17.sp
+    }
+
+    val wheelSizePx = with(density) { wheelDiameter.toPx() }
+    val nodeDiameterPx = with(density) { nodeDiameter.toPx() }
+    val nodeRadiusPx = nodeDiameterPx / 2f
+    val ringRadiusPx = (wheelSizePx / 2f) - nodeRadiusPx - with(density) { 10.dp.toPx() }
+    val center = Offset(wheelSizePx / 2f, wheelSizePx / 2f)
+
+    val nodeCenters = remember(orderedLetters, wheelSizePx, ringRadiusPx) {
+        orderedLetters.indices.map { index ->
+            val angle = (-PI / 2.0) + (2.0 * PI * index.toDouble() / letterCount.toDouble())
+            Offset(
+                x = center.x + (ringRadiusPx * cos(angle)).toFloat(),
+                y = center.y + (ringRadiusPx * sin(angle)).toFloat()
+            )
+        }
+    }
+
+    var selectedPositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
+    var dragPointer by remember(orderedLetters) { mutableStateOf<Offset?>(null) }
+
+    val latestOrderedLetters by rememberUpdatedState(orderedLetters)
+    val latestNodeCenters by rememberUpdatedState(nodeCenters)
+    val latestOnDragWordChanged by rememberUpdatedState(onDragWordChanged)
+    val latestOnStepped by rememberUpdatedState(onWheelNodeStepped)
+    val latestOnSubmit by rememberUpdatedState(onSubmitWord)
+
+    val wheelBg = when {
+        effectiveOled -> Color(0xFF0E131D)
+        isDark -> Color(0xFF1E293B).copy(alpha = 0.92f)
+        else -> Color.White.copy(alpha = 0.94f)
+    }
+    val wheelBorder = when {
+        effectiveOled -> Color(0xFF283548)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFFCBD5E1)
+    }
+
+    Box(
+        modifier = Modifier
+            .size(wheelDiameter)
+            .clip(CircleShape)
+            .background(wheelBg)
+            .border(2.dp, wheelBorder, CircleShape)
+            .pointerInput(orderedLetters) {
+                val hitRadius = nodeRadiusPx * 1.18f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val initialHit = latestNodeCenters.indexOfFirst { c ->
+                        hypot(down.position.x - c.x, down.position.y - c.y) <= hitRadius
+                    }
+                    if (initialHit < 0) return@awaitEachGesture
+
+                    down.consume()
+                    var currentSelection = listOf(initialHit)
+                    selectedPositions = currentSelection
+                    dragPointer = down.position
+                    latestOnStepped()
+                    latestOnDragWordChanged(
+                        currentSelection.joinToString("") { pos ->
+                            latestOrderedLetters[pos].second.toString()
+                        }
+                    )
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+                        change.consume()
+                        dragPointer = change.position
+
+                        val hitPos = latestNodeCenters.indexOfFirst { c ->
+                            hypot(change.position.x - c.x, change.position.y - c.y) <= hitRadius
+                        }
+                        if (hitPos >= 0) {
+                            val previousPos = currentSelection.dropLast(1).lastOrNull()
+                            if (previousPos != null && hitPos == previousPos) {
+                                currentSelection = currentSelection.dropLast(1)
+                                selectedPositions = currentSelection
+                                latestOnStepped()
+                                latestOnDragWordChanged(
+                                    currentSelection.joinToString("") { pos ->
+                                        latestOrderedLetters[pos].second.toString()
+                                    }
+                                )
+                            } else if (hitPos !in currentSelection) {
+                                currentSelection = currentSelection + hitPos
+                                selectedPositions = currentSelection
+                                latestOnStepped()
+                                latestOnDragWordChanged(
+                                    currentSelection.joinToString("") { pos ->
+                                        latestOrderedLetters[pos].second.toString()
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    val submitted = currentSelection.joinToString("") { pos ->
+                        latestOrderedLetters[pos].second.toString()
+                    }
+                    selectedPositions = emptyList()
+                    dragPointer = null
+                    latestOnDragWordChanged("")
+                    if (submitted.length >= 2) {
+                        latestOnSubmit(submitted)
+                    }
+                }
+            }
+            .testTag("wordconnect_wheel")
+    ) {
+        // Connector path behind nodes
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            if (selectedPositions.isNotEmpty()) {
+                val points = selectedPositions.map { pos -> nodeCenters[pos] }.toMutableList()
+                dragPointer?.let { pointer ->
+                    points.add(pointer)
+                }
+                if (points.size >= 2) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(points.first().x, points.first().y)
+                        for (i in 1 until points.size) {
+                            lineTo(points[i].x, points[i].y)
+                        }
+                    }
+                    drawPath(
+                        path = path,
+                        color = WordConnectAccent.copy(alpha = 0.72f),
+                        style = Stroke(
+                            width = 9.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
+                }
+            }
+        }
+
+        // Letter nodes positioned around the circle
+        orderedLetters.forEachIndexed { pos, (letterIdx, ch) ->
+            val nodeCenter = nodeCenters[pos]
+            val isSelected = pos in selectedPositions
+            val nodeBg = if (isSelected) {
+                WordConnectAccent
+            } else {
+                Color.Transparent
+            }
+            val letterColor = when {
+                isSelected -> Color.White
+                isDark -> Color.White
+                else -> Color(0xFF0F172A)
+            }
+
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            x = (nodeCenter.x - nodeRadiusPx).roundToInt(),
+                            y = (nodeCenter.y - nodeRadiusPx).roundToInt()
+                        )
+                    }
+                    .size(nodeDiameter)
+                    .clip(CircleShape)
+                    .background(nodeBg)
+                    .testTag("wordconnect_wheel_letter_$letterIdx"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = ch.toString(),
+                    color = letterColor,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = letterFontSize,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WordConnectBonusWordsDialog(
+    bonusWords: List<String>,
+    progressTowardHint: Int,
+    isOledMode: Boolean,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val progressRatio = (progressTowardHint.toFloat() / WordConnectEngine.BONUS_WORDS_PER_HINT.toFloat())
+        .coerceIn(0f, 1f)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = "Bonus Words",
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("wordconnect_bonus_dialog"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Valid extra words earn hints! Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words for +1 Hint.",
+                    fontSize = 13.sp,
+                    color = colors.secondaryText
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Next Hint Progress",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = colors.primaryText
+                        )
+                        Text(
+                            text = "$progressTowardHint / ${WordConnectEngine.BONUS_WORDS_PER_HINT}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = WordConnectAccent
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { progressRatio },
+                        color = WordConnectAccent,
+                        trackColor = colors.pillInactiveBg,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                    )
+                }
+
+                if (bonusWords.isEmpty()) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = colors.pillInactiveBg.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "No bonus words found in this puzzle yet. Swipe extra 3+ letter words from the wheel!",
+                            fontSize = 13.sp,
+                            color = colors.secondaryText,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        bonusWords.sorted().forEach { word ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(WordConnectAccent.copy(alpha = 0.16f))
+                                    .border(1.dp, WordConnectAccent.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = word,
+                                    fontFamily = OutfitFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = colors.primaryText
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+@Composable
+private fun WordConnectStatsDialog(
+    stats: WordConnectStats,
+    hintsRemaining: Int,
+    unlimitedHints: Boolean,
+    isOledMode: Boolean,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = "Word Connect Statistics",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("wordconnect_stats_dialog"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    StatColumn("Puzzles", stats.puzzlesSolved.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn("Words", stats.wordsFoundTotal.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn("Bonus", stats.bonusWordsTotal.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn(
+                        "Hints",
+                        if (unlimitedHints) "∞" else hintsRemaining.toString(),
+                        colors.primaryText,
+                        colors.secondaryText
+                    )
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Current Puzzle",
+                            fontSize = 13.sp,
+                            color = colors.secondaryText
+                        )
+                        Text(
+                            text = "#${stats.currentPuzzleNumber}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = colors.primaryText
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Best Time: ${stats.bestTimeSeconds?.let { "${it}s" } ?: "—"}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.secondaryText
+                    )
+                    TextButton(onClick = onReset) {
+                        Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+@Composable
+private fun StatColumn(
+    label: String,
+    value: String,
+    valueColor: Color,
+    labelColor: Color
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 20.sp,
+            color = valueColor
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            color = labelColor
+        )
+    }
+}

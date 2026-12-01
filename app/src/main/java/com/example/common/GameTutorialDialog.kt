@@ -80,7 +80,11 @@ enum class TutorialVisualType {
     WORD_GUESS_GRID,
     WORD_GUESS_GREEN,
     WORD_GUESS_YELLOW,
-    WORD_GUESS_KEYBOARD
+    WORD_GUESS_KEYBOARD,
+    WC_WHEEL,
+    WC_CROSSWORD,
+    WC_BONUS,
+    WC_HINTS
 }
 
 internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when (game) {
@@ -221,6 +225,29 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.WORD_GUESS_KEYBOARD
         )
     )
+
+    GameDestination.WORD_CONNECT -> listOf(
+        TutorialStep(
+            title = "Swipe Letters to Form Words",
+            description = "Drag your finger across letters on the bottom wheel to spell words, then release to submit. Backtrack to deselect the last letter.",
+            visualType = TutorialVisualType.WC_WHEEL
+        ),
+        TutorialStep(
+            title = "Fill the Crossword Grid",
+            description = "Each target word snaps into its intersecting row or column. Fill every square on the board to solve the puzzle!",
+            visualType = TutorialVisualType.WC_CROSSWORD
+        ),
+        TutorialStep(
+            title = "Find Bonus Words for Hints",
+            description = "Valid extra words that aren't on the board go into your Bonus Words book. Every 3 bonus words earn +1 Hint!",
+            visualType = TutorialVisualType.WC_BONUS
+        ),
+        TutorialStep(
+            title = "Hints, Shuffle & Bigger Wheels",
+            description = "Use the Lightbulb for a random letter hint or Shuffle to view new combinations. Harder difficulties pack up to 8 letters!",
+            visualType = TutorialVisualType.WC_HINTS
+        )
+    )
 }
 
 internal fun gameTitleFor(game: GameDestination): String = when (game) {
@@ -230,6 +257,7 @@ internal fun gameTitleFor(game: GameDestination): String = when (game) {
     GameDestination.SPIDER_SOLITAIRE -> "Spider Solitaire"
     GameDestination.SUDOKU -> "Sudoku"
     GameDestination.WORD_GUESS -> "Word Guess"
+    GameDestination.WORD_CONNECT -> "Word Connect"
 }
 
 internal fun gameAccentFor(game: GameDestination): Color = when (game) {
@@ -239,6 +267,7 @@ internal fun gameAccentFor(game: GameDestination): Color = when (game) {
     GameDestination.SPIDER_SOLITAIRE -> Color(0xFF7C3AED)
     GameDestination.SUDOKU -> Color(0xFFD97706)
     GameDestination.WORD_GUESS -> Color(0xFFE11D48)
+    GameDestination.WORD_CONNECT -> Color(0xFF0284C7)
 }
 
 @Composable
@@ -867,6 +896,132 @@ private fun TutorialIllustration(
                 }
             }
             ArcadePillButton(label = "Hard Mode", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+        }
+
+        TutorialVisualType.WC_WHEEL -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "STAR",
+                    color = Color.White,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    letterSpacing = 1.5.sp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(if (isOledMode) Color(0xFF111827) else if (isDark) Color(0xFF1E293B) else Color.White)
+                    .border(1.5.dp, Color(0xFF475569), CircleShape)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.size(66.dp)
+                ) {
+                    Text("S", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("T", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text("R", color = if (isDark || isOledMode) Color.White else Color(0xFF0F172A), fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    }
+                    Text("A", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                }
+            }
+        }
+
+        TutorialVisualType.WC_CROSSWORD -> Column(
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                MiniCrosswordCell("B", filled = true, accent = accent, isDark = isDark, isOledMode = isOledMode)
+                MiniCrosswordCell("E", filled = true, accent = accent, isDark = isDark, isOledMode = isOledMode)
+                MiniCrosswordCell("A", filled = true, accent = accent, isDark = isDark, isOledMode = isOledMode)
+                MiniCrosswordCell("T", filled = true, accent = accent, isDark = isDark, isOledMode = isOledMode)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Spacer(modifier = Modifier.size(28.dp))
+                MiniCrosswordCell("A", filled = false, accent = accent, isDark = isDark, isOledMode = isOledMode)
+                Spacer(modifier = Modifier.size(28.dp))
+                MiniCrosswordCell("E", filled = false, accent = accent, isDark = isDark, isOledMode = isOledMode)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Spacer(modifier = Modifier.size(28.dp))
+                MiniCrosswordCell("T", filled = false, accent = accent, isDark = isDark, isOledMode = isOledMode)
+                Spacer(modifier = Modifier.size(28.dp))
+                MiniCrosswordCell("A", filled = false, accent = accent, isDark = isDark, isOledMode = isOledMode)
+            }
+        }
+
+        TutorialVisualType.WC_BONUS -> Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArcadePillButton(label = "📖 3 Bonus", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+            Text("→", color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            ArcadePillButton(label = "💡 +1 Hint", selected = true, isOledMode = isOledMode, accentColor = Color(0xFFF59E0B), onClick = {})
+        }
+
+        TutorialVisualType.WC_HINTS -> Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArcadePillButton(label = "🔀 Shuffle", selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = "💡 Hint", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+        }
+    }
+}
+
+@Composable
+private fun MiniCrosswordCell(
+    letter: String,
+    filled: Boolean,
+    accent: Color,
+    isDark: Boolean,
+    isOledMode: Boolean
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(
+                when {
+                    filled -> accent
+                    isOledMode -> Color(0xFF141821)
+                    isDark -> Color(0xFF1E293B)
+                    else -> Color.White
+                }
+            )
+            .border(
+                1.2.dp,
+                if (filled) accent else Color(0xFF64748B),
+                RoundedCornerShape(5.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (filled) {
+            Text(
+                text = letter,
+                color = Color.White,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 14.sp
+            )
         }
     }
 }

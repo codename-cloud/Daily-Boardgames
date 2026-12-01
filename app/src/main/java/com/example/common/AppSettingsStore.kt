@@ -75,7 +75,8 @@ object AppSettingsStore {
                 GameDestination.FREECELL to DailyStreakManager(appContext, "freecell_daily_streak_prefs"),
                 GameDestination.SPIDER_SOLITAIRE to DailyStreakManager(appContext, "spider_daily_streak_prefs"),
                 GameDestination.SUDOKU to DailyStreakManager(appContext, "sudoku_daily_streak_prefs"),
-                GameDestination.WORD_GUESS to DailyStreakManager(appContext, "word_guess_daily_streak_prefs")
+                GameDestination.WORD_GUESS to DailyStreakManager(appContext, "word_guess_daily_streak_prefs"),
+                GameDestination.WORD_CONNECT to DailyStreakManager(appContext, "word_connect_daily_streak_prefs")
             )
             dailySweepStreakManager = DailyStreakManager(appContext, "daily_sweep_streak_prefs")
             reloadFromPrefs()

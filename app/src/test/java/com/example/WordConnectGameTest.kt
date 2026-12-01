@@ -205,6 +205,17 @@ class WordConnectGameTest {
         assertEquals(state.wheelOrder.sorted(), shuffled.wheelOrder.sorted())
     }
 
+    @Test
+    fun testNewGameResetsHintsAndBonusProgress() {
+        val game = WordConnectEngine.createGame(
+            puzzleNumber = 3,
+            difficulty = WordConnectDifficulty.FIVE_LETTERS
+        )
+        assertEquals(0, game.hintsRemaining)
+        assertEquals(0, game.bonusProgressTowardHint)
+        assertTrue(game.bonusWordsFound.isEmpty())
+    }
+
     private fun assertValidCrosswordGeometry(placed: List<com.example.wordconnect.PlacedWord>) {
         val cellMap = mutableMapOf<GridCoord, Char>()
         val dirsMap = mutableMapOf<GridCoord, MutableSet<WordOrientation>>()

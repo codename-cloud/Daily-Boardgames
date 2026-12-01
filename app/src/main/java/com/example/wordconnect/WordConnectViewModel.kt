@@ -22,7 +22,7 @@ data class WordConnectUiState(
     val game: WordConnectGameState = WordConnectEngine.createGame(
         puzzleNumber = 1,
         difficulty = WordConnectDifficulty.PROGRESSIVE,
-        hintsRemaining = 5,
+        hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
         bonusProgressTowardHint = 0,
         unlimitedHints = false
     ),
@@ -92,8 +92,8 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val nextGame = WordConnectEngine.createGame(
             puzzleNumber = puzzleNumber,
             difficulty = difficulty,
-            hintsRemaining = statsRepository.getHintsRemaining(),
-            bonusProgressTowardHint = statsRepository.getBonusProgressTowardHint(),
+            hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
+            bonusProgressTowardHint = 0,
             unlimitedHints = statsRepository.isUnlimitedHints()
         )
         _uiState.update {
@@ -159,10 +159,6 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
             is WordConnectSubmitResult.BonusWordFound -> {
                 statsRepository.recordBonusWordFound()
-                statsRepository.saveHintState(
-                    result.nextState.hintsRemaining,
-                    result.nextState.bonusProgressTowardHint
-                )
                 if (state.isSoundEnabled) soundManager.playClick()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
@@ -225,7 +221,6 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (state.status == GameStatus.READY) {
             startTimer()
         }
-        statsRepository.saveHintState(nextGame.hintsRemaining, nextGame.bonusProgressTowardHint)
 
         if (state.isSoundEnabled) soundManager.playFlag()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -307,12 +302,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun resetStats() {
         statsRepository.resetStats()
-        _uiState.update {
-            it.copy(
-                stats = statsRepository.getStats(),
-                game = it.game.copy(bonusProgressTowardHint = statsRepository.getBonusProgressTowardHint())
-            )
-        }
+        _uiState.update { it.copy(stats = statsRepository.getStats()) }
     }
 
     private fun handlePuzzleSolved(solvedGame: WordConnectGameState) {
@@ -321,15 +311,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         timerJob?.cancel()
 
         val time = _uiState.value.timerSeconds
-        val rewardedGame = solvedGame.copy(
-            hintsRemaining = solvedGame.hintsRemaining + 1,
-            isWon = true
-        )
+        val completedGame = solvedGame.copy(isWon = true)
         val updatedStats = statsRepository.recordPuzzleSolved(
-            targetWordsCount = rewardedGame.puzzle.targetWords.size,
-            timeSeconds = time,
-            hintsAfterReward = rewardedGame.hintsRemaining,
-            bonusProgressTowardHint = rewardedGame.bonusProgressTowardHint
+            targetWordsCount = completedGame.puzzle.targetWords.size,
+            timeSeconds = time
         )
         val isNewBest = updatedStats.bestTimeSeconds == time
         val isFirstWinToday = AppSettingsStore.recordDailyWin(
@@ -339,11 +324,11 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
 
         if (_uiState.value.isSoundEnabled) soundManager.playVictory(viewModelScope)
-        triggerFeedback("Puzzle Solved! +1 Hint", durationMs = 2200L)
+        triggerFeedback("Puzzle Solved!", durationMs = 2200L)
 
         _uiState.update {
             it.copy(
-                game = rewardedGame,
+                game = completedGame,
                 status = GameStatus.WON,
                 stats = updatedStats,
                 isNewBestTime = isNewBest,

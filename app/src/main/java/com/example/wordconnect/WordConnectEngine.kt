@@ -66,7 +66,7 @@ data class WordConnectGameState(
     val foundWords: Set<String> = emptySet(),
     val revealedCells: Set<GridCoord> = emptySet(),
     val bonusWordsFound: List<String> = emptyList(),
-    val hintsRemaining: Int = 5,
+    val hintsRemaining: Int = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
     val bonusProgressTowardHint: Int = 0,
     val unlimitedHints: Boolean = false,
     val isWon: Boolean = false,
@@ -96,6 +96,7 @@ sealed class WordConnectSubmitResult {
 }
 
 object WordConnectEngine {
+    const val DEFAULT_HINTS_PER_GAME = 0
     const val BONUS_WORDS_PER_HINT = 3
     private const val MAX_GRID_ROWS = 11
     private const val MAX_GRID_COLS = 11
@@ -103,9 +104,9 @@ object WordConnectEngine {
     fun createGame(
         puzzleNumber: Int,
         difficulty: WordConnectDifficulty,
-        hintsRemaining: Int,
-        bonusProgressTowardHint: Int,
-        unlimitedHints: Boolean
+        hintsRemaining: Int = DEFAULT_HINTS_PER_GAME,
+        bonusProgressTowardHint: Int = 0,
+        unlimitedHints: Boolean = false
     ): WordConnectGameState {
         val puzzle = generatePuzzle(puzzleNumber = puzzleNumber, difficulty = difficulty)
         val initialOrder = puzzle.wheelLetters.indices.toList()

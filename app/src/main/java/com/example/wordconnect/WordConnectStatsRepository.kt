@@ -35,21 +35,6 @@ class WordConnectStatsRepository(context: Context) {
         prefs.edit().putBoolean("unlimited_hints", enabled).apply()
     }
 
-    fun getHintsRemaining(): Int = prefs.getInt("hints_remaining", 5).coerceAtLeast(0)
-
-    fun getBonusProgressTowardHint(): Int =
-        prefs.getInt("bonus_toward_hint", 0).coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
-
-    fun saveHintState(hintsRemaining: Int, bonusProgressTowardHint: Int) {
-        prefs.edit()
-            .putInt("hints_remaining", hintsRemaining.coerceAtLeast(0))
-            .putInt(
-                "bonus_toward_hint",
-                bonusProgressTowardHint.coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
-            )
-            .apply()
-    }
-
     fun getCurrentPuzzleNumber(): Int = prefs.getInt("current_puzzle_number", 1).coerceAtLeast(1)
 
     fun getStats(): WordConnectStats {
@@ -70,9 +55,7 @@ class WordConnectStatsRepository(context: Context) {
 
     fun recordPuzzleSolved(
         targetWordsCount: Int,
-        timeSeconds: Int,
-        hintsAfterReward: Int,
-        bonusProgressTowardHint: Int
+        timeSeconds: Int
     ): WordConnectStats {
         val cur = getStats()
         val newBest = if (cur.bestTimeSeconds == null || timeSeconds < cur.bestTimeSeconds) {
@@ -86,11 +69,6 @@ class WordConnectStatsRepository(context: Context) {
             putInt("puzzles_solved", cur.puzzlesSolved + 1)
             putInt("words_found_total", cur.wordsFoundTotal + targetWordsCount)
             putInt("best_time", newBest)
-            putInt("hints_remaining", hintsAfterReward.coerceAtLeast(0))
-            putInt(
-                "bonus_toward_hint",
-                bonusProgressTowardHint.coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
-            )
             apply()
         }
         return getStats()
@@ -99,13 +77,11 @@ class WordConnectStatsRepository(context: Context) {
     fun resetStats() {
         val difficulty = getDifficulty()
         val unlimitedHints = isUnlimitedHints()
-        val hints = getHintsRemaining()
         val puzzleNumber = getCurrentPuzzleNumber()
         prefs.edit()
             .clear()
             .putString("difficulty", difficulty.name)
             .putBoolean("unlimited_hints", unlimitedHints)
-            .putInt("hints_remaining", hints)
             .putInt("current_puzzle_number", puzzleNumber)
             .apply()
     }

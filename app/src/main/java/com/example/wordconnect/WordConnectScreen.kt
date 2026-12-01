@@ -366,7 +366,7 @@ fun WordConnectScreen(
         val wordCount = uiState.game.puzzle.targetWords.size
         ArcadeVictoryDialog(
             title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
-            subtitle = "You solved all $wordCount words in ${uiState.timerSeconds}s and earned +1 Hint.",
+            subtitle = "You solved all $wordCount words in ${uiState.timerSeconds}s.",
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.loadCurrentPuzzle() },
@@ -735,8 +735,8 @@ private fun WordWheelDeck(
         // Bottom-Left: Bonus Words Book
         WheelSideButton(
             icon = Icons.Default.MenuBook,
-            contentDescription = "Bonus Words (${game.bonusProgressTowardHint} of ${WordConnectEngine.BONUS_WORDS_PER_HINT} toward next hint, ${game.bonusWordsFound.size} in this puzzle)",
-            badgeText = "${game.bonusProgressTowardHint}/${WordConnectEngine.BONUS_WORDS_PER_HINT}",
+            contentDescription = "Bonus Words (${game.bonusWordsFound.size})",
+            badgeText = game.bonusWordsFound.size.toString(),
             isDark = isDark,
             isOledMode = isOledMode,
             onClick = onOpenBonusWords,
@@ -1160,7 +1160,7 @@ private fun WordConnectBonusWordsDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Valid extra words earn hints! Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words across puzzles for +1 Hint.",
+                    text = "Valid extra words earn hints for this puzzle! Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words for +1 Hint.",
                     fontSize = 13.sp,
                     color = colors.secondaryText
                 )
@@ -1195,26 +1195,14 @@ private fun WordConnectBonusWordsDialog(
                     )
                 }
 
-                Text(
-                    text = "This Puzzle (${bonusWords.size})",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = colors.primaryText
-                )
-
                 if (bonusWords.isEmpty()) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = colors.pillInactiveBg.copy(alpha = 0.6f)),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val emptyCopy = if (progressTowardHint > 0) {
-                            "No bonus words found in this puzzle yet. Your $progressTowardHint/${WordConnectEngine.BONUS_WORDS_PER_HINT} hint progress carried over from earlier puzzles."
-                        } else {
-                            "No bonus words found in this puzzle yet. Swipe or tap extra 3+ letter words from the wheel!"
-                        }
                         Text(
-                            text = emptyCopy,
+                            text = "No bonus words found in this puzzle yet. Swipe or tap extra 3+ letter words from the wheel!",
                             fontSize = 13.sp,
                             color = colors.secondaryText,
                             modifier = Modifier.padding(12.dp)

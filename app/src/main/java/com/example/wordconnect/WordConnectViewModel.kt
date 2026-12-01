@@ -307,7 +307,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun resetStats() {
         statsRepository.resetStats()
-        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+        _uiState.update {
+            it.copy(
+                stats = statsRepository.getStats(),
+                game = it.game.copy(bonusProgressTowardHint = statsRepository.getBonusProgressTowardHint())
+            )
+        }
     }
 
     private fun handlePuzzleSolved(solvedGame: WordConnectGameState) {

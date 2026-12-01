@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -228,8 +229,8 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
 
     GameDestination.WORD_CONNECT -> listOf(
         TutorialStep(
-            title = "Swipe Letters to Form Words",
-            description = "Drag your finger across letters on the bottom wheel to spell words, then release to submit. Backtrack to deselect the last letter.",
+            title = "Swipe or Tap Letters",
+            description = "Drag across letters on the wheel and release to submit—or tap letters one by one, then tap the center ✓ button once you have 3 or more.",
             visualType = TutorialVisualType.WC_WHEEL
         ),
         TutorialStep(
@@ -937,9 +938,23 @@ private fun TutorialIllustration(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("T", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                        Text("R", color = if (isDark || isOledMode) Color.White else Color(0xFF0F172A), fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text("R", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                     Text("A", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF16A34A)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
                 }
             }
         }

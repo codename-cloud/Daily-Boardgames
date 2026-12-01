@@ -151,7 +151,8 @@ object WordConnectEngine {
         val seedIndex = ((poolOffset % seedPool.size) + seedPool.size) % seedPool.size
         val seedWord = seedPool[seedIndex]
 
-        val subWords = WordConnectDictionary.subWordsFor(seedWord)
+        val targetCandidates = WordConnectDictionary.targetWordsFor(seedWord)
+        val allSubWords = WordConnectDictionary.subWordsFor(seedWord)
         val desiredMaxWords = when (seedWord.length) {
             4 -> 5
             5 -> 7
@@ -160,15 +161,24 @@ object WordConnectEngine {
             else -> 11
         }
 
-        val placed = packBestCrossword(
+        val primaryCandidates = if (targetCandidates.size >= 3) targetCandidates else allSubWords
+        var placed = packBestCrossword(
             seedWord = seedWord,
-            candidates = subWords,
+            candidates = primaryCandidates,
             desiredMaxWords = desiredMaxWords,
             randomSeed = safeNumber * 31337L + seedWord.hashCode()
         )
+        if (placed.size < 3 && primaryCandidates !== allSubWords) {
+            placed = packBestCrossword(
+                seedWord = seedWord,
+                candidates = allSubWords,
+                desiredMaxWords = desiredMaxWords,
+                randomSeed = safeNumber * 31337L + seedWord.hashCode()
+            )
+        }
 
         val placedSet = placed.map { it.word }.toSet()
-        val bonusWords = subWords.filterNot { it in placedSet }.toSet()
+        val bonusWords = allSubWords.filterNot { it in placedSet }.toSet()
 
         val rng = Random(safeNumber * 9973L + seedWord.hashCode())
         val wheelLetters = seedWord.toList().shuffled(rng)

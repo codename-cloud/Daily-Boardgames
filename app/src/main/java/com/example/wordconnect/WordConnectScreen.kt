@@ -9,6 +9,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Shuffle
@@ -745,6 +748,7 @@ private fun WordWheelDeck(
 
         CircularLetterWheel(
             orderedLetters = game.orderedWheelLetters,
+            isWon = game.isWon,
             wheelDiameter = wheelSize,
             isDark = isDark,
             isOledMode = isOledMode,
@@ -831,6 +835,7 @@ private fun WheelSideButton(
 @Composable
 private fun CircularLetterWheel(
     orderedLetters: List<Pair<Int, Char>>,
+    isWon: Boolean,
     wheelDiameter: Dp,
     isDark: Boolean,
     isOledMode: Boolean,
@@ -871,7 +876,9 @@ private fun CircularLetterWheel(
         }
     }
 
-    var selectedPositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
+    var tappedPositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
+    var swipePositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
+    var pressedPosition by remember(orderedLetters) { mutableStateOf<Int?>(null) }
     var dragPointer by remember(orderedLetters) { mutableStateOf<Offset?>(null) }
 
     val latestOrderedLetters by rememberUpdatedState(orderedLetters)
@@ -879,6 +886,18 @@ private fun CircularLetterWheel(
     val latestOnDragWordChanged by rememberUpdatedState(onDragWordChanged)
     val latestOnStepped by rememberUpdatedState(onWheelNodeStepped)
     val latestOnSubmit by rememberUpdatedState(onSubmitWord)
+    val latestIsWon by rememberUpdatedState(isWon)
+
+    LaunchedEffect(orderedLetters, isWon) {
+        tappedPositions = emptyList()
+        swipePositions = emptyList()
+        pressedPosition = null
+        dragPointer = null
+        latestOnDragWordChanged("")
+    }
+
+    val activePositions = if (swipePositions.isNotEmpty()) swipePositions else tappedPositions
+    val canSubmitTapped = tappedPositions.size >= 3 && swipePositions.isEmpty() && !isWon
 
     val wheelBg = when {
         effectiveOled -> Color(0xFF0E131D)
@@ -899,23 +918,25 @@ private fun CircularLetterWheel(
             .border(2.dp, wheelBorder, CircleShape)
             .pointerInput(orderedLetters) {
                 val hitRadius = nodeRadiusPx * 1.18f
+                val touchSlopPx = viewConfiguration.touchSlop
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    if (latestIsWon) return@awaitEachGesture
                     val initialHit = latestNodeCenters.indexOfFirst { c ->
                         hypot(down.position.x - c.x, down.position.y - c.y) <= hitRadius
                     }
                     if (initialHit < 0) return@awaitEachGesture
 
                     down.consume()
-                    var currentSelection = listOf(initialHit)
-                    selectedPositions = currentSelection
-                    dragPointer = down.position
-                    latestOnStepped()
-                    latestOnDragWordChanged(
-                        currentSelection.joinToString("") { pos ->
+                    val downPos = down.position
+                    var didEnterSwipe = false
+                    var currentSwipe = emptyList<Int>()
+                    pressedPosition = initialHit
+
+                    fun wordFor(positions: List<Int>): String =
+                        positions.joinToString("") { pos ->
                             latestOrderedLetters[pos].second.toString()
                         }
-                    )
 
                     while (true) {
                         val event = awaitPointerEvent()
@@ -925,43 +946,69 @@ private fun CircularLetterWheel(
                             break
                         }
                         change.consume()
-                        dragPointer = change.position
 
                         val hitPos = latestNodeCenters.indexOfFirst { c ->
                             hypot(change.position.x - c.x, change.position.y - c.y) <= hitRadius
                         }
-                        if (hitPos >= 0) {
-                            val previousPos = currentSelection.dropLast(1).lastOrNull()
-                            if (previousPos != null && hitPos == previousPos) {
-                                currentSelection = currentSelection.dropLast(1)
-                                selectedPositions = currentSelection
+
+                        if (!didEnterSwipe) {
+                            val movedDistance = hypot(
+                                change.position.x - downPos.x,
+                                change.position.y - downPos.y
+                            )
+                            val draggedToOtherNode = hitPos >= 0 && hitPos != initialHit
+                            if (draggedToOtherNode || movedDistance > touchSlopPx) {
+                                didEnterSwipe = true
+                                pressedPosition = null
+                                tappedPositions = emptyList()
+                                currentSwipe = listOf(initialHit)
+                                if (draggedToOtherNode) {
+                                    currentSwipe = currentSwipe + hitPos
+                                }
+                                swipePositions = currentSwipe
+                                dragPointer = change.position
                                 latestOnStepped()
-                                latestOnDragWordChanged(
-                                    currentSelection.joinToString("") { pos ->
-                                        latestOrderedLetters[pos].second.toString()
-                                    }
-                                )
-                            } else if (hitPos !in currentSelection) {
-                                currentSelection = currentSelection + hitPos
-                                selectedPositions = currentSelection
-                                latestOnStepped()
-                                latestOnDragWordChanged(
-                                    currentSelection.joinToString("") { pos ->
-                                        latestOrderedLetters[pos].second.toString()
-                                    }
-                                )
+                                latestOnDragWordChanged(wordFor(currentSwipe))
+                            }
+                        } else {
+                            dragPointer = change.position
+                            if (hitPos >= 0) {
+                                val previousPos = currentSwipe.dropLast(1).lastOrNull()
+                                if (previousPos != null && hitPos == previousPos) {
+                                    currentSwipe = currentSwipe.dropLast(1)
+                                    swipePositions = currentSwipe
+                                    latestOnStepped()
+                                    latestOnDragWordChanged(wordFor(currentSwipe))
+                                } else if (hitPos !in currentSwipe) {
+                                    currentSwipe = currentSwipe + hitPos
+                                    swipePositions = currentSwipe
+                                    latestOnStepped()
+                                    latestOnDragWordChanged(wordFor(currentSwipe))
+                                }
                             }
                         }
                     }
 
-                    val submitted = currentSelection.joinToString("") { pos ->
-                        latestOrderedLetters[pos].second.toString()
-                    }
-                    selectedPositions = emptyList()
-                    dragPointer = null
-                    latestOnDragWordChanged("")
-                    if (submitted.length >= 2) {
-                        latestOnSubmit(submitted)
+                    pressedPosition = null
+                    if (didEnterSwipe) {
+                        val submitted = wordFor(currentSwipe)
+                        swipePositions = emptyList()
+                        dragPointer = null
+                        latestOnDragWordChanged("")
+                        if (submitted.length >= 2) {
+                            latestOnSubmit(submitted)
+                        }
+                    } else {
+                        val nextTapped = when {
+                            initialHit == tappedPositions.lastOrNull() -> tappedPositions.dropLast(1)
+                            initialHit !in tappedPositions -> tappedPositions + initialHit
+                            else -> tappedPositions
+                        }
+                        if (nextTapped != tappedPositions) {
+                            tappedPositions = nextTapped
+                            latestOnStepped()
+                            latestOnDragWordChanged(wordFor(nextTapped))
+                        }
                     }
                 }
             }
@@ -969,8 +1016,8 @@ private fun CircularLetterWheel(
     ) {
         // Connector path behind nodes
         Canvas(modifier = Modifier.fillMaxSize()) {
-            if (selectedPositions.isNotEmpty()) {
-                val points = selectedPositions.map { pos -> nodeCenters[pos] }.toMutableList()
+            if (activePositions.isNotEmpty()) {
+                val points = activePositions.map { pos -> nodeCenters[pos] }.toMutableList()
                 dragPointer?.let { pointer ->
                     points.add(pointer)
                 }
@@ -997,11 +1044,12 @@ private fun CircularLetterWheel(
         // Letter nodes positioned around the circle
         orderedLetters.forEachIndexed { pos, (letterIdx, ch) ->
             val nodeCenter = nodeCenters[pos]
-            val isSelected = pos in selectedPositions
-            val nodeBg = if (isSelected) {
-                WordConnectAccent
-            } else {
-                Color.Transparent
+            val isSelected = pos in activePositions
+            val isPressed = pos == pressedPosition && !isSelected
+            val nodeBg = when {
+                isSelected -> WordConnectAccent
+                isPressed -> WordConnectAccent.copy(alpha = 0.25f)
+                else -> Color.Transparent
             }
             val letterColor = when {
                 isSelected -> Color.White
@@ -1030,6 +1078,48 @@ private fun CircularLetterWheel(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = letterFontSize,
                     textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        // Center checkmark submit button shown after 3+ tapped letters
+        AnimatedVisibility(
+            visible = canSubmitTapped,
+            enter = fadeIn(tween(150)) + scaleIn(
+                initialScale = 0.72f,
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f)
+            ),
+            exit = fadeOut(tween(110)) + scaleOut(targetScale = 0.75f),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF16A34A))
+                    .border(2.dp, Color.White.copy(alpha = 0.92f), CircleShape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Submit spelled word"
+                    ) {
+                        val wordToSubmit = tappedPositions.joinToString("") { pos ->
+                            orderedLetters[pos].second.toString()
+                        }
+                        tappedPositions = emptyList()
+                        dragPointer = null
+                        onDragWordChanged("")
+                        if (wordToSubmit.length >= 3) {
+                            onSubmitWord(wordToSubmit)
+                        }
+                    }
+                    .testTag("wordconnect_submit_check_button"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Submit spelled word",
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
@@ -1111,7 +1201,7 @@ private fun WordConnectBonusWordsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No bonus words found in this puzzle yet. Swipe extra 3+ letter words from the wheel!",
+                            text = "No bonus words found in this puzzle yet. Swipe or tap extra 3+ letter words from the wheel!",
                             fontSize = 13.sp,
                             color = colors.secondaryText,
                             modifier = Modifier.padding(12.dp)

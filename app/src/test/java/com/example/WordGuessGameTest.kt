@@ -18,7 +18,13 @@ class WordGuessGameTest {
         assertTrue(WordGuessDictionary.ANSWERS.all { it.length == 5 && it.all { ch -> ch in 'A'..'Z' } })
         assertTrue(WordGuessDictionary.ALL_VALID_GUESSES.all { it.length == 5 && it.all { ch -> ch in 'A'..'Z' } })
         assertTrue(WordGuessDictionary.isValidWord("crane"))
+        assertTrue(WordGuessDictionary.isValidWord("tears"))
+        assertTrue(WordGuessDictionary.isValidWord("tares"))
         assertFalse(WordGuessDictionary.isValidWord("zzzzz"))
+        assertFalse(WordGuessDictionary.isValidWord("ascog"))
+        assertFalse(WordGuessDictionary.isValidWord("hapax"))
+        assertFalse(WordGuessDictionary.isValidWord("coaxe"))
+        assertFalse(WordGuessDictionary.isValidWord("clicks"))
     }
 
     @Test

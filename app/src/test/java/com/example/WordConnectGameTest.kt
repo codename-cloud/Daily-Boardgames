@@ -34,10 +34,30 @@ class WordConnectGameTest {
                     "Expected at least 3 placed words for $difficulty puzzle $n (${puzzle.seedWord})",
                     puzzle.placedWords.size >= 3
                 )
+                assertTrue(
+                    "Expected placed words to come from PREFERRED_TARGET_WORDS for ${puzzle.seedWord}: ${puzzle.targetWords}",
+                    puzzle.targetWords.all { it in WordConnectDictionary.PREFERRED_TARGET_WORDS }
+                )
                 assertEquals(puzzle.seedWord.length, puzzle.wheelLetters.size)
                 assertValidCrosswordGeometry(puzzle.placedWords)
             }
         }
+    }
+
+    @Test
+    fun testDictionaryIncludesEverydayWordsAndExcludesObscureScrabbleTerms() {
+        listOf("TEARS", "TARES", "HER", "HERS", "NEWS", "RATES", "STARS", "TREASURE").forEach { word ->
+            assertTrue("Expected $word to be valid", WordConnectDictionary.isValidWord(word))
+        }
+        listOf("TELA", "TELD", "TEFF", "SYCE", "VROW", "VUGG", "XYST").forEach { obscure ->
+            assertFalse("Expected $obscure to be excluded", WordConnectDictionary.isValidWord(obscure))
+        }
+        val starlingSubs = WordConnectDictionary.subWordsFor("STARLING")
+        assertTrue("Expected STARLING subwords to include STAIR", "STAIR" in starlingSubs)
+        assertTrue("Expected STARLING subwords to include TRAIL", "TRAIL" in starlingSubs)
+        val treasureSubs = WordConnectDictionary.subWordsFor("TREASURE")
+        assertTrue("Expected TREASURE subwords to include TEARS", "TEARS" in treasureSubs)
+        assertTrue("Expected TREASURE subwords to include TARES", "TARES" in treasureSubs)
     }
 
     @Test

@@ -271,6 +271,39 @@ class PerGameDailyStreakTest {
         assertTrue(AppSettingsStore.hasSeenWelcomeTutorial())
     }
 
+    @Test
+    fun testDailySweepStreakTracksConsecutiveSweepsAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertEquals(0, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertFalse(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
+
+        // Win 5 of 6 games — Daily Sweep is not earned yet
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.MINESWEEPER)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.FREECELL)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SPIDER_SOLITAIRE)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SUDOKU)
+        assertEquals(0, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertFalse(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
+
+        // Win the 6th game — Daily Sweep is earned for today
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertTrue(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
+
+        // Extra wins on the same day do not double-increment the sweep streak
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.MINESWEEPER)
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+
+        // Persists across process restart
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertTrue(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

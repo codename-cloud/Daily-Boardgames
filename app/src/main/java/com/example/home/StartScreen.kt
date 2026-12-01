@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,9 +35,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -103,6 +107,7 @@ data class GameMenuEntry(
     val testTag: String
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StartScreen(
     games: List<GameMenuEntry>,
@@ -112,11 +117,13 @@ fun StartScreen(
     val context = LocalContext.current
     val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val dailyStreaks by AppSettingsStore.dailyStreaks.collectAsStateWithLifecycle()
+    val dailySweepStreak by AppSettingsStore.dailySweepStreak.collectAsStateWithLifecycle()
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(settings.isOledMode)
     val isDark = LocalIsDarkTheme.current
 
     var selectedStreakEntry by remember { mutableStateOf<GameMenuEntry?>(null) }
+    var showDailySweepStreakDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showDailySweepCelebration by remember { mutableStateOf(false) }
@@ -307,68 +314,179 @@ fun StartScreen(
                             else -> colors.primaryText
                         }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.cardBackground)
-                                .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.cardBackground)
+                                    .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Daily Wins",
-                                    fontFamily = OutfitFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.5.sp,
-                                    color = colors.primaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (totalTrackedGames < games.size) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
+                                ) {
                                     Text(
-                                        text = "$totalTrackedGames of ${games.size} games selected",
-                                        fontSize = 11.sp,
-                                        color = colors.secondaryText,
+                                        text = "Daily Wins",
+                                        fontFamily = OutfitFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                        color = colors.primaryText,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.testTag("home_daily_wins_subset_label")
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (totalTrackedGames < games.size) {
+                                        Text(
+                                            text = "$totalTrackedGames of ${games.size} games selected",
+                                            fontSize = 11.sp,
+                                            color = colors.secondaryText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.testTag("home_daily_wins_subset_label")
+                                        )
+                                    }
+                                }
+
+                                val counterPulseScale by animateFloatAsState(
+                                    targetValue = if (showDailySweepCelebration) 1.14f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
+                                    label = "daily_wins_counter_pulse"
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            scaleX = counterPulseScale
+                                            scaleY = counterPulseScale
+                                        }
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(counterBg)
+                                        .border(1.dp, counterBorder, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$completedTodayCount / $totalTrackedGames",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        color = counterTextColor,
+                                        modifier = Modifier.testTag("home_today_counter")
                                     )
                                 }
                             }
 
-                            val counterPulseScale by animateFloatAsState(
-                                targetValue = if (showDailySweepCelebration) 1.14f else 1f,
-                                animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
-                                label = "daily_wins_counter_pulse"
-                            )
+                            val hasSweepStreak = dailySweepStreak.currentStreak > 0
+                            val streakBg = if (hasSweepStreak) {
+                                Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.12f)
+                            } else {
+                                colors.pillInactiveBg
+                            }
+                            val streakBorder = if (hasSweepStreak) {
+                                Color(0xFFEA580C).copy(alpha = if (isDark) 0.45f else 0.35f)
+                            } else {
+                                colors.cardBorder
+                            }
+                            val streakIconTint = if (hasSweepStreak) {
+                                Color(0xFFF97316)
+                            } else {
+                                colors.secondaryText
+                            }
+                            val streakTextColor = if (hasSweepStreak) {
+                                if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+                            } else {
+                                colors.secondaryText
+                            }
 
-                            Box(
-                                modifier = Modifier
-                                    .graphicsLayer {
-                                        scaleX = counterPulseScale
-                                        scaleY = counterPulseScale
-                                    }
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(counterBg)
-                                    .border(1.dp, counterBorder, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
+                            val sweepBg = if (allCompleted) {
+                                Color(0xFF16A34A).copy(alpha = if (isDark) 0.16f else 0.12f)
+                            } else {
+                                colors.pillInactiveBg
+                            }
+                            val sweepBorder = if (allCompleted) {
+                                Color(0xFF16A34A).copy(alpha = if (isDark) 0.45f else 0.35f)
+                            } else {
+                                colors.cardBorder
+                            }
+                            val sweepIconTint = if (allCompleted) {
+                                if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+                            } else {
+                                colors.secondaryText
+                            }
+                            val sweepTextColor = if (allCompleted) {
+                                if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                            } else {
+                                colors.secondaryText
+                            }
+
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = "$completedTodayCount / $totalTrackedGames",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    color = counterTextColor,
-                                    modifier = Modifier.testTag("home_today_counter")
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(streakBg)
+                                        .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
+                                            onClick = { showDailySweepStreakDialog = true }
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .testTag("home_daily_sweep_streak_pill"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = streakIconTint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "${dailySweepStreak.currentStreak}d Streak",
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = streakTextColor,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(sweepBg)
+                                        .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .testTag("home_daily_sweep_status_pill"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.EmojiEvents,
+                                        contentDescription = null,
+                                        tint = sweepIconTint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Daily Sweep!",
+                                        fontFamily = OutfitFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = sweepTextColor,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -549,6 +667,16 @@ fun StartScreen(
         )
     }
 
+    if (showDailySweepStreakDialog) {
+        DailyStreakDialog(
+            streak = dailySweepStreak,
+            isOledMode = settings.isOledMode,
+            gameLabel = "Daily Sweep",
+            isDailySweep = true,
+            onDismiss = { showDailySweepStreakDialog = false }
+        )
+    }
+
     if (showSettingsDialog) {
         SettingsDialog(
             title = "App Settings",
@@ -647,51 +775,30 @@ private fun GameSelectionCard(
                 modifier = Modifier.fillMaxSize()
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
+            if (entry.isInProgress) {
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFF16A34A))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    DailyStreakBadge(
-                        streak = entry.dailyStreak,
-                        isOledMode = true,
-                        isDark = isDark,
-                        onClick = onStreakClick,
-                        modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
                     )
-                }
-
-                if (entry.isInProgress) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(Color(0xFF16A34A))
-                            .padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text(
-                            text = "Resume",
-                            color = Color.White,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = "Resume",
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -700,7 +807,7 @@ private fun GameSelectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = entry.title,
@@ -711,14 +818,30 @@ private fun GameSelectionCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = winCountLabel(entry.wins),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.secondaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = winCountLabel(entry.wins),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 6.dp)
+                )
+                DailyStreakBadge(
+                    streak = entry.dailyStreak,
+                    isOledMode = isOledMode,
+                    isDark = isDark,
+                    onClick = onStreakClick,
+                    modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+                )
+            }
         }
     }
 }
@@ -803,7 +926,9 @@ private fun CompactGameRowCard(
             isOledMode = isOledMode,
             isDark = isDark,
             onClick = onStreakClick,
-            modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+            modifier = Modifier
+                .align(Alignment.Bottom)
+                .testTag("${entry.testTag}_streak_badge")
         )
     }
 }

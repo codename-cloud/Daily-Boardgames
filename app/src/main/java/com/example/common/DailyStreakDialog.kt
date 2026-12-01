@@ -50,9 +50,40 @@ internal data class DailyStreakDialogCopy(
     val buttonLabel: String
 )
 
-internal fun resolveDailyStreakDialogCopy(streak: DailyStreak): DailyStreakDialogCopy {
+internal fun resolveDailyStreakDialogCopy(
+    streak: DailyStreak,
+    isDailySweep: Boolean = false
+): DailyStreakDialogCopy {
     val count = streak.currentStreak
     val isAwardedToday = streak.isWinAwardedToday
+
+    if (isDailySweep) {
+        return when {
+            !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
+                title = "Start a Sweep Streak!",
+                subtitle = "Complete every tracked game in the same day to earn a Daily Sweep and start your streak!",
+                buttonLabel = "Let's Play!"
+            )
+            !isAwardedToday -> {
+                val dayLabel = if (count == 1) "day" else "days"
+                DailyStreakDialogCopy(
+                    title = "$count-Day Sweep Streak!",
+                    subtitle = "You've earned a Daily Sweep $count $dayLabel in a row! Finish all tracked games today to keep it alive.",
+                    buttonLabel = "Let's Play!"
+                )
+            }
+            count <= 1 -> DailyStreakDialogCopy(
+                title = "Daily Sweep Earned!",
+                subtitle = "You completed all tracked games today! Earn a Daily Sweep every day to build your streak.",
+                buttonLabel = "Keep It Up!"
+            )
+            else -> DailyStreakDialogCopy(
+                title = "$count-Day Sweep Streak!",
+                subtitle = "You've earned a Daily Sweep $count days in a row! Come back tomorrow to keep it going.",
+                buttonLabel = "Keep It Up!"
+            )
+        }
+    }
 
     return when {
         !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
@@ -135,9 +166,10 @@ fun DailyStreakDialog(
     streak: DailyStreak,
     isOledMode: Boolean = false,
     gameLabel: String? = null,
+    isDailySweep: Boolean = false,
     onDismiss: () -> Unit
 ) {
-    val copy = resolveDailyStreakDialogCopy(streak)
+    val copy = resolveDailyStreakDialogCopy(streak, isDailySweep = isDailySweep)
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val containerColor = if (isOledMode) Color(0xFF121212) else MaterialTheme.colorScheme.surface
 

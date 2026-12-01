@@ -54,10 +54,14 @@ object AppSettingsStore {
     private val _dailyStreaks = MutableStateFlow<Map<GameDestination, DailyStreak>>(emptyMap())
     val dailyStreaks: StateFlow<Map<GameDestination, DailyStreak>> = _dailyStreaks.asStateFlow()
 
+    private val _dailySweepStreak = MutableStateFlow(DailyStreak())
+    val dailySweepStreak: StateFlow<DailyStreak> = _dailySweepStreak.asStateFlow()
+
     @Volatile
     private var initialized = false
     private lateinit var prefs: SharedPreferences
     private lateinit var streakManagers: Map<GameDestination, DailyStreakManager>
+    private lateinit var dailySweepStreakManager: DailyStreakManager
 
     fun init(context: Context) {
         if (initialized) return
@@ -73,6 +77,7 @@ object AppSettingsStore {
                 GameDestination.SUDOKU to DailyStreakManager(appContext, "sudoku_daily_streak_prefs"),
                 GameDestination.WORD_GUESS to DailyStreakManager(appContext, "word_guess_daily_streak_prefs")
             )
+            dailySweepStreakManager = DailyStreakManager(appContext, "daily_sweep_streak_prefs")
             reloadFromPrefs()
             initialized = true
         }
@@ -153,6 +158,8 @@ object AppSettingsStore {
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false)
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
+        _dailySweepStreak.value = dailySweepStreakManager.getStreak()
+        syncDailySweepStreakIfEarned()
     }
 
     private fun tutorialPrefKey(game: GameDestination): String =
@@ -236,6 +243,7 @@ object AppSettingsStore {
         val updated = if (enabled) current + game else current - game
         prefs.edit().putBoolean(dailyWinsPrefKey(game), enabled).apply()
         _settings.update { it.copy(dailyWinsGames = updated) }
+        syncDailySweepStreakIfEarned()
     }
 
     fun moveGameOrder(context: Context, game: GameDestination, delta: Int) {
@@ -285,10 +293,16 @@ object AppSettingsStore {
         return _dailyStreaks.value[game] ?: DailyStreak()
     }
 
+    fun getDailySweepStreak(): DailyStreak {
+        return _dailySweepStreak.value
+    }
+
     fun refreshStreak(context: Context, game: GameDestination): DailyStreak {
         init(context)
         val streak = streakManagers.getValue(game).getStreak()
         _dailyStreaks.update { current -> current + (game to streak) }
+        _dailySweepStreak.value = dailySweepStreakManager.getStreak()
+        syncDailySweepStreakIfEarned()
         return streak
     }
 
@@ -296,7 +310,20 @@ object AppSettingsStore {
         init(context)
         val res = streakManagers.getValue(game).recordWin()
         _dailyStreaks.update { current -> current + (game to res.streak) }
+        syncDailySweepStreakIfEarned()
         return res.isFirstWinToday
+    }
+
+    private fun syncDailySweepStreakIfEarned() {
+        val targetGames = _settings.value.dailyWinsGames
+        if (targetGames.isEmpty()) return
+        val allWonToday = targetGames.all { game ->
+            _dailyStreaks.value[game]?.isWinAwardedToday == true
+        }
+        if (allWonToday && !_dailySweepStreak.value.isWinAwardedToday) {
+            val res = dailySweepStreakManager.recordWin()
+            _dailySweepStreak.value = res.streak
+        }
     }
 
     private const val KEY_DAILY_SWEEP_CELEBRATED_DATE = "daily_sweep_celebrated_date"
@@ -344,5 +371,6 @@ object AppSettingsStore {
         initialized = false
         _settings.value = AppSettings()
         _dailyStreaks.value = emptyMap()
+        _dailySweepStreak.value = DailyStreak()
     }
 }

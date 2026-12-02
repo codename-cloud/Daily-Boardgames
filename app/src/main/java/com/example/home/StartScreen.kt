@@ -736,9 +736,6 @@ fun StartScreen(
     }
 }
 
-private fun winCountLabel(wins: Int): String =
-    if (wins == 1) "1 win" else "$wins wins"
-
 @Composable
 private fun GameSelectionCard(
     entry: GameMenuEntry,
@@ -804,45 +801,32 @@ private fun GameSelectionCard(
             }
         }
 
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = entry.title,
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 14.5.sp,
                 color = colors.primaryText,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 6.dp)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = winCountLabel(entry.wins),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 6.dp)
-                )
-                DailyStreakBadge(
-                    streak = entry.dailyStreak,
-                    isOledMode = isOledMode,
-                    isDark = isDark,
-                    onClick = onStreakClick,
-                    modifier = Modifier.testTag("${entry.testTag}_streak_badge")
-                )
-            }
+            DailyStreakBadge(
+                streak = entry.dailyStreak,
+                isOledMode = isOledMode,
+                isDark = isDark,
+                onClick = onStreakClick,
+                modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+            )
         }
     }
 }
@@ -898,27 +882,14 @@ private fun CompactGameRowCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            if (entry.isInProgress) {
                 Text(
-                    text = winCountLabel(entry.wins),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = "Resume",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                    maxLines = 1
                 )
-                if (entry.isInProgress) {
-                    Text(
-                        text = "• Resume",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
-                        maxLines = 1
-                    )
-                }
             }
         }
 
@@ -927,9 +898,7 @@ private fun CompactGameRowCard(
             isOledMode = isOledMode,
             isDark = isDark,
             onClick = onStreakClick,
-            modifier = Modifier
-                .align(Alignment.Bottom)
-                .testTag("${entry.testTag}_streak_badge")
+            modifier = Modifier.testTag("${entry.testTag}_streak_badge")
         )
     }
 }

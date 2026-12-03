@@ -20,6 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -244,8 +247,8 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.WC_BONUS
         ),
         TutorialStep(
-            title = "Hints, Shuffle & Bigger Wheels",
-            description = "Use the Lightbulb for a random letter hint or Shuffle to view new combinations. Harder difficulties pack up to 8 letters!",
+            title = "Hints, Shuffle, Skip & Harder Wheels",
+            description = "Use the Lightbulb for a hint, Shuffle to view new combinations, or Skip to jump to a new puzzle. Harder difficulties pack up to 8 letters!",
             visualType = TutorialVisualType.WC_HINTS
         )
     )
@@ -993,12 +996,76 @@ private fun TutorialIllustration(
         }
 
         TutorialVisualType.WC_HINTS -> Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ArcadePillButton(label = "🔀 Shuffle", selected = false, isOledMode = isOledMode, onClick = {})
-            ArcadePillButton(label = "💡 Hint", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+            TutorialWheelButtonPreview(
+                icon = Icons.Default.Shuffle,
+                label = "Shuffle",
+                isDark = isDark,
+                isOledMode = isOledMode
+            )
+            TutorialWheelButtonPreview(
+                icon = Icons.Default.Lightbulb,
+                label = "Hint",
+                isDark = isDark,
+                isOledMode = isOledMode
+            )
+            TutorialWheelButtonPreview(
+                icon = Icons.Default.SkipNext,
+                label = "Skip",
+                isDark = isDark,
+                isOledMode = isOledMode
+            )
         }
+    }
+}
+
+@Composable
+private fun TutorialWheelButtonPreview(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    isDark: Boolean,
+    isOledMode: Boolean
+) {
+    val bg = when {
+        isOledMode -> Color(0xFF141821)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White
+    }
+    val borderColor = when {
+        isOledMode -> Color(0xFF2D3748)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFFCBD5E1)
+    }
+    val iconTint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+    val labelColor = if (isDark || isOledMode) Color(0xFFCBD5E1) else Color(0xFF475569)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .border(1.5.dp, borderColor, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = labelColor
+        )
     }
 }
 

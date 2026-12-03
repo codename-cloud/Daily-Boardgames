@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -294,7 +295,8 @@ fun WordConnectScreen(
                                 onSubmitWord = viewModel::submitWord,
                                 onShuffle = viewModel::shuffleWheel,
                                 onRandomHint = viewModel::useRandomHint,
-                                onOpenBonusWords = { viewModel.showBonusWordsDialog(true) }
+                                onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
+                                onSkipPuzzle = viewModel::skipToNextPuzzle
                             )
                         }
                     }
@@ -340,6 +342,7 @@ fun WordConnectScreen(
                             onShuffle = viewModel::shuffleWheel,
                             onRandomHint = viewModel::useRandomHint,
                             onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
+                            onSkipPuzzle = viewModel::skipToNextPuzzle,
                             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
                         )
                     }
@@ -692,6 +695,7 @@ private fun WordWheelDeck(
     onShuffle: () -> Unit,
     onRandomHint: () -> Unit,
     onOpenBonusWords: () -> Unit,
+    onSkipPuzzle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val wheelSize = maxWheelDiameter
@@ -744,6 +748,20 @@ private fun WordWheelDeck(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 6.dp, bottom = 4.dp)
+        )
+
+        // Bottom-Right: Skip to Next Puzzle
+        WheelSideButton(
+            icon = Icons.Default.SkipNext,
+            contentDescription = "Skip to New Puzzle",
+            badgeText = null,
+            isDark = isDark,
+            isOledMode = isOledMode,
+            onClick = onSkipPuzzle,
+            testTag = "wordconnect_skip_button",
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 6.dp, bottom = 4.dp)
         )
 
         CircularLetterWheel(

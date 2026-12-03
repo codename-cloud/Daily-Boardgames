@@ -61,6 +61,32 @@ class WordConnectGameTest {
     }
 
     @Test
+    fun testSeedPoolsHaveNoAnagramOrPluralRepeats() {
+        val pools = listOf(
+            WordConnectDictionary.SEEDS_4,
+            WordConnectDictionary.SEEDS_5,
+            WordConnectDictionary.SEEDS_6,
+            WordConnectDictionary.SEEDS_7,
+            WordConnectDictionary.SEEDS_8
+        )
+        val allSeeds = pools.flatten()
+        assertEquals("Expected all seeds across pools to be unique", allSeeds.size, allSeeds.toSet().size)
+
+        pools.forEach { pool ->
+            val signatures = pool.map { it.toCharArray().sorted().joinToString("") }
+            assertEquals("Expected no same-pool anagrams in $pool", pool.size, signatures.toSet().size)
+        }
+
+        val allSeedSet = allSeeds.toSet()
+        for (seed in allSeeds) {
+            assertFalse("Plural repeat found for $seed", "${seed}S" in allSeedSet)
+            assertFalse("Derived -ER repeat found for $seed", "${seed}ER" in allSeedSet)
+            assertFalse("Derived -LY repeat found for $seed", "${seed}LY" in allSeedSet)
+            assertFalse("Derived -ING repeat found for $seed", "${seed}ING" in allSeedSet)
+        }
+    }
+
+    @Test
     fun testProgressiveDifficultyScalesUpToSevenAndEightLetters() {
         val p1 = WordConnectEngine.generatePuzzle(1, WordConnectDifficulty.PROGRESSIVE)
         val p4 = WordConnectEngine.generatePuzzle(4, WordConnectDifficulty.PROGRESSIVE)

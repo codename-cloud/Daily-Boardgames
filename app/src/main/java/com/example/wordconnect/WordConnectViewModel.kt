@@ -121,6 +121,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun skipToNextPuzzle() {
+        val state = _uiState.value
+        if (state.isSoundEnabled) soundManager.playClick()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+        val nextNumber = statsRepository.advanceToNextPuzzle()
+        loadCurrentPuzzle(state.difficulty)
+        triggerFeedback("Puzzle #$nextNumber", durationMs = 1400L)
+    }
+
     fun onWheelNodeStepped() {
         val state = _uiState.value
         if (state.isSoundEnabled) soundManager.playClick()

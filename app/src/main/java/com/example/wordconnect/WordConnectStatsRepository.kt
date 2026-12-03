@@ -37,6 +37,12 @@ class WordConnectStatsRepository(context: Context) {
 
     fun getCurrentPuzzleNumber(): Int = prefs.getInt("current_puzzle_number", 1).coerceAtLeast(1)
 
+    fun advanceToNextPuzzle(): Int {
+        val next = getCurrentPuzzleNumber() + 1
+        prefs.edit().putInt("current_puzzle_number", next).apply()
+        return next
+    }
+
     fun getStats(): WordConnectStats {
         val best = prefs.getInt("best_time", -1)
         return WordConnectStats(

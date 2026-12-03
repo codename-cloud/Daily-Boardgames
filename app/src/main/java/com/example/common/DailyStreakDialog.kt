@@ -75,12 +75,12 @@ internal fun resolveDailyStreakDialogCopy(
             count <= 1 -> DailyStreakDialogCopy(
                 title = "Daily Sweep Earned!",
                 subtitle = "You completed all tracked games today! Earn a Daily Sweep every day to build your streak.",
-                buttonLabel = "Keep It Up!"
+                buttonLabel = "Keep it Up!"
             )
             else -> DailyStreakDialogCopy(
                 title = "$count-Day Sweep Streak!",
                 subtitle = "You've earned a Daily Sweep $count days in a row! Come back tomorrow to keep it going.",
-                buttonLabel = "Keep It Up!"
+                buttonLabel = "Keep it Up!"
             )
         }
     }
@@ -102,12 +102,12 @@ internal fun resolveDailyStreakDialogCopy(
         count <= 1 -> DailyStreakDialogCopy(
             title = "First Win of the Day!",
             subtitle = "You completed your first board today! Win a game every day to keep your streak burning.",
-            buttonLabel = "Keep It Up!"
+            buttonLabel = "Keep it Up!"
         )
         else -> DailyStreakDialogCopy(
             title = "$count-Day Streak!",
             subtitle = "You've won a board $count days in a row! Come back tomorrow to keep the flame alive.",
-            buttonLabel = "Keep It Up!"
+            buttonLabel = "Keep it Up!"
         )
     }
 }

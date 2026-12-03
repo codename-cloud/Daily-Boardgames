@@ -162,7 +162,7 @@ fun DailySweepCelebrationOverlay(
         }
 
         bannerInJob.join()
-        delay(2350)
+        delay(5000)
         bannerAlpha.animateTo(0f, tween(durationMillis = 420, easing = FastOutSlowInEasing))
         confettiJob.join()
         onFinished()

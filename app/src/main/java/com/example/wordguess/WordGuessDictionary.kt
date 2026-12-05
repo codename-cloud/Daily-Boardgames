@@ -308,7 +308,7 @@ object WordGuessDictionary {
         "HAVES", "HAVOC", "HAWED", "HAWKS", "HAWSE", "HAYED", "HAZAN", "HAZED", "HAZER", "HAZES",
         "HEADS", "HEADY", "HEALS", "HEAPS", "HEARD", "HEARS", "HEATS", "HEAVE", "HEEDS", "HEELS",
         "HEFTS", "HEIRS", "HEIST", "HELIX", "HELLS", "HELMS", "HELOT", "HELPS", "HELVE", "HENCE",
-        "HENNA", "HENRY", "HERBS", "HERDS", "HERES", "HERTZ", "HEWED", "HEWER", "HEXAD", "HEXED",
+        "HENNA", "HENRY", "HERBS", "HERDS", "HERES", "HEROS", "HERTZ", "HEWED", "HEWER", "HEXAD", "HEXED",
         "HEXER", "HEXES", "HICKS", "HIDED", "HIDER", "HIDES", "HIGHS", "HIGHT", "HIJAB", "HIKED",
         "HIKER", "HIKES", "HILLS", "HILLY", "HILTS", "HINDS", "HINGS", "HINNY", "HINTS", "HIPPO",
         "HIPPY", "HIRED", "HIRER", "HIRES", "HITCH", "HIVED", "HIVES", "HOARD", "HOARY", "HOBOS",
@@ -583,7 +583,20 @@ object WordGuessDictionary {
         "YOWLS", "YUCCA", "YUCKY", "YUKKY", "YULAN", "YUMMY", "YURTS", "ZAIRE", "ZAMIA", "ZAPPY",
         "ZARFS", "ZAYIN", "ZAZEN", "ZEBEC", "ZEBUS", "ZEROS", "ZESTS", "ZETAS", "ZIBET", "ZILCH",
         "ZINCS", "ZINES", "ZINGS", "ZINGY", "ZIPPY", "ZITIS", "ZLOTY", "ZONED", "ZONES", "ZOOID",
-        "ZOOMS", "ZORIL", "ZOWIE"
+        "ZOOMS", "ZORIL", "ZOWIE",
+        "ADOWN", "ADUST", "AEROS", "AGGRO", "AIRER", "ALEPH", "AMICE", "AMNIO", "ANEAR", "ANENT",
+        "ANILE", "ANTRE", "APHIS", "APIAN", "APISH", "APORT", "APTER", "ARGIL", "ARMET", "ATMAN",
+        "ATRIP", "AVION", "BIDER", "BLATE", "BOYAR", "BRUME", "BURBS", "CAMPO", "CANST", "CARPI",
+        "CHAPE", "CHEMO", "CHERT", "CLADE", "CLAVE", "CLINE", "CONTE", "COPAY", "CORSE", "COVIN",
+        "DERRY", "DITSY", "DOGGO", "DRUSE", "DUOMO", "ECLAT", "EIDOS", "EIKON", "EPACT", "EVERT",
+        "FLEAM", "FUGAL", "GALEA", "GETUP", "GLAIR", "GUACO", "GUNGE", "HADST", "HOKEY", "HOLEY",
+        "HOOCH", "HYING", "ICTUS", "ILEAL", "INGLE", "INTEL", "ISTLE", "JIVEY", "LARUM", "LATIN",
+        "LEPTA", "LETHE", "LIPPY", "LITHO", "LIVRE", "LODEN", "LONGE", "NARES", "NATES", "NITID",
+        "NITTY", "NODUS", "NONET", "NORSE", "OCREA", "OHMIC", "OMBER", "OPAHS", "OREAD", "PAROL",
+        "PATIN", "PAYED", "PEART", "PINTA", "PLICA", "PRANA", "PSOAS", "PZAZZ", "RATHE", "RECUT",
+        "REDAN", "REDOS", "REPOS", "REPRO", "REVET", "RIANT", "RONDE", "SHOED", "SIGIL", "SOPOR",
+        "STANE", "STERE", "STREP", "SUINT", "TABES", "TACHE", "TANTO", "TARGE", "THIOL", "ULEMA",
+        "UNDOS", "UNJAM", "UNLAY", "VEDIC", "WHOSO", "WRYER", "YAPPY"
     ).filter { it.length == 5 && it.all { ch -> ch in 'A'..'Z' } }.toSet()
 
     val ALL_VALID_GUESSES: Set<String> = ANSWERS.toSet() + EXTRA_VALID_GUESSES

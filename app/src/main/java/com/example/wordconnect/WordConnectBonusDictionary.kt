@@ -1,0 +1,150 @@
+package com.example.wordconnect
+
+/**
+ * Curated bonus and everyday English words (lengths 3–8) audited against US English
+ * dictionary references across all Word Connect seed puzzles. Included in [WordConnectDictionary.ALL_WORDS]
+ * so legitimate bonus words and inflections are accepted without altering crossword target selection.
+ */
+internal object WordConnectBonusDictionary {
+
+    val BONUS_3_LETTER_WORDS: List<String> = listOf(
+        "AAH", "ABS", "AKA", "AMI", "ANE", "BEL", "BEN", "BEY", "BRR", "CIS",
+        "CIT", "COS", "CRU", "DAG", "DAH", "DAW", "DEB", "DEY", "DIT", "DOB",
+        "DOL", "DOM", "DOR", "DOS", "DOW", "EAU", "ECU", "EFT", "ELD", "ELL",
+        "ERE", "ERK", "EST", "FEU", "FID", "FIE", "FOO", "FRO", "GAN", "GAR",
+        "GAT", "GIB", "GOA", "HAP", "HEP", "HOO", "HUN", "IDS", "IFS", "INS",
+        "ISM", "KEA", "KEF", "KIF", "KOA", "KOB", "KOP", "KOR", "LEK", "LEV",
+        "LEY", "LIB", "LIN", "LOO", "MAC", "MEH", "MEL", "MEM", "MHO", "MIG",
+        "MIL", "MIM", "MIN", "MIR", "MOA", "MOG", "MOI", "MOL", "MON", "MOT",
+        "MUN", "MUT", "NAH", "NEB", "NEE", "NIM", "NOM", "NOS", "NTH", "OBI",
+        "OCH", "OHO", "OHS", "OIK", "OOF", "OPE", "ORT", "OUD", "OUI", "PAH",
+        "PAM", "PAS", "PED", "PES", "PHI", "POL", "POM", "POO", "QUA", "QUO",
+        "RAH", "REC", "REM", "RES", "RIA", "RIT", "ROM", "ROO", "SAL", "SEN",
+        "SEQ", "SER", "SIM", "SKA", "SOU", "SRI", "SSH", "SUD", "TAW", "THO",
+        "TIL", "TOD", "TUI", "TUM", "UGH", "UMP", "UNI", "UPS", "UTS", "VAR",
+        "VAS", "VEG", "VOE", "WAT", "WEN", "WOT", "YAH", "YER", "YOB", "YOD",
+        "YON"
+    )
+
+    val BONUS_4_LETTER_WORDS: List<String> = listOf(
+        "ABRI", "ACYL", "ADIT", "ADOS", "AERY", "AGON", "AGUE", "AHOY", "AIRT", "ALAR",
+        "ALBA", "ALBS", "ALEE", "ALOW", "AMAH", "AMIE", "AMPS", "ANIL", "ANIS", "ANOA",
+        "ARAK", "ARES", "ARIL", "ARUM", "ARYL", "ASCI", "ASPS", "AWNS", "BACH", "BAHT",
+        "BANC", "BANT", "BARM", "BAST", "BELS", "BEMA", "BERK", "BICE", "BINE", "BLAT",
+        "BOAS", "BOLA", "BOLL", "BOLO", "BORA", "BORT", "BRAE", "BRAW", "BRIT", "BUND",
+        "BYRE", "CADE", "CADI", "CAYS", "CECA", "CEDI", "CELT", "CERE", "CERO", "CHIS",
+        "CION", "CIRE", "CIST", "CLEM", "CONY", "CORM", "COSS", "COTE", "DADO", "DAHS",
+        "DAWS", "DECO", "DEIL", "DELE", "DEME", "DERV", "DIDO", "DITS", "DOIT", "DOLS",
+        "DONA", "DORY", "DOSH", "DOST", "DOTH", "DRAT", "DREE", "DUNT", "DURO", "EBON",
+        "ECHT", "ECUS", "EFTS", "EMOS", "ENOL", "ENOW", "ERGS", "ERNE", "ERSH", "ERST",
+        "ETAS", "ETNA", "ETUI", "EWER", "EYRA", "FAIN", "FARL", "FARO", "FEAL", "FEER",
+        "FEME", "FETA", "FILA", "FINO", "FIRN", "FOIN", "FORA", "FRAE", "FRAP", "FROE",
+        "FROW", "GAGA", "GARS", "GATS", "GAUD", "GAUR", "GEAN", "GENU", "GEST", "GHAT",
+        "GINK", "GIRO", "GITE", "GITS", "GLIA", "GONK", "GORP", "GOWK", "GREE", "GREP",
+        "GUAN", "GUAR", "GULA", "HAAR", "HADE", "HALM", "HAME", "HARL", "HAST", "HAWS",
+        "HECK", "HENT", "HERL", "HERN", "HEST", "HIED", "HIES", "HILA", "HINS", "HIST",
+        "HIYA", "HOAR", "HOLS", "HOLT", "HONS", "IBID", "IDES", "ILEA", "ILIA", "INTI",
+        "IWIS", "KAME", "KAYO", "KEAS", "KELT", "KENT", "KERF", "KERO", "KETO", "KIEF",
+        "KIER", "KINE", "KINO", "KIST", "KOBO", "KOPH", "KOTO", "KRIS", "LAIC", "LARI",
+        "LATI", "LAVS", "LEAL", "LECH", "LEET", "LEHR", "LEIS", "LENO", "LIEF", "LIEN",
+        "LINO", "LIRA", "LIRE", "LITH", "LOGE", "LOTA", "LOTI", "LUDO", "LUES", "MAUN",
+        "MEED", "MENE", "MISO", "MOAS", "MOLA", "MORA", "MOUE", "MURE", "MUTS", "MYNA",
+        "NAIF", "NAOS", "NARD", "NARY", "NEAP", "NIDE", "NIPA", "NISI", "NODI", "NOIL",
+        "NOLO", "NOMA", "NOUS", "NOWT", "ODEA", "OGEE", "OLID", "OLIO", "OMER", "OOPS",
+        "OPAH", "ORLE", "ORTS", "OSES", "OTIC", "OYER", "PALY", "PASE", "PASH", "PEAG",
+        "PEAN", "PEEN", "PEES", "PERE", "PERI", "PHON", "PICA", "PICE", "PIET", "PIRN",
+        "PISH", "PISO", "POME", "POMS", "PONE", "POOS", "PROA", "PUCE", "QUIN", "RAGI",
+        "RALE", "RATA", "REDE", "REFT", "REHI", "RETE", "RHEA", "RHEO", "RIAL", "RIEL",
+        "RILE", "ROCS", "ROIL", "ROTA", "ROUE", "ROUP", "RUED", "RUES", "RYAS", "SAGO",
+        "SAIN", "SARD", "SATI", "SCAD", "SCOP", "SCUP", "SCUT", "SEEL", "SENE", "SERE",
+        "SETA", "SHAD", "SHEW", "SHUL", "SIKE", "SILD", "SINH", "SKAT", "SLOE", "SLUB",
+        "SLUE", "SNIT", "SOBA", "SOLA", "SOMA", "SONE", "SOPH", "SORA", "SORI", "SORN",
+        "SPAE", "SPUE", "STET", "STOA", "STOB", "SURA", "SURD", "TACE", "TAEL", "TAHR",
+        "TAIN", "TALI", "TANA", "TANH", "TETH", "THAR", "THEW", "TOLA", "TOLE", "TOLU",
+        "TOPE", "TORI", "TORT", "TRES", "TRET", "TROW", "TRUG", "TUFA", "TUMS", "UGLI",
+        "UREA", "URIC", "VAIL", "VAIR", "VELA", "VINA", "VOES", "VOLE", "WADI", "WAIN",
+        "WAME", "WERT", "WHIN", "WHOP", "WITE", "WOAD", "WOLD", "WORT", "YEST", "YORK",
+        "ZOON"
+    )
+
+    val BONUS_6_LETTER_WORDS: List<String> = listOf(
+        "ACETIC", "ACTINS", "AETHER", "AIGLET", "AIGRET", "AILING", "ALGINS", "AMBLER", "AMNION", "ANILER",
+        "ANLACE", "ANLAGE", "ANSATE", "AORTIC", "APNEAS", "APPLES", "ARCHON", "ARETES", "ARGOTS", "ARMETS",
+        "ARMLET", "ARPENT", "ASTERN", "ATONIC", "BAKERS", "BANJOS", "BANKET", "BARKED", "BAYARD", "BEAUTS",
+        "BEGIRD", "BETOOK", "BIDING", "BINATE", "BINGOS", "BLAMER", "BLUETS", "BLUING", "BOATEL", "BOTTLE",
+        "BOULES", "BRAKED", "BRAYED", "BRUMAL", "BYROAD", "CADENT", "CAMEOS", "CAMION", "CAMLET", "CANTED",
+        "CAPITA", "CARGOS", "CARNAL", "CARVEL", "CASEIN", "CATION", "CELLOS", "CENTRA", "CERATE", "CERTES",
+        "CHADOR", "CHIDER", "CHILDE", "CITRAL", "CLAVER", "CONTRA", "COOKED", "COPTER", "CORDER", "CORVES",
+        "CRATON", "CRETIC", "CRUETS", "CRUMPS", "CURETS", "CURIES", "CUTESY", "CUTEYS", "CUTIES", "DAIMON",
+        "DANISH", "DARNEL", "DEBARK", "DECANI", "DEVOIR", "DHOLES", "DICAST", "DINGES", "DITTOS", "DIWANS",
+        "DOMING", "DONGLE", "DORIES", "DOUSER", "EARING", "EASTER", "EATERS", "ELEVON", "EMPTOR", "ENATES",
+        "ENISLE", "ENSILE", "EPARCH", "EPICAL", "ERUCTS", "ERUPTS", "ESCHAR", "ESPIAL", "ETCHER", "ETHANE",
+        "FACERS", "FALSIE", "FANION", "FARCES", "FAUCES", "FERULA", "FESTAL", "FETIAL", "FETORS", "FINDER",
+        "FLIEST", "FLUTER", "FORMED", "FORTES", "FRAMER", "FRUGAL", "GAINER", "GAITER", "GALENA", "GANGUE",
+        "GASLIT", "GATORS", "GECKOS", "GENIAL", "GETTER", "GIANTS", "GLAIVE", "GLINTS", "GNARLS", "GNAWER",
+        "GRADIN", "GRAILS", "GRAINS", "GRANTS", "GRATED", "GRATES", "GRATIN", "GRATIS", "GREATS", "GROATS",
+        "GROPER", "GROPES", "HALTER", "HAMLET", "HAPTEN", "HATERS", "HAULER", "HAUNTS", "HELPED", "HEPCAT",
+        "HEREAT", "HERETO", "HERONS", "HETERO", "HETMAN", "HIDING", "HINDER", "HOLIST", "HONERS", "HORDES",
+        "HORSED", "HOTTER", "HOUNDS", "HOUSED", "HOUSEL", "HOUSES", "HURLED", "HURTLE", "HYDRIA", "ICECAP",
+        "IDLERS", "IDLING", "IMPELS", "IMPERS", "INCEST", "INCHED", "INGATE", "INLETS", "INSECT", "INSTAR",
+        "IPECAC", "ISOMER", "ISSUER", "JUMPED", "KAYOED", "LABRUM", "LACIER", "LAGENA", "LANATE", "LANCED",
+        "LANCER", "LANDER", "LANGUE", "LANNER", "LARINE", "LASING", "LATEEN", "LATHER", "LATHIS", "LATISH",
+        "LICHEN", "LIGANS", "LIGATE", "LINAGE", "LINEAR", "LINGOS", "LINTER", "LIPASE", "LIVERS", "LIVEST",
+        "LOBATE", "LONGED", "LORIES", "LOURED", "LOUSED", "LUBING", "LUMBAR", "LUNGIS", "LUSHER", "LUTING",
+        "MACRON", "MALICE", "MANGOS", "MANIOC", "MANTIC", "MARTEN", "MARTIN", "MATERS", "MATRON", "MAULER",
+        "METROS", "MICRON", "MIGNON", "MIMING", "MINIMS", "MOIRES", "MONTES", "MOPERS", "MOPIER", "MULLER",
+        "MUNTIN", "MUSTER", "NACRED", "NAGUAL", "NAILER", "NATTER", "NEATER", "NECTAR", "NEEDED", "NEWEST",
+        "NICEST", "NIECES", "NILGAI", "NOETIC", "NONFAT", "NOSHER", "NUDEST", "NUMINA", "NUTTED", "OBELUS",
+        "OBLAST", "OBLATE", "OGRESS", "OILERS", "OKAYED", "OLDIES", "ONAGER", "ONRUSH", "ONSITE", "OPENED",
+        "ORATES", "ORGEAT", "ORIELS", "OSCINE", "OSTEAL", "OTHERS", "OUSTED", "OUSTER", "OUTMAN", "PACIER",
+        "PAEANS", "PALEST", "PALISH", "PANELS", "PASTIL", "PATHOS", "PATIOS", "PATOIS", "PATTEN", "PATTER",
+        "PEAHEN", "PEARLY", "PECTIC", "PELMET", "PETALS", "PETERS", "PHIALS", "PHILOS", "PHONIC", "PHOTOS",
+        "PIANOS", "PILOTS", "PITHOS", "PLACES", "PLAICE", "PLAITS", "PLANES", "PLATEN", "PLAYED", "PLEATS",
+        "PLICAE", "PORISM", "POSERS", "POSTAL", "POTASH", "POUTER", "PRATER", "PRECUT", "PREENS", "PRIERS",
+        "PRIMES", "PROMOS", "PROSER", "PUREST", "PURSER", "PURSES", "QUATRE", "QUIETS", "QUINES", "QUINTE",
+        "QUINTS", "QUOINS", "QUOITS", "QUOTES", "RADIOS", "RANCHO", "RANEES", "RANGED", "RANGES", "RANTER",
+        "RAPIER", "RAREST", "RASTER", "RATERS", "RECANT", "RECITE", "RECOUP", "RECTAL", "RECTUM", "RECTUS",
+        "REDFIN", "REDRAW", "REFLOW", "REGNAL", "REHEAT", "REIGNS", "RELICT", "RENEWS", "RESEAT", "RESEAU",
+        "RESECT", "RESEWN", "RESHIP", "RESIGN", "RESOLD", "RESTER", "RETROS", "RETUSE", "REWORK", "RHETOR",
+        "RICTAL", "RICTUS", "RIMOSE", "RISERS", "ROGERS", "ROILED", "ROPERS", "ROUSED", "ROUTES", "ROWING",
+        "RUSHED", "SANDHI", "SARTOR", "SATEEN", "SATING", "SAUCER", "SCAMPS", "SCORED", "SCRUMP", "SECANT",
+        "SEITAN", "SENHOR", "SENILE", "SENNET", "SENORA", "SEPTAL", "SEPTUM", "SERENA", "SETULA", "SHAVER",
+        "SHIRTY", "SHORED", "SHORTY", "SIGNED", "SIGNER", "SILOED", "SIMPER", "SINGED", "SLIDER", "SLUING",
+        "SOFTER", "SOILED", "SOLUTE", "SORTER", "SOULED", "SOURED", "SOUTER", "SPIRES", "SPITAL", "SPORES",
+        "SPRIER", "SPROGS", "SPRUCE", "SPRUES", "STARER", "STERIC", "STOLON", "STONER", "STOUND", "STREWN",
+        "SUABLE", "SUITED", "SUNHAT", "SUNLIT", "SUPERS", "TABLES", "TAINTS", "TAIPAN", "TALKED", "TAMERS",
+        "TANNER", "TAOIST", "TARING", "TEARER", "TEASER", "TENIAS", "TENORS", "TENSER", "TENSOR", "TENTHS",
+        "TENUIS", "TEPHRA", "TERGAL", "TERRAN", "TERSER", "THALER", "THECAE", "THENAR", "THORNS", "THRAVE",
+        "THREES", "THROES", "TICALS", "TIDING", "TIERCE", "TILING", "TIMBRE", "TINEAS", "TISANE", "TITANS",
+        "TOCSIN", "TODIES", "TOERAG", "TONERS", "TONICS", "TOQUES", "TOTHER", "TOUSLE", "TRACER", "TRAVES",
+        "TREPAN", "TRIALS", "TRIKES", "TRINAL", "TROMPE", "TROUPE", "TRUCES", "TRUMPS", "TUNERS", "TURNER",
+        "TWINER", "UMBRAL", "UNITES", "UNREST", "UNSHOD", "UNTIES", "UPRISE", "UREASE", "URETER", "URETIC",
+        "USABLE", "VACANT", "VALETS", "VARLET", "VASTER", "VERITE", "VESTAL", "VIDEOS", "VILEST", "VIREOS",
+        "VITALS", "VOICED", "VOICES", "VOIDER", "WADING", "WAITER", "WALKED", "WANTED", "WARDER", "WARING",
+        "WARNED", "WARRED", "WESTER", "WETHER", "WHOOPS", "WINGER", "WIPERS", "WISHER", "WISING", "WORKED"
+    )
+
+    val BONUS_7_LETTER_WORDS: List<String> = listOf(
+        "ALIGNER", "ANAPEST", "ANCHORS", "APHONIC", "APOSTIL", "ATHANOR", "ATINGLE", "BANANAS", "BASKETS",
+        "BEACONS", "BOLETUS", "BOTTLES", "BRIDGES", "CALDERA", "CAMPION", "CANDELA", "CANDLES", "CASTLES",
+        "CAVILER", "CHANGES", "CINEAST", "CLAVIER", "COMPUTE", "CRUMPET", "CUPRITE", "DECANAL", "DESIGNS",
+        "DEVISOR", "DEVOIRS", "DISCANT", "DRACENA", "ELATING", "EMPIRES", "ENGRAIL", "ESTIVAL", "FLIGHTS",
+        "GASTRIN", "GENITAL", "GRATINS", "GROPERS", "HARBORS", "HEELTAP", "HEPTANE", "ICTERUS", "IMPOSER",
+        "LAUGHER", "LUTINGS", "MANITOU", "MANTRIC", "MARPLOT", "MEADOWS", "METICAL", "NILGAIS", "ORANGES",
+        "PALACES", "PARETIC", "PENCILS", "PICRATE", "PLAICES", "PLATENS", "PORTALS", "PRESSOR", "PRINCES",
+        "PURSERS", "PURSIER", "RATLINE", "REASONS", "RECORDS", "RECTUMS", "REFUTAL", "REPAIRS", "REPTANT",
+        "RETINAL", "RETURNS", "REWARDS", "SAILORS", "SCANTED", "SEASONS", "SECRETS", "SEMIPRO", "SERRATE",
+        "SHADOWS", "SHIELDS", "SIGNALS", "SPRINGS", "STRIKES", "STRINGS", "STUMPER", "SUMPTER", "SUSPIRE",
+        "TANGIER", "TARGETS", "TAWNIER", "TEGULAR", "TEMPLES", "THEREAT", "THERETO", "THREADS", "TINAMOU",
+        "TINGLER", "TINWARE", "TOERAGS", "TONSURE", "TRANCHE", "TRENAIL", "URETERS", "VALERIC", "VISORED",
+        "WANDERS", "WHEREAT", "WONDERS", "WRITERS"
+    )
+
+    val BONUS_8_LETTER_WORDS: List<String> = listOf(
+        "BLANKETS", "CABINETS", "CAPTAINS", "CHAPTERS", "CLIMATES", "CONCERTS", "CRUMPETS", "CRYSTALS",
+        "DRAWINGS", "ELEMENTS", "FORTUNES", "HARVESTS", "HORIZONS", "JOURNEYS", "KINGDOMS", "KITCHENS",
+        "LANTERNS", "MONSTERS", "MORNINGS", "ORCHARDS", "PATTERNS", "PICTURES", "PLASTICS", "PRESENTS",
+        "PROBLEMS", "PROMISES", "QUARTERS", "RAINBOWS", "ROASTERS", "SECTIONS", "SHELTERS", "SOLDIERS",
+        "STATIONS", "STUDENTS", "SURFACES", "THEATERS", "TROUBLES", "TWANGIER", "VILLAGES", "WHISPERS"
+    )
+}

@@ -47,18 +47,38 @@ class WordConnectGameTest {
 
     @Test
     fun testDictionaryIncludesEverydayWordsAndExcludesObscureScrabbleTerms() {
-        listOf("TEARS", "TARES", "HER", "HERS", "NEWS", "RATES", "STARS", "TREASURE").forEach { word ->
+        listOf(
+            "TEARS", "TARES", "HER", "HERS", "HEROS", "LOUDER", "NEWS", "RATES", "STARS", "TREASURE",
+            "HOUSED", "HURLED", "RUSHED", "ROUSED", "HORDES", "SHORED", "SOURED", "SOULED", "DOUSER", "RESOLD",
+            "OTHERS", "ROUTES", "HERONS", "THORNS", "TONSURE", "GIANTS", "GRANTS", "GRAINS", "TRIALS",
+            "CRUMPET", "CRUMPETS", "SPRUCE", "SCORED", "VIDEOS", "VOICES", "INSECT", "NICEST",
+            "COMPUTE", "TROUPE", "LINEAR", "ALIGNER", "QUIETS", "QUOTES", "UNITES", "PANELS", "PETALS", "PLANES",
+            "TWANGIER", "SHOED", "AHOY", "OOPS", "ABS", "MEH"
+        ).forEach { word ->
             assertTrue("Expected $word to be valid", WordConnectDictionary.isValidWord(word))
         }
+        assertTrue(
+            "Expected ALL_WORDS to contain strictly 3..8 letter uppercase A-Z words",
+            WordConnectDictionary.ALL_WORDS.all { it.length in 3..8 && it.all { ch -> ch in 'A'..'Z' } }
+        )
         listOf("TELA", "TELD", "TEFF", "SYCE", "VROW", "VUGG", "XYST").forEach { obscure ->
             assertFalse("Expected $obscure to be excluded", WordConnectDictionary.isValidWord(obscure))
         }
         val starlingSubs = WordConnectDictionary.subWordsFor("STARLING")
         assertTrue("Expected STARLING subwords to include STAIR", "STAIR" in starlingSubs)
         assertTrue("Expected STARLING subwords to include TRAIL", "TRAIL" in starlingSubs)
+        assertTrue("Expected STARLING subwords to include GIANTS", "GIANTS" in starlingSubs)
+        assertTrue("Expected STARLING subwords to include GRANTS", "GRANTS" in starlingSubs)
+
+        val shoulderSubs = WordConnectDictionary.subWordsFor("SHOULDER")
+        listOf("LOUDER", "HOUSED", "HURLED", "RUSHED", "ROUSED", "HORDES", "SHORED", "SOURED", "SHOED", "RUED", "RUES").forEach { w ->
+            assertTrue("Expected SHOULDER subwords to include $w", w in shoulderSubs)
+        }
+
         val treasureSubs = WordConnectDictionary.subWordsFor("TREASURE")
         assertTrue("Expected TREASURE subwords to include TEARS", "TEARS" in treasureSubs)
         assertTrue("Expected TREASURE subwords to include TARES", "TARES" in treasureSubs)
+        assertTrue("Expected TREASURE subwords to include SERRATE", "SERRATE" in treasureSubs)
     }
 
     @Test

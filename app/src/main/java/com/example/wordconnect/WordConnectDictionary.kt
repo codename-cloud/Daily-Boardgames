@@ -702,7 +702,7 @@ object WordConnectDictionary {
         "INVEST", "INWARD", "ISLAND", "ITSELF", "JERSEY", "JOINED", "JUNIOR", "KEEPER", "KILLED", "KNIGHT",
         "LABOUR", "LATEST", "LATTER", "LAUNCH", "LAUREL", "LAWYER", "LEADER", "LEAGUE", "LEAVES", "LEGACY",
         "LENGTH", "LESSON", "LETTER", "LIGHTS", "LIKELY", "LINGER", "LINKED", "LIQUID", "LISTEN", "LITTLE",
-        "LIVING", "LOCKED", "LONDON", "LONGER", "LOOKED", "LOSING", "LOTION", "LOVELY", "LOVING", "LUMBER",
+        "LIVING", "LOCKED", "LONDON", "LONGER", "LOOKED", "LOSING", "LOTION", "LOUDER", "LOVELY", "LOVING", "LUMBER",
         "LUXURY", "MAINLY", "MAKING", "MANAGE", "MANNER", "MANTRA", "MANUAL", "MARBLE", "MARGIN", "MARINE",
         "MARKED", "MARKET", "MASTER", "MATTER", "MATURE", "MEADOW", "MEDIUM", "MEMBER", "MEMORY", "MENTAL",
         "MENTOR", "MERELY", "MERGER", "METHOD", "MIDDLE", "MILLER", "MINING", "MINUTE", "MIRROR", "MOBILE",
@@ -826,11 +826,16 @@ object WordConnectDictionary {
     val ALL_WORDS: Set<String> by lazy {
         buildSet {
             addAll(COMMON_3_LETTER_WORDS)
+            addAll(WordConnectBonusDictionary.BONUS_3_LETTER_WORDS)
             addAll(COMMON_4_LETTER_WORDS)
+            addAll(WordConnectBonusDictionary.BONUS_4_LETTER_WORDS)
             addAll(WordGuessDictionary.ALL_VALID_GUESSES)
             addAll(EXTRA_6_LETTER_WORDS)
+            addAll(WordConnectBonusDictionary.BONUS_6_LETTER_WORDS)
             addAll(EXTRA_7_LETTER_WORDS)
+            addAll(WordConnectBonusDictionary.BONUS_7_LETTER_WORDS)
             addAll(EXTRA_8_LETTER_WORDS)
+            addAll(WordConnectBonusDictionary.BONUS_8_LETTER_WORDS)
             addAll(SEEDS_4)
             addAll(SEEDS_5)
             addAll(SEEDS_6)

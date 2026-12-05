@@ -95,6 +95,19 @@ sealed class WordConnectSubmitResult {
     data class Invalid(val word: String, val message: String) : WordConnectSubmitResult()
 }
 
+data class WordConnectSavedBoard(
+    val puzzleNumber: Int,
+    val difficulty: WordConnectDifficulty,
+    val seedWord: String,
+    val wheelOrder: List<Int>,
+    val foundWords: Set<String>,
+    val revealedCells: Set<GridCoord>,
+    val bonusWordsFound: List<String>,
+    val hintsRemaining: Int,
+    val bonusProgressTowardHint: Int,
+    val timerSeconds: Int
+)
+
 object WordConnectEngine {
     const val DEFAULT_HINTS_PER_GAME = 0
     const val BONUS_WORDS_PER_HINT = 3
@@ -117,6 +130,59 @@ object WordConnectEngine {
             bonusProgressTowardHint = bonusProgressTowardHint,
             unlimitedHints = unlimitedHints
         )
+    }
+
+    fun restoreGame(
+        saved: WordConnectSavedBoard,
+        unlimitedHints: Boolean = false
+    ): WordConnectGameState? {
+        val puzzle = generatePuzzle(
+            puzzleNumber = saved.puzzleNumber,
+            difficulty = saved.difficulty
+        )
+        if (!puzzle.seedWord.equals(saved.seedWord, ignoreCase = true)) {
+            return null
+        }
+
+        val expectedOrder = puzzle.wheelLetters.indices.toList()
+        val validOrder = if (
+            saved.wheelOrder.size == puzzle.wheelLetters.size &&
+            saved.wheelOrder.sorted() == expectedOrder
+        ) {
+            saved.wheelOrder
+        } else {
+            expectedOrder
+        }
+
+        val validFoundWords = saved.foundWords
+            .map { it.trim().uppercase() }
+            .filterTo(mutableSetOf()) { it in puzzle.targetWords }
+
+        val validRevealedCells = saved.revealedCells
+            .filterTo(mutableSetOf()) { it in puzzle.cellLetters }
+
+        puzzle.placedWords
+            .filter { it.word in validFoundWords }
+            .forEach { validRevealedCells.addAll(it.coords()) }
+
+        val validBonusWords = saved.bonusWordsFound
+            .map { it.trim().uppercase() }
+            .distinct()
+            .filter { it in puzzle.validBonusWords }
+
+        val restored = reconcileRevealedWords(
+            WordConnectGameState(
+                puzzle = puzzle,
+                wheelOrder = validOrder,
+                foundWords = validFoundWords,
+                revealedCells = validRevealedCells,
+                bonusWordsFound = validBonusWords,
+                hintsRemaining = saved.hintsRemaining.coerceAtLeast(0),
+                bonusProgressTowardHint = saved.bonusProgressTowardHint.coerceIn(0, BONUS_WORDS_PER_HINT - 1),
+                unlimitedHints = unlimitedHints
+            )
+        )
+        return if (restored.isWon) null else restored
     }
 
     fun generatePuzzle(

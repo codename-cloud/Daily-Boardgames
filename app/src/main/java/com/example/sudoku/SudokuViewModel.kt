@@ -58,7 +58,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     init {
         AppSettingsStore.init(application)
         refreshSharedSettings()
-        startNewGame(SudokuDifficulty.EASY)
+        restoreOrStartNewGame()
     }
 
     fun refreshSharedSettings() {
@@ -80,6 +80,76 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         return SudokuDifficulty.entries.associateWith { statsRepository.getStats(it) }
     }
 
+    private fun restoreOrStartNewGame() {
+        val saved = statsRepository.loadInProgressGame()
+        if (saved != null && saved.board.size == 9 && saved.board.all { it.size == 9 }) {
+            val remainingToSolve = saved.board.sumOf { row -> row.count { it.value != it.solution } }
+            val hasProgress = saved.board.any { row ->
+                row.any { !it.isGiven && (it.value != 0 || it.notes.isNotEmpty()) }
+            } || saved.mistakes > 0 || saved.timerSeconds > 0
+
+            if (remainingToSolve > 0 && hasProgress) {
+                timerJob?.cancel()
+                undoStack.clear()
+                currentGameRecorded = false
+                val emptyCount = saved.board.sumOf { row -> row.count { c -> c.value == 0 || c.isError } }
+                _uiState.update {
+                    it.copy(
+                        difficulty = saved.difficulty,
+                        board = saved.board,
+                        status = GameStatus.RUNNING,
+                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        selectedCell = null,
+                        isNotesMode = saved.isNotesMode,
+                        mistakes = saved.mistakes.coerceIn(0, 2),
+                        resetCount = saved.resetCount.coerceAtLeast(0),
+                        remainingEmptyCells = emptyCount,
+                        canUndo = false,
+                        isNewBestTime = false,
+                        showVictoryDialog = false,
+                        stats = loadAllStats()
+                    )
+                }
+                return
+            }
+        }
+
+        startNewGame(SudokuDifficulty.EASY)
+    }
+
+    fun onScreenResumed() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && timerJob?.isActive != true) {
+            startTimer()
+        }
+    }
+
+    fun onScreenPaused() {
+        timerJob?.cancel()
+        persistCurrentBoardState()
+    }
+
+    private fun persistCurrentBoardState() {
+        val state = _uiState.value
+        if (state.status == GameStatus.WON || state.board.size != 9) return
+        val hasProgress = state.status == GameStatus.RUNNING ||
+            state.board.any { row -> row.any { !it.isGiven && (it.value != 0 || it.notes.isNotEmpty()) } } ||
+            state.mistakes > 0 ||
+            state.timerSeconds > 0
+        if (!hasProgress) return
+
+        statsRepository.saveInProgressGame(
+            SudokuSavedGame(
+                difficulty = state.difficulty,
+                board = state.board,
+                timerSeconds = state.timerSeconds,
+                mistakes = state.mistakes,
+                resetCount = state.resetCount,
+                isNotesMode = state.isNotesMode
+            )
+        )
+    }
+
     fun startNewGame(difficulty: SudokuDifficulty = _uiState.value.difficulty) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(_uiState.value.difficulty, won = false, timeSeconds = _uiState.value.timerSeconds)
@@ -87,6 +157,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         timerJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
 
         viewModelScope.launch {
             val board = withContext(Dispatchers.Default) {
@@ -119,6 +190,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleNotesMode() {
         _uiState.update { it.copy(isNotesMode = !it.isNotesMode) }
+        persistCurrentBoardState()
     }
 
     fun enterDigit(digit: Int) {
@@ -150,6 +222,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     canUndo = undoStack.isNotEmpty()
                 )
             }
+            persistCurrentBoardState()
             return
         }
 
@@ -225,6 +298,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private fun resetCurrentBoardAfterMistakeLimit() {
         timerJob?.cancel()
         undoStack.clear()
+        statsRepository.clearInProgressGame()
         val clearedBoard = _uiState.value.board.map { rowList ->
             rowList.map { cell ->
                 if (cell.isGiven) cell
@@ -261,6 +335,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         if (isWon) {
             timerJob?.cancel()
             currentGameRecorded = true
+            statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
             val updatedStats = statsRepository.recordGameFinished(
                 difficulty = _uiState.value.difficulty,
@@ -299,6 +374,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     canUndo = undoStack.isNotEmpty()
                 )
             }
+            persistCurrentBoardState()
         }
     }
 
@@ -343,13 +419,18 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         timerJob = viewModelScope.launch {
             while (isActive && _uiState.value.timerSeconds < 999) {
                 delay(1000)
-                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                _uiState.update { it.copy(timerSeconds = nextSeconds) }
+                if (nextSeconds % 5 == 0) {
+                    persistCurrentBoardState()
+                }
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
+        persistCurrentBoardState()
         timerJob?.cancel()
         soundManager.release()
     }

@@ -57,7 +57,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     init {
         AppSettingsStore.init(application)
         refreshSharedSettings()
-        startNewGame(SpiderSuitMode.ONE_SUIT)
+        restoreOrStartNewGame()
     }
 
     fun refreshSharedSettings() {
@@ -76,6 +76,63 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun restoreOrStartNewGame() {
+        val saved = statsRepository.loadInProgressGame()
+        if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
+            timerJob?.cancel()
+            noticeJob?.cancel()
+            undoStack.clear()
+            currentGameRecorded = false
+            initialDeal = saved.initialDeal
+            _uiState.update {
+                it.copy(
+                    game = saved.game,
+                    dealGeneration = it.dealGeneration + 1,
+                    status = GameStatus.RUNNING,
+                    timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                    selection = null,
+                    canUndo = false,
+                    stockBlockedMessage = null,
+                    isNewBestTime = false,
+                    showVictoryDialog = false,
+                    stats = statsRepository.getStats()
+                )
+            }
+            return
+        }
+
+        startNewGame(SpiderSuitMode.ONE_SUIT)
+    }
+
+    fun onScreenResumed() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && !state.game.isWon && timerJob?.isActive != true) {
+            startTimer()
+        }
+    }
+
+    fun onScreenPaused() {
+        timerJob?.cancel()
+        persistCurrentBoardState()
+    }
+
+    private fun persistCurrentBoardState() {
+        val state = _uiState.value
+        if (state.status == GameStatus.WON || state.game.isWon) return
+        val hasProgress = state.status == GameStatus.RUNNING ||
+            state.game.moves > 0 ||
+            state.timerSeconds > 0
+        if (!hasProgress) return
+
+        statsRepository.saveInProgressGame(
+            SpiderSavedGame(
+                game = state.game,
+                initialDeal = initialDeal,
+                timerSeconds = state.timerSeconds
+            )
+        )
+    }
+
     fun startNewGame(suitMode: SpiderSuitMode = _uiState.value.game.suitMode) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
@@ -88,6 +145,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         noticeJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
         initialDeal = SpiderEngine.newDeal(suitMode = suitMode)
 
         _uiState.update {
@@ -111,6 +169,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         noticeJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
         _uiState.update {
             it.copy(
                 game = initialDeal,
@@ -200,6 +259,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 stockBlockedMessage = null
             )
         }
+        persistCurrentBoardState()
     }
 
     fun setOledMode(enabled: Boolean) {
@@ -272,6 +332,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             timerJob?.cancel()
             noticeJob?.cancel()
             currentGameRecorded = true
+            statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
             val updatedStats = statsRepository.recordGameFinished(
                 won = true,
@@ -313,6 +374,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     stockBlockedMessage = null
                 )
             }
+            persistCurrentBoardState()
         }
     }
 
@@ -321,13 +383,18 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         timerJob = viewModelScope.launch {
             while (isActive && _uiState.value.timerSeconds < 999) {
                 delay(1000)
-                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                _uiState.update { it.copy(timerSeconds = nextSeconds) }
+                if (nextSeconds % 5 == 0) {
+                    persistCurrentBoardState()
+                }
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
+        persistCurrentBoardState()
         timerJob?.cancel()
         noticeJob?.cancel()
         soundManager.release()

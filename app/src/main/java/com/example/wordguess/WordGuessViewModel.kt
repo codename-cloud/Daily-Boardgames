@@ -58,7 +58,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
     init {
         AppSettingsStore.init(application)
         refreshSharedSettings()
-        startNewGame(isHardMode = statsRepository.isHardModePreferred())
+        restoreOrStartNewGame()
     }
 
     fun refreshSharedSettings() {
@@ -82,6 +82,77 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(handedness = handedness) }
     }
 
+    private fun restoreOrStartNewGame() {
+        val saved = statsRepository.loadInProgressGame()
+        if (saved != null) {
+            val restored = WordGuessEngine.restoreGame(saved)
+            if (restored != null) {
+                timerJob?.cancel()
+                feedbackJob?.cancel()
+                endDialogJob?.cancel()
+                currentGameRecorded = false
+
+                val hasProgress = restored.guessesUsed > 0 ||
+                    restored.currentInput.isNotEmpty() ||
+                    saved.timerSeconds > 0
+                _uiState.update {
+                    it.copy(
+                        game = restored,
+                        status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
+                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        isNewBestTime = false,
+                        feedbackMessage = null,
+                        shakeRowIndex = -1,
+                        revealRowIndex = -1,
+                        showVictoryDialog = false,
+                        showLossDialog = false,
+                        stats = statsRepository.getStats()
+                    )
+                }
+                return
+            }
+        }
+
+        startNewGame(isHardMode = statsRepository.isHardModePreferred())
+    }
+
+    fun onScreenResumed() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && !state.game.isGameOver && timerJob?.isActive != true) {
+            startTimer()
+        }
+    }
+
+    fun onScreenPaused() {
+        timerJob?.cancel()
+        persistCurrentBoardState()
+    }
+
+    private fun persistCurrentBoardState() {
+        val state = _uiState.value
+        if (state.game.isGameOver) return
+        val hasProgress = state.status == GameStatus.RUNNING ||
+            state.game.guessesUsed > 0 ||
+            state.game.currentInput.isNotEmpty() ||
+            state.timerSeconds > 0
+        if (!hasProgress) return
+
+        val submittedGuesses = state.game.rows
+            .filter { it.isSubmitted }
+            .map { row ->
+                row.tiles.mapNotNull { it.letter }.joinToString("")
+            }
+        statsRepository.saveInProgressGame(
+            WordGuessSavedGame(
+                targetWord = state.game.targetWord,
+                submittedGuesses = submittedGuesses,
+                currentInput = state.game.currentInput,
+                isHardMode = state.game.isHardMode,
+                timerSeconds = state.timerSeconds
+            )
+        )
+    }
+
     fun startNewGame(isHardMode: Boolean = _uiState.value.game.isHardMode) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
@@ -94,6 +165,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         feedbackJob?.cancel()
         endDialogJob?.cancel()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
 
         val nextGame = WordGuessEngine.newGame(isHardMode = isHardMode)
         _uiState.update {
@@ -131,6 +203,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 feedbackMessage = null
             )
         }
+        persistCurrentBoardState()
     }
 
     fun onBackspaceClick() {
@@ -146,6 +219,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 feedbackMessage = null
             )
         }
+        persistCurrentBoardState()
     }
 
     fun onEnterClick() {
@@ -176,6 +250,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 if (nextGame.isWon) {
                     timerJob?.cancel()
                     currentGameRecorded = true
+                    statsRepository.clearInProgressGame()
                     val time = _uiState.value.timerSeconds
                     val updatedStats = statsRepository.recordGameFinished(
                         won = true,
@@ -218,6 +293,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 } else if (nextGame.isLost) {
                     timerJob?.cancel()
                     currentGameRecorded = true
+                    statsRepository.clearInProgressGame()
                     val updatedStats = statsRepository.recordGameFinished(
                         won = false,
                         guessesUsed = nextGame.guessesUsed,
@@ -252,6 +328,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             feedbackMessage = null
                         )
                     }
+                    persistCurrentBoardState()
                 }
             }
         }
@@ -264,6 +341,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update {
                 it.copy(game = it.game.copy(isHardMode = enabled))
             }
+            persistCurrentBoardState()
         } else {
             startNewGame(isHardMode = enabled)
         }
@@ -310,13 +388,18 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         timerJob = viewModelScope.launch {
             while (isActive && _uiState.value.timerSeconds < 999) {
                 delay(1000)
-                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                _uiState.update { it.copy(timerSeconds = nextSeconds) }
+                if (nextSeconds % 5 == 0) {
+                    persistCurrentBoardState()
+                }
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
+        persistCurrentBoardState()
         timerJob?.cancel()
         feedbackJob?.cancel()
         endDialogJob?.cancel()

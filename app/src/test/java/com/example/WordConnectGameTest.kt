@@ -4,6 +4,7 @@ import com.example.wordconnect.GridCoord
 import com.example.wordconnect.WordConnectDictionary
 import com.example.wordconnect.WordConnectDifficulty
 import com.example.wordconnect.WordConnectEngine
+import com.example.wordconnect.WordConnectSavedBoard
 import com.example.wordconnect.WordConnectSubmitResult
 import com.example.wordconnect.WordOrientation
 import org.junit.Assert.assertEquals
@@ -240,6 +241,58 @@ class WordConnectGameTest {
         assertEquals(0, game.hintsRemaining)
         assertEquals(0, game.bonusProgressTowardHint)
         assertTrue(game.bonusWordsFound.isEmpty())
+    }
+
+    @Test
+    fun testRestoreGamePreservesProgressAndReturnsNullWhenInvalidOrWon() {
+        var game = WordConnectEngine.createGame(
+            puzzleNumber = 2,
+            difficulty = WordConnectDifficulty.FIVE_LETTERS,
+            hintsRemaining = 2,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = false
+        )
+        val targets = game.puzzle.targetWords.toList()
+        val firstTarget = targets.first()
+        game = (WordConnectEngine.submitWord(game, firstTarget) as WordConnectSubmitResult.TargetWordFound).nextState
+
+        val bonus = game.puzzle.validBonusWords.firstOrNull()
+        if (bonus != null) {
+            game = (WordConnectEngine.submitWord(game, bonus) as WordConnectSubmitResult.BonusWordFound).nextState
+        }
+
+        game = WordConnectEngine.useRandomHint(game, Random(11))!!
+        game = WordConnectEngine.shuffleWheel(game, Random(19))
+
+        val saved = WordConnectSavedBoard(
+            puzzleNumber = game.puzzle.puzzleNumber,
+            difficulty = WordConnectDifficulty.FIVE_LETTERS,
+            seedWord = game.puzzle.seedWord,
+            wheelOrder = game.wheelOrder,
+            foundWords = game.foundWords,
+            revealedCells = game.revealedCells,
+            bonusWordsFound = game.bonusWordsFound,
+            hintsRemaining = game.hintsRemaining,
+            bonusProgressTowardHint = game.bonusProgressTowardHint,
+            timerSeconds = 47
+        )
+
+        val restored = WordConnectEngine.restoreGame(saved, unlimitedHints = false)
+        assertNotNull(restored)
+        assertEquals(game.puzzle.seedWord, restored!!.puzzle.seedWord)
+        assertEquals(game.wheelOrder, restored.wheelOrder)
+        assertEquals(game.foundWords, restored.foundWords)
+        assertEquals(game.revealedCells, restored.revealedCells)
+        assertEquals(game.bonusWordsFound, restored.bonusWordsFound)
+        assertEquals(game.hintsRemaining, restored.hintsRemaining)
+        assertEquals(game.bonusProgressTowardHint, restored.bonusProgressTowardHint)
+        assertFalse(restored.isWon)
+
+        val wrongSeed = saved.copy(seedWord = "WRONG")
+        assertNull(WordConnectEngine.restoreGame(wrongSeed))
+
+        val alreadyWon = saved.copy(foundWords = game.puzzle.targetWords)
+        assertNull(WordConnectEngine.restoreGame(alreadyWon))
     }
 
     private fun assertValidCrosswordGeometry(placed: List<com.example.wordconnect.PlacedWord>) {

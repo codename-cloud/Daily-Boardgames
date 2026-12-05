@@ -55,7 +55,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     init {
         AppSettingsStore.init(application)
         refreshSharedSettings()
-        startNewGame()
+        restoreOrStartNewGame()
     }
 
     fun refreshSharedSettings() {
@@ -73,6 +73,70 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun restoreOrStartNewGame() {
+        val saved = statsRepository.loadInProgressGame()
+        if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
+            timerJob?.cancel()
+            autoFoundationJob?.cancel()
+            undoStack.clear()
+            currentGameRecorded = false
+            initialDeal = saved.initialDeal
+            _uiState.update {
+                it.copy(
+                    game = saved.game,
+                    dealGeneration = it.dealGeneration + 1,
+                    status = GameStatus.RUNNING,
+                    timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                    selection = null,
+                    canUndo = false,
+                    isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
+                    isNewBestTime = false,
+                    showVictoryDialog = false,
+                    stats = statsRepository.getStats()
+                )
+            }
+            return
+        }
+
+        startNewGame()
+    }
+
+    fun onScreenResumed() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && !state.game.isWon) {
+            if (timerJob?.isActive != true) {
+                startTimer()
+            }
+            if (state.isAutoFoundationEnabled) {
+                scheduleAutoFoundations()
+            }
+        }
+    }
+
+    fun onScreenPaused() {
+        timerJob?.cancel()
+        autoFoundationJob?.cancel()
+        persistCurrentBoardState()
+    }
+
+    private fun persistCurrentBoardState() {
+        val state = _uiState.value
+        if (state.status == GameStatus.WON || state.game.isWon) return
+        val hasProgress = state.status == GameStatus.RUNNING ||
+            state.game.moves > 0 ||
+            state.timerSeconds > 0
+        if (!hasProgress) return
+
+        statsRepository.saveInProgressGame(
+            FreeCellSavedGame(
+                game = state.game,
+                initialDeal = initialDeal,
+                timerSeconds = state.timerSeconds,
+                isAutoFoundationEnabled = state.isAutoFoundationEnabled
+            )
+        )
+    }
+
     fun startNewGame() {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
@@ -85,6 +149,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         autoFoundationJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
         initialDeal = FreeCellEngine.newDeal()
 
         _uiState.update {
@@ -107,6 +172,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         autoFoundationJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
+        statsRepository.clearInProgressGame()
         _uiState.update {
             it.copy(
                 game = initialDeal,
@@ -123,6 +189,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun setAutoFoundationEnabled(enabled: Boolean) {
         _uiState.update { it.copy(isAutoFoundationEnabled = enabled) }
+        persistCurrentBoardState()
         if (enabled && _uiState.value.status == GameStatus.RUNNING) {
             scheduleAutoFoundations()
         }
@@ -244,6 +311,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 canUndo = undoStack.isNotEmpty()
             )
         }
+        persistCurrentBoardState()
     }
 
     fun setOledMode(enabled: Boolean) {
@@ -304,6 +372,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     canUndo = undoStack.isNotEmpty()
                 )
             }
+            persistCurrentBoardState()
             if (currentState.isAutoFoundationEnabled) {
                 scheduleAutoFoundations()
             }
@@ -326,6 +395,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update { it.copy(game = step) }
                 }
             }
+            persistCurrentBoardState()
         }
     }
 
@@ -333,6 +403,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         autoFoundationJob?.cancel()
         currentGameRecorded = true
+        statsRepository.clearInProgressGame()
         val time = _uiState.value.timerSeconds
         val updatedStats = statsRepository.recordGameFinished(
             won = true,
@@ -367,13 +438,18 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob = viewModelScope.launch {
             while (isActive && _uiState.value.timerSeconds < 999) {
                 delay(1000)
-                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                _uiState.update { it.copy(timerSeconds = nextSeconds) }
+                if (nextSeconds % 5 == 0) {
+                    persistCurrentBoardState()
+                }
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
+        persistCurrentBoardState()
         timerJob?.cancel()
         autoFoundationJob?.cancel()
         soundManager.release()

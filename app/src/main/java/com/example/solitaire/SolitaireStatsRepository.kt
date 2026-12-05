@@ -2,10 +2,22 @@ package com.example.solitaire
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.cards.CardSerialization
+import org.json.JSONObject
+
+data class SolitaireSavedGame(
+    val game: SolitaireGameState,
+    val initialDeal: SolitaireGameState,
+    val timerSeconds: Int
+)
 
 class SolitaireStatsRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("solitaire_stats_prefs", Context.MODE_PRIVATE)
+
+    private companion object {
+        const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+    }
 
     fun getStats(): SolitaireStats {
         val played = prefs.getInt("played", 0)
@@ -42,7 +54,77 @@ class SolitaireStatsRepository(context: Context) {
         return SolitaireStats(newPlayed, newWon, newBestTime, newBestMoves, newCurrStreak, newMaxStreak)
     }
 
+    fun saveInProgressGame(saved: SolitaireSavedGame) {
+        val obj = JSONObject().apply {
+            put("game", gameStateToJson(saved.game))
+            put("initialDeal", gameStateToJson(saved.initialDeal))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+        }
+        prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
+    }
+
+    fun loadInProgressGame(): SolitaireSavedGame? {
+        val raw = prefs.getString(KEY_IN_PROGRESS_GAME, null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val game = gameStateFromJson(obj.getJSONObject("game")) ?: return null
+            val initialDeal = gameStateFromJson(obj.optJSONObject("initialDeal") ?: obj.getJSONObject("game"))
+                ?: game
+            SolitaireSavedGame(
+                game = game,
+                initialDeal = initialDeal,
+                timerSeconds = obj.optInt("timerSeconds", 0)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun clearInProgressGame() {
+        prefs.edit().remove(KEY_IN_PROGRESS_GAME).apply()
+    }
+
+    private fun gameStateToJson(state: SolitaireGameState): JSONObject = JSONObject().apply {
+        put("stock", CardSerialization.cardListToJson(state.stock))
+        put("waste", CardSerialization.cardListToJson(state.waste))
+        put("foundations", CardSerialization.pilesToJson(state.foundations))
+        put("tableau", CardSerialization.pilesToJson(state.tableau))
+        put("drawMode", state.drawMode.name)
+        put("moves", state.moves.coerceAtLeast(0))
+        put("score", state.score)
+    }
+
+    private fun gameStateFromJson(obj: JSONObject): SolitaireGameState? {
+        val stock = CardSerialization.cardListFromJson(obj.getJSONArray("stock"))
+        val waste = CardSerialization.cardListFromJson(obj.getJSONArray("waste"))
+        val foundations = CardSerialization.pilesFromJson(obj.getJSONArray("foundations"))
+        val tableau = CardSerialization.pilesFromJson(obj.getJSONArray("tableau"))
+        if (foundations.size != 4 || tableau.size != 7) return null
+
+        val allCards = stock + waste + foundations.flatten() + tableau.flatten()
+        if (allCards.size != 52 || allCards.map { it.id }.toSet().size != 52) return null
+
+        val drawMode = SolitaireDrawMode.valueOf(obj.getString("drawMode"))
+        return SolitaireGameState(
+            stock = stock,
+            waste = waste,
+            foundations = foundations,
+            tableau = tableau,
+            drawMode = drawMode,
+            moves = obj.optInt("moves", 0).coerceAtLeast(0),
+            score = obj.optInt("score", 0)
+        )
+    }
+
     fun resetStats() {
-        prefs.edit().clear().apply()
+        val inProgress = prefs.getString(KEY_IN_PROGRESS_GAME, null)
+        prefs.edit()
+            .clear()
+            .apply {
+                if (inProgress != null) {
+                    putString(KEY_IN_PROGRESS_GAME, inProgress)
+                }
+            }
+            .apply()
     }
 }

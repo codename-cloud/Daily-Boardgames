@@ -61,7 +61,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
     init {
         AppSettingsStore.init(application)
         refreshSharedSettings()
-        loadCurrentPuzzle()
+        restoreOrLoadCurrentPuzzle()
     }
 
     fun refreshSharedSettings() {
@@ -82,11 +82,95 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    private fun restoreOrLoadCurrentPuzzle() {
+        val difficulty = statsRepository.getDifficulty()
+        val puzzleNumber = statsRepository.getCurrentPuzzleNumber()
+        val unlimitedHints = statsRepository.isUnlimitedHints()
+        val saved = statsRepository.loadInProgressGame()
+
+        if (saved != null &&
+            saved.puzzleNumber == puzzleNumber &&
+            saved.difficulty == difficulty
+        ) {
+            val restored = WordConnectEngine.restoreGame(
+                saved = saved,
+                unlimitedHints = unlimitedHints
+            )
+            if (restored != null) {
+                timerJob?.cancel()
+                feedbackJob?.cancel()
+                victoryDialogJob?.cancel()
+                puzzleWinRecorded = false
+
+                val hasProgress = restored.foundWords.isNotEmpty() ||
+                    restored.revealedCells.isNotEmpty() ||
+                    restored.bonusWordsFound.isNotEmpty() ||
+                    saved.timerSeconds > 0
+                _uiState.update {
+                    it.copy(
+                        game = restored,
+                        difficulty = difficulty,
+                        status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
+                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        isNewBestTime = false,
+                        feedbackMessage = null,
+                        keyboardPreview = "",
+                        showVictoryDialog = false,
+                        showDailyStreakDialog = false,
+                        stats = statsRepository.getStats()
+                    )
+                }
+                return
+            }
+        }
+
+        loadCurrentPuzzle(difficulty)
+    }
+
+    fun onScreenResumed() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && !state.game.isWon && timerJob?.isActive != true) {
+            startTimer()
+        }
+    }
+
+    fun onScreenPaused() {
+        timerJob?.cancel()
+        persistCurrentBoardState()
+    }
+
+    private fun persistCurrentBoardState() {
+        val state = _uiState.value
+        if (state.game.isWon) return
+        val hasProgress = state.status == GameStatus.RUNNING ||
+            state.game.foundWords.isNotEmpty() ||
+            state.game.revealedCells.isNotEmpty() ||
+            state.game.bonusWordsFound.isNotEmpty() ||
+            state.timerSeconds > 0
+        if (!hasProgress) return
+
+        statsRepository.saveInProgressGame(
+            WordConnectSavedBoard(
+                puzzleNumber = state.game.puzzle.puzzleNumber,
+                difficulty = state.difficulty,
+                seedWord = state.game.puzzle.seedWord,
+                wheelOrder = state.game.wheelOrder,
+                foundWords = state.game.foundWords,
+                revealedCells = state.game.revealedCells,
+                bonusWordsFound = state.game.bonusWordsFound,
+                hintsRemaining = state.game.hintsRemaining,
+                bonusProgressTowardHint = state.game.bonusProgressTowardHint,
+                timerSeconds = state.timerSeconds
+            )
+        )
+    }
+
     fun loadCurrentPuzzle(difficulty: WordConnectDifficulty = statsRepository.getDifficulty()) {
         timerJob?.cancel()
         feedbackJob?.cancel()
         victoryDialogJob?.cancel()
         puzzleWinRecorded = false
+        statsRepository.clearInProgressGame()
 
         val puzzleNumber = statsRepository.getCurrentPuzzleNumber()
         val nextGame = WordConnectEngine.createGame(
@@ -119,6 +203,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update {
             it.copy(game = WordConnectEngine.shuffleWheel(it.game))
         }
+        persistCurrentBoardState()
     }
 
     fun skipToNextPuzzle() {
@@ -163,6 +248,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                             feedbackMessage = null
                         )
                     }
+                    persistCurrentBoardState()
                 }
             }
 
@@ -186,6 +272,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         stats = statsRepository.getStats()
                     )
                 }
+                persistCurrentBoardState()
             }
 
             is WordConnectSubmitResult.AlreadyFound -> {
@@ -243,6 +330,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                     status = GameStatus.RUNNING
                 )
             }
+            persistCurrentBoardState()
         }
     }
 
@@ -318,6 +406,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (puzzleWinRecorded) return
         puzzleWinRecorded = true
         timerJob?.cancel()
+        statsRepository.clearInProgressGame()
 
         val time = _uiState.value.timerSeconds
         val completedGame = solvedGame.copy(isWon = true)
@@ -372,13 +461,18 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         timerJob = viewModelScope.launch {
             while (isActive && _uiState.value.timerSeconds < 999) {
                 delay(1000)
-                _uiState.update { it.copy(timerSeconds = (it.timerSeconds + 1).coerceAtMost(999)) }
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                _uiState.update { it.copy(timerSeconds = nextSeconds) }
+                if (nextSeconds % 5 == 0) {
+                    persistCurrentBoardState()
+                }
             }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
+        persistCurrentBoardState()
         timerJob?.cancel()
         feedbackJob?.cancel()
         victoryDialogJob?.cancel()

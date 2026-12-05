@@ -3,9 +3,12 @@ package com.example
 import com.example.wordguess.LetterEvaluation
 import com.example.wordguess.WordGuessDictionary
 import com.example.wordguess.WordGuessEngine
+import com.example.wordguess.WordGuessSavedGame
 import com.example.wordguess.WordGuessSubmitResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -137,5 +140,49 @@ class WordGuessGameTest {
         assertFalse(lossState.isWon)
         assertEquals(6, lossState.guessesUsed)
         assertEquals(0, lossState.guessesRemaining)
+    }
+
+    @Test
+    fun restoreGameReplaysGuessesAndPendingInput() {
+        val restored = WordGuessEngine.restoreGame(
+            WordGuessSavedGame(
+                targetWord = "CRANE",
+                submittedGuesses = listOf("SLATE"),
+                currentInput = "CR",
+                isHardMode = true,
+                timerSeconds = 32
+            )
+        )
+        assertNotNull(restored)
+        assertEquals("CRANE", restored!!.targetWord)
+        assertEquals(1, restored.guessesUsed)
+        assertEquals(1, restored.currentRowIndex)
+        assertEquals("CR", restored.currentInput)
+        assertTrue(restored.isHardMode)
+        assertFalse(restored.isGameOver)
+        assertEquals(LetterEvaluation.CORRECT, restored.keyboardStates['A'])
+        assertEquals(LetterEvaluation.CORRECT, restored.keyboardStates['E'])
+
+        val wonSaved = WordGuessEngine.restoreGame(
+            WordGuessSavedGame(
+                targetWord = "CRANE",
+                submittedGuesses = listOf("CRANE"),
+                currentInput = "",
+                isHardMode = false,
+                timerSeconds = 12
+            )
+        )
+        assertNull(wonSaved)
+
+        val invalidTarget = WordGuessEngine.restoreGame(
+            WordGuessSavedGame(
+                targetWord = "BAD",
+                submittedGuesses = emptyList(),
+                currentInput = "",
+                isHardMode = false,
+                timerSeconds = 5
+            )
+        )
+        assertNull(invalidTarget)
     }
 }

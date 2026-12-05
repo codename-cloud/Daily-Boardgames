@@ -27,3 +27,12 @@ data class SudokuStats(
     val winPercentage: Int
         get() = if (played > 0) (won * 100) / played else 0
 }
+
+data class SudokuSavedGame(
+    val difficulty: SudokuDifficulty,
+    val board: List<List<SudokuCell>>,
+    val timerSeconds: Int,
+    val mistakes: Int,
+    val resetCount: Int,
+    val isNotesMode: Boolean
+)

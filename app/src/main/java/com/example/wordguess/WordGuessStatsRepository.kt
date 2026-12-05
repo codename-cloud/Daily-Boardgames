@@ -2,6 +2,8 @@ package com.example.wordguess
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class WordGuessStats(
     val played: Int = 0,
@@ -18,6 +20,10 @@ data class WordGuessStats(
 class WordGuessStatsRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("word_guess_stats_prefs", Context.MODE_PRIVATE)
+
+    private companion object {
+        const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+    }
 
     fun isHardModePreferred(): Boolean = prefs.getBoolean("hard_mode", false)
 
@@ -71,8 +77,57 @@ class WordGuessStatsRepository(context: Context) {
         return getStats()
     }
 
+    fun saveInProgressGame(saved: WordGuessSavedGame) {
+        val obj = JSONObject().apply {
+            put("targetWord", saved.targetWord)
+            put("submittedGuesses", JSONArray(saved.submittedGuesses))
+            put("currentInput", saved.currentInput)
+            put("isHardMode", saved.isHardMode)
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+        }
+        prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
+    }
+
+    fun loadInProgressGame(): WordGuessSavedGame? {
+        val raw = prefs.getString(KEY_IN_PROGRESS_GAME, null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val targetWord = obj.getString("targetWord")
+            val guessesArr = obj.optJSONArray("submittedGuesses")
+            val guesses = buildList {
+                if (guessesArr != null) {
+                    for (i in 0 until guessesArr.length()) {
+                        add(guessesArr.getString(i))
+                    }
+                }
+            }
+            WordGuessSavedGame(
+                targetWord = targetWord,
+                submittedGuesses = guesses,
+                currentInput = obj.optString("currentInput", ""),
+                isHardMode = obj.optBoolean("isHardMode", false),
+                timerSeconds = obj.optInt("timerSeconds", 0)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun clearInProgressGame() {
+        prefs.edit().remove(KEY_IN_PROGRESS_GAME).apply()
+    }
+
     fun resetStats() {
         val hardMode = isHardModePreferred()
-        prefs.edit().clear().putBoolean("hard_mode", hardMode).apply()
+        val inProgress = prefs.getString(KEY_IN_PROGRESS_GAME, null)
+        prefs.edit()
+            .clear()
+            .putBoolean("hard_mode", hardMode)
+            .apply {
+                if (inProgress != null) {
+                    putString(KEY_IN_PROGRESS_GAME, inProgress)
+                }
+            }
+            .apply()
     }
 }

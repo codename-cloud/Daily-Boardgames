@@ -47,6 +47,14 @@ sealed interface WordGuessSubmitResult {
     data class Invalid(val message: String) : WordGuessSubmitResult
 }
 
+data class WordGuessSavedGame(
+    val targetWord: String,
+    val submittedGuesses: List<String>,
+    val currentInput: String,
+    val isHardMode: Boolean,
+    val timerSeconds: Int
+)
+
 object WordGuessEngine {
     const val WORD_LENGTH = 5
     const val MAX_GUESSES = 6
@@ -62,6 +70,40 @@ object WordGuessEngine {
             currentInput = "",
             isHardMode = isHardMode
         )
+    }
+
+    fun restoreGame(
+        saved: WordGuessSavedGame,
+        validWords: Set<String> = WordGuessDictionary.ALL_VALID_GUESSES
+    ): WordGuessGameState? {
+        val target = saved.targetWord.trim().uppercase()
+        if (target.length != WORD_LENGTH || !target.all { it in 'A'..'Z' }) return null
+
+        var state = newGame(isHardMode = saved.isHardMode, targetWord = target)
+        for (rawGuess in saved.submittedGuesses.take(MAX_GUESSES)) {
+            val guess = rawGuess.trim().uppercase()
+            if (guess.length != WORD_LENGTH || !guess.all { it in 'A'..'Z' }) return null
+            for (ch in guess) {
+                state = appendLetter(state, ch)
+            }
+            val result = submitGuess(
+                state = state,
+                validWords = validWords + guess
+            )
+            when (result) {
+                is WordGuessSubmitResult.Success -> {
+                    state = result.nextState
+                    if (state.isGameOver) return null
+                }
+                is WordGuessSubmitResult.Invalid -> return null
+            }
+        }
+
+        val pendingInput = saved.currentInput.trim().uppercase().take(WORD_LENGTH)
+        for (ch in pendingInput) {
+            state = appendLetter(state, ch)
+        }
+        return if (state.isGameOver) null else state
     }
 
     fun evaluateGuess(guess: String, target: String): List<LetterEvaluation> {

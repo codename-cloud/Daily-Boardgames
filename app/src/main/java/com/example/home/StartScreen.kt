@@ -329,31 +329,18 @@ fun StartScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(
+                                Text(
+                                    text = "Daily Wins",
+                                    fontFamily = OutfitFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.5.sp,
+                                    color = colors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 8.dp)
-                                ) {
-                                    Text(
-                                        text = "Daily Wins",
-                                        fontFamily = OutfitFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.5.sp,
-                                        color = colors.primaryText,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (totalTrackedGames < games.size) {
-                                        Text(
-                                            text = "$totalTrackedGames of ${games.size} games selected",
-                                            fontSize = 11.sp,
-                                            color = colors.secondaryText,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.testTag("home_daily_wins_subset_label")
-                                        )
-                                    }
-                                }
+                                )
 
                                 val counterPulseScale by animateFloatAsState(
                                     targetValue = if (showDailySweepCelebration) 1.14f else 1f,

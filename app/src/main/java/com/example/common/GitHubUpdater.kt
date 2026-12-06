@@ -492,18 +492,7 @@ object GitHubUpdateManager {
 
     private var hasAutoCheckedForRepo: String? = null
 
-    fun currentVersionSummary(): String {
-        val runNumber = BuildConfig.CI_RUN_NUMBER
-        val shortSha = BuildConfig.CI_COMMIT_SHA.take(7)
-        return when {
-            runNumber > 0 && shortSha.isNotBlank() ->
-                "v${BuildConfig.VERSION_NAME} (Build #$runNumber • $shortSha)"
-            runNumber > 0 ->
-                "v${BuildConfig.VERSION_NAME} (Build #$runNumber)"
-            else ->
-                "v${BuildConfig.VERSION_NAME} (Local build)"
-        }
-    }
+    fun currentVersionSummary(): String = "v${BuildConfig.VERSION_NAME}"
 
     fun autoCheckIfNeeded(repoInput: String) {
         val normalized = normalizeGithubRepo(repoInput) ?: return

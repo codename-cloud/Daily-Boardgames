@@ -707,6 +707,10 @@ fun StartScreen(
             onMoveGameOrder = { game, delta ->
                 AppSettingsStore.moveGameOrder(context, game, delta)
             },
+            showResetStreaksOption = true,
+            onResetAllDailyStreaks = {
+                AppSettingsStore.resetAllDailyStreaks(context)
+            },
             onOpenTutorial = {
                 showSettingsDialog = false
                 showWelcomeTutorial = true

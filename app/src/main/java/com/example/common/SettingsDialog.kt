@@ -1,5 +1,6 @@
 package com.example.common
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +80,8 @@ fun SettingsDialog(
     onToggleDailyWinsGame: ((GameDestination, Boolean) -> Unit)? = null,
     gameOrder: List<GameDestination> = GameDestination.entries,
     onMoveGameOrder: ((GameDestination, Int) -> Unit)? = null,
+    showResetStreaksOption: Boolean = false,
+    onResetAllDailyStreaks: (() -> Unit)? = null,
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -85,6 +91,8 @@ fun SettingsDialog(
     val titleColor = if (effectiveOledMode) Color.White else MaterialTheme.colorScheme.onSurface
     val subTextColor = if (effectiveOledMode) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
     var showInternalUpdateDialog by remember { mutableStateOf(false) }
+    var showResetStreaksConfirm by remember { mutableStateOf(false) }
+    var streaksJustReset by remember { mutableStateOf(false) }
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
 
     AlertDialog(
@@ -527,6 +535,7 @@ fun SettingsDialog(
                     if (hasPreviousSection) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                     }
+                    hasPreviousSection = true
 
                     val hasUpdate = updateState.availableUpdate != null
                     OutlinedButton(
@@ -558,6 +567,44 @@ fun SettingsDialog(
                         )
                     }
                 }
+
+                if (showResetStreaksOption && onResetAllDailyStreaks != null) {
+                    if (hasPreviousSection) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                    }
+
+                    OutlinedButton(
+                        onClick = { showResetStreaksConfirm = true },
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("reset_all_daily_streaks_button"),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
+                        Text(
+                            text = "Reset All Daily Streaks",
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (streaksJustReset) {
+                        Text(
+                            text = "All daily streaks have been reset.",
+                            fontSize = 12.sp,
+                            color = subTextColor,
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .testTag("streaks_reset_confirmation_text")
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
@@ -569,6 +616,51 @@ fun SettingsDialog(
             }
         }
     )
+
+    if (showResetStreaksConfirm && onResetAllDailyStreaks != null) {
+        AlertDialog(
+            onDismissRequest = { showResetStreaksConfirm = false },
+            containerColor = dialogContainer,
+            title = {
+                Text(
+                    text = "Reset All Daily Streaks?",
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
+                )
+            },
+            text = {
+                Text(
+                    text = "This will reset your current daily streaks for all games and Daily Sweep back to 0 while keeping your longest streaks. This cannot be undone.",
+                    fontSize = 14.sp,
+                    color = subTextColor
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetStreaksConfirm = false },
+                    modifier = Modifier.testTag("cancel_reset_daily_streaks_button")
+                ) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onResetAllDailyStreaks()
+                        streaksJustReset = true
+                        showResetStreaksConfirm = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.testTag("confirm_reset_daily_streaks_button")
+                ) {
+                    Text("Reset", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
 
     if (showInternalUpdateDialog) {
         GitHubUpdateDialog(

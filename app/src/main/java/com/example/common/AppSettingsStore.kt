@@ -316,6 +316,15 @@ object AppSettingsStore {
         return res.isFirstWinToday
     }
 
+    fun resetAllDailyStreaks(context: Context) {
+        init(context)
+        streakManagers.values.forEach { it.resetCurrentStreak() }
+        dailySweepStreakManager.resetCurrentStreak()
+        prefs.edit().remove(KEY_DAILY_SWEEP_CELEBRATED_DATE).apply()
+        _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
+        _dailySweepStreak.value = dailySweepStreakManager.getStreak()
+    }
+
     private fun syncDailySweepStreakIfEarned() {
         val targetGames = _settings.value.dailyWinsGames
         if (targetGames.isEmpty()) return

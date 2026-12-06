@@ -324,6 +324,51 @@ class PerGameDailyStreakTest {
         assertTrue(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
     }
 
+    @Test
+    fun testResetAllDailyStreaksClearsGameAndSweepStreaksAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        GameDestination.entries.forEach { game ->
+            AppSettingsStore.recordDailyWin(fakeContext, game)
+        }
+        assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertTrue(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
+
+        AppSettingsStore.resetAllDailyStreaks(fakeContext)
+
+        GameDestination.entries.forEach { game ->
+            val streak = AppSettingsStore.getDailyStreak(game)
+            assertEquals(0, streak.currentStreak)
+            assertEquals(1, streak.longestStreak)
+            assertFalse(streak.isWinAwardedToday)
+            assertEquals(null, streak.lastWinDate)
+        }
+        val sweep = AppSettingsStore.getDailySweepStreak()
+        assertEquals(0, sweep.currentStreak)
+        assertEquals(1, sweep.longestStreak)
+        assertFalse(sweep.isWinAwardedToday)
+        assertEquals(null, sweep.lastWinDate)
+
+        // Persists across process restart
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        GameDestination.entries.forEach { game ->
+            assertEquals(0, AppSettingsStore.getDailyStreak(game).currentStreak)
+            assertEquals(1, AppSettingsStore.getDailyStreak(game).longestStreak)
+        }
+        assertEquals(0, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().longestStreak)
+
+        // Fresh start: winning all games again on the same day earns Daily Sweep again
+        GameDestination.entries.forEach { game ->
+            assertTrue(AppSettingsStore.recordDailyWin(fakeContext, game))
+        }
+        assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

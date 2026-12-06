@@ -99,6 +99,13 @@ class DailyStreakManager(
         return StreakWinResult(updatedStreak, isFirstWinToday = true)
     }
 
+    fun resetCurrentStreak() {
+        prefs.edit()
+            .remove("daily_streak_count")
+            .remove("daily_streak_last_win_date")
+            .apply()
+    }
+
     fun resetStreak() {
         prefs.edit().clear().apply()
     }

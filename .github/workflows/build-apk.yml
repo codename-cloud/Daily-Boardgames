@@ -23,7 +23,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -112,7 +112,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_NUMBER: ${{ github.run_number }}
-          COMMIT_SHA: ${{ github.sha }}
+          SHORT_SHA: ${{ github.sha }}
           HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           TAG="build-${RUN_NUMBER}"
@@ -123,8 +123,8 @@ jobs:
           python3 - << 'PY' > release_notes.md
           import os, re, subprocess
 
-          run_number = os.environ.get("RUN_NUMBER", "")
-          sha = os.environ.get("COMMIT_SHA", "")[:7]
+          run_number = os.environ.get("RUN_NUMBER", "").strip()
+          short_sha = os.environ.get("SHORT_SHA", "").strip()[:7]
           prev_tag = os.environ.get("PREV_TAG", "").strip()
           head_msg = os.environ.get("HEAD_COMMIT_MSG", "").strip()
 
@@ -208,8 +208,7 @@ jobs:
                       open_body_paragraph = False
                   elif not is_bullet and open_body_paragraph and entries and entries[-1][0] == 1:
                       prev_text = entries[-1][1]
-                      joiner = " " if prev_text.endswith((".", "!", "?", ":", ";")) else " "
-                      entries[-1][1] = f"{prev_text}{joiner}{content}"
+                      entries[-1][1] = f"{prev_text} {content}"
                   else:
                       entries.append([1, formatted])
                       open_body_paragraph = not is_bullet
@@ -226,7 +225,7 @@ jobs:
                       bullets.append((indent, text))
 
           if not bullets:
-              bullets.append((0, f"Automated APK build from workflow run #{run_number}."))
+              bullets.append((0, f"Automated APK build for Build #{run_number}."))
 
           print(f"### What's New in Build #{run_number}")
           for indent, text in bullets[:16]:
@@ -234,15 +233,13 @@ jobs:
               print(f"{prefix}{text}")
           print("")
           print("---")
-          print(f"Build #{run_number} • commit {sha}")
+          if short_sha:
+              print(f"Build #{run_number} • commit {short_sha}")
+          else:
+              print(f"Build #{run_number}")
           PY
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TITLE" --notes-file release_notes.md
-            gh release upload "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk --clobber
-          else
-            gh release create "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk \
-              --title "$TITLE" \
-              --notes-file release_notes.md \
-              --latest
-          fi
+          gh release create "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk \
+            --title "$TITLE" \
+            --notes-file release_notes.md \
+            --latest

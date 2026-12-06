@@ -296,15 +296,9 @@ fun NonogramScreen(
                     val isFillSelected = uiState.activeTool == NonogramTool.FILL
                     val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
 
-                    ToolToggleButton(
+                    NonogramToolToggleButton(
                         label = "Fill",
-                        iconContent = { tint ->
-                            Box(
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .background(tint)
-                            )
-                        },
+                        iconContent = { tint -> NonogramFillIcon(tint = tint) },
                         selected = isFillSelected,
                         selectedBg = accent,
                         isDark = isDark,
@@ -316,28 +310,9 @@ fun NonogramScreen(
                             .testTag("nonogram_tool_fill")
                     )
 
-                    ToolToggleButton(
+                    NonogramToolToggleButton(
                         label = "Cross",
-                        iconContent = { tint ->
-                            Canvas(modifier = Modifier.size(15.dp)) {
-                                val stroke = 2.4.dp.toPx()
-                                val inset = stroke / 2f
-                                drawLine(
-                                    color = tint,
-                                    start = Offset(inset, inset),
-                                    end = Offset(size.width - inset, size.height - inset),
-                                    strokeWidth = stroke,
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = tint,
-                                    start = Offset(size.width - inset, inset),
-                                    end = Offset(inset, size.height - inset),
-                                    strokeWidth = stroke,
-                                    cap = StrokeCap.Round
-                                )
-                            }
-                        },
+                        iconContent = { tint -> NonogramCrossIcon(tint = tint) },
                         selected = isCrossSelected,
                         selectedBg = Color(0xFF0284C7),
                         isDark = isDark,
@@ -584,7 +559,44 @@ fun NonogramScreen(
 }
 
 @Composable
-private fun ToolToggleButton(
+internal fun NonogramFillIcon(
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(15.dp)
+            .background(tint)
+    )
+}
+
+@Composable
+internal fun NonogramCrossIcon(
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(15.dp)) {
+        val stroke = 2.4.dp.toPx()
+        val inset = stroke / 2f
+        drawLine(
+            color = tint,
+            start = Offset(inset, inset),
+            end = Offset(size.width - inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(size.width - inset, inset),
+            end = Offset(inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+@Composable
+internal fun NonogramToolToggleButton(
     label: String,
     iconContent: @Composable (Color) -> Unit,
     selected: Boolean,

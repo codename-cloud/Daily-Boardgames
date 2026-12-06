@@ -40,8 +40,8 @@ data class GitHubBuildInfo(
     val title: String,
     val tagOrVersion: String,
     val runNumber: Long?,
-    val versionCode: Int?,
     val commitSha: String?,
+    val versionCode: Int?,
     val notes: String,
     val changelogItems: List<String> = emptyList(),
     val changelogEntries: List<ChangelogEntry> = changelogItems.map { ChangelogEntry(it) },
@@ -104,20 +104,20 @@ internal data class GitHubWorkflowRunsResponseDto(
 )
 
 internal data class GitHubHeadCommitDto(
-    val id: String? = null,
     val message: String? = null
 )
 
 internal data class GitHubWorkflowRunDto(
-    val id: Long = 0L,
+    val id: Long? = null,
     val name: String? = null,
-    @Json(name = "display_title") val displayTitle: String? = null,
-    @Json(name = "run_number") val runNumber: Long = 0L,
+    @Json(name = "run_number") val runNumber: Long? = null,
     @Json(name = "head_sha") val headSha: String? = null,
     @Json(name = "head_commit") val headCommit: GitHubHeadCommitDto? = null,
+    val status: String? = null,
+    val conclusion: String? = null,
     @Json(name = "html_url") val htmlUrl: String? = null,
     @Json(name = "updated_at") val updatedAt: String? = null,
-    val conclusion: String? = null
+    @Json(name = "created_at") val createdAt: String? = null
 )
 
 internal fun formatStructuredChangelog(
@@ -253,18 +253,25 @@ internal fun normalizeGithubRepo(raw: String): String? {
     return if (validPattern.matches(candidate)) candidate else null
 }
 
-internal fun parseBuildRunNumber(tagOrTitle: String): Long? {
-    val buildTagMatch = Regex("""(?:build-|#)(\d+)""", RegexOption.IGNORE_CASE).find(tagOrTitle)
+internal fun parseBuildRunNumber(text: String?): Long? {
+    if (text.isNullOrBlank()) return null
+    val buildTagMatch = Regex("""(?:build[-_\s#]*|#)([0-9]+)""", RegexOption.IGNORE_CASE).find(text)
     if (buildTagMatch != null) {
         return buildTagMatch.groupValues[1].toLongOrNull()
     }
-    val versionMinorMatch = Regex("""^v?\d+\.(\d+)(?:\.\d+)?$""", RegexOption.IGNORE_CASE).find(tagOrTitle.trim())
-    return versionMinorMatch?.groupValues?.get(1)?.toLongOrNull()
+    val v2Match = Regex("""v2\.([0-9]+)""", RegexOption.IGNORE_CASE).find(text)
+    if (v2Match != null) {
+        return v2Match.groupValues[1].toLongOrNull()
+    }
+    return null
 }
 
+private fun extractVersionParts(version: String): List<Int> =
+    Regex("""\d+""").findAll(version).mapNotNull { it.value.toIntOrNull() }.toList()
+
 internal fun compareVersionStrings(remote: String, local: String): Int {
-    val remoteParts = Regex("""\d+""").findAll(remote).mapNotNull { it.value.toIntOrNull() }.toList()
-    val localParts = Regex("""\d+""").findAll(local).mapNotNull { it.value.toIntOrNull() }.toList()
+    val remoteParts = extractVersionParts(remote)
+    val localParts = extractVersionParts(local)
     if (remoteParts.isEmpty() || localParts.isEmpty()) return 0
     val maxLen = maxOf(remoteParts.size, localParts.size)
     for (i in 0 until maxLen) {
@@ -279,18 +286,11 @@ internal fun isRemoteBuildNewer(
     remote: GitHubBuildInfo,
     localVersionCode: Int,
     localVersionName: String,
-    localRunNumber: Long,
-    localCommitSha: String
+    localRunNumber: Int = BuildConfig.CI_RUN_NUMBER,
+    localCommitSha: String = BuildConfig.CI_COMMIT_SHA
 ): Boolean {
-    val remoteRun = remote.runNumber
-    if (remoteRun != null && localRunNumber > 0L) {
-        if (remoteRun > localRunNumber) return true
-        if (remoteRun < localRunNumber) return false
-        if (!remote.commitSha.isNullOrBlank() && localCommitSha.isNotBlank()) {
-            return !remote.commitSha.startsWith(localCommitSha, ignoreCase = true) &&
-                !localCommitSha.startsWith(remote.commitSha, ignoreCase = true)
-        }
-        return false
+    if (localRunNumber > 0 && remote.runNumber != null) {
+        return remote.runNumber > localRunNumber.toLong()
     }
 
     val remoteCode = remote.versionCode
@@ -298,46 +298,32 @@ internal fun isRemoteBuildNewer(
         return remoteCode > localVersionCode
     }
 
-    val versionCmp = compareVersionStrings(remote.tagOrVersion, localVersionName)
-    if (versionCmp != 0) {
-        return versionCmp > 0
+    val remoteParts = extractVersionParts(remote.tagOrVersion)
+    val localParts = extractVersionParts(localVersionName)
+    if (remoteParts.isNotEmpty() && localParts.isNotEmpty()) {
+        val cmp = compareVersionStrings(remote.tagOrVersion, localVersionName)
+        if (cmp != 0) return cmp > 0
     }
 
-    if (remoteRun != null && remoteRun > 0L && localRunNumber == 0L) {
-        if (localCommitSha.isBlank()) return true
-        return remote.commitSha.isNullOrBlank() ||
-            (!remote.commitSha.startsWith(localCommitSha, ignoreCase = true) &&
-                !localCommitSha.startsWith(remote.commitSha, ignoreCase = true))
+    if (localCommitSha.isNotBlank() &&
+        !remote.commitSha.isNullOrBlank() &&
+        !localCommitSha.startsWith(remote.commitSha, ignoreCase = true) &&
+        !remote.commitSha.startsWith(localCommitSha, ignoreCase = true) &&
+        remote.runNumber != null &&
+        localRunNumber > 0
+    ) {
+        return remote.runNumber >= localRunNumber.toLong()
     }
 
     return false
-}
-
-internal fun isVersionStrictlyNewer(
-    remote: GitHubBuildInfo,
-    localVersionCode: Int,
-    localVersionName: String,
-    localRunNumber: Long
-): Boolean {
-    val remoteRun = remote.runNumber
-    if (remoteRun != null && localRunNumber > 0L) {
-        return remoteRun > localRunNumber
-    }
-
-    val remoteCode = remote.versionCode
-    if (remoteCode != null && remoteCode != localVersionCode) {
-        return remoteCode > localVersionCode
-    }
-
-    return compareVersionStrings(remote.tagOrVersion, localVersionName) > 0
 }
 
 internal fun buildPendingUpdateInfo(
     builds: List<GitHubBuildInfo>,
     localVersionCode: Int,
     localVersionName: String,
-    localRunNumber: Long,
-    localCommitSha: String
+    localRunNumber: Int = BuildConfig.CI_RUN_NUMBER,
+    localCommitSha: String = BuildConfig.CI_COMMIT_SHA
 ): GitHubBuildInfo? {
     val latest = builds.firstOrNull() ?: return null
     if (!isRemoteBuildNewer(latest, localVersionCode, localVersionName, localRunNumber, localCommitSha)) {
@@ -345,11 +331,12 @@ internal fun buildPendingUpdateInfo(
     }
 
     val newerBuilds = builds.filter {
-        isVersionStrictlyNewer(
+        isRemoteBuildNewer(
             remote = it,
             localVersionCode = localVersionCode,
             localVersionName = localVersionName,
-            localRunNumber = localRunNumber
+            localRunNumber = localRunNumber,
+            localCommitSha = localCommitSha
         )
     }.ifEmpty { listOf(latest) }
 
@@ -391,35 +378,25 @@ internal object GitHubApiParser {
                 !it.browserDownloadUrl.isNullOrBlank()
         }?.browserDownloadUrl
 
-        val runNumber = parseBuildRunNumber(tag) ?: dto.name?.let(::parseBuildRunNumber)
-        val nameVersionMatch = dto.name?.let {
-            Regex("""\b(v\d+\.\d+(?:\.\d+)?)\b""", RegexOption.IGNORE_CASE).find(it)
-        }
+        val parsedRunNumber = parseBuildRunNumber(tag) ?: parseBuildRunNumber(dto.name)
         val tagOrVersion = when {
-            nameVersionMatch != null -> nameVersionMatch.groupValues[1].lowercase()
-            tag.startsWith("build-", ignoreCase = true) && runNumber != null -> "v2.$runNumber"
+            parsedRunNumber != null && tag.startsWith("build-", ignoreCase = true) -> "v2.$parsedRunNumber"
             else -> tag
         }
-        val majorVersion = Regex("""^v(\d+)\.""").find(tagOrVersion)?.groupValues?.get(1)?.toLongOrNull() ?: 2L
-        val derivedVersionCode = if (tag.startsWith("build-", ignoreCase = true) && runNumber != null) {
-            (majorVersion + runNumber).toInt()
-        } else {
-            null
-        }
-        val shaMatch = Regex("""commit\s+([0-9a-fA-F]{7,40})""").find(dto.body.orEmpty())
 
+        val derivedVersionCode = parsedRunNumber?.let { (2L + it).toInt() }
         val bodyText = dto.body?.trim().orEmpty()
         val changelogEntries = formatStructuredChangelog(bodyText, isCommitMessage = false)
-        val title = dto.name?.takeIf { it.isNotBlank() } ?: tag
+        val title = dto.name?.takeIf { it.isNotBlank() } ?: tagOrVersion
 
         return GitHubBuildInfo(
             repo = repo,
             source = GitHubBuildInfo.Source.RELEASE,
             title = title,
             tagOrVersion = tagOrVersion,
-            runNumber = runNumber,
+            runNumber = parsedRunNumber,
+            commitSha = null,
             versionCode = derivedVersionCode,
-            commitSha = shaMatch?.groupValues?.get(1),
             notes = bodyText,
             changelogItems = changelogEntries.map { it.text },
             changelogEntries = changelogEntries,
@@ -439,47 +416,52 @@ internal object GitHubApiParser {
         return toBuildInfo(repo, dto)
     }
 
-    fun parseReleases(repo: String, json: String): List<GitHubBuildInfo> {
-        val dtos = releaseListAdapter.fromJson(json).orEmpty().filter { !it.draft }
+    fun parseReleases(repo: String, json: String): List<GitHubReleaseDto> =
+        releaseListAdapter.fromJson(json).orEmpty()
+
+    fun parseSortedReleases(repo: String, json: String): List<GitHubBuildInfo> {
+        val dtos = parseReleases(repo, json).filter { !it.draft }
         if (dtos.isEmpty()) return emptyList()
         val preferredDtos = dtos.filter { !it.prerelease }.ifEmpty { dtos }
         return preferredDtos
             .mapNotNull { toBuildInfo(repo, it) }
-            .sortedWith(
-                compareByDescending<GitHubBuildInfo> { it.runNumber ?: -1L }
-                    .thenByDescending { it.versionCode ?: -1 }
-                    .thenByDescending { it.publishedAt }
-            )
+            .sortedWith { a, b ->
+                val runCmp = (b.runNumber ?: -1L).compareTo(a.runNumber ?: -1L)
+                if (runCmp != 0) {
+                    runCmp
+                } else {
+                    val verCmp = compareVersionStrings(b.tagOrVersion, a.tagOrVersion)
+                    if (verCmp != 0) verCmp else b.publishedAt.compareTo(a.publishedAt)
+                }
+            }
     }
 
-    fun parseLatestSuccessfulWorkflowRun(repo: String, json: String): GitHubBuildInfo? =
-        parseSuccessfulWorkflowRuns(repo, json).firstOrNull()
-
     fun parseSuccessfulWorkflowRuns(repo: String, json: String): List<GitHubBuildInfo> {
-        val dto = workflowRunsAdapter.fromJson(json) ?: return emptyList()
-        val seenRuns = mutableSetOf<Long>()
-        return dto.workflowRuns
-            .filter { it.conclusion == null || it.conclusion.equals("success", ignoreCase = true) }
-            .mapNotNull { run ->
-                val htmlUrl = run.htmlUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                if (!seenRuns.add(run.runNumber)) return@mapNotNull null
-                val commitMessage = run.headCommit?.message?.takeIf { it.isNotBlank() }
-                    ?: run.displayTitle?.takeIf { it.isNotBlank() }
-                    ?: ""
-                val changelogEntries = formatStructuredChangelog(commitMessage, isCommitMessage = true)
-                val tagOrVersion = "Build #${run.runNumber}"
-                val title = run.displayTitle?.takeIf { it.isNotBlank() }
-                    ?: run.name?.takeIf { it.isNotBlank() }
-                    ?: "Workflow Build #${run.runNumber}"
+        val response = workflowRunsAdapter.fromJson(json) ?: return emptyList()
+        return response.workflowRuns
+            .filter {
+                it.status.equals("completed", ignoreCase = true) &&
+                    it.conclusion.equals("success", ignoreCase = true) &&
+                    it.runNumber != null &&
+                    !it.htmlUrl.isNullOrBlank()
+            }
+            .sortedByDescending { it.runNumber ?: 0L }
+            .map { run ->
+                val runNum = run.runNumber!!
+                val shortSha = run.headSha?.take(7)
+                val commitMsg = run.headCommit?.message?.trim().orEmpty()
+                val changelogEntries = formatStructuredChangelog(commitMsg, isCommitMessage = true)
+                val tagOrVersion = "v2.$runNum"
+                val title = "Build #$runNum"
                 GitHubBuildInfo(
                     repo = repo,
                     source = GitHubBuildInfo.Source.WORKFLOW_RUN,
                     title = title,
                     tagOrVersion = tagOrVersion,
-                    runNumber = run.runNumber,
-                    versionCode = if (run.runNumber > 0L) (1L + run.runNumber).toInt() else null,
-                    commitSha = run.headSha,
-                    notes = commitMessage.ifBlank { "Built by GitHub Actions workflow run #${run.runNumber}." },
+                    runNumber = runNum,
+                    commitSha = shortSha,
+                    versionCode = (2L + runNum).toInt(),
+                    notes = commitMsg,
                     changelogItems = changelogEntries.map { it.text },
                     changelogEntries = changelogEntries,
                     releaseChangelogs = if (changelogEntries.isNotEmpty()) {
@@ -487,13 +469,15 @@ internal object GitHubApiParser {
                     } else {
                         emptyList()
                     },
-                    publishedAt = run.updatedAt.orEmpty(),
-                    browserUrl = htmlUrl,
+                    publishedAt = run.updatedAt ?: run.createdAt.orEmpty(),
+                    browserUrl = run.htmlUrl!!,
                     apkDownloadUrl = null
                 )
             }
-            .sortedByDescending { it.runNumber ?: -1L }
     }
+
+    fun parseLatestSuccessfulWorkflowRun(repo: String, json: String): GitHubBuildInfo? =
+        parseSuccessfulWorkflowRuns(repo, json).firstOrNull()
 }
 
 object GitHubUpdateManager {
@@ -509,12 +493,16 @@ object GitHubUpdateManager {
     private var hasAutoCheckedForRepo: String? = null
 
     fun currentVersionSummary(): String {
-        val runPart = if (BuildConfig.CI_RUN_NUMBER > 0L) {
-            "Build #${BuildConfig.CI_RUN_NUMBER}"
-        } else {
-            "Local Build"
+        val runNumber = BuildConfig.CI_RUN_NUMBER
+        val shortSha = BuildConfig.CI_COMMIT_SHA.take(7)
+        return when {
+            runNumber > 0 && shortSha.isNotBlank() ->
+                "v${BuildConfig.VERSION_NAME} (Build #$runNumber • $shortSha)"
+            runNumber > 0 ->
+                "v${BuildConfig.VERSION_NAME} (Build #$runNumber)"
+            else ->
+                "v${BuildConfig.VERSION_NAME} (Local build)"
         }
-        return "v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE} • $runPart)"
     }
 
     fun autoCheckIfNeeded(repoInput: String) {
@@ -556,10 +544,25 @@ object GitHubUpdateManager {
 
     private fun fetchCheckResult(repo: String): GitHubCheckStatus {
         return try {
-            val builds = fetchReleases(repo).ifEmpty { fetchWorkflowRuns(repo) }
+            val releases = fetchReleases(repo)
+            val builds = if (releases.isNotEmpty()) {
+                val workflowRuns = runCatching { fetchWorkflowRuns(repo) }.getOrDefault(emptyList())
+                val latestRun = workflowRuns.firstOrNull()
+                val latestRelease = releases.first()
+                if (latestRun != null &&
+                    (latestRun.runNumber ?: 0L) > (latestRelease.runNumber ?: 0L)
+                ) {
+                    listOf(latestRun) + releases
+                } else {
+                    releases
+                }
+            } else {
+                fetchWorkflowRuns(repo)
+            }
+
             val latestBuild = builds.firstOrNull()
                 ?: return GitHubCheckStatus.Error(
-                    "No GitHub Releases or completed APK workflow runs found for $repo."
+                    "No GitHub Releases or successful workflow builds found for $repo."
                 )
 
             val pendingUpdate = buildPendingUpdateInfo(
@@ -601,33 +604,25 @@ object GitHubUpdateManager {
                 throw IllegalStateException("GitHub API error (${response.code}) checking releases.")
             }
             val body = response.body?.string().orEmpty()
-            return GitHubApiParser.parseReleases(repo, body)
+            return GitHubApiParser.parseSortedReleases(repo, body)
         }
     }
 
     private fun fetchWorkflowRuns(repo: String): List<GitHubBuildInfo> {
-        val urls = listOf(
-            "https://api.github.com/repos/$repo/actions/workflows/build-apk.yml/runs?status=success&per_page=30",
-            "https://api.github.com/repos/$repo/actions/runs?status=success&per_page=30"
-        )
-        for (url in urls) {
-            val request = Request.Builder()
-                .url(url)
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
-                .build()
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/$repo/actions/runs?status=completed&per_page=30")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
+            .build()
 
-            client.newCall(request).execute().use { response ->
-                if (response.code == 404) return@use
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("GitHub API error (${response.code}) checking workflow runs.")
-                }
-                val body = response.body?.string().orEmpty()
-                val parsed = GitHubApiParser.parseSuccessfulWorkflowRuns(repo, body)
-                if (parsed.isNotEmpty()) return parsed
+        client.newCall(request).execute().use { response ->
+            if (response.code == 404) return emptyList()
+            if (!response.isSuccessful) {
+                throw IllegalStateException("GitHub API error (${response.code}) checking workflow builds.")
             }
+            val body = response.body?.string().orEmpty()
+            return GitHubApiParser.parseSuccessfulWorkflowRuns(repo, body)
         }
-        return emptyList()
     }
 
     fun openExternalUrl(context: Context, url: String): Boolean {

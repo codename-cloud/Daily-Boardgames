@@ -12,9 +12,9 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 2
-    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "2.0"
-    val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toLongOrNull() ?: 0L
+    val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 1
+    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "2.0"
+    val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toIntOrNull() ?: 0
     val ciCommitSha = (project.findProperty("buildCommitSha") as? String)?.trim()?.replace("\"", "").orEmpty()
     val ciGithubRepo = (project.findProperty("buildGithubRepo") as? String)?.trim()?.replace("\"", "").orEmpty()
 
@@ -24,7 +24,7 @@ android {
     versionCode = ciVersionCode
     versionName = ciVersionName
 
-    buildConfigField("long", "CI_RUN_NUMBER", "${ciRunNumber}L")
+    buildConfigField("int", "CI_RUN_NUMBER", "$ciRunNumber")
     buildConfigField("String", "CI_COMMIT_SHA", "\"$ciCommitSha\"")
     buildConfigField("String", "DEFAULT_GITHUB_REPO", "\"$ciGithubRepo\"")
 

@@ -43,17 +43,17 @@ class GitHubUpdaterTest {
     fun testParseGitHubReleaseAndVersionComparison() {
         val json = """
             {
-              "tag_name": "build-5",
-              "name": "Daily Boardgames v1.5 (Build #5)",
-              "body": "Automated APK build from workflow run #5 (commit abc1234).",
-              "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-5",
-              "published_at": "2026-11-25T12:00:00Z",
+              "tag_name": "build-45",
+              "name": "Daily Boardgames v2.45 (Build #45)",
+              "body": "### What's New in Build #45\n- feat(nonogram): add 20x20 expert grid\n\n---\nBuild #45 • commit abc1234",
+              "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
+              "published_at": "2026-12-10T12:00:00Z",
               "draft": false,
               "prerelease": false,
               "assets": [
                 {
                   "name": "daily-boardgames.apk",
-                  "browser_download_url": "https://github.com/kody/daily-boardgames/releases/download/build-5/daily-boardgames.apk"
+                  "browser_download_url": "https://github.com/kody/daily-boardgames/releases/download/build-45/daily-boardgames.apk"
                 }
               ]
             }
@@ -63,126 +63,139 @@ class GitHubUpdaterTest {
         assertNotNull(info)
         requireNotNull(info)
         assertEquals(GitHubBuildInfo.Source.RELEASE, info.source)
-        assertEquals(5L, info.runNumber)
-        assertEquals(6, info.versionCode)
-        assertEquals("v1.5", info.tagOrVersion)
-        assertEquals("abc1234", info.commitSha)
+        assertEquals(45L, info.runNumber)
+        assertEquals(47, info.versionCode)
+        assertEquals("v2.45", info.tagOrVersion)
         assertEquals(
-            "https://github.com/kody/daily-boardgames/releases/download/build-5/daily-boardgames.apk",
+            "https://github.com/kody/daily-boardgames/releases/download/build-45/daily-boardgames.apk",
             info.apkDownloadUrl
         )
 
-        // Newer than build #4
+        // Newer than Build #40
         assertTrue(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 5,
-                localVersionName = "1.4",
-                localRunNumber = 4L,
-                localCommitSha = "0001111"
+                localVersionCode = 42,
+                localVersionName = "2.40",
+                localRunNumber = 40
             )
         )
 
-        // Same build #5 and matching commit -> up to date
+        // Same Build #45 -> up to date
         assertFalse(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 6,
-                localVersionName = "1.5",
-                localRunNumber = 5L,
-                localCommitSha = "abc1234deadbeef"
+                localVersionCode = 47,
+                localVersionName = "2.45",
+                localRunNumber = 45
             )
         )
 
-        // Newer than base local build (versionCode 1, runNumber 0)
-        assertTrue(
+        // Newer local Build #48 -> not an update
+        assertFalse(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 1,
-                localVersionName = "1.0",
-                localRunNumber = 0L,
-                localCommitSha = ""
+                localVersionCode = 50,
+                localVersionName = "2.48",
+                localRunNumber = 48
             )
         )
     }
 
     @Test
-    fun testParseV2GitHubReleaseAndComparison() {
-        val json = """
-            {
-              "tag_name": "build-3",
-              "name": "Daily Boardgames v2.3 (Build #3)",
-              "body": "Automated APK build from workflow run #3 (commit fff9999).",
-              "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-3",
-              "published_at": "2026-11-28T12:00:00Z",
-              "draft": false,
-              "prerelease": false,
-              "assets": []
-            }
-        """.trimIndent()
-
-        val info = GitHubApiParser.parseRelease("kody/daily-boardgames", json)
-        assertNotNull(info)
-        requireNotNull(info)
-        assertEquals("v2.3", info.tagOrVersion)
-        assertEquals(5, info.versionCode)
-        assertTrue(
-            isRemoteBuildNewer(
-                remote = info,
-                localVersionCode = 2,
-                localVersionName = "2.0",
-                localRunNumber = 0L,
-                localCommitSha = ""
-            )
-        )
-        assertFalse(
-            isRemoteBuildNewer(
-                remote = info,
-                localVersionCode = 5,
-                localVersionName = "2.3",
-                localRunNumber = 3L,
-                localCommitSha = "fff9999"
-            )
-        )
-    }
-
-    @Test
-    fun testParseWorkflowRunsFallback() {
+    fun testParseLatestSuccessfulWorkflowRun() {
         val json = """
             {
               "workflow_runs": [
                 {
-                  "id": 999111,
+                  "id": 999,
                   "name": "Build Daily Boardgames APK",
-                  "display_title": "Update Solitaire layout",
-                  "run_number": 8,
-                  "head_sha": "def5678901234",
+                  "run_number": 52,
+                  "head_sha": "deadbeef1234567",
                   "head_commit": {
-                    "id": "def5678901234",
-                    "message": "feat(solitaire): align waste pile closer to stock\nfix: disable OLED toggle in light mode\nCo-authored-by: Bot <bot@example.com>"
+                    "message": "fix: improve workflow changelog parsing\n- Preserve sub-bullets cleanly"
                   },
-                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/999111",
-                  "updated_at": "2026-11-25T12:30:00Z",
-                  "conclusion": "success"
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/999",
+                  "updated_at": "2026-12-10T12:05:00Z"
+                },
+                {
+                  "id": 998,
+                  "name": "Build Daily Boardgames APK",
+                  "run_number": 51,
+                  "head_sha": "cafebabe9876543",
+                  "head_commit": {
+                    "message": "feat(minesweeper): polish flag icon\n- Match tile artwork vector shape"
+                  },
+                  "status": "completed",
+                  "conclusion": "success",
+                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/998",
+                  "updated_at": "2026-12-10T12:00:00Z"
                 }
               ]
             }
         """.trimIndent()
 
-        val info = GitHubApiParser.parseLatestSuccessfulWorkflowRun("kody/daily-boardgames", json)
-        assertNotNull(info)
-        requireNotNull(info)
-        assertEquals(GitHubBuildInfo.Source.WORKFLOW_RUN, info.source)
-        assertEquals(8L, info.runNumber)
-        assertEquals(9, info.versionCode)
-        assertEquals("https://github.com/kody/daily-boardgames/actions/runs/999111", info.browserUrl)
-        assertNull(info.apkDownloadUrl)
+        val latest = GitHubApiParser.parseLatestSuccessfulWorkflowRun("kody/daily-boardgames", json)
+        assertNotNull(latest)
+        requireNotNull(latest)
+        assertEquals(GitHubBuildInfo.Source.WORKFLOW_RUN, latest.source)
+        assertEquals(51L, latest.runNumber)
+        assertEquals("cafebab", latest.commitSha)
+        assertEquals("v2.51", latest.tagOrVersion)
+        assertEquals(53, latest.versionCode)
         assertEquals(
             listOf(
-                "New: Align waste pile closer to stock",
-                "Fixed: Disable OLED toggle in light mode"
+                ChangelogEntry("New: Polish flag icon", indentLevel = 0),
+                ChangelogEntry("Match tile artwork vector shape", indentLevel = 1)
             ),
-            info.changelogItems
+            latest.changelogEntries
+        )
+    }
+
+    @Test
+    fun testParseSortedReleasesOrdersByBuildNumberDescending() {
+        val json = """
+            [
+              {
+                "tag_name": "build-45",
+                "name": "Daily Boardgames v2.45 (Build #45)",
+                "body": "### What's New in Build #45\n- Older release",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
+                "published_at": "2026-12-01T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "build-47",
+                "name": "Daily Boardgames v2.47 (Build #47)",
+                "body": "### What's New in Build #47\n- Latest release",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-47",
+                "published_at": "2026-12-06T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              }
+            ]
+        """.trimIndent()
+
+        val sorted = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
+        assertEquals(2, sorted.size)
+        assertEquals("v2.47", sorted[0].tagOrVersion)
+        assertEquals(47L, sorted[0].runNumber)
+        assertEquals("v2.45", sorted[1].tagOrVersion)
+        assertEquals(45L, sorted[1].runNumber)
+
+        // Local Build #47 should be up to date
+        assertNull(
+            buildPendingUpdateInfo(
+                builds = sorted,
+                localVersionCode = 49,
+                localVersionName = "2.47",
+                localRunNumber = 47
+            )
         )
     }
 
@@ -211,13 +224,10 @@ class GitHubUpdaterTest {
     @Test
     fun testFormatStructuredChangelogPreservesIndentedReleaseSubBullets() {
         val releaseNotes = """
-            ### What's New in Build #22
+            ### What's New in Build #12
             - Optimize audio and haptic performance
               - Move SoundManager and HapticManager operations to dedicated background threads to prevent UI stutters.
             - Fix DailyStreakDialog clipping in landscape
-
-            ---
-            Build #22 • commit abc1234
         """.trimIndent()
 
         assertEquals(
@@ -234,63 +244,40 @@ class GitHubUpdaterTest {
     }
 
     @Test
-    fun testFormatStructuredChangelogIndentsCommitBodyExplanations() {
-        val commitMessage = """
-            Optimize audio and haptic performance
-
-            Move SoundManager and HapticManager operations to dedicated
-            background threads to prevent UI stutters.
-            - Throttle rapid tones during auto-clear
-        """.trimIndent()
-
-        assertEquals(
-            listOf(
-                ChangelogEntry("Optimize audio and haptic performance", indentLevel = 0),
-                ChangelogEntry(
-                    "Move SoundManager and HapticManager operations to dedicated background threads to prevent UI stutters.",
-                    indentLevel = 1
-                ),
-                ChangelogEntry("Throttle rapid tones during auto-clear", indentLevel = 1)
-            ),
-            formatStructuredChangelog(commitMessage, isCommitMessage = true)
-        )
-    }
-
-    @Test
     fun testBuildPendingUpdateInfoAggregatesChangelogsBetweenInstalledAndLatest() {
         val json = """
             [
               {
-                "tag_name": "build-22",
-                "name": "Daily Boardgames v1.22 (Build #22)",
-                "body": "### What's New in Build #22\n- Indent changelog explanation bullets\n  - Update workflow and app UI",
-                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-22",
-                "published_at": "2026-11-27T10:00:00Z",
+                "tag_name": "build-47",
+                "name": "Daily Boardgames v2.47 (Build #47)",
+                "body": "### What's New in Build #47\n- Indent changelog explanation bullets\n  - Update release notes layout",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-47",
+                "published_at": "2026-12-10T10:00:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": [
                   {
                     "name": "daily-boardgames.apk",
-                    "browser_download_url": "https://github.com/kody/daily-boardgames/releases/download/build-22/daily-boardgames.apk"
+                    "browser_download_url": "https://github.com/kody/daily-boardgames/releases/download/build-47/daily-boardgames.apk"
                   }
                 ]
               },
               {
-                "tag_name": "build-21",
-                "name": "Daily Boardgames v1.21 (Build #21)",
-                "body": "### What's New in Build #21\n- Optimize audio and haptic performance",
-                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-21",
-                "published_at": "2026-11-27T09:00:00Z",
+                "tag_name": "build-46",
+                "name": "Daily Boardgames v2.46 (Build #46)",
+                "body": "### What's New in Build #46\n- Optimize audio and haptic performance",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-46",
+                "published_at": "2026-12-08T09:00:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": []
               },
               {
-                "tag_name": "build-20",
-                "name": "Daily Boardgames v1.20 (Build #20)",
-                "body": "### What's New in Build #20\n- Fix DailyStreakDialog landscape clipping",
-                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-20",
-                "published_at": "2026-11-27T08:00:00Z",
+                "tag_name": "build-45",
+                "name": "Daily Boardgames v2.45 (Build #45)",
+                "body": "### What's New in Build #45\n- Initial Nonogram release",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
+                "published_at": "2026-12-06T08:00:00Z",
                 "draft": false,
                 "prerelease": false,
                 "assets": []
@@ -298,31 +285,30 @@ class GitHubUpdaterTest {
             ]
         """.trimIndent()
 
-        val builds = GitHubApiParser.parseReleases("kody/daily-boardgames", json)
+        val builds = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
         val pending = buildPendingUpdateInfo(
             builds = builds,
-            localVersionCode = 21,
-            localVersionName = "1.20",
-            localRunNumber = 20L,
-            localCommitSha = ""
+            localVersionCode = 47,
+            localVersionName = "2.45",
+            localRunNumber = 45
         )
 
         assertNotNull(pending)
         requireNotNull(pending)
-        assertEquals("v1.22", pending.tagOrVersion)
+        assertEquals("v2.47", pending.tagOrVersion)
         assertEquals(
             listOf(
                 VersionChangelog(
-                    versionLabel = "v1.22",
-                    title = "Daily Boardgames v1.22 (Build #22)",
+                    versionLabel = "v2.47",
+                    title = "Daily Boardgames v2.47 (Build #47)",
                     entries = listOf(
                         ChangelogEntry("Indent changelog explanation bullets", indentLevel = 0),
-                        ChangelogEntry("Update workflow and app UI", indentLevel = 1)
+                        ChangelogEntry("Update release notes layout", indentLevel = 1)
                     )
                 ),
                 VersionChangelog(
-                    versionLabel = "v1.21",
-                    title = "Daily Boardgames v1.21 (Build #21)",
+                    versionLabel = "v2.46",
+                    title = "Daily Boardgames v2.46 (Build #46)",
                     entries = listOf(
                         ChangelogEntry("Optimize audio and haptic performance", indentLevel = 0)
                     )

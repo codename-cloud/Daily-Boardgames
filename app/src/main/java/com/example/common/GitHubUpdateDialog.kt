@@ -107,7 +107,7 @@ fun GitHubUpdateDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
-                    value = "v${BuildConfig.VERSION_NAME}",
+                    value = GitHubUpdateManager.currentVersionSummary(),
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
@@ -160,9 +160,9 @@ fun GitHubUpdateDialog(
                         ) {
                             Text(
                                 text = if (configuredRepo.isNotBlank()) {
-                                    "Linked to $configuredRepo via the GitHub Actions APK workflow. Tap Check for Updates to check for new builds."
+                                    "Linked to $configuredRepo on GitHub. Tap Check for Updates to check for newer releases or workflow builds."
                                 } else {
-                                    "Repository is locked to the GitHub Actions build. Install an APK built by the GitHub workflow to check for updates."
+                                    "Install an APK built from GitHub Actions or Releases to link this app automatically to its repository."
                                 },
                                 fontSize = 12.5.sp,
                                 lineHeight = 18.sp,
@@ -186,7 +186,7 @@ fun GitHubUpdateDialog(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking latest GitHub release & workflow runs...",
+                                    text = "Checking GitHub releases & workflow builds...",
                                     fontSize = 12.5.sp,
                                     color = colors.primaryText
                                 )
@@ -259,12 +259,29 @@ fun GitHubUpdateDialog(
                                         tint = Color(0xFF60A5FA),
                                         modifier = Modifier.size(20.dp)
                                     )
-                                    Text(
-                                        text = "New Build Available: ${build.tagOrVersion}",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = colors.primaryText
-                                    )
+                                    Column {
+                                        Text(
+                                            text = if (build.source == GitHubBuildInfo.Source.RELEASE) {
+                                                "New Release Available: ${build.tagOrVersion}"
+                                            } else {
+                                                "New Build Available: ${build.tagOrVersion}"
+                                            },
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = colors.primaryText
+                                        )
+                                        val meta = listOfNotNull(
+                                            build.runNumber?.let { "Build #$it" },
+                                            build.commitSha?.takeIf { it.isNotBlank() }?.let { "commit $it" }
+                                        ).joinToString(" • ")
+                                        if (meta.isNotBlank()) {
+                                            Text(
+                                                text = meta,
+                                                fontSize = 11.5.sp,
+                                                color = colors.secondaryText
+                                            )
+                                        }
+                                    }
                                 }
 
                                 val versionChangelogs = build.releaseChangelogs.ifEmpty {
@@ -323,10 +340,10 @@ fun GitHubUpdateDialog(
                                             .size(16.dp)
                                     )
                                     Text(
-                                        text = if (build.apkDownloadUrl != null) {
-                                            "Download APK in Browser"
-                                        } else {
-                                            "Open Workflow Build in Browser"
+                                        text = when {
+                                            build.apkDownloadUrl != null -> "Download APK in Browser"
+                                            build.source == GitHubBuildInfo.Source.RELEASE -> "Open Release on GitHub"
+                                            else -> "Open Workflow Run on GitHub"
                                         },
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
@@ -388,7 +405,7 @@ fun GitHubUpdateDialog(
                 }
 
                 Text(
-                    text = "Opens the GitHub release or workflow APK link in your browser so updates stay compliant with Google Play Creator Program rules.",
+                    text = "Opens the GitHub release or workflow link in your browser so updates stay compliant with Google Play Creator Program rules.",
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = colors.secondaryText

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,9 @@ import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.home.GameDestination
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
+import com.example.nonogram.NonogramCrossIcon
+import com.example.nonogram.NonogramFillIcon
+import com.example.nonogram.NonogramToolToggleButton
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
@@ -1081,11 +1085,34 @@ private fun TutorialIllustration(
         )
 
         TutorialVisualType.NONOGRAM_CROSS -> Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ArcadePillButton(label = "■ Fill", selected = false, isOledMode = isOledMode, onClick = {})
-            ArcadePillButton(label = "✕ Cross", selected = true, isOledMode = isOledMode, accentColor = Color(0xFF0284C7), onClick = {})
+            NonogramToolToggleButton(
+                label = "Fill",
+                iconContent = { tint -> NonogramFillIcon(tint = tint) },
+                selected = false,
+                selectedBg = accent,
+                isDark = isDark,
+                isOledMode = isOledMode,
+                onClick = {},
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+            )
+            NonogramToolToggleButton(
+                label = "Cross",
+                iconContent = { tint -> NonogramCrossIcon(tint = tint) },
+                selected = true,
+                selectedBg = Color(0xFF0284C7),
+                isDark = isDark,
+                isOledMode = isOledMode,
+                onClick = {},
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+            )
         }
 
         TutorialVisualType.NONOGRAM_SIZES -> Row(

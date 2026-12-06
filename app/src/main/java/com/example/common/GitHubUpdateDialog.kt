@@ -111,7 +111,7 @@ fun GitHubUpdateDialog(
                     onValueChange = {},
                     readOnly = true,
                     enabled = false,
-                    label = { Text("Installed Build") },
+                    label = { Text("Installed Version") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         disabledTextColor = colors.primaryText,
@@ -160,9 +160,9 @@ fun GitHubUpdateDialog(
                         ) {
                             Text(
                                 text = if (configuredRepo.isNotBlank()) {
-                                    "Linked to $configuredRepo via the GitHub Actions APK workflow. Tap Check for Updates to check for new builds."
+                                    "Linked to $configuredRepo on GitHub. Tap Check for Updates to check for new releases."
                                 } else {
-                                    "Repository is locked to the GitHub Actions build. Install an APK built by the GitHub workflow to check for updates."
+                                    "Repository is linked to GitHub Releases. Install an APK built from GitHub Releases to check for updates."
                                 },
                                 fontSize = 12.5.sp,
                                 lineHeight = 18.sp,
@@ -186,7 +186,7 @@ fun GitHubUpdateDialog(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking latest GitHub release & workflow runs...",
+                                    text = "Checking latest GitHub releases...",
                                     fontSize = 12.5.sp,
                                     color = colors.primaryText
                                 )
@@ -231,7 +231,7 @@ fun GitHubUpdateDialog(
                                 }
                                 if (upToDateEntries.isNotEmpty()) {
                                     ChangelogListSection(
-                                        heading = "Latest Build Changes",
+                                        heading = "Latest Release Changes",
                                         items = upToDateEntries,
                                         colors = colors,
                                         isOledMode = isOledMode
@@ -260,7 +260,7 @@ fun GitHubUpdateDialog(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "New Build Available: ${build.tagOrVersion}",
+                                        text = "New Release Available: ${build.tagOrVersion}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = colors.primaryText
@@ -326,7 +326,7 @@ fun GitHubUpdateDialog(
                                         text = if (build.apkDownloadUrl != null) {
                                             "Download APK in Browser"
                                         } else {
-                                            "Open Workflow Build in Browser"
+                                            "Open Release on GitHub"
                                         },
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
@@ -388,7 +388,7 @@ fun GitHubUpdateDialog(
                 }
 
                 Text(
-                    text = "Opens the GitHub release or workflow APK link in your browser so updates stay compliant with Google Play Creator Program rules.",
+                    text = "Opens the GitHub release link in your browser so updates stay compliant with Google Play Creator Program rules.",
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = colors.secondaryText

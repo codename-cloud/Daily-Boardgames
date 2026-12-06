@@ -23,7 +23,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 20
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -84,25 +84,14 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
-      - name: Read App Version
-        id: app_version
-        run: |
-          APP_VERSION=$(python3 - << 'PY'
-          import re
-          text = open("app/build.gradle.kts", encoding="utf-8").read()
-          m = re.search(r'versionName\s*=\s*"([^"]+)"', text)
-          if not m:
-              raise SystemExit("Could not find versionName in app/build.gradle.kts")
-          print(m.group(1).strip())
-          PY
-          )
-          echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
-          echo "Detected app version: $APP_VERSION"
-
       - name: Build Installable APK
         run: |
           ./gradlew assembleDebug \
             -Pandroid.injected.testOnly=false \
+            -PbuildVersionCode=$((2 + ${{ github.run_number }})) \
+            -PbuildVersionName="2.${{ github.run_number }}" \
+            -PbuildRunNumber="${{ github.run_number }}" \
+            -PbuildCommitSha="${{ github.sha }}" \
             -PbuildGithubRepo="${{ github.repository }}" \
             --no-daemon --stacktrace
           # Create clean APK filename without the -debug tag
@@ -122,23 +111,20 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APP_VERSION: ${{ steps.app_version.outputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
           HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          TAG="v${APP_VERSION}"
-          TITLE="Daily Boardgames v${APP_VERSION}"
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — skipping release publish."
-            exit 0
-          fi
+          TAG="build-${RUN_NUMBER}"
+          TITLE="Daily Boardgames v2.${RUN_NUMBER} (Build #${RUN_NUMBER})"
 
           PREV_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || echo "")
           export PREV_TAG
           python3 - << 'PY' > release_notes.md
           import os, re, subprocess
 
-          app_version = os.environ.get("APP_VERSION", "").strip()
+          run_number = os.environ.get("RUN_NUMBER", "")
+          sha = os.environ.get("COMMIT_SHA", "")[:7]
           prev_tag = os.environ.get("PREV_TAG", "").strip()
           head_msg = os.environ.get("HEAD_COMMIT_MSG", "").strip()
 
@@ -240,15 +226,23 @@ jobs:
                       bullets.append((indent, text))
 
           if not bullets:
-              bullets.append((0, f"Release v{app_version}."))
+              bullets.append((0, f"Automated APK build from workflow run #{run_number}."))
 
-          print(f"### What's New in v{app_version}")
+          print(f"### What's New in Build #{run_number}")
           for indent, text in bullets[:16]:
               prefix = "  - " if indent > 0 else "- "
               print(f"{prefix}{text}")
+          print("")
+          print("---")
+          print(f"Build #{run_number} • commit {sha}")
           PY
 
-          gh release create "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk \
-            --title "$TITLE" \
-            --notes-file release_notes.md \
-            --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release_notes.md
+            gh release upload "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk --clobber
+          else
+            gh release create "$TAG" app/build/outputs/apk/release-artifact/daily-boardgames.apk \
+              --title "$TITLE" \
+              --notes-file release_notes.md \
+              --latest
+          fi

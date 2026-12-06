@@ -12,8 +12,8 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 1
-    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "2.0"
+    val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 30000
+    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "3.0.0"
     val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toIntOrNull() ?: 0
     val ciCommitSha = (project.findProperty("buildCommitSha") as? String)?.trim()?.replace("\"", "").orEmpty()
     val ciGithubRepo = (project.findProperty("buildGithubRepo") as? String)?.trim()?.replace("\"", "").orEmpty()

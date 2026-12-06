@@ -44,7 +44,7 @@ class GitHubUpdaterTest {
         val json = """
             {
               "tag_name": "build-45",
-              "name": "Daily Boardgames v2.45 (Build #45)",
+              "name": "Daily Boardgames v3.0.45 (Build #45)",
               "body": "### What's New in Build #45\n- feat(nonogram): add 20x20 expert grid\n\n---\nBuild #45 • commit abc1234",
               "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
               "published_at": "2026-12-10T12:00:00Z",
@@ -64,8 +64,8 @@ class GitHubUpdaterTest {
         requireNotNull(info)
         assertEquals(GitHubBuildInfo.Source.RELEASE, info.source)
         assertEquals(45L, info.runNumber)
-        assertEquals(47, info.versionCode)
-        assertEquals("v2.45", info.tagOrVersion)
+        assertEquals(30045, info.versionCode)
+        assertEquals("v3.0.45", info.tagOrVersion)
         assertEquals(
             "https://github.com/kody/daily-boardgames/releases/download/build-45/daily-boardgames.apk",
             info.apkDownloadUrl
@@ -75,8 +75,8 @@ class GitHubUpdaterTest {
         assertTrue(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 42,
-                localVersionName = "2.40",
+                localVersionCode = 30040,
+                localVersionName = "3.0.40",
                 localRunNumber = 40
             )
         )
@@ -85,8 +85,8 @@ class GitHubUpdaterTest {
         assertFalse(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 47,
-                localVersionName = "2.45",
+                localVersionCode = 30045,
+                localVersionName = "3.0.45",
                 localRunNumber = 45
             )
         )
@@ -95,9 +95,37 @@ class GitHubUpdaterTest {
         assertFalse(
             isRemoteBuildNewer(
                 remote = info,
-                localVersionCode = 50,
-                localVersionName = "2.48",
+                localVersionCode = 30048,
+                localVersionName = "3.0.48",
                 localRunNumber = 48
+            )
+        )
+    }
+
+    @Test
+    fun testLegacy2xReleaseIsNotNewerThan30xLocalBuild() {
+        val json = """
+            {
+              "tag_name": "build-45",
+              "name": "Daily Boardgames v2.45 (Build #45)",
+              "body": "Legacy release",
+              "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
+              "published_at": "2026-12-01T12:00:00Z",
+              "draft": false,
+              "prerelease": false,
+              "assets": []
+            }
+        """.trimIndent()
+
+        val legacy = GitHubApiParser.parseRelease("kody/daily-boardgames", json)
+        requireNotNull(legacy)
+        assertEquals("v2.45", legacy.tagOrVersion)
+        assertFalse(
+            isRemoteBuildNewer(
+                remote = legacy,
+                localVersionCode = 30001,
+                localVersionName = "3.0.1",
+                localRunNumber = 1
             )
         )
     }
@@ -143,8 +171,8 @@ class GitHubUpdaterTest {
         assertEquals(GitHubBuildInfo.Source.WORKFLOW_RUN, latest.source)
         assertEquals(51L, latest.runNumber)
         assertEquals("cafebab", latest.commitSha)
-        assertEquals("v2.51", latest.tagOrVersion)
-        assertEquals(53, latest.versionCode)
+        assertEquals("v3.0.51", latest.tagOrVersion)
+        assertEquals(30051, latest.versionCode)
         assertEquals(
             listOf(
                 ChangelogEntry("New: Polish flag icon", indentLevel = 0),
@@ -155,7 +183,7 @@ class GitHubUpdaterTest {
     }
 
     @Test
-    fun testParseSortedReleasesOrdersByBuildNumberDescending() {
+    fun testParseSortedReleasesOrdersByVersionAndBuildNumberDescending() {
         val json = """
             [
               {
@@ -170,7 +198,7 @@ class GitHubUpdaterTest {
               },
               {
                 "tag_name": "build-47",
-                "name": "Daily Boardgames v2.47 (Build #47)",
+                "name": "Daily Boardgames v3.0.47 (Build #47)",
                 "body": "### What's New in Build #47\n- Latest release",
                 "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-47",
                 "published_at": "2026-12-06T12:00:00Z",
@@ -183,17 +211,17 @@ class GitHubUpdaterTest {
 
         val sorted = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
         assertEquals(2, sorted.size)
-        assertEquals("v2.47", sorted[0].tagOrVersion)
+        assertEquals("v3.0.47", sorted[0].tagOrVersion)
         assertEquals(47L, sorted[0].runNumber)
         assertEquals("v2.45", sorted[1].tagOrVersion)
         assertEquals(45L, sorted[1].runNumber)
 
-        // Local Build #47 should be up to date
+        // Local Build #47 (3.0.47) should be up to date
         assertNull(
             buildPendingUpdateInfo(
                 builds = sorted,
-                localVersionCode = 49,
-                localVersionName = "2.47",
+                localVersionCode = 30047,
+                localVersionName = "3.0.47",
                 localRunNumber = 47
             )
         )
@@ -249,7 +277,7 @@ class GitHubUpdaterTest {
             [
               {
                 "tag_name": "build-47",
-                "name": "Daily Boardgames v2.47 (Build #47)",
+                "name": "Daily Boardgames v3.0.47 (Build #47)",
                 "body": "### What's New in Build #47\n- Indent changelog explanation bullets\n  - Update release notes layout",
                 "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-47",
                 "published_at": "2026-12-10T10:00:00Z",
@@ -264,7 +292,7 @@ class GitHubUpdaterTest {
               },
               {
                 "tag_name": "build-46",
-                "name": "Daily Boardgames v2.46 (Build #46)",
+                "name": "Daily Boardgames v3.0.46 (Build #46)",
                 "body": "### What's New in Build #46\n- Optimize audio and haptic performance",
                 "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-46",
                 "published_at": "2026-12-08T09:00:00Z",
@@ -274,7 +302,7 @@ class GitHubUpdaterTest {
               },
               {
                 "tag_name": "build-45",
-                "name": "Daily Boardgames v2.45 (Build #45)",
+                "name": "Daily Boardgames v3.0.45 (Build #45)",
                 "body": "### What's New in Build #45\n- Initial Nonogram release",
                 "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-45",
                 "published_at": "2026-12-06T08:00:00Z",
@@ -288,27 +316,27 @@ class GitHubUpdaterTest {
         val builds = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
         val pending = buildPendingUpdateInfo(
             builds = builds,
-            localVersionCode = 47,
-            localVersionName = "2.45",
+            localVersionCode = 30045,
+            localVersionName = "3.0.45",
             localRunNumber = 45
         )
 
         assertNotNull(pending)
         requireNotNull(pending)
-        assertEquals("v2.47", pending.tagOrVersion)
+        assertEquals("v3.0.47", pending.tagOrVersion)
         assertEquals(
             listOf(
                 VersionChangelog(
-                    versionLabel = "v2.47",
-                    title = "Daily Boardgames v2.47 (Build #47)",
+                    versionLabel = "v3.0.47",
+                    title = "Daily Boardgames v3.0.47 (Build #47)",
                     entries = listOf(
                         ChangelogEntry("Indent changelog explanation bullets", indentLevel = 0),
                         ChangelogEntry("Update release notes layout", indentLevel = 1)
                     )
                 ),
                 VersionChangelog(
-                    versionLabel = "v2.46",
-                    title = "Daily Boardgames v2.46 (Build #46)",
+                    versionLabel = "v3.0.46",
+                    title = "Daily Boardgames v3.0.46 (Build #46)",
                     entries = listOf(
                         ChangelogEntry("Optimize audio and haptic performance", indentLevel = 0)
                     )

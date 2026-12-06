@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,6 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -67,11 +73,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.cards.CardBackTheme
+import com.example.cards.EmptyCardSlot
+import com.example.cards.PlayingCard
+import com.example.cards.PlayingCardView
+import com.example.cards.Rank
+import com.example.cards.Suit
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.DailyStreakBadge
@@ -94,7 +108,8 @@ enum class GameDestination {
     SPIDER_SOLITAIRE,
     SUDOKU,
     WORD_GUESS,
-    WORD_CONNECT
+    WORD_CONNECT,
+    NONOGRAM
 }
 
 data class GameMenuEntry(
@@ -753,10 +768,8 @@ private fun GameSelectionCard(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
         ) {
-            Image(
-                painter = painterResource(id = entry.imageRes),
-                contentDescription = "${entry.title} tabletop preview",
-                contentScale = ContentScale.Crop,
+            GameTileArtwork(
+                entry = entry,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -846,10 +859,8 @@ private fun CompactGameRowCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Image(
-            painter = painterResource(id = entry.imageRes),
-            contentDescription = "${entry.title} tabletop preview",
-            contentScale = ContentScale.Crop,
+        GameTileArtwork(
+            entry = entry,
             modifier = Modifier
                 .width(96.dp)
                 .aspectRatio(16f / 9f)
@@ -887,5 +898,213 @@ private fun CompactGameRowCard(
             onClick = onStreakClick,
             modifier = Modifier.testTag("${entry.testTag}_streak_badge")
         )
+    }
+}
+
+private val TileSlateBackground = Color(0xFF111A2B)
+
+@Composable
+private fun GameTileArtwork(
+    entry: GameMenuEntry,
+    modifier: Modifier = Modifier
+) {
+    when (entry.destination) {
+        GameDestination.SOLITAIRE,
+        GameDestination.FREECELL,
+        GameDestination.SPIDER_SOLITAIRE -> {
+            CompositionLocalProvider(LocalIsDarkTheme provides true) {
+                BoxWithConstraints(
+                    modifier = modifier
+                        .background(TileSlateBackground)
+                        .semantics { contentDescription = "${entry.title} tabletop preview" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val tileW = maxWidth
+                    val tileH = maxHeight
+
+                    when (entry.destination) {
+                        GameDestination.SOLITAIRE -> {
+                            val cardH = tileH * 0.62f
+                            val cardW = cardH * 0.70f
+                            val corner = (cardW * 0.10f).coerceIn(2.dp, 5.dp)
+                            val gap = tileW * 0.055f
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(gap),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PlayingCardView(
+                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = true),
+                                    cornerRadius = corner,
+                                    cardWidth = cardW,
+                                    cardHeight = cardH
+                                )
+                                PlayingCardView(
+                                    card = PlayingCard(Suit.HEARTS, Rank.ACE, isFaceUp = true),
+                                    cornerRadius = corner,
+                                    cardWidth = cardW,
+                                    cardHeight = cardH
+                                )
+                                PlayingCardView(
+                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
+                                    cardBackTheme = CardBackTheme.BLUE,
+                                    cornerRadius = corner,
+                                    cardWidth = cardW,
+                                    cardHeight = cardH
+                                )
+                            }
+                        }
+
+                        GameDestination.FREECELL -> {
+                            val cardH = tileH * 0.42f
+                            val cardW = cardH * 0.70f
+                            val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(tileH * 0.06f)
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(cardW * 0.22f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    EmptyCardSlot(
+                                        label = "",
+                                        cornerRadius = corner,
+                                        modifier = Modifier.width(cardW)
+                                    )
+                                    EmptyCardSlot(
+                                        label = "",
+                                        cornerRadius = corner,
+                                        modifier = Modifier.width(cardW)
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .width(cardW * 1.65f)
+                                        .height(cardH * 1.08f)
+                                ) {
+                                    PlayingCardView(
+                                        card = PlayingCard(Suit.DIAMONDS, Rank.SEVEN, isFaceUp = true),
+                                        cornerRadius = corner,
+                                        cardWidth = cardW,
+                                        cardHeight = cardH,
+                                        modifier = Modifier.align(Alignment.TopStart)
+                                    )
+                                    PlayingCardView(
+                                        card = PlayingCard(Suit.CLUBS, Rank.SIX, isFaceUp = true),
+                                        cornerRadius = corner,
+                                        cardWidth = cardW,
+                                        cardHeight = cardH,
+                                        modifier = Modifier.align(Alignment.BottomEnd)
+                                    )
+                                }
+                            }
+                        }
+
+                        GameDestination.SPIDER_SOLITAIRE -> {
+                            val cardH = tileH * 0.43f
+                            val cardW = cardH * 0.70f
+                            val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
+                            val stepY = cardH * 0.30f
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(tileW * 0.055f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Canvas(modifier = Modifier.size(tileH * 0.23f)) {
+                                    val spiderColor = Color(0xFF8B5CF6).copy(alpha = 0.35f)
+                                    val w = size.width
+                                    val h = size.height
+                                    val legStroke = (w * 0.075f).coerceAtLeast(1.dp.toPx())
+                                    // Body
+                                    drawOval(
+                                        color = spiderColor,
+                                        topLeft = Offset(w * 0.36f, h * 0.40f),
+                                        size = Size(w * 0.28f, h * 0.36f)
+                                    )
+                                    drawCircle(
+                                        color = spiderColor,
+                                        radius = w * 0.10f,
+                                        center = Offset(w * 0.50f, h * 0.32f)
+                                    )
+                                    // 4 pairs of legs
+                                    val legAngles = listOf(
+                                        Pair(Offset(0.42f, 0.38f), Offset(0.14f, 0.18f)),
+                                        Pair(Offset(0.40f, 0.46f), Offset(0.08f, 0.42f)),
+                                        Pair(Offset(0.40f, 0.54f), Offset(0.09f, 0.66f)),
+                                        Pair(Offset(0.42f, 0.64f), Offset(0.18f, 0.88f))
+                                    )
+                                    for ((startFrac, endFrac) in legAngles) {
+                                        drawLine(
+                                            color = spiderColor,
+                                            start = Offset(w * startFrac.x, h * startFrac.y),
+                                            end = Offset(w * endFrac.x, h * endFrac.y),
+                                            strokeWidth = legStroke,
+                                            cap = StrokeCap.Round
+                                        )
+                                        drawLine(
+                                            color = spiderColor,
+                                            start = Offset(w * (1f - startFrac.x), h * startFrac.y),
+                                            end = Offset(w * (1f - endFrac.x), h * endFrac.y),
+                                            strokeWidth = legStroke,
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .width(cardW)
+                                        .height(cardH + stepY * 2)
+                                ) {
+                                    PlayingCardView(
+                                        card = PlayingCard(Suit.SPADES, Rank.KING, isFaceUp = true),
+                                        cornerRadius = corner,
+                                        cardWidth = cardW,
+                                        cardHeight = cardH,
+                                        modifier = Modifier.offset(y = 0.dp)
+                                    )
+                                    PlayingCardView(
+                                        card = PlayingCard(Suit.SPADES, Rank.QUEEN, isFaceUp = true),
+                                        cornerRadius = corner,
+                                        cardWidth = cardW,
+                                        cardHeight = cardH,
+                                        modifier = Modifier.offset(y = stepY)
+                                    )
+                                    PlayingCardView(
+                                        card = PlayingCard(Suit.SPADES, Rank.JACK, isFaceUp = true),
+                                        cornerRadius = corner,
+                                        cardWidth = cardW,
+                                        cardHeight = cardH,
+                                        modifier = Modifier.offset(y = stepY * 2)
+                                    )
+                                }
+
+                                PlayingCardView(
+                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
+                                    cardBackTheme = CardBackTheme.PURPLE,
+                                    cornerRadius = corner,
+                                    cardWidth = cardW,
+                                    cardHeight = cardH
+                                )
+                            }
+                        }
+
+                        else -> Unit
+                    }
+                }
+            }
+        }
+
+        else -> {
+            Image(
+                painter = painterResource(id = entry.imageRes),
+                contentDescription = "${entry.title} tabletop preview",
+                contentScale = ContentScale.Crop,
+                modifier = modifier
+            )
+        }
     }
 }

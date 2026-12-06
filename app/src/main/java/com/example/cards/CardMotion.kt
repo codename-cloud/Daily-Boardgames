@@ -59,7 +59,8 @@ fun AnimatedBoardCard(
     boardSizeKey: Long,
     isOledMode: Boolean,
     cornerFont: TextUnit,
-    centerFont: TextUnit
+    centerFont: TextUnit,
+    cardBackTheme: CardBackTheme = CardBackTheme.BLUE
 ) {
     val density = LocalDensity.current
     val currentTarget by rememberUpdatedState(placement.targetOffsetPx)
@@ -182,6 +183,7 @@ fun AnimatedBoardCard(
             isOledMode = isOledMode,
             isSelected = placement.isSelected,
             isHinted = placement.isHinted,
+            cardBackTheme = cardBackTheme,
             cornerFontSize = cornerFont,
             centerFontSize = centerFont,
             cardWidth = cardWidth,

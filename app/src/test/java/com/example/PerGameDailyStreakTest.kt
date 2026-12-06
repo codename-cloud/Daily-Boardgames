@@ -52,6 +52,9 @@ class PerGameDailyStreakTest {
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT).currentStreak)
         assertFalse(AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT).isWinAwardedToday)
 
+        assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM).currentStreak)
+        assertFalse(AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM).isWinAwardedToday)
+
         // Win a Solitaire game and verify only Solitaire increments
         val isFirstSolitaire = AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         assertTrue(isFirstSolitaire)
@@ -61,6 +64,7 @@ class PerGameDailyStreakTest {
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.SUDOKU).currentStreak)
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS).currentStreak)
         assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT).currentStreak)
+        assertEquals(0, AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM).currentStreak)
     }
 
     @Test
@@ -153,8 +157,11 @@ class PerGameDailyStreakTest {
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
         assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
-        // 7th daily win completes 7/7
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_CONNECT)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+
+        // 8th daily win completes 8/8
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.NONOGRAM)
         assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
         // Subsequent returns to the home screen on the same day should not re-trigger
@@ -177,15 +184,16 @@ class PerGameDailyStreakTest {
         // Exclude Sudoku from Daily Wins
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.SUDOKU, false)
         assertFalse(GameDestination.SUDOKU in AppSettingsStore.settings.value.dailyWinsGames)
-        assertEquals(6, AppSettingsStore.settings.value.dailyWinsGames.size)
+        assertEquals(7, AppSettingsStore.settings.value.dailyWinsGames.size)
 
-        // Winning the remaining 6 games triggers Daily Sweep without winning Sudoku
+        // Winning the remaining 7 games triggers Daily Sweep without winning Sudoku
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.MINESWEEPER)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.FREECELL)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SPIDER_SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_CONNECT)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.NONOGRAM)
         assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
 
         // Guard prevents disabling the final remaining game
@@ -194,6 +202,7 @@ class PerGameDailyStreakTest {
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.FREECELL, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.WORD_GUESS, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.WORD_CONNECT, false)
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, false)
         AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.SPIDER_SOLITAIRE, false)
         assertEquals(setOf(GameDestination.SPIDER_SOLITAIRE), AppSettingsStore.settings.value.dailyWinsGames)
 
@@ -246,7 +255,8 @@ class PerGameDailyStreakTest {
             GameDestination.WORD_GUESS,
             GameDestination.SPIDER_SOLITAIRE,
             GameDestination.SUDOKU,
-            GameDestination.WORD_CONNECT
+            GameDestination.WORD_CONNECT,
+            GameDestination.NONOGRAM
         )
         assertEquals(expectedOrder, AppSettingsStore.settings.value.gameOrder)
 
@@ -287,18 +297,19 @@ class PerGameDailyStreakTest {
         assertEquals(0, AppSettingsStore.getDailySweepStreak().currentStreak)
         assertFalse(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
 
-        // Win 6 of 7 games — Daily Sweep is not earned yet
+        // Win 7 of 8 games — Daily Sweep is not earned yet
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.MINESWEEPER)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.FREECELL)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SPIDER_SOLITAIRE)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.SUDOKU)
         AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_GUESS)
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_CONNECT)
         assertEquals(0, AppSettingsStore.getDailySweepStreak().currentStreak)
         assertFalse(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
 
-        // Win the 7th game — Daily Sweep is earned for today
-        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.WORD_CONNECT)
+        // Win the 8th game — Daily Sweep is earned for today
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.NONOGRAM)
         assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
         assertTrue(AppSettingsStore.getDailySweepStreak().isWinAwardedToday)
 

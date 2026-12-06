@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.AnimatedBoardCard
 import com.example.cards.BoardCardPlacement
+import com.example.cards.CardBackTheme
 import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
 import com.example.cards.PlayingCardView
@@ -502,6 +503,7 @@ private fun SpiderPlayfield(
                                 PlayingCardView(
                                     card = game.stock.last().card,
                                     isOledMode = isOledMode,
+                                    cardBackTheme = CardBackTheme.PURPLE,
                                     cornerRadius = 4.dp,
                                     cardWidth = cardWidth,
                                     cardHeight = cardHeight,
@@ -630,7 +632,8 @@ private fun SpiderPlayfield(
                         boardSizeKey = boardSizeKey,
                         isOledMode = isOledMode,
                         cornerFont = cornerFont,
-                        centerFont = centerFont
+                        centerFont = centerFont,
+                        cardBackTheme = CardBackTheme.PURPLE
                     )
                 }
             }

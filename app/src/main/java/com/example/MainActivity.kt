@@ -25,6 +25,8 @@ import com.example.home.GameMenuEntry
 import com.example.home.StartScreen
 import com.example.minesweeper.ui.MinesweeperScreen
 import com.example.minesweeper.viewmodel.MinesweeperViewModel
+import com.example.nonogram.NonogramScreen
+import com.example.nonogram.NonogramViewModel
 import com.example.solitaire.SolitaireScreen
 import com.example.solitaire.SolitaireViewModel
 import com.example.spider.SpiderScreen
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val sudokuViewModel: SudokuViewModel by viewModels()
     private val wordGuessViewModel: WordGuessViewModel by viewModels()
     private val wordConnectViewModel: WordConnectViewModel by viewModels()
+    private val nonogramViewModel: NonogramViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,6 +96,7 @@ class MainActivity : ComponentActivity() {
                             sudokuViewModel = sudokuViewModel,
                             wordGuessViewModel = wordGuessViewModel,
                             wordConnectViewModel = wordConnectViewModel,
+                            nonogramViewModel = nonogramViewModel,
                             onSelectGame = { selected -> activeGame = selected }
                         )
 
@@ -130,6 +134,11 @@ class MainActivity : ComponentActivity() {
                             viewModel = wordConnectViewModel,
                             onBackToHome = { activeGame = null }
                         )
+
+                        GameDestination.NONOGRAM -> NonogramScreen(
+                            viewModel = nonogramViewModel,
+                            onBackToHome = { activeGame = null }
+                        )
                     }
                 }
             }
@@ -146,6 +155,7 @@ private fun HomeDestinationContent(
     sudokuViewModel: SudokuViewModel,
     wordGuessViewModel: WordGuessViewModel,
     wordConnectViewModel: WordConnectViewModel,
+    nonogramViewModel: NonogramViewModel,
     onSelectGame: (GameDestination) -> Unit
 ) {
     val mineState by minesweeperViewModel.uiState.collectAsStateWithLifecycle()
@@ -155,9 +165,11 @@ private fun HomeDestinationContent(
     val sudokuState by sudokuViewModel.uiState.collectAsStateWithLifecycle()
     val wordGuessState by wordGuessViewModel.uiState.collectAsStateWithLifecycle()
     val wordConnectState by wordConnectViewModel.uiState.collectAsStateWithLifecycle()
+    val nonogramState by nonogramViewModel.uiState.collectAsStateWithLifecycle()
 
     val mineWins = mineState.stats.values.sumOf { it.won }
     val sudokuWins = sudokuState.stats.values.sumOf { it.won }
+    val nonogramWins = nonogramState.stats.values.sumOf { it.won }
 
     val menuEntries = listOf(
         GameMenuEntry(
@@ -229,6 +241,16 @@ private fun HomeDestinationContent(
             accentColor = Color(0xFF0284C7),
             imageRes = R.drawable.simple_word_connect_thumb_1796151791274,
             testTag = "game_card_word_connect"
+        ),
+        GameMenuEntry(
+            destination = GameDestination.NONOGRAM,
+            title = "Nonogram",
+            wins = nonogramWins,
+            dailyStreak = nonogramState.dailyStreak,
+            isInProgress = nonogramState.status == GameStatus.RUNNING,
+            accentColor = Color(0xFF10B981),
+            imageRes = R.drawable.img_nonogram_thumb_1796568422963,
+            testTag = "game_card_nonogram"
         )
     )
 

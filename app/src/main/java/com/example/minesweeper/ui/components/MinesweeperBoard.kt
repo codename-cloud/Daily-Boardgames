@@ -1,5 +1,6 @@
 package com.example.minesweeper.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -115,10 +122,16 @@ fun CellView(
     ) {
         when {
             cell.isFlagged -> {
-                Text(
-                    text = if (cell.isFalseFlag) "❌" else "🚩",
-                    fontSize = fontSizeSp
-                )
+                if (cell.isFalseFlag) {
+                    Text(
+                        text = "❌",
+                        fontSize = fontSizeSp
+                    )
+                } else {
+                    MinesweeperFlagIcon(
+                        modifier = Modifier.size(side * 0.62f)
+                    )
+                }
             }
             cell.isRevealed && cell.isMine -> {
                 Text(
@@ -151,5 +164,48 @@ private fun getNumberColor(count: Int, isDark: Boolean): Color {
         7 -> if (isDark) Color(0xFFE2E8F0) else Color(0xFF1E293B) // Dark/Light Slate
         8 -> if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B) // Gray
         else -> Color.Gray
+    }
+}
+
+@Composable
+fun MinesweeperFlagIcon(
+    modifier: Modifier = Modifier,
+    color: Color = Color(0xFFEF4444)
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val s = minOf(w, h)
+        val ox = (w - s) / 2f
+        val oy = (h - s) / 2f
+
+        val poleX = ox + s * 0.27f
+        val poleTop = oy + s * 0.14f
+        val poleBottom = oy + s * 0.86f
+        val poleStroke = (s * 0.115f).coerceAtLeast(1.2.dp.toPx())
+
+        drawLine(
+            color = color,
+            start = Offset(poleX, poleTop),
+            end = Offset(poleX, poleBottom),
+            strokeWidth = poleStroke,
+            cap = StrokeCap.Round
+        )
+
+        val flagPath = Path().apply {
+            moveTo(poleX, oy + s * 0.15f)
+            lineTo(ox + s * 0.81f, oy + s * 0.15f)
+            lineTo(ox + s * 0.63f, oy + s * 0.355f)
+            lineTo(ox + s * 0.81f, oy + s * 0.56f)
+            lineTo(poleX, oy + s * 0.56f)
+            close()
+        }
+        val cornerStroke = Stroke(
+            width = (s * 0.065f).coerceAtLeast(0.8.dp.toPx()),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round
+        )
+        drawPath(path = flagPath, color = color, style = Fill)
+        drawPath(path = flagPath, color = color, style = cornerStroke)
     }
 }

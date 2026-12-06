@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadePillButton
+import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
@@ -190,19 +191,39 @@ fun MinesweeperScreen(
             }
         )
     } else if (showGameOverDialog) {
-        GameOverDialog(
-            status = uiState.status,
-            timerSeconds = uiState.timerSeconds,
-            difficulty = uiState.difficulty,
-            isNewBestTime = uiState.isNewBestTime,
-            onPlayAgain = {
-                showGameOverDialog = false
-                viewModel.startNewGame()
-            },
-            onDismiss = {
-                showGameOverDialog = false
-            }
-        )
+        if (uiState.status == GameStatus.WON) {
+            ArcadeVictoryDialog(
+                title = "Victory!",
+                subtitle = "You cleared the ${uiState.difficulty.name} board in ${uiState.timerSeconds}s.",
+                isNewBest = uiState.isNewBestTime,
+                isOledMode = uiState.isOledMode,
+                onPlayAgain = {
+                    showGameOverDialog = false
+                    viewModel.startNewGame()
+                },
+                onBackToHome = {
+                    showGameOverDialog = false
+                    onBackToHome?.invoke()
+                },
+                onDismiss = {
+                    showGameOverDialog = false
+                }
+            )
+        } else {
+            GameOverDialog(
+                status = uiState.status,
+                timerSeconds = uiState.timerSeconds,
+                difficulty = uiState.difficulty,
+                isNewBestTime = uiState.isNewBestTime,
+                onPlayAgain = {
+                    showGameOverDialog = false
+                    viewModel.startNewGame()
+                },
+                onDismiss = {
+                    showGameOverDialog = false
+                }
+            )
+        }
     }
 
     // Settings & Statistics Dialogs

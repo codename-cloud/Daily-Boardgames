@@ -46,8 +46,17 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CardSelectedGold
 import com.example.ui.theme.LocalIsDarkTheme
 
-private val CardBackGradient = Brush.linearGradient(
+enum class CardBackTheme {
+    BLUE,
+    PURPLE
+}
+
+private val BlueCardBackGradient = Brush.linearGradient(
     colors = listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))
+)
+
+private val PurpleCardBackGradient = Brush.linearGradient(
+    colors = listOf(Color(0xFF7C3AED), Color(0xFF4C1D95))
 )
 
 @Suppress("UNUSED_PARAMETER")
@@ -58,6 +67,7 @@ fun PlayingCardView(
     isSelected: Boolean = false,
     isHinted: Boolean = false,
     isOledMode: Boolean = false,
+    cardBackTheme: CardBackTheme = CardBackTheme.BLUE,
     cornerFontSize: TextUnit = 13.sp,
     centerFontSize: TextUnit = 22.sp,
     cornerRadius: Dp = 5.dp,
@@ -68,12 +78,16 @@ fun PlayingCardView(
     val shape = RoundedCornerShape(cornerRadius)
 
     val faceBg = Color.White
-    val backBg = Color(0xFF1E3A8A)
+    val backBg = when (cardBackTheme) {
+        CardBackTheme.BLUE -> Color(0xFF1E3A8A)
+        CardBackTheme.PURPLE -> Color(0xFF4C1D95)
+    }
 
     val borderColor = when {
         isSelected -> CardSelectedGold
         isHinted -> Color(0xFF38BDF8)
         card.isFaceUp -> Color(0xFF334155)
+        cardBackTheme == CardBackTheme.PURPLE -> Color(0xFFA78BFA).copy(alpha = 0.65f)
         else -> Color(0xFF60A5FA).copy(alpha = 0.55f)
     }
     val borderWidth = if (isSelected || isHinted) 2.dp else 1.dp
@@ -125,6 +139,7 @@ fun PlayingCardView(
                 cardHeight = cardHeight,
                 isSelected = isSelected,
                 isHinted = isHinted,
+                cardBackTheme = cardBackTheme,
                 cornerRadius = cornerRadius
             )
         }
@@ -136,6 +151,7 @@ fun PlayingCardView(
                 cardHeight = maxHeight,
                 isSelected = isSelected,
                 isHinted = isHinted,
+                cardBackTheme = cardBackTheme,
                 cornerRadius = cornerRadius
             )
         }
@@ -149,6 +165,7 @@ private fun PlayingCardContent(
     cardHeight: Dp,
     isSelected: Boolean,
     isHinted: Boolean,
+    cardBackTheme: CardBackTheme,
     cornerRadius: Dp
 ) {
     val density = LocalDensity.current
@@ -159,10 +176,10 @@ private fun PlayingCardContent(
         val isTen = card.rank == Rank.TEN
 
         val headerHeight = cardHeight * 0.28f
-        val hPad = (cardWidth * 0.055f).coerceAtLeast(2.dp)
+        val hPad = (cardWidth * 0.055f).coerceAtLeast(if (cardWidth < 30.dp) 1.dp else 2.dp)
         val rankFontDp = if (isTen) cardWidth * 0.295f else cardWidth * 0.35f
         val rankFontSize = with(density) { rankFontDp.toSp() }
-        val topSuitSize = (cardWidth * 0.27f).coerceAtLeast(9.dp)
+        val topSuitSize = (cardWidth * 0.27f).coerceAtLeast(if (cardWidth < 30.dp) 4.5.dp else 9.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -243,12 +260,21 @@ private fun PlayingCardContent(
         }
     } else {
         val innerShape = RoundedCornerShape((cornerRadius - 2.dp).coerceAtLeast(2.dp))
+        val backGradient = when (cardBackTheme) {
+            CardBackTheme.BLUE -> BlueCardBackGradient
+            CardBackTheme.PURPLE -> PurpleCardBackGradient
+        }
+        val patternColor = when (cardBackTheme) {
+            CardBackTheme.BLUE -> Color(0xFF93C5FD).copy(alpha = 0.35f)
+            CardBackTheme.PURPLE -> Color(0xFFC4B5FD).copy(alpha = 0.38f)
+        }
+        val backInset = (cardWidth * 0.06f).coerceIn(1.2.dp, 2.5.dp)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.5.dp)
+                .padding(backInset)
                 .clip(innerShape)
-                .background(CardBackGradient)
+                .background(backGradient)
                 .border(
                     width = 0.8.dp,
                     color = Color.White.copy(alpha = 0.35f),
@@ -259,9 +285,8 @@ private fun PlayingCardContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithCache {
-                        val step = 9.dp.toPx()
-                        val stroke = Stroke(width = 0.9.dp.toPx())
-                        val lineColor = Color(0xFF93C5FD).copy(alpha = 0.35f)
+                        val step = (size.width * 0.22f).coerceIn(3.5.dp.toPx(), 9.dp.toPx())
+                        val stroke = Stroke(width = (size.width * 0.022f).coerceIn(0.6.dp.toPx(), 0.9.dp.toPx()))
                         val gridPath = Path().apply {
                             var x = -size.height
                             while (x < size.width + size.height) {
@@ -273,7 +298,7 @@ private fun PlayingCardContent(
                             }
                         }
                         onDrawBehind {
-                            drawPath(path = gridPath, color = lineColor, style = stroke)
+                            drawPath(path = gridPath, color = patternColor, style = stroke)
                         }
                     }
             )

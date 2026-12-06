@@ -1,0 +1,726 @@
+package com.example.nonogram
+
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.common.AppSettingsStore
+import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadePillButton
+import com.example.common.DailyStreakDialog
+import com.example.common.GameStatus
+import com.example.common.GameTutorialDialog
+import com.example.common.SettingsDialog
+import com.example.common.rememberArcadeThemeColors
+import com.example.home.GameDestination
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
+
+@Composable
+fun NonogramScreen(
+    viewModel: NonogramViewModel,
+    onBackToHome: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler(onBack = onBackToHome)
+
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        AppSettingsStore.init(context)
+        viewModel.refreshSharedSettings()
+        if (!AppSettingsStore.hasSeenTutorial(GameDestination.NONOGRAM)) {
+            showTutorialDialog = true
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            viewModel.onScreenResumed()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.onScreenResumed()
+                Lifecycle.Event.ON_PAUSE -> viewModel.onScreenPaused()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onScreenPaused()
+        }
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val isDark = LocalIsDarkTheme.current
+    val accent = Color(0xFF10B981)
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.screenBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { _ ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.screenBackground)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .displayCutoutPadding()
+        ) {
+            ArcadeGameHUD(
+                title = "Nonogram",
+                leftCounterValue = uiState.remainingCellsToFill,
+                leftCounterTag = "nonogram_remaining_counter",
+                timerSeconds = uiState.timerSeconds,
+                status = uiState.status,
+                isOledMode = uiState.isOledMode,
+                dailyStreak = uiState.dailyStreak,
+                onBackClick = onBackToHome,
+                onResetClick = { viewModel.startNewGame() },
+                onOpenSettings = { viewModel.showSettingsDialog(true) },
+                onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
+                onOpenStats = { viewModel.showStatsDialog(true) },
+                landscapeActionsContent = {
+                    Text(
+                        text = uiState.difficulty.shortLabel,
+                        color = colors.secondaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
+                    if (uiState.checkMistakes) {
+                        Text(
+                            text = "Mistakes: ${uiState.mistakes}/3",
+                            color = if (uiState.mistakes > 0) Color(0xFFF87171) else colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            modifier = Modifier.testTag("nonogram_mistakes_text")
+                        )
+                    }
+                }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Board: ${uiState.difficulty.label}",
+                        color = colors.secondaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("nonogram_difficulty_label")
+                    )
+
+                    Text(
+                        text = if (uiState.checkMistakes) {
+                            "Mistakes: ${uiState.mistakes}/3"
+                        } else {
+                            "Free Play"
+                        },
+                        color = if (uiState.checkMistakes && uiState.mistakes > 0) {
+                            Color(0xFFF87171)
+                        } else {
+                            colors.secondaryText
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        modifier = Modifier.testTag("nonogram_mistakes_text")
+                    )
+                }
+            }
+
+            var showMistakeResetNotice by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.resetCount) {
+                if (uiState.resetCount > 0) {
+                    showMistakeResetNotice = true
+                    kotlinx.coroutines.delay(2200)
+                    showMistakeResetNotice = false
+                }
+            }
+            if (showMistakeResetNotice) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF991B1B).copy(alpha = 0.92f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .testTag("nonogram_mistake_reset_banner"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "3 mistakes reached — board cleared",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+            // Nonogram Grid & Clues
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 6.dp, vertical = if (isLandscape) 2.dp else 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                uiState.puzzle?.let { puzzle ->
+                    NonogramBoardView(
+                        puzzle = puzzle,
+                        playerGrid = uiState.playerGrid,
+                        rowClueTokens = uiState.rowClueTokens,
+                        colClueTokens = uiState.colClueTokens,
+                        highlightedCoord = uiState.highlightedCoord,
+                        errorFlashCoord = uiState.errorFlashCoord,
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        isWon = uiState.status == GameStatus.WON,
+                        onBeginStroke = { r, c -> viewModel.beginStroke(r, c) },
+                        onDragCell = { r, c -> viewModel.applyStrokeCell(r, c) },
+                        onEndStroke = { viewModel.endStroke() }
+                    )
+                }
+            }
+
+            // Bottom Control Dock: Fill / Cross Toggle + Undo / Hint / Clear
+            val effectiveOled = isDark && uiState.isOledMode
+            val dockBg = when {
+                effectiveOled -> Color(0xFF121316)
+                isDark -> Color(0xFF111827)
+                else -> Color(0xFFE2E8F0)
+            }
+            val dockBorder = when {
+                effectiveOled -> Color(0xFF262A33)
+                isDark -> Color(0xFF334155)
+                else -> Color(0xFFCBD5E1)
+            }
+            val dockShape = RoundedCornerShape(20.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 10.dp,
+                        end = 10.dp,
+                        top = if (isLandscape) 2.dp else 4.dp,
+                        bottom = if (isLandscape) 6.dp else 18.dp
+                    )
+                    .clip(dockShape)
+                    .background(dockBg)
+                    .border(1.dp, dockBorder, dockShape)
+                    .padding(
+                        horizontal = if (isLandscape) 8.dp else 10.dp,
+                        vertical = if (isLandscape) 6.dp else 10.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 8.dp)
+            ) {
+                // Primary Tool Selector: Fill vs Cross (X)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isFillSelected = uiState.activeTool == NonogramTool.FILL
+                    val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
+
+                    ToolToggleButton(
+                        label = "Fill",
+                        iconContent = { tint ->
+                            Box(
+                                modifier = Modifier
+                                    .size(15.dp)
+                                    .background(tint)
+                            )
+                        },
+                        selected = isFillSelected,
+                        selectedBg = accent,
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.FILL) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = if (isLandscape) 42.dp else 48.dp)
+                            .testTag("nonogram_tool_fill")
+                    )
+
+                    ToolToggleButton(
+                        label = "Cross",
+                        iconContent = { tint ->
+                            Canvas(modifier = Modifier.size(15.dp)) {
+                                val stroke = 2.4.dp.toPx()
+                                val inset = stroke / 2f
+                                drawLine(
+                                    color = tint,
+                                    start = Offset(inset, inset),
+                                    end = Offset(size.width - inset, size.height - inset),
+                                    strokeWidth = stroke,
+                                    cap = StrokeCap.Round
+                                )
+                                drawLine(
+                                    color = tint,
+                                    start = Offset(size.width - inset, inset),
+                                    end = Offset(inset, size.height - inset),
+                                    strokeWidth = stroke,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        },
+                        selected = isCrossSelected,
+                        selectedBg = Color(0xFF0284C7),
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.CROSS) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = if (isLandscape) 42.dp else 48.dp)
+                            .testTag("nonogram_tool_cross")
+                    )
+                }
+
+                // Secondary Actions: Undo, Clear
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ArcadePillButton(
+                        label = "Undo",
+                        selected = false,
+                        enabled = uiState.canUndo,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.undo() },
+                        modifier = Modifier.weight(1f),
+                        testTag = "nonogram_undo_button"
+                    )
+                    ArcadePillButton(
+                        label = "Clear",
+                        selected = false,
+                        enabled = uiState.status == GameStatus.RUNNING,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.clearBoard() },
+                        modifier = Modifier.weight(1f),
+                        testTag = "nonogram_clear_button"
+                    )
+                }
+            }
+        }
+    }
+
+    if (uiState.showDailyStreakDialog) {
+        DailyStreakDialog(
+            streak = uiState.dailyStreak,
+            isOledMode = uiState.isOledMode,
+            gameLabel = "Nonogram",
+            onDismiss = { viewModel.showDailyStreakDialog(false) }
+        )
+    } else if (uiState.showVictoryDialog) {
+        val puzzle = uiState.puzzle
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissVictoryDialog() },
+            containerColor = colors.dialogSurface,
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                ) {
+                    Text(text = "🎨", fontSize = 22.sp)
+                    Text(
+                        text = puzzle?.title ?: "Picture Solved!",
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = colors.primaryText,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("nonogram_victory_dialog"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (puzzle != null) {
+                        NonogramMiniPreview(
+                            solution = puzzle.solution,
+                            accentColor = accent,
+                            isDark = isDark,
+                            modifier = Modifier.size(96.dp)
+                        )
+                    }
+                    Text(
+                        text = "Solved ${uiState.difficulty.label} in ${uiState.timerSeconds}s" +
+                            if (uiState.checkMistakes) " with ${uiState.mistakes} mistakes." else ".",
+                        fontSize = 14.5.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (uiState.isNewBestTime) {
+                        Text(
+                            text = "🏆 NEW BEST TIME! 🏆",
+                            color = Color(0xFF60A5FA),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.dismissVictoryDialog()
+                            onBackToHome()
+                        },
+                        modifier = Modifier.testTag("victory_home_button")
+                    ) {
+                        Text("Games")
+                    }
+                    Button(
+                        onClick = { viewModel.startNewGame() },
+                        colors = ButtonDefaults.buttonColors(containerColor = accent),
+                        modifier = Modifier.testTag("victory_play_again_button")
+                    ) {
+                        Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        )
+    }
+
+    if (uiState.showSettingsDialog) {
+        SettingsDialog(
+            isOledMode = uiState.isOledMode,
+            onOpenTutorial = {
+                viewModel.showSettingsDialog(false)
+                showTutorialDialog = true
+            },
+            onDismiss = { viewModel.showSettingsDialog(false) },
+            gameOptionsContent = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Grid Size",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.primaryText
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        NonogramDifficulty.entries.forEach { diff ->
+                            ArcadePillButton(
+                                label = diff.shortLabel,
+                                selected = uiState.difficulty == diff,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = accent,
+                                onClick = { viewModel.startNewGame(diff) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "nonogram_diff_${diff.name.lowercase()}"
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Check Mistakes",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp,
+                                color = colors.primaryText
+                            )
+                            Text(
+                                text = "Highlight wrong fills (3 mistakes clear board)",
+                                fontSize = 12.sp,
+                                color = colors.secondaryText
+                            )
+                        }
+                        Switch(
+                            checked = uiState.checkMistakes,
+                            onCheckedChange = { viewModel.setCheckMistakes(it) },
+                            modifier = Modifier.testTag("nonogram_check_mistakes_switch")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Auto-Cross Completed Lines",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp,
+                                color = colors.primaryText
+                            )
+                            Text(
+                                text = "Fill ✕ on empty cells once a line is solved",
+                                fontSize = 12.sp,
+                                color = colors.secondaryText
+                            )
+                        }
+                        Switch(
+                            checked = uiState.autoCrossLines,
+                            onCheckedChange = { viewModel.setAutoCrossLines(it) },
+                            modifier = Modifier.testTag("nonogram_auto_cross_switch")
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    if (uiState.showStatsDialog) {
+        NonogramStatsDialog(
+            stats = uiState.stats,
+            isOledMode = uiState.isOledMode,
+            onReset = { viewModel.resetStats(it) },
+            onDismiss = { viewModel.showStatsDialog(false) }
+        )
+    }
+
+    if (showTutorialDialog) {
+        GameTutorialDialog(
+            game = GameDestination.NONOGRAM,
+            isOledMode = uiState.isOledMode,
+            onDismiss = {
+                AppSettingsStore.markTutorialSeen(context, GameDestination.NONOGRAM)
+                showTutorialDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ToolToggleButton(
+    label: String,
+    iconContent: @Composable (Color) -> Unit,
+    selected: Boolean,
+    selectedBg: Color,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val effectiveOled = isDark && isOledMode
+    val bg = when {
+        selected -> selectedBg
+        effectiveOled -> Color(0xFF1D222B)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White
+    }
+    val border = when {
+        selected -> selectedBg
+        effectiveOled -> Color(0xFF334155)
+        isDark -> Color(0xFF475569)
+        else -> Color(0xFF94A3B8)
+    }
+    val contentColor = if (selected) Color.White else colors.primaryText
+    val shape = CircleShape
+
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(bg)
+            .border(1.5.dp, border, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        iconContent(contentColor)
+        Text(
+            text = label,
+            color = contentColor,
+            fontFamily = OutfitFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.5.sp
+        )
+    }
+}
+
+@Composable
+private fun NonogramStatsDialog(
+    stats: Map<NonogramDifficulty, NonogramStats>,
+    isOledMode: Boolean,
+    onReset: (NonogramDifficulty) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    var selectedTab by remember { mutableStateOf(NonogramDifficulty.EASY) }
+    val current = stats[selectedTab] ?: NonogramStats()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = "Nonogram Statistics",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TabRow(
+                    selectedTabIndex = NonogramDifficulty.entries.indexOf(selectedTab),
+                    containerColor = Color.Transparent
+                ) {
+                    NonogramDifficulty.entries.forEach { diff ->
+                        Tab(
+                            selected = selectedTab == diff,
+                            onClick = { selectedTab = diff }
+                        ) {
+                            Text(
+                                text = diff.shortLabel,
+                                fontSize = 12.sp,
+                                fontWeight = if (selectedTab == diff) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selectedTab == diff) colors.primaryText else colors.secondaryText,
+                                modifier = Modifier.padding(vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        NonogramStatRow("Puzzles Played", current.played.toString(), colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Puzzles Solved", current.won.toString(), colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { onReset(selectedTab) }) {
+                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+@Composable
+private fun NonogramStatRow(label: String, value: String, labelColor: Color, valueColor: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, fontSize = 14.sp, color = labelColor)
+        Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = valueColor)
+    }
+}

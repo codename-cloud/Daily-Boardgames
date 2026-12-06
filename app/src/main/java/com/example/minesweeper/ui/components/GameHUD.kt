@@ -393,12 +393,21 @@ private fun ModeToggleButton(
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "🚩 FLAG",
-                color = if (!isDig) Color.White else (if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)),
-                fontSize = 12.sp,
-                fontWeight = if (!isDig) FontWeight.Bold else FontWeight.Normal
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                MinesweeperFlagIcon(
+                    color = if (!isDig) Color.White else Color(0xFFEF4444),
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = "FLAG",
+                    color = if (!isDig) Color.White else (if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)),
+                    fontSize = 12.sp,
+                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.Normal
+                )
+            }
         }
     }
 }

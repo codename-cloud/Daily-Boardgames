@@ -45,11 +45,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.cards.EmptyCardSlot
+import com.example.cards.CardBackTheme
 import com.example.cards.PlayingCard
 import com.example.cards.PlayingCardView
 import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.home.GameDestination
+import com.example.minesweeper.ui.components.MinesweeperFlagIcon
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
@@ -88,7 +90,11 @@ enum class TutorialVisualType {
     WC_WHEEL,
     WC_CROSSWORD,
     WC_BONUS,
-    WC_HINTS
+    WC_HINTS,
+    NONOGRAM_CLUES,
+    NONOGRAM_GAP,
+    NONOGRAM_CROSS,
+    NONOGRAM_SIZES
 }
 
 internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when (game) {
@@ -105,7 +111,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
         ),
         TutorialStep(
             title = "Mark Mines with Flags",
-            description = "Switch to 🚩 FLAG mode—or long-press any covered square in DIG mode—to plant a flag on a suspected mine.",
+            description = "Switch to FLAG mode—or long-press any covered square in DIG mode—to plant a flag on a suspected mine.",
             visualType = TutorialVisualType.MINE_FLAG
         ),
         TutorialStep(
@@ -252,6 +258,29 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.WC_HINTS
         )
     )
+
+    GameDestination.NONOGRAM -> listOf(
+        TutorialStep(
+            title = "Read the Line Clues",
+            description = "Each number tells you the length of a solid block of filled squares in that row or column. Drag across squares to paint quickly!",
+            visualType = TutorialVisualType.NONOGRAM_CLUES
+        ),
+        TutorialStep(
+            title = "Keep a Gap Between Blocks",
+            description = "Multiple numbers (like 2  1) appear in order from left to right or top to bottom, with at least one empty square separating each block.",
+            visualType = TutorialVisualType.NONOGRAM_GAP
+        ),
+        TutorialStep(
+            title = "Mark Empty Squares with ✕",
+            description = "Switch to Cross mode to mark squares you know stay empty. Completed clue numbers dim automatically to guide you!",
+            visualType = TutorialVisualType.NONOGRAM_CROSS
+        ),
+        TutorialStep(
+            title = "Grid Sizes & Mistake Check",
+            description = "Pick 5×5, 10×10, or 15×15 grids in Game Settings. Every puzzle is 100% logic-solvable—use Undo or Clear anytime, and 3 mistakes will reset the board.",
+            visualType = TutorialVisualType.NONOGRAM_SIZES
+        )
+    )
 }
 
 internal fun gameTitleFor(game: GameDestination): String = when (game) {
@@ -262,6 +291,7 @@ internal fun gameTitleFor(game: GameDestination): String = when (game) {
     GameDestination.SUDOKU -> "Sudoku"
     GameDestination.WORD_GUESS -> "Word Guess"
     GameDestination.WORD_CONNECT -> "Word Connect"
+    GameDestination.NONOGRAM -> "Nonogram"
 }
 
 internal fun gameAccentFor(game: GameDestination): Color = when (game) {
@@ -272,6 +302,7 @@ internal fun gameAccentFor(game: GameDestination): Color = when (game) {
     GameDestination.SUDOKU -> Color(0xFFD97706)
     GameDestination.WORD_GUESS -> Color(0xFFE11D48)
     GameDestination.WORD_CONNECT -> Color(0xFF0284C7)
+    GameDestination.NONOGRAM -> Color(0xFF10B981)
 }
 
 @Composable
@@ -515,12 +546,21 @@ private fun TutorialIllustration(
                         .background(Color(0xFFDC2626))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text(
-                        text = "🚩 FLAG",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        MinesweeperFlagIcon(
+                            color = Color.White,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = "FLAG",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -742,6 +782,7 @@ private fun TutorialIllustration(
         ) {
             PlayingCardView(
                 card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
+                cardBackTheme = CardBackTheme.PURPLE,
                 modifier = Modifier.width(42.dp)
             )
             Text("→", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -1018,6 +1059,43 @@ private fun TutorialIllustration(
                 isOledMode = isOledMode
             )
         }
+
+        TutorialVisualType.NONOGRAM_CLUES -> MiniNonogramRow(
+            clue = "4",
+            cells = listOf(false, true, true, true, true),
+            crossAt = emptySet(),
+            clueDimmed = true,
+            accent = accent,
+            isDark = isDark,
+            isOledMode = isOledMode
+        )
+
+        TutorialVisualType.NONOGRAM_GAP -> MiniNonogramRow(
+            clue = "2 1",
+            cells = listOf(true, true, false, false, true),
+            crossAt = setOf(2),
+            clueDimmed = false,
+            accent = accent,
+            isDark = isDark,
+            isOledMode = isOledMode
+        )
+
+        TutorialVisualType.NONOGRAM_CROSS -> Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArcadePillButton(label = "■ Fill", selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = "✕ Cross", selected = true, isOledMode = isOledMode, accentColor = Color(0xFF0284C7), onClick = {})
+        }
+
+        TutorialVisualType.NONOGRAM_SIZES -> Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArcadePillButton(label = "5×5", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+            ArcadePillButton(label = "10×10", selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = "15×15", selected = false, isOledMode = isOledMode, onClick = {})
+        }
     }
 }
 
@@ -1197,13 +1275,17 @@ private fun MiniMineTile(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = textColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.ExtraBold,
-            fontFamily = JetBrainsMonoFontFamily
-        )
+        if (label == "🚩") {
+            MinesweeperFlagIcon(modifier = Modifier.size(17.dp))
+        } else {
+            Text(
+                text = label,
+                color = textColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = JetBrainsMonoFontFamily
+            )
+        }
     }
 }
 
@@ -1251,6 +1333,57 @@ private fun MiniSudokuBox(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = JetBrainsMonoFontFamily
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniNonogramRow(
+    clue: String,
+    cells: List<Boolean>,
+    crossAt: Set<Int>,
+    clueDimmed: Boolean,
+    accent: Color,
+    isDark: Boolean,
+    isOledMode: Boolean
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = clue,
+            color = if (clueDimmed) Color(0xFF64748B) else if (isDark || isOledMode) Color.White else Color(0xFF0F172A),
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            cells.forEachIndexed { idx, filled ->
+                val isCross = idx in crossAt
+                val bg = when {
+                    filled -> accent
+                    isOledMode -> Color(0xFF0F172A)
+                    isDark -> Color(0xFF1E293B)
+                    else -> Color.White
+                }
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(bg)
+                        .border(1.dp, if (filled) accent else Color(0xFF64748B), androidx.compose.ui.graphics.RectangleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isCross) {
+                        Text(
+                            text = "✕",
+                            color = Color(0xFF64748B),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
                         )
                     }
                 }

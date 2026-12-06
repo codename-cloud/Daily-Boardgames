@@ -12,20 +12,14 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 2
-    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "2.0"
-    val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toLongOrNull() ?: 0L
-    val ciCommitSha = (project.findProperty("buildCommitSha") as? String)?.trim()?.replace("\"", "").orEmpty()
     val ciGithubRepo = (project.findProperty("buildGithubRepo") as? String)?.trim()?.replace("\"", "").orEmpty()
 
     applicationId = "com.aistudio.dailyboardgames"
     minSdk = 24
     targetSdk = 36
-    versionCode = ciVersionCode
-    versionName = ciVersionName
+    versionCode = 30000
+    versionName = "3.0.0"
 
-    buildConfigField("long", "CI_RUN_NUMBER", "${ciRunNumber}L")
-    buildConfigField("String", "CI_COMMIT_SHA", "\"$ciCommitSha\"")
     buildConfigField("String", "DEFAULT_GITHUB_REPO", "\"$ciGithubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

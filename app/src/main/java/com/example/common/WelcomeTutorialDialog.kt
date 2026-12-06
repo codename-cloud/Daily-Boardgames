@@ -66,7 +66,7 @@ enum class WelcomeTutorialVisualType {
 internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
     WelcomeTutorialStep(
         title = "Welcome to Daily Boardgames",
-        description = "Seven classic puzzle and card games in one offline collection. Every game tracks its own wins, stats, and daily streak.",
+        description = "Eight classic puzzle and card games in one offline collection. Every game tracks its own wins, stats, and daily streak.",
         visualType = null
     ),
     WelcomeTutorialStep(

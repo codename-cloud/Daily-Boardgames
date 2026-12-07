@@ -1,4 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 plugins {
   alias(libs.plugins.android.application)
@@ -17,6 +19,11 @@ android {
     val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toIntOrNull() ?: 0
     val ciCommitSha = (project.findProperty("buildCommitSha") as? String)?.trim()?.replace("\"", "").orEmpty()
     val ciGithubRepo = (project.findProperty("buildGithubRepo") as? String)?.trim()?.replace("\"", "").orEmpty()
+    val ciBuildTimestamp = (project.findProperty("buildTimestamp") as? String)
+      ?.trim()
+      ?.replace("\"", "")
+      ?.takeIf { it.isNotEmpty() }
+      ?: Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
 
     applicationId = "com.aistudio.dailyboardgames"
     minSdk = 24
@@ -27,6 +34,7 @@ android {
     buildConfigField("int", "CI_RUN_NUMBER", "$ciRunNumber")
     buildConfigField("String", "CI_COMMIT_SHA", "\"$ciCommitSha\"")
     buildConfigField("String", "DEFAULT_GITHUB_REPO", "\"$ciGithubRepo\"")
+    buildConfigField("String", "CI_BUILD_TIMESTAMP", "\"$ciBuildTimestamp\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

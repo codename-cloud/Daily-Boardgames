@@ -366,6 +366,21 @@ fun GitHubUpdateDialog(
                                         Text("View Release Page on GitHub")
                                     }
                                 }
+
+                                TextButton(
+                                    onClick = {
+                                        GitHubUpdateManager.ignoreUpdate(context, build)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("ignore_github_update_button")
+                                ) {
+                                    Text(
+                                        text = "Ignore This Update",
+                                        color = colors.secondaryText,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
                             }
                         }
                     }

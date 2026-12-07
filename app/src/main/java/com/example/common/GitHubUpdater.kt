@@ -286,13 +286,94 @@ internal fun compareVersionStrings(remote: String, local: String): Int {
     return 0
 }
 
+internal fun parseIsoTimestampMillis(raw: String?): Long? {
+    val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val match = Regex(
+        """^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$""",
+        RegexOption.IGNORE_CASE
+    ).matchEntire(text) ?: return null
+
+    val year = match.groupValues[1].toIntOrNull() ?: return null
+    val month = match.groupValues[2].toIntOrNull() ?: return null
+    val day = match.groupValues[3].toIntOrNull() ?: return null
+    val hour = match.groupValues[4].toIntOrNull() ?: return null
+    val minute = match.groupValues[5].toIntOrNull() ?: return null
+    val second = match.groupValues[6].toIntOrNull() ?: return null
+    val fracStr = match.groupValues[7]
+    val millis = if (fracStr.isEmpty()) {
+        0
+    } else {
+        fracStr.padEnd(3, '0').take(3).toIntOrNull() ?: 0
+    }
+    val tz = match.groupValues[8]
+    val offsetMinutes = when {
+        tz.isEmpty() || tz.equals("Z", ignoreCase = true) -> 0
+        else -> {
+            val sign = if (tz.startsWith("-")) -1 else 1
+            val digits = tz.drop(1).replace(":", "")
+            val offH = digits.take(2).toIntOrNull() ?: return null
+            val offM = digits.drop(2).take(2).toIntOrNull() ?: 0
+            sign * (offH * 60 + offM)
+        }
+    }
+
+    val cal = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+        isLenient = false
+        clear()
+        set(year, month - 1, day, hour, minute, second)
+        set(java.util.Calendar.MILLISECOND, millis)
+    }
+    return runCatching { cal.timeInMillis - offsetMinutes * 60_000L }.getOrNull()
+}
+
+internal fun compareIsoTimestamps(a: String?, b: String?): Int {
+    val aMs = parseIsoTimestampMillis(a)
+    val bMs = parseIsoTimestampMillis(b)
+    return when {
+        aMs != null && bMs != null -> aMs.compareTo(bMs)
+        aMs != null -> 1
+        bMs != null -> -1
+        else -> a.orEmpty().compareTo(b.orEmpty())
+    }
+}
+
 internal fun isRemoteBuildNewer(
     remote: GitHubBuildInfo,
     localVersionCode: Int,
     localVersionName: String,
     localRunNumber: Int = BuildConfig.CI_RUN_NUMBER,
-    localCommitSha: String = BuildConfig.CI_COMMIT_SHA
+    localCommitSha: String = BuildConfig.CI_COMMIT_SHA,
+    localBuildTimestamp: String = "",
+    ignoredBeforeTimestamp: String = "",
+    ignoredTagOrVersion: String = ""
 ): Boolean {
+    if (ignoredTagOrVersion.isNotBlank() &&
+        remote.tagOrVersion.equals(ignoredTagOrVersion, ignoreCase = true)
+    ) {
+        return false
+    }
+
+    val remoteEpoch = parseIsoTimestampMillis(remote.publishedAt)
+    val ignoredEpoch = parseIsoTimestampMillis(ignoredBeforeTimestamp)
+    if (remoteEpoch != null && ignoredEpoch != null && remoteEpoch <= ignoredEpoch) {
+        return false
+    }
+
+    if (localRunNumber > 0 && remote.runNumber != null && remote.runNumber == localRunNumber.toLong()) {
+        return false
+    }
+    if (remote.runNumber == null &&
+        localVersionName.isNotBlank() &&
+        compareVersionStrings(remote.tagOrVersion, localVersionName) == 0
+    ) {
+        return false
+    }
+
+    val localBuildEpoch = parseIsoTimestampMillis(localBuildTimestamp)
+    if (remoteEpoch != null && localBuildEpoch != null && remoteEpoch <= localBuildEpoch) {
+        return false
+    }
+
     val remoteParts = extractVersionParts(remote.tagOrVersion)
     val localParts = extractVersionParts(localVersionName)
     if (remoteParts.isNotEmpty() && localParts.isNotEmpty()) {
@@ -332,24 +413,77 @@ internal fun buildPendingUpdateInfo(
     localVersionCode: Int,
     localVersionName: String,
     localRunNumber: Int = BuildConfig.CI_RUN_NUMBER,
-    localCommitSha: String = BuildConfig.CI_COMMIT_SHA
+    localCommitSha: String = BuildConfig.CI_COMMIT_SHA,
+    localBuildTimestamp: String = "",
+    ignoredBeforeTimestamp: String = "",
+    ignoredTagOrVersion: String = ""
 ): GitHubBuildInfo? {
     val latest = builds.firstOrNull() ?: return null
-    if (!isRemoteBuildNewer(latest, localVersionCode, localVersionName, localRunNumber, localCommitSha)) {
-        return null
-    }
-
-    val newerBuilds = builds.filter {
-        isRemoteBuildNewer(
-            remote = it,
+    if (!isRemoteBuildNewer(
+            remote = latest,
             localVersionCode = localVersionCode,
             localVersionName = localVersionName,
             localRunNumber = localRunNumber,
-            localCommitSha = localCommitSha
+            localCommitSha = localCommitSha,
+            localBuildTimestamp = localBuildTimestamp,
+            ignoredBeforeTimestamp = ignoredBeforeTimestamp,
+            ignoredTagOrVersion = ignoredTagOrVersion
         )
-    }.ifEmpty { listOf(latest) }
+    ) {
+        return null
+    }
 
-    val combinedChangelogs = newerBuilds.mapNotNull { build ->
+    val localBuildEpoch = parseIsoTimestampMillis(localBuildTimestamp)
+    val ignoredEpoch = parseIsoTimestampMillis(ignoredBeforeTimestamp)
+    val newerBuilds = mutableListOf<GitHubBuildInfo>()
+
+    for (build in builds) {
+        if (ignoredTagOrVersion.isNotBlank() &&
+            build.tagOrVersion.equals(ignoredTagOrVersion, ignoreCase = true)
+        ) {
+            break
+        }
+        val buildEpoch = parseIsoTimestampMillis(build.publishedAt)
+        if (buildEpoch != null && ignoredEpoch != null && buildEpoch <= ignoredEpoch) {
+            break
+        }
+        if (buildEpoch != null && localBuildEpoch != null && buildEpoch <= localBuildEpoch) {
+            break
+        }
+        val matchesInstalled = (localRunNumber > 0 && build.runNumber == localRunNumber.toLong()) ||
+            (build.runNumber == null &&
+                localVersionName.isNotBlank() &&
+                compareVersionStrings(build.tagOrVersion, localVersionName) == 0)
+        if (matchesInstalled) {
+            break
+        }
+
+        // Stop if walking chronologically backward crosses a version-scheme reset
+        // (e.g., 3.0.55 -> 3.0.54 -> older v11.x releases with higher numbers).
+        val prevNewer = newerBuilds.lastOrNull()
+        if (prevNewer != null &&
+            compareVersionStrings(build.tagOrVersion, prevNewer.tagOrVersion) > 0
+        ) {
+            break
+        }
+
+        if (isRemoteBuildNewer(
+                remote = build,
+                localVersionCode = localVersionCode,
+                localVersionName = localVersionName,
+                localRunNumber = localRunNumber,
+                localCommitSha = localCommitSha,
+                localBuildTimestamp = localBuildTimestamp,
+                ignoredBeforeTimestamp = ignoredBeforeTimestamp,
+                ignoredTagOrVersion = ignoredTagOrVersion
+            )
+        ) {
+            newerBuilds.add(build)
+        }
+    }
+
+    val effectiveBuilds = newerBuilds.ifEmpty { listOf(latest) }
+    val combinedChangelogs = effectiveBuilds.mapNotNull { build ->
         val entries = build.changelogEntries.ifEmpty {
             build.notes.takeIf { it.isNotBlank() }?.let { listOf(ChangelogEntry(it)) }.orEmpty()
         }
@@ -449,12 +583,12 @@ internal object GitHubApiParser {
         return preferredDtos
             .mapNotNull { toBuildInfo(repo, it) }
             .sortedWith { a, b ->
-                val verCmp = compareVersionStrings(b.tagOrVersion, a.tagOrVersion)
-                if (verCmp != 0) {
-                    verCmp
+                val timeCmp = compareIsoTimestamps(b.publishedAt, a.publishedAt)
+                if (timeCmp != 0) {
+                    timeCmp
                 } else {
                     val runCmp = (b.runNumber ?: -1L).compareTo(a.runNumber ?: -1L)
-                    if (runCmp != 0) runCmp else b.publishedAt.compareTo(a.publishedAt)
+                    if (runCmp != 0) runCmp else compareVersionStrings(b.tagOrVersion, a.tagOrVersion)
                 }
             }
     }
@@ -554,6 +688,24 @@ object GitHubUpdateManager {
         }
     }
 
+    fun ignoreUpdate(context: Context, build: GitHubBuildInfo) {
+        AppSettingsStore.ignoreGitHubRelease(
+            context = context,
+            publishedAt = build.publishedAt,
+            tagOrVersion = build.tagOrVersion
+        )
+        _uiState.update {
+            it.copy(
+                status = GitHubCheckStatus.UpToDate(
+                    repo = build.repo,
+                    latestLabel = build.tagOrVersion,
+                    changelogItems = build.changelogItems,
+                    changelogEntries = build.changelogEntries
+                )
+            )
+        }
+    }
+
     private fun fetchCheckResult(repo: String): GitHubCheckStatus {
         return try {
             val releases = fetchReleases(repo)
@@ -562,7 +714,8 @@ object GitHubUpdateManager {
                 val latestRun = workflowRuns.firstOrNull()
                 val latestRelease = releases.first()
                 if (latestRun != null &&
-                    (latestRun.runNumber ?: 0L) > (latestRelease.runNumber ?: 0L)
+                    compareIsoTimestamps(latestRun.publishedAt, latestRelease.publishedAt) > 0 &&
+                    (latestRelease.runNumber == null || (latestRun.runNumber ?: 0L) > latestRelease.runNumber)
                 ) {
                     listOf(latestRun) + releases
                 } else {
@@ -577,12 +730,16 @@ object GitHubUpdateManager {
                     "No GitHub Releases or successful workflow builds found for $repo."
                 )
 
+            val appSettings = AppSettingsStore.settings.value
             val pendingUpdate = buildPendingUpdateInfo(
                 builds = builds,
                 localVersionCode = BuildConfig.VERSION_CODE,
                 localVersionName = BuildConfig.VERSION_NAME,
                 localRunNumber = BuildConfig.CI_RUN_NUMBER,
-                localCommitSha = BuildConfig.CI_COMMIT_SHA
+                localCommitSha = BuildConfig.CI_COMMIT_SHA,
+                localBuildTimestamp = BuildConfig.CI_BUILD_TIMESTAMP,
+                ignoredBeforeTimestamp = appSettings.ignoredReleaseTimestamp,
+                ignoredTagOrVersion = appSettings.ignoredReleaseTag
             )
 
             if (pendingUpdate != null) {

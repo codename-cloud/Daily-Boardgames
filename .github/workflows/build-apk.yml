@@ -93,6 +93,7 @@ jobs:
             -PbuildRunNumber="${{ github.run_number }}" \
             -PbuildCommitSha="${{ github.sha }}" \
             -PbuildGithubRepo="${{ github.repository }}" \
+            -PbuildTimestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --no-daemon --stacktrace
           # Create clean APK filename without the -debug tag
           mkdir -p app/build/outputs/apk/release-artifact

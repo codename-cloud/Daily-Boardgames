@@ -360,6 +360,177 @@ class GitHubUpdaterTest {
         assertEquals("kody/daily-boardgames", AppSettingsStore.settings.value.githubRepo)
     }
 
+    @Test
+    fun testOlderHigherVersionReleasesLikeV11AreIgnoredAfterVersionReset() {
+        val json = """
+            [
+              {
+                "tag_name": "build-55",
+                "name": "Daily Boardgames v3.0.55 (Build #55)",
+                "body": "### What's New in Build #55\n- Add more Nonogram puzzles",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-55",
+                "published_at": "2026-12-07T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "build-54",
+                "name": "Daily Boardgames v3.0.54 (Build #54)",
+                "body": "### What's New in Build #54\n- Reset daily streaks",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-54",
+                "published_at": "2026-12-07T10:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v11.2",
+                "name": "Daily Boardgames v11.2",
+                "body": "### What's New in v11.2\n- Old v11 change two",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v11.2",
+                "published_at": "2026-12-01T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v11.1",
+                "name": "Daily Boardgames v11.1",
+                "body": "### What's New in v11.1\n- Old v11 change one",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v11.1",
+                "published_at": "2026-11-30T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              }
+            ]
+        """.trimIndent()
+
+        val sorted = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
+        assertEquals(listOf("v3.0.55", "v3.0.54", "v11.2", "v11.1"), sorted.map { it.tagOrVersion })
+
+        // Installed 3.0.55 -> up to date; older v11 releases must NOT trigger an update
+        assertNull(
+            buildPendingUpdateInfo(
+                builds = sorted,
+                localVersionCode = 30055,
+                localVersionName = "3.0.55",
+                localRunNumber = 55
+            )
+        )
+
+        // Installed 3.0.54 -> only v3.0.55 is pending; v11 changelogs are excluded
+        val pendingFrom54 = buildPendingUpdateInfo(
+            builds = sorted,
+            localVersionCode = 30054,
+            localVersionName = "3.0.54",
+            localRunNumber = 54
+        )
+        assertNotNull(pendingFrom54)
+        requireNotNull(pendingFrom54)
+        assertEquals("v3.0.55", pendingFrom54.tagOrVersion)
+        assertEquals(listOf("v3.0.55"), pendingFrom54.releaseChangelogs.map { it.versionLabel })
+
+        // Installed 3.0.0 built AFTER v3.0.55 -> both 3.0.55 and v11 are ignored
+        assertNull(
+            buildPendingUpdateInfo(
+                builds = sorted,
+                localVersionCode = 30000,
+                localVersionName = "3.0.0",
+                localRunNumber = 0,
+                localBuildTimestamp = "2026-12-07T14:00:00Z"
+            )
+        )
+
+        // Installed 3.0.0 built at 11:00Z -> only 3.0.55 (12:00Z) is newer; 3.0.54 (10:00Z) & v11 are ignored
+        val pendingFromLocal = buildPendingUpdateInfo(
+            builds = sorted,
+            localVersionCode = 30000,
+            localVersionName = "3.0.0",
+            localRunNumber = 0,
+            localBuildTimestamp = "2026-12-07T11:00:00Z"
+        )
+        assertNotNull(pendingFromLocal)
+        assertEquals(listOf("v3.0.55"), pendingFromLocal!!.releaseChangelogs.map { it.versionLabel })
+    }
+
+    @Test
+    fun testIgnoredReleasePersistsAndBlocksPreviousReleasesUntilNewerReleaseArrives() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        AppSettingsStore.ignoreGitHubRelease(
+            context = fakeContext,
+            publishedAt = "2026-12-07T12:00:00Z",
+            tagOrVersion = "v3.0.55"
+        )
+        assertEquals("2026-12-07T12:00:00Z", AppSettingsStore.settings.value.ignoredReleaseTimestamp)
+        assertEquals("v3.0.55", AppSettingsStore.settings.value.ignoredReleaseTag)
+
+        val json = """
+            [
+              {
+                "tag_name": "build-55",
+                "name": "Daily Boardgames v3.0.55 (Build #55)",
+                "body": "- Build 55",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-55",
+                "published_at": "2026-12-07T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v11.0",
+                "name": "Daily Boardgames v11.0",
+                "body": "- Old v11",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v11.0",
+                "published_at": "2026-12-01T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              }
+            ]
+        """.trimIndent()
+        val builds = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
+
+        assertNull(
+            buildPendingUpdateInfo(
+                builds = builds,
+                localVersionCode = 30000,
+                localVersionName = "3.0.0",
+                localRunNumber = 0,
+                ignoredBeforeTimestamp = AppSettingsStore.settings.value.ignoredReleaseTimestamp,
+                ignoredTagOrVersion = AppSettingsStore.settings.value.ignoredReleaseTag
+            )
+        )
+
+        val newerBuild = GitHubBuildInfo(
+            repo = "kody/daily-boardgames",
+            source = GitHubBuildInfo.Source.RELEASE,
+            title = "Daily Boardgames v3.0.56 (Build #56)",
+            tagOrVersion = "v3.0.56",
+            runNumber = 56L,
+            commitSha = null,
+            versionCode = 30056,
+            notes = "- Build 56",
+            publishedAt = "2026-12-07T15:00:00Z",
+            browserUrl = "https://github.com/kody/daily-boardgames/releases/tag/build-56",
+            apkDownloadUrl = null
+        )
+        val pending = buildPendingUpdateInfo(
+            builds = listOf(newerBuild) + builds,
+            localVersionCode = 30000,
+            localVersionName = "3.0.0",
+            localRunNumber = 0,
+            ignoredBeforeTimestamp = AppSettingsStore.settings.value.ignoredReleaseTimestamp,
+            ignoredTagOrVersion = AppSettingsStore.settings.value.ignoredReleaseTag
+        )
+        assertNotNull(pending)
+        assertEquals("v3.0.56", pending!!.tagOrVersion)
+        assertEquals(listOf("v3.0.56"), pending.releaseChangelogs.map { it.versionLabel })
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

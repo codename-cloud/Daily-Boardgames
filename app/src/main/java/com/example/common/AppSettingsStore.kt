@@ -34,6 +34,8 @@ data class AppSettings(
     val spiderHandedness: Handedness = Handedness.RIGHT_HANDED,
     val wordGuessHandedness: Handedness = Handedness.RIGHT_HANDED,
     val githubRepo: String = "",
+    val ignoredReleaseTimestamp: String = "",
+    val ignoredReleaseTag: String = "",
     val hasSeenWelcomeTutorial: Boolean = false
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -157,6 +159,8 @@ object AppSettingsStore {
             spiderHandedness = spiderHandedness,
             wordGuessHandedness = wordGuessHandedness,
             githubRepo = effectiveRepo,
+            ignoredReleaseTimestamp = prefs.getString("ignored_release_timestamp", null).orEmpty(),
+            ignoredReleaseTag = prefs.getString("ignored_release_tag", null).orEmpty(),
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false)
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
@@ -176,6 +180,22 @@ object AppSettingsStore {
         prefs.edit().putString("github_repo", normalized).apply()
         _settings.update { it.copy(githubRepo = normalized) }
         return normalized
+    }
+
+    fun ignoreGitHubRelease(context: Context, publishedAt: String, tagOrVersion: String) {
+        init(context)
+        val cleanTimestamp = publishedAt.trim()
+        val cleanTag = tagOrVersion.trim()
+        prefs.edit()
+            .putString("ignored_release_timestamp", cleanTimestamp)
+            .putString("ignored_release_tag", cleanTag)
+            .apply()
+        _settings.update {
+            it.copy(
+                ignoredReleaseTimestamp = cleanTimestamp,
+                ignoredReleaseTag = cleanTag
+            )
+        }
     }
 
     fun setDarkMode(context: Context, enabled: Boolean) {

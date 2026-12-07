@@ -50,6 +50,35 @@ class NonogramGameTest {
     }
 
     @Test
+    fun testCuratedPoolHasExpandedUniqueIdsAndRespectsExclusions() {
+        val all = NonogramGenerator.allCuratedPuzzles()
+        val ids = all.map { it.second.id }
+        assertEquals("Curated puzzle IDs must be unique", ids.size, ids.toSet().size)
+
+        assertTrue(NonogramGenerator.curatedIdsFor(NonogramDifficulty.EASY).size >= 30)
+        assertTrue(NonogramGenerator.curatedIdsFor(NonogramDifficulty.MEDIUM).size >= 26)
+        assertTrue(NonogramGenerator.curatedIdsFor(NonogramDifficulty.HARD).size >= 20)
+
+        for (diff in NonogramDifficulty.entries) {
+            val poolIds = NonogramGenerator.curatedIdsFor(diff)
+            val targetId = poolIds.first()
+            val excludedAllButOne = poolIds - targetId
+            // Use a seeded Random whose first draw (< 80) selects from the curated pool
+            val curatedHitRandom = object : Random() {
+                override fun nextBits(bitCount: Int): Int = 0
+                override fun nextInt(until: Int): Int = 0
+            }
+            val picked = NonogramGenerator.generatePuzzle(
+                difficulty = diff,
+                excludePuzzleId = null,
+                excludePuzzleIds = excludedAllButOne,
+                random = curatedHitRandom
+            )
+            assertEquals(targetId, picked.id)
+        }
+    }
+
+    @Test
     fun testWinDetectionIgnoresCrossesAndEmptyNonSolutionCells() {
         val solution = listOf(
             listOf(true, false, true),

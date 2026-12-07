@@ -150,6 +150,21 @@ class NonogramStatsRepository(context: Context) {
         prefs.edit().remove(KEY_IN_PROGRESS_GAME).apply()
     }
 
+    fun getPlayedCuratedIds(difficulty: NonogramDifficulty): Set<String> {
+        return prefs.getStringSet("${difficulty.name}_played_curated_ids", emptySet())
+            ?.toSet()
+            ?: emptySet()
+    }
+
+    fun markCuratedPuzzlePlayed(difficulty: NonogramDifficulty, puzzleId: String) {
+        val updated = getPlayedCuratedIds(difficulty) + puzzleId
+        prefs.edit().putStringSet("${difficulty.name}_played_curated_ids", updated).apply()
+    }
+
+    fun clearPlayedCuratedIds(difficulty: NonogramDifficulty) {
+        prefs.edit().remove("${difficulty.name}_played_curated_ids").apply()
+    }
+
     fun resetStats(difficulty: NonogramDifficulty) {
         prefs.edit().apply {
             remove("${difficulty.name}_played")

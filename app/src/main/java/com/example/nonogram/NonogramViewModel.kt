@@ -205,10 +205,25 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
         val excludeId = prevState.puzzle?.id
+        val allCuratedIds = NonogramGenerator.curatedIdsFor(difficulty)
+        val seenCuratedIds = statsRepository.getPlayedCuratedIds(difficulty)
+        val effectiveExcluded = if (seenCuratedIds.containsAll(allCuratedIds)) {
+            statsRepository.clearPlayedCuratedIds(difficulty)
+            emptySet()
+        } else {
+            seenCuratedIds
+        }
 
         viewModelScope.launch {
             val puzzle = withContext(Dispatchers.Default) {
-                NonogramGenerator.generatePuzzle(difficulty, excludePuzzleId = excludeId)
+                NonogramGenerator.generatePuzzle(
+                    difficulty = difficulty,
+                    excludePuzzleId = excludeId,
+                    excludePuzzleIds = effectiveExcluded
+                )
+            }
+            if (puzzle.id in allCuratedIds) {
+                statsRepository.markCuratedPuzzlePlayed(difficulty, puzzle.id)
             }
             val emptyGrid = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
             val (rowTokens, colTokens) = computeTokens(puzzle, emptyGrid)

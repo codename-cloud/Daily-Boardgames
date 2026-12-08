@@ -286,7 +286,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         _uiState.update {
                             it.copy(
                                 showDailyStreakDialog = isFirstWinToday,
-                                showVictoryDialog = !isFirstWinToday
+                                showVictoryDialog = true
                             )
                         }
                     }

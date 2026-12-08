@@ -369,14 +369,9 @@ fun WordGuessScreen(
             gameLabel = "Word Guess",
             onDismiss = {
                 viewModel.showDailyStreakDialog(false)
-                if (uiState.game.isWon) {
-                    viewModel.startNewGame()
-                }
             }
         )
-    }
-
-    if (uiState.showVictoryDialog) {
+    } else if (uiState.showVictoryDialog) {
         val guesses = uiState.game.guessesUsed
         val guessWord = if (guesses == 1) "guess" else "guesses"
         ArcadeVictoryDialog(

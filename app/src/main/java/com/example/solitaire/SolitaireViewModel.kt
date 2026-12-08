@@ -416,7 +416,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
                     showDailyStreakDialog = isFirstWinToday,
-                    showVictoryDialog = !isFirstWinToday
+                    showVictoryDialog = true
                 )
             }
         } else {

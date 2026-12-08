@@ -381,14 +381,9 @@ fun WordConnectScreen(
             gameLabel = "Word Connect",
             onDismiss = {
                 viewModel.showDailyStreakDialog(false)
-                if (uiState.game.isWon) {
-                    viewModel.loadCurrentPuzzle()
-                }
             }
         )
-    }
-
-    if (uiState.showVictoryDialog) {
+    } else if (uiState.showVictoryDialog) {
         val wordCount = uiState.game.puzzle.targetWords.size
         ArcadeVictoryDialog(
             title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",

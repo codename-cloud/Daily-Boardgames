@@ -361,7 +361,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     dailyStreak = streak,
                     stats = loadAllStats(),
                     showDailyStreakDialog = isFirstWinToday,
-                    showVictoryDialog = !isFirstWinToday
+                    showVictoryDialog = true
                 )
             }
         } else {

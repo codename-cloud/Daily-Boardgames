@@ -428,7 +428,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 isNewBestTime = isNewBest,
                 dailyStreak = streak,
                 showDailyStreakDialog = isFirstWinToday,
-                showVictoryDialog = !isFirstWinToday
+                showVictoryDialog = true
             )
         }
     }

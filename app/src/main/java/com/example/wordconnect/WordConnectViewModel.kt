@@ -441,7 +441,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update {
                 it.copy(
                     showDailyStreakDialog = isFirstWinToday,
-                    showVictoryDialog = !isFirstWinToday
+                    showVictoryDialog = true
                 )
             }
         }

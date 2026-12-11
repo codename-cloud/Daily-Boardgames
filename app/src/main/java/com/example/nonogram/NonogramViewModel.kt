@@ -30,6 +30,7 @@ data class NonogramUiState(
     val timerSeconds: Int = 0,
     val mistakes: Int = 0,
     val resetCount: Int = 0,
+    val showMistakeResetBanner: Boolean = false,
     val remainingCellsToFill: Int = 0,
     val activeTool: NonogramTool = NonogramTool.FILL,
     val checkMistakes: Boolean = true,
@@ -58,6 +59,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private val undoStack = mutableListOf<List<List<NonogramCellState>>>()
     private var timerJob: Job? = null
     private var errorFlashJob: Job? = null
+    private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
 
     private var activeStrokeAction: NonogramStrokeAction? = null
@@ -133,6 +135,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                         timerSeconds = saved.timerSeconds.coerceIn(0, 999),
                         mistakes = saved.mistakes.coerceIn(0, 2),
                         resetCount = saved.resetCount.coerceAtLeast(0),
+                        showMistakeResetBanner = false,
                         remainingCellsToFill = remaining,
                         activeTool = saved.activeTool,
                         hintsUsed = saved.hintsUsed.coerceAtLeast(0),
@@ -201,6 +204,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }
         timerJob?.cancel()
         errorFlashJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -238,6 +242,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     status = GameStatus.READY,
                     timerSeconds = 0,
                     mistakes = 0,
+                    resetCount = 0,
+                    showMistakeResetBanner = false,
                     remainingCellsToFill = remaining,
                     hintsUsed = 0,
                     canUndo = false,
@@ -434,6 +440,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private fun resetCurrentBoardAfterMistakeLimit() {
         val puzzle = _uiState.value.puzzle ?: return
         timerJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         undoStack.clear()
         statsRepository.clearInProgressGame()
         val cleared = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
@@ -448,10 +455,15 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 mistakes = 0,
                 resetCount = it.resetCount + 1,
+                showMistakeResetBanner = true,
                 remainingCellsToFill = remaining,
                 canUndo = false,
                 highlightedCoord = null
             )
+        }
+        mistakeResetBannerJob = viewModelScope.launch {
+            delay(2200)
+            _uiState.update { it.copy(showMistakeResetBanner = false) }
         }
     }
 
@@ -613,6 +625,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         persistCurrentBoardState()
         timerJob?.cancel()
         errorFlashJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         soundManager.release()
     }
 }

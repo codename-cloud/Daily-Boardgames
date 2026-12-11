@@ -29,6 +29,7 @@ data class SudokuUiState(
     val isNotesMode: Boolean = false,
     val mistakes: Int = 0,
     val resetCount: Int = 0,
+    val showMistakeResetBanner: Boolean = false,
     val remainingEmptyCells: Int = 41,
     val canUndo: Boolean = false,
     val isOledMode: Boolean = false,
@@ -50,6 +51,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     private val undoStack = mutableListOf<List<List<SudokuCell>>>()
     private var timerJob: Job? = null
+    private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(SudokuUiState())
@@ -103,6 +105,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                         isNotesMode = saved.isNotesMode,
                         mistakes = saved.mistakes.coerceIn(0, 2),
                         resetCount = saved.resetCount.coerceAtLeast(0),
+                        showMistakeResetBanner = false,
                         remainingEmptyCells = emptyCount,
                         canUndo = false,
                         isNewBestTime = false,
@@ -155,6 +158,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             statsRepository.recordGameFinished(_uiState.value.difficulty, won = false, timeSeconds = _uiState.value.timerSeconds)
         }
         timerJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -172,6 +176,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     timerSeconds = 0,
                     selectedCell = null,
                     mistakes = 0,
+                    resetCount = 0,
+                    showMistakeResetBanner = false,
                     remainingEmptyCells = emptyCount,
                     canUndo = false,
                     isNewBestTime = false,
@@ -297,6 +303,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun resetCurrentBoardAfterMistakeLimit() {
         timerJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         undoStack.clear()
         statsRepository.clearInProgressGame()
         val clearedBoard = _uiState.value.board.map { rowList ->
@@ -314,9 +321,14 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 selectedCell = null,
                 mistakes = 0,
                 resetCount = it.resetCount + 1,
+                showMistakeResetBanner = true,
                 remainingEmptyCells = emptyCount,
                 canUndo = false
             )
+        }
+        mistakeResetBannerJob = viewModelScope.launch {
+            delay(2200)
+            _uiState.update { it.copy(showMistakeResetBanner = false) }
         }
     }
 
@@ -432,6 +444,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         super.onCleared()
         persistCurrentBoardState()
         timerJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         soundManager.release()
     }
 }

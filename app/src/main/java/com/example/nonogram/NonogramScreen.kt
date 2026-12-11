@@ -199,15 +199,7 @@ fun NonogramScreen(
                 }
             }
 
-            var showMistakeResetNotice by remember { mutableStateOf(false) }
-            LaunchedEffect(uiState.resetCount) {
-                if (uiState.resetCount > 0) {
-                    showMistakeResetNotice = true
-                    kotlinx.coroutines.delay(2200)
-                    showMistakeResetNotice = false
-                }
-            }
-            if (showMistakeResetNotice) {
+            if (uiState.showMistakeResetBanner) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -24,7 +24,8 @@ enum class NonogramTool {
 enum class NonogramStrokeAction {
     FILL,
     CROSS,
-    CLEAR
+    CLEAR_FILL,
+    CLEAR_CROSS
 }
 
 data class NonogramClueToken(

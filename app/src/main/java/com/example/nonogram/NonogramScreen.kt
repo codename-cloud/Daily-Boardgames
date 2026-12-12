@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,14 +22,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -41,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,14 +60,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -221,34 +234,21 @@ fun NonogramScreen(
 
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-            // Nonogram Grid & Clues
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 6.dp, vertical = if (isLandscape) 2.dp else 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                uiState.puzzle?.let { puzzle ->
-                    NonogramBoardView(
-                        puzzle = puzzle,
-                        playerGrid = uiState.playerGrid,
-                        rowClueTokens = uiState.rowClueTokens,
-                        colClueTokens = uiState.colClueTokens,
-                        highlightedCoord = uiState.highlightedCoord,
-                        errorFlashCoord = uiState.errorFlashCoord,
-                        isDark = isDark,
-                        isOledMode = uiState.isOledMode,
-                        isWon = uiState.status == GameStatus.WON,
-                        onBeginStroke = { r, c -> viewModel.beginStroke(r, c) },
-                        onDragCell = { r, c -> viewModel.applyStrokeCell(r, c) },
-                        onEndStroke = { viewModel.endStroke() }
-                    )
-                }
+            var boardZoomScale by rememberSaveable(uiState.puzzle?.id) { mutableFloatStateOf(1f) }
+            val nextZoomScale = when {
+                boardZoomScale < 1.25f -> 1.5f
+                boardZoomScale < 1.75f -> 2.0f
+                else -> 1.0f
             }
+            val roundedZoomTenths = (boardZoomScale * 10f).roundToInt()
+            val zoomLabelText = if (roundedZoomTenths % 10 == 0) {
+                "Zoom ${roundedZoomTenths / 10}×"
+            } else {
+                "Zoom ${roundedZoomTenths / 10f}×"
+            }
+            val isZoomed = boardZoomScale > 1.02f
+            val zoomIcon = if (boardZoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn
 
-            // Bottom Control Dock: Fill / Cross Toggle + Undo / Hint / Clear
             val effectiveOled = isDark && uiState.isOledMode
             val dockBg = when {
                 effectiveOled -> Color(0xFF121316)
@@ -261,33 +261,145 @@ fun NonogramScreen(
                 else -> Color(0xFFCBD5E1)
             }
             val dockShape = RoundedCornerShape(20.dp)
+            val isFillSelected = uiState.activeTool == NonogramTool.FILL
+            val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 10.dp,
-                        end = 10.dp,
-                        top = if (isLandscape) 2.dp else 4.dp,
-                        bottom = if (isLandscape) 6.dp else 18.dp
-                    )
-                    .clip(dockShape)
-                    .background(dockBg)
-                    .border(1.dp, dockBorder, dockShape)
-                    .padding(
-                        horizontal = if (isLandscape) 8.dp else 10.dp,
-                        vertical = if (isLandscape) 6.dp else 10.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 8.dp)
-            ) {
-                // Primary Tool Selector: Fill vs Cross (X)
+            if (isLandscape) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val isFillSelected = uiState.activeTool == NonogramTool.FILL
-                    val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        uiState.puzzle?.let { puzzle ->
+                            NonogramBoardView(
+                                puzzle = puzzle,
+                                playerGrid = uiState.playerGrid,
+                                rowClueTokens = uiState.rowClueTokens,
+                                colClueTokens = uiState.colClueTokens,
+                                highlightedCoord = uiState.highlightedCoord,
+                                errorFlashCoord = uiState.errorFlashCoord,
+                                isDark = isDark,
+                                isOledMode = uiState.isOledMode,
+                                isWon = uiState.status == GameStatus.WON,
+                                zoomScale = boardZoomScale,
+                                onZoomScaleChange = { boardZoomScale = it },
+                                onBeginStroke = { r, c -> viewModel.beginStroke(r, c) },
+                                onDragCell = { r, c -> viewModel.applyStrokeCell(r, c) },
+                                onEndStroke = { viewModel.endStroke() }
+                            )
+                        }
+                    }
 
+                    Column(
+                        modifier = Modifier
+                            .width(148.dp)
+                            .fillMaxHeight()
+                            .padding(vertical = 2.dp)
+                            .clip(dockShape)
+                            .background(dockBg)
+                            .border(1.dp, dockBorder, dockShape)
+                            .verticalScroll(rememberScrollState())
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    ) {
+                        NonogramToolToggleButton(
+                            label = "Fill",
+                            iconContent = { tint -> NonogramFillIcon(tint = tint) },
+                            selected = isFillSelected,
+                            selectedBg = accent,
+                            isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { viewModel.selectTool(NonogramTool.FILL) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 46.dp)
+                                .testTag("nonogram_tool_fill")
+                        )
+
+                        NonogramToolToggleButton(
+                            label = "Cross",
+                            iconContent = { tint -> NonogramCrossIcon(tint = tint) },
+                            selected = isCrossSelected,
+                            selectedBg = Color(0xFF0284C7),
+                            isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { viewModel.selectTool(NonogramTool.CROSS) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 46.dp)
+                                .testTag("nonogram_tool_cross")
+                        )
+
+                        NonogramSecondaryActionButton(
+                            label = zoomLabelText,
+                            icon = zoomIcon,
+                            selected = isZoomed,
+                            accentColor = accent,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { boardZoomScale = nextZoomScale },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 46.dp)
+                                .semantics { contentDescription = "Cycle Nonogram board zoom" }
+                                .testTag("nonogram_zoom_button")
+                        )
+                    }
+                }
+            } else {
+                // Nonogram Grid & Clues
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    uiState.puzzle?.let { puzzle ->
+                        NonogramBoardView(
+                            puzzle = puzzle,
+                            playerGrid = uiState.playerGrid,
+                            rowClueTokens = uiState.rowClueTokens,
+                            colClueTokens = uiState.colClueTokens,
+                            highlightedCoord = uiState.highlightedCoord,
+                            errorFlashCoord = uiState.errorFlashCoord,
+                            isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            isWon = uiState.status == GameStatus.WON,
+                            zoomScale = boardZoomScale,
+                            onZoomScaleChange = { boardZoomScale = it },
+                            onBeginStroke = { r, c -> viewModel.beginStroke(r, c) },
+                            onDragCell = { r, c -> viewModel.applyStrokeCell(r, c) },
+                            onEndStroke = { viewModel.endStroke() }
+                        )
+                    }
+                }
+
+                // Bottom Control Dock: Fill / Cross Toggle + Zoom
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = 2.dp,
+                            bottom = 8.dp
+                        )
+                        .clip(dockShape)
+                        .background(dockBg)
+                        .border(1.dp, dockBorder, dockShape)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     NonogramToolToggleButton(
                         label = "Fill",
                         iconContent = { tint -> NonogramFillIcon(tint = tint) },
@@ -298,7 +410,7 @@ fun NonogramScreen(
                         onClick = { viewModel.selectTool(NonogramTool.FILL) },
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = if (isLandscape) 42.dp else 48.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("nonogram_tool_fill")
                     )
 
@@ -312,33 +424,22 @@ fun NonogramScreen(
                         onClick = { viewModel.selectTool(NonogramTool.CROSS) },
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = if (isLandscape) 42.dp else 48.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("nonogram_tool_cross")
                     )
-                }
 
-                // Secondary Actions: Undo, Clear
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ArcadePillButton(
-                        label = "Undo",
-                        selected = false,
-                        enabled = uiState.canUndo,
+                    NonogramSecondaryActionButton(
+                        label = zoomLabelText,
+                        icon = zoomIcon,
+                        selected = isZoomed,
+                        accentColor = accent,
                         isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.undo() },
-                        modifier = Modifier.weight(1f),
-                        testTag = "nonogram_undo_button"
-                    )
-                    ArcadePillButton(
-                        label = "Clear",
-                        selected = false,
-                        enabled = uiState.status == GameStatus.RUNNING,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.clearBoard() },
-                        modifier = Modifier.weight(1f),
-                        testTag = "nonogram_clear_button"
+                        onClick = { boardZoomScale = nextZoomScale },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .semantics { contentDescription = "Cycle Nonogram board zoom" }
+                            .testTag("nonogram_zoom_button")
                     )
                 }
             }
@@ -632,6 +733,68 @@ internal fun NonogramToolToggleButton(
             fontFamily = OutfitFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.5.sp
+        )
+    }
+}
+
+@Composable
+internal fun NonogramSecondaryActionButton(
+    label: String,
+    isOledMode: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    accentColor: Color? = null
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val bg = when {
+        !enabled -> colors.pillInactiveBg.copy(alpha = 0.45f)
+        selected -> accentColor ?: colors.pillActiveBg
+        else -> colors.pillInactiveBg
+    }
+    val textColor = when {
+        !enabled -> colors.pillInactiveText.copy(alpha = 0.4f)
+        selected -> Color.White
+        else -> colors.pillInactiveText
+    }
+    val shape = CircleShape
+
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(bg)
+            .then(
+                if (isOledMode && !selected) {
+                    Modifier.border(1.dp, Color(0xFF262A33), shape)
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = textColor,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = 12.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1
         )
     }
 }

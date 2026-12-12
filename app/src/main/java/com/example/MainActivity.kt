@@ -9,11 +9,14 @@ import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
@@ -22,6 +25,7 @@ import com.example.freecell.FreeCellScreen
 import com.example.freecell.FreeCellViewModel
 import com.example.home.GameDestination
 import com.example.home.GameMenuEntry
+import com.example.home.SplashIntroOverlay
 import com.example.home.StartScreen
 import com.example.minesweeper.ui.MinesweeperScreen
 import com.example.minesweeper.viewmodel.MinesweeperViewModel
@@ -81,24 +85,27 @@ class MainActivity : ComponentActivity() {
 
             MyApplicationTheme(darkTheme = effectiveIsDark) {
                 var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(null) }
+                var showSplash by rememberSaveable { mutableStateOf(true) }
 
-                Crossfade(
-                    targetState = activeGame,
-                    animationSpec = tween(durationMillis = 200),
-                    label = "game_navigation"
-                ) { destination ->
-                    when (destination) {
-                        null -> HomeDestinationContent(
-                            minesweeperViewModel = minesweeperViewModel,
-                            solitaireViewModel = solitaireViewModel,
-                            freeCellViewModel = freeCellViewModel,
-                            spiderViewModel = spiderViewModel,
-                            sudokuViewModel = sudokuViewModel,
-                            wordGuessViewModel = wordGuessViewModel,
-                            wordConnectViewModel = wordConnectViewModel,
-                            nonogramViewModel = nonogramViewModel,
-                            onSelectGame = { selected -> activeGame = selected }
-                        )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Crossfade(
+                        targetState = activeGame,
+                        animationSpec = tween(durationMillis = 200),
+                        label = "game_navigation"
+                    ) { destination ->
+                        when (destination) {
+                            null -> HomeDestinationContent(
+                                minesweeperViewModel = minesweeperViewModel,
+                                solitaireViewModel = solitaireViewModel,
+                                freeCellViewModel = freeCellViewModel,
+                                spiderViewModel = spiderViewModel,
+                                sudokuViewModel = sudokuViewModel,
+                                wordGuessViewModel = wordGuessViewModel,
+                                wordConnectViewModel = wordConnectViewModel,
+                                nonogramViewModel = nonogramViewModel,
+                                isSplashVisible = showSplash,
+                                onSelectGame = { selected -> activeGame = selected }
+                            )
 
                         GameDestination.MINESWEEPER -> MinesweeperScreen(
                             viewModel = minesweeperViewModel,
@@ -135,11 +142,17 @@ class MainActivity : ComponentActivity() {
                             onBackToHome = { activeGame = null }
                         )
 
-                        GameDestination.NONOGRAM -> NonogramScreen(
-                            viewModel = nonogramViewModel,
-                            onBackToHome = { activeGame = null }
-                        )
+                            GameDestination.NONOGRAM -> NonogramScreen(
+                                viewModel = nonogramViewModel,
+                                onBackToHome = { activeGame = null }
+                            )
+                        }
                     }
+
+                    SplashIntroOverlay(
+                        visible = showSplash,
+                        onFinished = { showSplash = false }
+                    )
                 }
             }
         }
@@ -156,6 +169,7 @@ private fun HomeDestinationContent(
     wordGuessViewModel: WordGuessViewModel,
     wordConnectViewModel: WordConnectViewModel,
     nonogramViewModel: NonogramViewModel,
+    isSplashVisible: Boolean,
     onSelectGame: (GameDestination) -> Unit
 ) {
     val mineState by minesweeperViewModel.uiState.collectAsStateWithLifecycle()
@@ -256,6 +270,7 @@ private fun HomeDestinationContent(
 
     StartScreen(
         games = menuEntries,
-        onSelectGame = onSelectGame
+        onSelectGame = onSelectGame,
+        isSplashVisible = isSplashVisible
     )
 }

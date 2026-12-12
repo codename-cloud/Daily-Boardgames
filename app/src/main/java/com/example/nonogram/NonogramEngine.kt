@@ -60,6 +60,55 @@ object NonogramEngine {
         return remaining
     }
 
+    fun resolveStrokeAction(
+        tool: NonogramTool,
+        startCell: NonogramCellState
+    ): NonogramStrokeAction? = when (tool) {
+        NonogramTool.FILL -> when (startCell) {
+            NonogramCellState.EMPTY -> NonogramStrokeAction.FILL
+            NonogramCellState.FILLED -> NonogramStrokeAction.CLEAR_FILL
+            NonogramCellState.CROSSED -> NonogramStrokeAction.CLEAR_CROSS
+        }
+        NonogramTool.CROSS -> when (startCell) {
+            NonogramCellState.EMPTY -> NonogramStrokeAction.CROSS
+            NonogramCellState.CROSSED -> NonogramStrokeAction.CLEAR_CROSS
+            NonogramCellState.FILLED -> null
+        }
+    }
+
+    data class StrokeCellOutcome(
+        val targetCell: NonogramCellState,
+        val isMistake: Boolean = false
+    )
+
+    fun resolveStrokeCellOutcome(
+        action: NonogramStrokeAction,
+        currentCell: NonogramCellState,
+        isSolutionCell: Boolean,
+        checkMistakes: Boolean
+    ): StrokeCellOutcome? = when (action) {
+        NonogramStrokeAction.FILL -> {
+            if (currentCell != NonogramCellState.EMPTY) null
+            else if (checkMistakes && !isSolutionCell) {
+                StrokeCellOutcome(targetCell = NonogramCellState.CROSSED, isMistake = true)
+            } else {
+                StrokeCellOutcome(targetCell = NonogramCellState.FILLED, isMistake = false)
+            }
+        }
+        NonogramStrokeAction.CROSS -> {
+            if (currentCell != NonogramCellState.EMPTY) null
+            else StrokeCellOutcome(targetCell = NonogramCellState.CROSSED)
+        }
+        NonogramStrokeAction.CLEAR_FILL -> {
+            if (currentCell != NonogramCellState.FILLED) null
+            else StrokeCellOutcome(targetCell = NonogramCellState.EMPTY)
+        }
+        NonogramStrokeAction.CLEAR_CROSS -> {
+            if (currentCell != NonogramCellState.CROSSED) null
+            else StrokeCellOutcome(targetCell = NonogramCellState.EMPTY)
+        }
+    }
+
     fun isLineCompleteCorrectly(
         solutionLine: List<Boolean>,
         playerLine: List<NonogramCellState>

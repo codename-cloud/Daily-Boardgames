@@ -4,6 +4,8 @@ import com.example.nonogram.NonogramCellState
 import com.example.nonogram.NonogramDifficulty
 import com.example.nonogram.NonogramEngine
 import com.example.nonogram.NonogramGenerator
+import com.example.nonogram.NonogramStrokeAction
+import com.example.nonogram.NonogramTool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -161,5 +163,47 @@ class NonogramGameTest {
         assertEquals(NonogramCellState.EMPTY, updated[1][0])
         assertEquals(NonogramCellState.EMPTY, updated[1][2])
         assertEquals(NonogramCellState.CROSSED, updated[2][0])
+    }
+
+    @Test
+    fun testFillAndCrossToolsSymmetricallyToggleOffMarks() {
+        // Fill tool on a FILLED square removes the fill even with Check Mistakes enabled
+        val fillToggleAction = NonogramEngine.resolveStrokeAction(
+            tool = NonogramTool.FILL,
+            startCell = NonogramCellState.FILLED
+        )
+        assertEquals(NonogramStrokeAction.CLEAR_FILL, fillToggleAction)
+        val clearedFill = NonogramEngine.resolveStrokeCellOutcome(
+            action = fillToggleAction!!,
+            currentCell = NonogramCellState.FILLED,
+            isSolutionCell = true,
+            checkMistakes = true
+        )
+        assertEquals(NonogramCellState.EMPTY, clearedFill?.targetCell)
+        assertFalse(clearedFill?.isMistake ?: true)
+
+        // Clearing a fill drag ignores neighboring CROSSED cells
+        val ignoredCross = NonogramEngine.resolveStrokeCellOutcome(
+            action = fillToggleAction,
+            currentCell = NonogramCellState.CROSSED,
+            isSolutionCell = false,
+            checkMistakes = true
+        )
+        assertEquals(null, ignoredCross)
+
+        // Cross tool on a CROSSED square removes the cross identically
+        val crossToggleAction = NonogramEngine.resolveStrokeAction(
+            tool = NonogramTool.CROSS,
+            startCell = NonogramCellState.CROSSED
+        )
+        assertEquals(NonogramStrokeAction.CLEAR_CROSS, crossToggleAction)
+        val clearedCross = NonogramEngine.resolveStrokeCellOutcome(
+            action = crossToggleAction!!,
+            currentCell = NonogramCellState.CROSSED,
+            isSolutionCell = false,
+            checkMistakes = true
+        )
+        assertEquals(NonogramCellState.EMPTY, clearedCross?.targetCell)
+        assertFalse(clearedCross?.isMistake ?: true)
     }
 }

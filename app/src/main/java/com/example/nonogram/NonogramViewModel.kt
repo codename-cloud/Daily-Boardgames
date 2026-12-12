@@ -36,7 +36,6 @@ data class NonogramUiState(
     val checkMistakes: Boolean = true,
     val autoCrossLines: Boolean = true,
     val hintsUsed: Int = 0,
-    val canUndo: Boolean = false,
     val highlightedCoord: Pair<Int, Int>? = null,
     val errorFlashCoord: Pair<Int, Int>? = null,
     val isOledMode: Boolean = false,
@@ -56,15 +55,12 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private val soundManager = SoundManager()
     private val hapticManager = HapticManager(application)
 
-    private val undoStack = mutableListOf<List<List<NonogramCellState>>>()
     private var timerJob: Job? = null
     private var errorFlashJob: Job? = null
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
 
     private var activeStrokeAction: NonogramStrokeAction? = null
-    private var gridBeforeStroke: List<List<NonogramCellState>>? = null
-    private var strokeDidMutate = false
     private var strokeHalted = false
 
     private val _uiState = MutableStateFlow(
@@ -120,7 +116,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
             if (!NonogramEngine.isPuzzleSolved(saved.solution, saved.playerGrid) && hasProgress) {
                 timerJob?.cancel()
-                undoStack.clear()
                 currentGameRecorded = false
                 val (rowTokens, colTokens) = computeTokens(puzzle, saved.playerGrid)
                 val remaining = NonogramEngine.countRemainingFilledCells(saved.solution, saved.playerGrid)
@@ -139,7 +134,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                         remainingCellsToFill = remaining,
                         activeTool = saved.activeTool,
                         hintsUsed = saved.hintsUsed.coerceAtLeast(0),
-                        canUndo = false,
                         highlightedCoord = null,
                         errorFlashCoord = null,
                         isNewBestTime = false,
@@ -205,7 +199,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         errorFlashJob?.cancel()
         mistakeResetBannerJob?.cancel()
-        undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
         val excludeId = prevState.puzzle?.id
@@ -246,7 +239,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     showMistakeResetBanner = false,
                     remainingCellsToFill = remaining,
                     hintsUsed = 0,
-                    canUndo = false,
                     highlightedCoord = null,
                     errorFlashCoord = null,
                     isNewBestTime = false,
@@ -272,35 +264,14 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
 
         val startCell = state.playerGrid[row][col]
-        val action = when (state.activeTool) {
-            NonogramTool.FILL -> when (startCell) {
-                NonogramCellState.EMPTY -> NonogramStrokeAction.FILL
-                NonogramCellState.CROSSED -> NonogramStrokeAction.CLEAR
-                NonogramCellState.FILLED -> {
-                    if (state.checkMistakes) {
-                        // Correctly filled cells are locked when mistake-check is ON
-                        activeStrokeAction = null
-                        _uiState.update { it.copy(highlightedCoord = row to col) }
-                        return
-                    } else {
-                        NonogramStrokeAction.CLEAR
-                    }
-                }
-            }
-            NonogramTool.CROSS -> when (startCell) {
-                NonogramCellState.EMPTY -> NonogramStrokeAction.CROSS
-                NonogramCellState.CROSSED -> NonogramStrokeAction.CLEAR
-                NonogramCellState.FILLED -> {
-                    activeStrokeAction = null
-                    _uiState.update { it.copy(highlightedCoord = row to col) }
-                    return
-                }
-            }
+        val action = NonogramEngine.resolveStrokeAction(state.activeTool, startCell)
+        if (action == null) {
+            activeStrokeAction = null
+            _uiState.update { it.copy(highlightedCoord = row to col) }
+            return
         }
 
         activeStrokeAction = action
-        gridBeforeStroke = state.playerGrid
-        strokeDidMutate = false
         strokeHalted = false
 
         applyStrokeCell(row, col)
@@ -317,41 +288,17 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(highlightedCoord = row to col) }
 
         val currentCell = state.playerGrid[row][col]
-        val targetCell: NonogramCellState?
-        var isMistake = false
-
-        when (action) {
-            NonogramStrokeAction.FILL -> {
-                if (currentCell != NonogramCellState.EMPTY) return
-                if (state.checkMistakes && !puzzle.solution[row][col]) {
-                    isMistake = true
-                    targetCell = NonogramCellState.CROSSED
-                } else {
-                    targetCell = NonogramCellState.FILLED
-                }
-            }
-            NonogramStrokeAction.CROSS -> {
-                if (currentCell != NonogramCellState.EMPTY) return
-                targetCell = NonogramCellState.CROSSED
-            }
-            NonogramStrokeAction.CLEAR -> {
-                val canClear = when (currentCell) {
-                    NonogramCellState.CROSSED -> true
-                    NonogramCellState.FILLED -> !state.checkMistakes
-                    NonogramCellState.EMPTY -> false
-                }
-                if (!canClear) return
-                targetCell = NonogramCellState.EMPTY
-            }
-        }
+        val outcome = NonogramEngine.resolveStrokeCellOutcome(
+            action = action,
+            currentCell = currentCell,
+            isSolutionCell = puzzle.solution[row][col],
+            checkMistakes = state.checkMistakes
+        ) ?: return
+        val targetCell = outcome.targetCell
+        val isMistake = outcome.isMistake
 
         if (state.status == GameStatus.READY) {
             startTimer()
-        }
-
-        if (!strokeDidMutate) {
-            gridBeforeStroke?.let { undoStack.add(it) }
-            strokeDidMutate = true
         }
 
         var updatedGrid = state.playerGrid.mapIndexed { rIdx, rowList ->
@@ -394,8 +341,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
     fun endStroke() {
         activeStrokeAction = null
-        gridBeforeStroke = null
-        strokeDidMutate = false
         strokeHalted = false
         _uiState.update { it.copy(highlightedCoord = null) }
     }
@@ -415,33 +360,10 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         return wrongInRow || wrongInCol
     }
 
-    fun clearBoard() {
-        val state = _uiState.value
-        val puzzle = state.puzzle ?: return
-        if (state.status == GameStatus.WON) return
-        val hasMarks = state.playerGrid.any { row -> row.any { it != NonogramCellState.EMPTY } }
-        if (!hasMarks) return
-
-        undoStack.add(state.playerGrid)
-        val cleared = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
-        if (state.isSoundEnabled) soundManager.playClick()
-        applyGridUpdate(puzzle, cleared, state.mistakes, state.hintsUsed)
-    }
-
-    fun undo() {
-        val state = _uiState.value
-        val puzzle = state.puzzle ?: return
-        if (state.status == GameStatus.WON) return
-        val prev = undoStack.removeLastOrNull() ?: return
-        if (state.isSoundEnabled) soundManager.playClick()
-        applyGridUpdate(puzzle, prev, state.mistakes, state.hintsUsed)
-    }
-
     private fun resetCurrentBoardAfterMistakeLimit() {
         val puzzle = _uiState.value.puzzle ?: return
         timerJob?.cancel()
         mistakeResetBannerJob?.cancel()
-        undoStack.clear()
         statsRepository.clearInProgressGame()
         val cleared = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
         val (rowTokens, colTokens) = computeTokens(puzzle, cleared)
@@ -457,7 +379,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 resetCount = it.resetCount + 1,
                 showMistakeResetBanner = true,
                 remainingCellsToFill = remaining,
-                canUndo = false,
                 highlightedCoord = null
             )
         }
@@ -510,7 +431,6 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     hintsUsed = hintsUsed,
                     remainingCellsToFill = 0,
                     status = GameStatus.WON,
-                    canUndo = false,
                     highlightedCoord = null,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
@@ -529,8 +449,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     mistakes = mistakes,
                     hintsUsed = hintsUsed,
                     remainingCellsToFill = remaining,
-                    status = GameStatus.RUNNING,
-                    canUndo = undoStack.isNotEmpty()
+                    status = GameStatus.RUNNING
                 )
             }
             persistCurrentBoardState()

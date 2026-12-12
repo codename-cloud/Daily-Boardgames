@@ -22,8 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,6 +57,7 @@ import com.example.home.GameDestination
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
 import com.example.nonogram.NonogramCrossIcon
 import com.example.nonogram.NonogramFillIcon
+import com.example.nonogram.NonogramSecondaryActionButton
 import com.example.nonogram.NonogramToolToggleButton
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -98,7 +101,8 @@ enum class TutorialVisualType {
     NONOGRAM_CLUES,
     NONOGRAM_GAP,
     NONOGRAM_CROSS,
-    NONOGRAM_SIZES
+    NONOGRAM_SIZES,
+    NONOGRAM_ZOOM_PAN
 }
 
 internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when (game) {
@@ -275,14 +279,19 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.NONOGRAM_GAP
         ),
         TutorialStep(
-            title = "Mark Empty Squares with ✕",
-            description = "Switch to Cross mode to mark squares you know stay empty. Completed clue numbers dim automatically to guide you!",
+            title = "Mark & Toggle Squares",
+            description = "Switch to Cross mode to mark squares you know stay empty. Tap any filled or crossed square again with its tool to remove it—completed clue numbers dim automatically!",
             visualType = TutorialVisualType.NONOGRAM_CROSS
         ),
         TutorialStep(
             title = "Grid Sizes & Mistake Check",
-            description = "Pick 5×5, 10×10, or 15×15 grids in Game Settings. Every puzzle is 100% logic-solvable—use Undo or Clear anytime, and 3 mistakes will reset the board.",
+            description = "Pick 5×5, 10×10, or 15×15 grids in Game Settings. Every puzzle is 100% logic-solvable, and 3 mistakes will reset the board.",
             visualType = TutorialVisualType.NONOGRAM_SIZES
+        ),
+        TutorialStep(
+            title = "Zoom & Pan Larger Grids",
+            description = "Tap Zoom to cycle between 1×, 1.5×, and 2× for bigger squares. When zoomed in, pan with two fingers on the grid or drag the row and column clue bars—and tap the top-left zoom badge anytime to reset.",
+            visualType = TutorialVisualType.NONOGRAM_ZOOM_PAN
         )
     )
 }
@@ -1122,6 +1131,29 @@ private fun TutorialIllustration(
             ArcadePillButton(label = "5×5", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
             ArcadePillButton(label = "10×10", selected = false, isOledMode = isOledMode, onClick = {})
             ArcadePillButton(label = "15×15", selected = false, isOledMode = isOledMode, onClick = {})
+        }
+
+        TutorialVisualType.NONOGRAM_ZOOM_PAN -> Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NonogramSecondaryActionButton(
+                label = "Zoom 1.5×",
+                icon = Icons.Default.ZoomIn,
+                selected = true,
+                accentColor = accent,
+                isOledMode = isOledMode,
+                onClick = {},
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+            )
+            NonogramSecondaryActionButton(
+                label = "2-Finger Pan",
+                icon = Icons.Default.OpenWith,
+                selected = false,
+                isOledMode = isOledMode,
+                onClick = {},
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+            )
         }
     }
 }

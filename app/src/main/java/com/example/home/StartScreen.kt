@@ -128,7 +128,8 @@ data class GameMenuEntry(
 fun StartScreen(
     games: List<GameMenuEntry>,
     onSelectGame: (GameDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSplashVisible: Boolean = false
 ) {
     val context = LocalContext.current
     val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
@@ -153,8 +154,8 @@ fun StartScreen(
         onDispose { soundManager.release() }
     }
 
-    LaunchedEffect(Unit) {
-        if (!AppSettingsStore.hasSeenWelcomeTutorial()) {
+    LaunchedEffect(isSplashVisible) {
+        if (!isSplashVisible && !AppSettingsStore.hasSeenWelcomeTutorial()) {
             showWelcomeTutorial = true
         }
     }

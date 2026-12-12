@@ -3,8 +3,12 @@ package com.example.nonogram
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,37 +19,54 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 @Composable
 fun NonogramBoardView(
@@ -61,15 +82,18 @@ fun NonogramBoardView(
     onBeginStroke: (Int, Int) -> Unit,
     onDragCell: (Int, Int) -> Unit,
     onEndStroke: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    zoomScale: Float = 1f,
+    onZoomScaleChange: (Float) -> Unit = {}
 ) {
     val latestBeginStroke by rememberUpdatedState(onBeginStroke)
     val latestDragCell by rememberUpdatedState(onDragCell)
     val latestEndStroke by rememberUpdatedState(onEndStroke)
+    val latestZoomScale by rememberUpdatedState(zoomScale)
+    val latestOnZoomScaleChange by rememberUpdatedState(onZoomScaleChange)
 
     val effectiveOled = isDark && isOledMode
     val size = puzzle.size
-    val maxRowClues = (rowClueTokens.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
     val maxColClues = (colClueTokens.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
 
     val clueHeaderBg = when {
@@ -106,9 +130,13 @@ fun NonogramBoardView(
         else -> Color(0xFFD1FAE5).copy(alpha = 0.6f)
     }
     val fillBlockColor = if (isDark || effectiveOled) Color(0xFF10B981) else Color(0xFF059669)
-    val crossStrokeColor = if (isDark || effectiveOled) Color(0xFF64748B) else Color(0xFF64748B)
+    val crossStrokeColor = Color(0xFF64748B)
     val minorLineColor = if (isDark || effectiveOled) Color(0xFF334155) else Color(0xFFCBD5E1)
     val majorLineColor = if (isDark || effectiveOled) Color(0xFF94A3B8) else Color(0xFF475569)
+
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val viewConfiguration = LocalViewConfiguration.current
 
     BoxWithConstraints(
         modifier = modifier
@@ -116,46 +144,12 @@ fun NonogramBoardView(
             .testTag("nonogram_board"),
         contentAlignment = Alignment.Center
     ) {
-        val rowSlotUnits = when (size) {
-            5 -> 0.30f
-            10 -> 0.44f
-            else -> 0.56f
-        }
-        val colSlotUnits = when (size) {
-            5 -> 0.28f
-            10 -> 0.42f
-            else -> 0.52f
-        }
-        val rowGutterUnits = (maxRowClues * rowSlotUnits + 0.14f).coerceAtLeast(
-            when (size) {
-                5 -> 0.55f
-                10 -> 0.85f
-                else -> 1.15f
-            }
-        )
-        val colGutterUnits = (maxColClues * colSlotUnits + 0.10f).coerceAtLeast(
-            when (size) {
-                5 -> 0.52f
-                10 -> 0.80f
-                else -> 1.05f
-            }
-        )
-
-        val rawCellSide = minOf(
-            maxWidth / (size + rowGutterUnits),
-            maxHeight / (size + colGutterUnits)
-        )
-        val cellSide: Dp = rawCellSide.coerceAtLeast(12.dp)
-        val gridSide: Dp = cellSide * size
-        val rowGutterWidth: Dp = (cellSide * rowGutterUnits).coerceAtMost(maxWidth - gridSide)
-        val colGutterHeight: Dp = (cellSide * colGutterUnits).coerceAtMost(maxHeight - gridSide)
-
-        val density = LocalDensity.current
+        val estCellSide = minOf(maxWidth / (size + 1.4f), maxHeight / (size + 1.4f))
         val clueFontSize = with(density) {
             when (size) {
-                5 -> (cellSide * 0.28f).coerceIn(11.dp, 15.dp).toSp()
-                10 -> (cellSide * 0.39f).coerceIn(9.dp, 13.dp).toSp()
-                else -> (cellSide * 0.47f).coerceIn(7.5.dp, 10.5.dp).toSp()
+                5 -> (estCellSide * 0.28f).coerceIn(11.dp, 15.dp).toSp()
+                10 -> (estCellSide * 0.36f).coerceIn(9.5.dp, 13.dp).toSp()
+                else -> (estCellSide * 0.45f).coerceIn(8.dp, 10.5.dp).toSp()
             }
         }
 
@@ -172,56 +166,270 @@ fun NonogramBoardView(
             )
         )
 
+        val rowTokenGapDp = if (size == 15) 2.dp else 3.dp
+        val rowTokenGapPx = with(density) { rowTokenGapDp.toPx() }
+        val maxRowTextWidthPx = remember(rowClueTokens, clueTextStyle, rowTokenGapPx) {
+            rowClueTokens.maxOfOrNull { row ->
+                if (row.isEmpty()) 0f
+                else {
+                    val tokensWidth = row.sumOf { token ->
+                        textMeasurer.measure(token.value.toString(), style = clueTextStyle).size.width
+                    }.toFloat()
+                    tokensWidth + rowTokenGapPx * (row.size - 1)
+                }
+            } ?: 0f
+        }
+        val singleDigitHeightPx = remember(clueTextStyle) {
+            textMeasurer.measure("0", style = clueTextStyle).size.height.toFloat()
+        }
+
+        val minRowGutter = when (size) {
+            5 -> 28.dp
+            10 -> 30.dp
+            else -> 32.dp
+        }
+        val minColGutter = when (size) {
+            5 -> 28.dp
+            10 -> 30.dp
+            else -> 32.dp
+        }
+
+        val measuredRowGutterWidth = with(density) { maxRowTextWidthPx.toDp() } + 8.dp
+        val rowGutterWidth: Dp = measuredRowGutterWidth.coerceIn(
+            minRowGutter,
+            (maxWidth * 0.28f).coerceAtLeast(minRowGutter)
+        )
+
+        val colLineHeightDp = with(density) { singleDigitHeightPx.toDp() }
+        val measuredColGutterHeight = colLineHeightDp * maxColClues + 1.5.dp * (maxColClues - 1) + 7.dp
+        val colGutterHeight: Dp = measuredColGutterHeight.coerceIn(
+            minColGutter,
+            (maxHeight * 0.28f).coerceAtLeast(minColGutter)
+        )
+
+        val baseCellSide: Dp = minOf(
+            (maxWidth - rowGutterWidth) / size,
+            (maxHeight - colGutterHeight) / size
+        ).coerceAtLeast(12.dp)
+
+        val effectiveZoom = zoomScale.coerceIn(1f, 2.5f)
+        val zoomedCellSide: Dp = baseCellSide * effectiveZoom
+        val totalGridSide: Dp = zoomedCellSide * size
+
+        val viewportGridWidth: Dp = minOf(
+            totalGridSide,
+            (maxWidth - rowGutterWidth).coerceAtLeast(baseCellSide)
+        )
+        val viewportGridHeight: Dp = minOf(
+            totalGridSide,
+            (maxHeight - colGutterHeight).coerceAtLeast(baseCellSide)
+        )
+
+        val totalGridPx = with(density) { totalGridSide.toPx() }
+        val vpWidthPx = with(density) { viewportGridWidth.toPx() }
+        val vpHeightPx = with(density) { viewportGridHeight.toPx() }
+        val maxScrollX = (totalGridPx - vpWidthPx).coerceAtLeast(0f)
+        val maxScrollY = (totalGridPx - vpHeightPx).coerceAtLeast(0f)
+
+        val latestMaxScrollX by rememberUpdatedState(maxScrollX)
+        val latestMaxScrollY by rememberUpdatedState(maxScrollY)
+
+        var scrollX by remember(puzzle.id) { mutableFloatStateOf(0f) }
+        var scrollY by remember(puzzle.id) { mutableFloatStateOf(0f) }
+        var prevAppliedZoom by remember(puzzle.id) { mutableFloatStateOf(effectiveZoom) }
+
+        LaunchedEffect(effectiveZoom, maxScrollX, maxScrollY) {
+            if (effectiveZoom <= 1.001f) {
+                scrollX = 0f
+                scrollY = 0f
+            } else if (abs(prevAppliedZoom - effectiveZoom) > 0.005f) {
+                val ratio = effectiveZoom / prevAppliedZoom.coerceAtLeast(1f)
+                val centerX = (scrollX + vpWidthPx / 2f) * ratio - vpWidthPx / 2f
+                val centerY = (scrollY + vpHeightPx / 2f) * ratio - vpHeightPx / 2f
+                scrollX = centerX.coerceIn(0f, maxScrollX)
+                scrollY = centerY.coerceIn(0f, maxScrollY)
+            } else {
+                scrollX = scrollX.coerceIn(0f, maxScrollX)
+                scrollY = scrollY.coerceIn(0f, maxScrollY)
+            }
+            prevAppliedZoom = effectiveZoom
+        }
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Top Row: Empty Corner Spacer + Column Clues
+            // Top Row: Corner Zoom Reset Chip + Sticky Column Clues
             Row(verticalAlignment = Alignment.Bottom) {
-                Spacer(modifier = Modifier.size(width = rowGutterWidth, height = colGutterHeight))
-
-                // Column clues container
-                Row(
+                Box(
                     modifier = Modifier
-                        .width(gridSide)
+                        .size(width = rowGutterWidth, height = colGutterHeight)
+                        .then(
+                            if (effectiveZoom > 1.02f) {
+                                Modifier
+                                    .clickable(role = Role.Button) {
+                                        latestOnZoomScaleChange(1f)
+                                    }
+                                    .semantics { contentDescription = "Reset board zoom to fit" }
+                                    .testTag("nonogram_zoom_reset_chip")
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (effectiveZoom > 1.02f) {
+                        val roundedTenths = (effectiveZoom * 10f).roundToInt()
+                        val zoomLabel = if (roundedTenths % 10 == 0) {
+                            "${roundedTenths / 10}×"
+                        } else {
+                            "${roundedTenths / 10f}×"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(fillBlockColor.copy(alpha = 0.2f))
+                                .border(1.dp, fillBlockColor.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 5.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = zoomLabel,
+                                style = clueTextStyle,
+                                color = fillBlockColor
+                            )
+                        }
+                    }
+                }
+
+                // Sticky Column clues container (scrolls horizontally with the grid)
+                Box(
+                    modifier = Modifier
+                        .width(viewportGridWidth)
                         .height(colGutterHeight)
                         .padding(bottom = 2.dp)
                         .border(1.dp, minorLineColor, RectangleShape)
-                ) {
-                    for (c in 0 until size) {
-                        val isColHighlighted = highlightedCoord?.second == c
-                        val bg = when {
-                            isColHighlighted -> clueHighlightBg
-                            c % 2 == 1 -> clueAltBg
-                            else -> clueHeaderBg
+                        .clipToBounds()
+                        .pointerInput(puzzle.id, maxScrollX) {
+                            if (maxScrollX <= 0f) return@pointerInput
+                            detectHorizontalDragGestures { change, dragAmount ->
+                                change.consume()
+                                scrollX = (scrollX - dragAmount).coerceIn(0f, maxScrollX)
+                            }
                         }
-                        val tokens = colClueTokens.getOrElse(c) { emptyList() }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .background(bg)
-                                .drawWithContent {
-                                    drawContent()
-                                    if (c < size - 1) {
-                                        val isMajor = size >= 10 && (c + 1) % 5 == 0
-                                        drawLine(
-                                            color = if (isMajor) majorLineColor else minorLineColor,
-                                            start = Offset(this.size.width, 0f),
-                                            end = Offset(this.size.width, this.size.height),
-                                            strokeWidth = if (isMajor) 1.8.dp.toPx() else 0.7.dp.toPx()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .requiredWidth(totalGridSide)
+                            .fillMaxHeight()
+                            .offset { IntOffset(-scrollX.roundToInt(), 0) }
+                    ) {
+                        for (c in 0 until size) {
+                            val isColHighlighted = highlightedCoord?.second == c
+                            val bg = when {
+                                isColHighlighted -> clueHighlightBg
+                                c % 2 == 1 -> clueAltBg
+                                else -> clueHeaderBg
+                            }
+                            val tokens = colClueTokens.getOrElse(c) { emptyList() }
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(bg)
+                                    .drawWithContent {
+                                        drawContent()
+                                        if (c < size - 1) {
+                                            val isMajor = size >= 10 && (c + 1) % 5 == 0
+                                            drawLine(
+                                                color = if (isMajor) majorLineColor else minorLineColor,
+                                                start = Offset(this.size.width, 0f),
+                                                end = Offset(this.size.width, this.size.height),
+                                                strokeWidth = if (isMajor) 1.8.dp.toPx() else 0.7.dp.toPx()
+                                            )
+                                        }
+                                    }
+                                    .padding(vertical = 1.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Bottom),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                tokens.forEach { token ->
+                                    Box(
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = token.value.toString(),
+                                            style = clueTextStyle,
+                                            color = if (token.isSatisfied) clueSatisfiedText else clueActiveText,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.wrapContentSize(unbounded = true)
                                         )
                                     }
                                 }
-                                .padding(vertical = 1.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.5.dp, Alignment.Bottom),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            tokens.forEach { token ->
-                                Box(
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    contentAlignment = Alignment.Center
-                                ) {
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bottom Row: Sticky Row Clues + Interactive Viewport Grid
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    modifier = Modifier
+                        .width(rowGutterWidth)
+                        .height(viewportGridHeight)
+                        .padding(end = 2.dp)
+                        .border(1.dp, minorLineColor, RectangleShape)
+                        .clipToBounds()
+                        .pointerInput(puzzle.id, maxScrollY) {
+                            if (maxScrollY <= 0f) return@pointerInput
+                            detectVerticalDragGestures { change, dragAmount ->
+                                change.consume()
+                                scrollY = (scrollY - dragAmount).coerceIn(0f, maxScrollY)
+                            }
+                        }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .requiredHeight(totalGridSide)
+                            .offset { IntOffset(0, -scrollY.roundToInt()) }
+                    ) {
+                        for (r in 0 until size) {
+                            val isRowHighlighted = highlightedCoord?.first == r
+                            val bg = when {
+                                isRowHighlighted -> clueHighlightBg
+                                r % 2 == 1 -> clueAltBg
+                                else -> clueHeaderBg
+                            }
+                            val tokens = rowClueTokens.getOrElse(r) { emptyList() }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .background(bg)
+                                    .drawWithContent {
+                                        drawContent()
+                                        if (r < size - 1) {
+                                            val isMajor = size >= 10 && (r + 1) % 5 == 0
+                                            drawLine(
+                                                color = if (isMajor) majorLineColor else minorLineColor,
+                                                start = Offset(0f, this.size.height),
+                                                end = Offset(this.size.width, this.size.height),
+                                                strokeWidth = if (isMajor) 1.8.dp.toPx() else 0.7.dp.toPx()
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    space = rowTokenGapDp,
+                                    alignment = Alignment.End
+                                ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                tokens.forEach { token ->
                                     Text(
                                         text = token.value.toString(),
                                         style = clueTextStyle,
@@ -235,212 +443,209 @@ fun NonogramBoardView(
                         }
                     }
                 }
-            }
 
-            // Bottom Row: Row Clues + Interactive N×N Grid
-            Row(verticalAlignment = Alignment.Top) {
-                Column(
-                    modifier = Modifier
-                        .width(rowGutterWidth)
-                        .height(gridSide)
-                        .padding(end = 2.dp)
-                        .border(1.dp, minorLineColor, RectangleShape)
-                ) {
-                    for (r in 0 until size) {
-                        val isRowHighlighted = highlightedCoord?.first == r
-                        val bg = when {
-                            isRowHighlighted -> clueHighlightBg
-                            r % 2 == 1 -> clueAltBg
-                            else -> clueHeaderBg
-                        }
-                        val tokens = rowClueTokens.getOrElse(r) { emptyList() }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .background(bg)
-                                .drawWithContent {
-                                    drawContent()
-                                    if (r < size - 1) {
-                                        val isMajor = size >= 10 && (r + 1) % 5 == 0
-                                        drawLine(
-                                            color = if (isMajor) majorLineColor else minorLineColor,
-                                            start = Offset(0f, this.size.height),
-                                            end = Offset(this.size.width, this.size.height),
-                                            strokeWidth = if (isMajor) 1.8.dp.toPx() else 0.7.dp.toPx()
-                                        )
-                                    }
-                                }
-                                .padding(horizontal = 2.5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                space = if (size == 15) 2.dp else 3.dp,
-                                alignment = Alignment.End
-                            ),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            tokens.forEach { token ->
-                                Text(
-                                    text = token.value.toString(),
-                                    style = clueTextStyle,
-                                    color = if (token.isSatisfied) clueSatisfiedText else clueActiveText,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.wrapContentSize(unbounded = true)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Interactive N×N Grid
+                // Interactive N×N Grid Viewport (supports 1-finger stroke & 2-finger pan when zoomed)
                 Box(
                     modifier = Modifier
-                        .size(gridSide)
+                        .size(width = viewportGridWidth, height = viewportGridHeight)
                         .background(cellBaseBg)
+                        .clipToBounds()
                         .border(2.dp, majorLineColor, RectangleShape)
                         .semantics {
                             contentDescription = "Nonogram ${size} by ${size} puzzle grid"
                         }
                         .testTag("nonogram_grid")
-                        .pointerInput(puzzle.id, size, isWon) {
-                            if (isWon) return@pointerInput
+                        .pointerInput(puzzle.id, size, isWon, baseCellSide, viewportGridWidth, viewportGridHeight) {
+                            val touchSlop = viewConfiguration.touchSlop
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                val cellPx = this.size.width.toFloat() / size
-                                val startCol = (down.position.x / cellPx).toInt().coerceIn(0, size - 1)
-                                val startRow = (down.position.y / cellPx).toInt().coerceIn(0, size - 1)
-
+                                val downPos = down.position
+                                val isPanEnabled = latestMaxScrollX > 0f || latestMaxScrollY > 0f
+                                var strokeStarted = false
+                                var hadMultiTouch = false
                                 val visited = mutableSetOf<Pair<Int, Int>>()
-                                visited.add(startRow to startCol)
-                                latestBeginStroke(startRow, startCol)
-                                down.consume()
+                                var prevRow = -1
+                                var prevCol = -1
 
-                                var prevRow = startRow
-                                var prevCol = startCol
+                                fun coordForViewportPosition(pos: Offset): Pair<Int, Int> {
+                                    val cellPx = with(density) { (baseCellSide * latestZoomScale.coerceIn(1f, 2.5f)).toPx() }
+                                    val col = ((pos.x + scrollX) / cellPx).toInt().coerceIn(0, size - 1)
+                                    val row = ((pos.y + scrollY) / cellPx).toInt().coerceIn(0, size - 1)
+                                    return row to col
+                                }
+
+                                fun startStrokeIfNeeded() {
+                                    if (isWon || strokeStarted || hadMultiTouch) return
+                                    val (startRow, startCol) = coordForViewportPosition(downPos)
+                                    strokeStarted = true
+                                    visited.add(startRow to startCol)
+                                    prevRow = startRow
+                                    prevCol = startCol
+                                    latestBeginStroke(startRow, startCol)
+                                }
+
+                                if (!isPanEnabled) {
+                                    startStrokeIfNeeded()
+                                }
 
                                 while (true) {
                                     val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                    val pressedChanges = event.changes.filter { it.pressed }
+
+                                    if (isPanEnabled && pressedChanges.size >= 2 && !strokeStarted) {
+                                        hadMultiTouch = true
+                                        val panDelta = event.calculatePan()
+                                        scrollX = (scrollX - panDelta.x).coerceIn(0f, latestMaxScrollX)
+                                        scrollY = (scrollY - panDelta.y).coerceIn(0f, latestMaxScrollY)
+                                        event.changes.forEach { it.consume() }
+                                        continue
+                                    }
+
+                                    val primary = event.changes.firstOrNull { it.id == down.id }
                                         ?: event.changes.firstOrNull()
                                         ?: break
 
-                                    if (!change.pressed) {
-                                        change.consume()
+                                    if (!primary.pressed) {
+                                        primary.consume()
+                                        if (!isWon && !hadMultiTouch) {
+                                            if (!strokeStarted) {
+                                                startStrokeIfNeeded()
+                                            }
+                                            latestEndStroke()
+                                        }
                                         break
                                     }
 
-                                    val x = change.position.x
-                                    val y = change.position.y
-                                    if (x in 0f..this.size.width.toFloat() && y in 0f..this.size.height.toFloat()) {
-                                        val curCol = (x / cellPx).toInt().coerceIn(0, size - 1)
-                                        val curRow = (y / cellPx).toInt().coerceIn(0, size - 1)
-                                        if (curRow != prevRow || curCol != prevCol) {
-                                            for ((stepR, stepC) in lineCellsBetween(prevRow, prevCol, curRow, curCol)) {
-                                                if (visited.add(stepR to stepC)) {
-                                                    latestDragCell(stepR, stepC)
+                                    if (!isWon && !hadMultiTouch) {
+                                        val movedDist = hypot(
+                                            (primary.position.x - downPos.x).toDouble(),
+                                            (primary.position.y - downPos.y).toDouble()
+                                        ).toFloat()
+
+                                        if (!strokeStarted && movedDist > touchSlop) {
+                                            startStrokeIfNeeded()
+                                        }
+
+                                        if (strokeStarted) {
+                                            val x = primary.position.x
+                                            val y = primary.position.y
+                                            if (x in 0f..this.size.width.toFloat() &&
+                                                y in 0f..this.size.height.toFloat()
+                                            ) {
+                                                val (curRow, curCol) = coordForViewportPosition(primary.position)
+                                                if (curRow != prevRow || curCol != prevCol) {
+                                                    for ((stepR, stepC) in lineCellsBetween(prevRow, prevCol, curRow, curCol)) {
+                                                        if (visited.add(stepR to stepC)) {
+                                                            latestDragCell(stepR, stepC)
+                                                        }
+                                                    }
+                                                    prevRow = curRow
+                                                    prevCol = curCol
                                                 }
                                             }
-                                            prevRow = curRow
-                                            prevCol = curCol
                                         }
+                                        primary.consume()
                                     }
-                                    change.consume()
                                 }
-                                latestEndStroke()
                             }
                         }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cellPx = this.size.width / size
-                        val fillInset = (cellPx * 0.06f).coerceAtLeast(0.8.dp.toPx())
-                        val crossInset = cellPx * 0.28f
-                        val crossStroke = (cellPx * 0.10f).coerceIn(1.5.dp.toPx(), 3.dp.toPx())
+                        clipRect {
+                            translate(left = -scrollX, top = -scrollY) {
+                                val cellPx = with(density) { zoomedCellSide.toPx() }
+                                val fullGridPx = cellPx * size
+                                val fillInset = (cellPx * 0.06f).coerceAtLeast(0.8.dp.toPx())
+                                val crossInset = cellPx * 0.28f
+                                val crossStroke = (cellPx * 0.10f).coerceIn(1.5.dp.toPx(), 3.dp.toPx())
 
-                        for (r in 0 until size) {
-                            for (c in 0 until size) {
-                                val left = c * cellPx
-                                val top = r * cellPx
-                                val isCrosshair = highlightedCoord != null &&
-                                    (highlightedCoord.first == r || highlightedCoord.second == c)
-                                val isAltBlock = size >= 10 && (((r / 5) + (c / 5)) % 2 == 1)
-                                val isErrorFlash = errorFlashCoord == (r to c)
+                                for (r in 0 until size) {
+                                    for (c in 0 until size) {
+                                        val left = c * cellPx
+                                        val top = r * cellPx
+                                        val isCrosshair = highlightedCoord != null &&
+                                            (highlightedCoord.first == r || highlightedCoord.second == c)
+                                        val isAltBlock = size >= 10 && (((r / 5) + (c / 5)) % 2 == 1)
+                                        val isErrorFlash = errorFlashCoord == (r to c)
 
-                                val bg = when {
-                                    isErrorFlash -> Color(0xFFEF4444).copy(alpha = 0.45f)
-                                    isCrosshair -> cellCrosshairBg
-                                    isAltBlock -> cellAltBlockBg
-                                    else -> cellBaseBg
-                                }
-                                drawRect(
-                                    color = bg,
-                                    topLeft = Offset(left, top),
-                                    size = Size(cellPx, cellPx)
-                                )
-
-                                when (playerGrid.getOrNull(r)?.getOrNull(c) ?: NonogramCellState.EMPTY) {
-                                    NonogramCellState.FILLED -> {
+                                        val bg = when {
+                                            isErrorFlash -> Color(0xFFEF4444).copy(alpha = 0.45f)
+                                            isCrosshair -> cellCrosshairBg
+                                            isAltBlock -> cellAltBlockBg
+                                            else -> cellBaseBg
+                                        }
                                         drawRect(
-                                            color = fillBlockColor,
-                                            topLeft = Offset(left + fillInset, top + fillInset),
-                                            size = Size(cellPx - fillInset * 2f, cellPx - fillInset * 2f)
+                                            color = bg,
+                                            topLeft = Offset(left, top),
+                                            size = Size(cellPx, cellPx)
                                         )
-                                    }
-                                    NonogramCellState.CROSSED -> {
-                                        val xColor = if (isErrorFlash) Color(0xFFEF4444) else crossStrokeColor
-                                        drawLine(
-                                            color = xColor,
-                                            start = Offset(left + crossInset, top + crossInset),
-                                            end = Offset(left + cellPx - crossInset, top + cellPx - crossInset),
-                                            strokeWidth = crossStroke,
-                                            cap = StrokeCap.Round
-                                        )
-                                        drawLine(
-                                            color = xColor,
-                                            start = Offset(left + cellPx - crossInset, top + crossInset),
-                                            end = Offset(left + crossInset, top + cellPx - crossInset),
-                                            strokeWidth = crossStroke,
-                                            cap = StrokeCap.Round
-                                        )
-                                    }
-                                    NonogramCellState.EMPTY -> Unit
-                                }
-                            }
-                        }
 
-                        // Grid lines: minor first, then major 5×5 subgrid lines
-                        val minorStroke = 0.8.dp.toPx()
-                        val majorStroke = 2.dp.toPx()
-                        for (i in 1 until size) {
-                            if (size >= 10 && i % 5 == 0) continue
-                            val pos = i * cellPx
-                            drawLine(
-                                color = minorLineColor,
-                                start = Offset(pos, 0f),
-                                end = Offset(pos, this.size.height),
-                                strokeWidth = minorStroke
-                            )
-                            drawLine(
-                                color = minorLineColor,
-                                start = Offset(0f, pos),
-                                end = Offset(this.size.width, pos),
-                                strokeWidth = minorStroke
-                            )
-                        }
-                        if (size >= 10) {
-                            for (i in 5 until size step 5) {
-                                val pos = i * cellPx
-                                drawLine(
-                                    color = majorLineColor,
-                                    start = Offset(pos, 0f),
-                                    end = Offset(pos, this.size.height),
-                                    strokeWidth = majorStroke
-                                )
-                                drawLine(
-                                    color = majorLineColor,
-                                    start = Offset(0f, pos),
-                                    end = Offset(this.size.width, pos),
-                                    strokeWidth = majorStroke
-                                )
+                                        when (playerGrid.getOrNull(r)?.getOrNull(c) ?: NonogramCellState.EMPTY) {
+                                            NonogramCellState.FILLED -> {
+                                                drawRect(
+                                                    color = fillBlockColor,
+                                                    topLeft = Offset(left + fillInset, top + fillInset),
+                                                    size = Size(cellPx - fillInset * 2f, cellPx - fillInset * 2f)
+                                                )
+                                            }
+                                            NonogramCellState.CROSSED -> {
+                                                val xColor = if (isErrorFlash) Color(0xFFEF4444) else crossStrokeColor
+                                                drawLine(
+                                                    color = xColor,
+                                                    start = Offset(left + crossInset, top + crossInset),
+                                                    end = Offset(left + cellPx - crossInset, top + cellPx - crossInset),
+                                                    strokeWidth = crossStroke,
+                                                    cap = StrokeCap.Round
+                                                )
+                                                drawLine(
+                                                    color = xColor,
+                                                    start = Offset(left + cellPx - crossInset, top + crossInset),
+                                                    end = Offset(left + crossInset, top + cellPx - crossInset),
+                                                    strokeWidth = crossStroke,
+                                                    cap = StrokeCap.Round
+                                                )
+                                            }
+                                            NonogramCellState.EMPTY -> Unit
+                                        }
+                                    }
+                                }
+
+                                // Grid lines: minor first, then major 5×5 subgrid lines
+                                val minorStroke = 0.8.dp.toPx()
+                                val majorStroke = 2.dp.toPx()
+                                for (i in 1 until size) {
+                                    if (size >= 10 && i % 5 == 0) continue
+                                    val pos = i * cellPx
+                                    drawLine(
+                                        color = minorLineColor,
+                                        start = Offset(pos, 0f),
+                                        end = Offset(pos, fullGridPx),
+                                        strokeWidth = minorStroke
+                                    )
+                                    drawLine(
+                                        color = minorLineColor,
+                                        start = Offset(0f, pos),
+                                        end = Offset(fullGridPx, pos),
+                                        strokeWidth = minorStroke
+                                    )
+                                }
+                                if (size >= 10) {
+                                    for (i in 5 until size step 5) {
+                                        val pos = i * cellPx
+                                        drawLine(
+                                            color = majorLineColor,
+                                            start = Offset(pos, 0f),
+                                            end = Offset(pos, fullGridPx),
+                                            strokeWidth = majorStroke
+                                        )
+                                        drawLine(
+                                            color = majorLineColor,
+                                            start = Offset(0f, pos),
+                                            end = Offset(fullGridPx, pos),
+                                            strokeWidth = majorStroke
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

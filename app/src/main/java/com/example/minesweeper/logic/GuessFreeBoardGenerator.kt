@@ -14,7 +14,8 @@ object GuessFreeBoardGenerator {
         safeRow: Int,
         safeCol: Int,
         difficulty: Difficulty,
-        existingBoard: List<List<Cell>>? = null
+        existingBoard: List<List<Cell>>? = null,
+        randomSeed: Long? = null
     ): List<List<Cell>> {
         val rows = difficulty.rows
         val cols = difficulty.cols
@@ -41,7 +42,7 @@ object GuessFreeBoardGenerator {
             }
         }
 
-        val random = Random(System.currentTimeMillis())
+        val random = if (randomSeed != null) Random(randomSeed) else Random(System.currentTimeMillis())
         var bestMineGrid: Array<BooleanArray>? = null
         val maxAttempts = 150
 

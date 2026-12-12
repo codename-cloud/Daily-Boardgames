@@ -52,7 +52,9 @@ data class WordGuessSavedGame(
     val submittedGuesses: List<String>,
     val currentInput: String,
     val isHardMode: Boolean,
-    val timerSeconds: Int
+    val timerSeconds: Int,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 object WordGuessEngine {

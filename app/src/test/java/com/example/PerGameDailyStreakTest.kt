@@ -369,6 +369,24 @@ class PerGameDailyStreakTest {
         assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
     }
 
+    @Test
+    fun testConfirmRestartInProgressDefaultsTrueAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertTrue(AppSettingsStore.settings.value.confirmRestartInProgress)
+
+        AppSettingsStore.setConfirmRestartInProgress(fakeContext, false)
+        assertFalse(AppSettingsStore.settings.value.confirmRestartInProgress)
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.settings.value.confirmRestartInProgress)
+
+        AppSettingsStore.setConfirmRestartInProgress(fakeContext, true)
+        assertTrue(AppSettingsStore.settings.value.confirmRestartInProgress)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

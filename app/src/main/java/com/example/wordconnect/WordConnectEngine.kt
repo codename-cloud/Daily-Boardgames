@@ -105,7 +105,10 @@ data class WordConnectSavedBoard(
     val bonusWordsFound: List<String>,
     val hintsRemaining: Int,
     val bonusProgressTowardHint: Int,
-    val timerSeconds: Int
+    val timerSeconds: Int,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null,
+    val dailyChallengeSeed: Long = 0L
 )
 
 object WordConnectEngine {
@@ -132,14 +135,35 @@ object WordConnectEngine {
         )
     }
 
+    fun createDailyGame(
+        dailySeed: Long,
+        hintsRemaining: Int = DEFAULT_HINTS_PER_GAME,
+        bonusProgressTowardHint: Int = 0,
+        unlimitedHints: Boolean = false
+    ): WordConnectGameState {
+        val puzzle = generateDailyPuzzle(dailySeed = dailySeed)
+        val initialOrder = puzzle.wheelLetters.indices.toList()
+        return WordConnectGameState(
+            puzzle = puzzle,
+            wheelOrder = initialOrder,
+            hintsRemaining = hintsRemaining,
+            bonusProgressTowardHint = bonusProgressTowardHint,
+            unlimitedHints = unlimitedHints
+        )
+    }
+
     fun restoreGame(
         saved: WordConnectSavedBoard,
         unlimitedHints: Boolean = false
     ): WordConnectGameState? {
-        val puzzle = generatePuzzle(
-            puzzleNumber = saved.puzzleNumber,
-            difficulty = saved.difficulty
-        )
+        val puzzle = if (saved.dailyChallengeSeed != 0L) {
+            generateDailyPuzzle(dailySeed = saved.dailyChallengeSeed)
+        } else {
+            generatePuzzle(
+                puzzleNumber = saved.puzzleNumber,
+                difficulty = saved.difficulty
+            )
+        }
         if (!puzzle.seedWord.equals(saved.seedWord, ignoreCase = true)) {
             return null
         }
@@ -259,6 +283,48 @@ object WordConnectEngine {
 
         return CrosswordPuzzle(
             puzzleNumber = safeNumber,
+            seedWord = seedWord,
+            wheelLetters = wheelLetters,
+            placedWords = placed,
+            rows = maxRow + 1,
+            cols = maxCol + 1,
+            validBonusWords = bonusWords
+        )
+    }
+
+    fun generateDailyPuzzle(dailySeed: Long): CrosswordPuzzle {
+        val pool = WordConnectDictionary.SEEDS_6 + WordConnectDictionary.SEEDS_7
+        val rng = Random(dailySeed)
+        val seedWord = pool[rng.nextInt(pool.size)]
+        val targetCandidates = WordConnectDictionary.targetWordsFor(seedWord)
+        val allSubWords = WordConnectDictionary.subWordsFor(seedWord)
+        val desiredMaxWords = if (seedWord.length <= 6) 9 else 10
+
+        val primaryCandidates = if (targetCandidates.size >= 3) targetCandidates else allSubWords
+        var placed = packBestCrossword(
+            seedWord = seedWord,
+            candidates = primaryCandidates,
+            desiredMaxWords = desiredMaxWords,
+            randomSeed = dailySeed xor seedWord.hashCode().toLong()
+        )
+        if (placed.size < 3 && primaryCandidates !== allSubWords) {
+            placed = packBestCrossword(
+                seedWord = seedWord,
+                candidates = allSubWords,
+                desiredMaxWords = desiredMaxWords,
+                randomSeed = dailySeed xor seedWord.hashCode().toLong()
+            )
+        }
+
+        val placedSet = placed.map { it.word }.toSet()
+        val bonusWords = allSubWords.filterNot { it in placedSet }.toSet()
+        val wheelLetters = seedWord.toList().shuffled(Random(dailySeed + 9973L))
+
+        val maxRow = placed.maxOfOrNull { pw -> pw.coords().maxOf { it.row } } ?: 0
+        val maxCol = placed.maxOfOrNull { pw -> pw.coords().maxOf { it.col } } ?: 0
+
+        return CrosswordPuzzle(
+            puzzleNumber = 0,
             seedWord = seedWord,
             wheelLetters = wheelLetters,
             placedWords = placed,

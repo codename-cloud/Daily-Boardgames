@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeHelper
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticManager
@@ -42,7 +43,11 @@ data class WordConnectUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false
+    val showVictoryDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null,
+    val dailyChallengeSeed: Long = 0L,
+    val isDailyChallengeCompletedToday: Boolean = false
 )
 
 class WordConnectViewModel(application: Application) : AndroidViewModel(application) {
@@ -69,6 +74,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
         val unlimitedHints = statsRepository.isUnlimitedHints()
+        val dailyChallengeDone = AppSettingsStore.isDailyChallengeCompletedToday(GameDestination.WORD_CONNECT)
         _uiState.update { state ->
             state.copy(
                 isOledMode = settings.isOledMode,
@@ -77,7 +83,8 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 dailyStreak = streak,
                 difficulty = statsRepository.getDifficulty(),
                 stats = statsRepository.getStats(),
-                game = state.game.copy(unlimitedHints = unlimitedHints)
+                game = state.game.copy(unlimitedHints = unlimitedHints),
+                isDailyChallengeCompletedToday = dailyChallengeDone
             )
         }
     }
@@ -87,11 +94,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val puzzleNumber = statsRepository.getCurrentPuzzleNumber()
         val unlimitedHints = statsRepository.isUnlimitedHints()
         val saved = statsRepository.loadInProgressGame()
+        val canRestoreSaved = saved != null && (
+            (saved.isDailyChallenge && saved.dailyChallengeSeed != 0L) ||
+                (!saved.isDailyChallenge && saved.puzzleNumber == puzzleNumber && saved.difficulty == difficulty)
+            )
 
-        if (saved != null &&
-            saved.puzzleNumber == puzzleNumber &&
-            saved.difficulty == difficulty
-        ) {
+        if (canRestoreSaved && saved != null) {
             val restored = WordConnectEngine.restoreGame(
                 saved = saved,
                 unlimitedHints = unlimitedHints
@@ -102,6 +110,9 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 victoryDialogJob?.cancel()
                 puzzleWinRecorded = false
 
+                val todayKey = DailyChallengeHelper.todayDateKey()
+                val restoredDaily = saved.isDailyChallenge && saved.dailyChallengeDate == todayKey
+                val restoredDailyDate = if (restoredDaily) todayKey else null
                 val hasProgress = restored.foundWords.isNotEmpty() ||
                     restored.revealedCells.isNotEmpty() ||
                     restored.bonusWordsFound.isNotEmpty() ||
@@ -117,7 +128,14 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         keyboardPreview = "",
                         showVictoryDialog = false,
                         showDailyStreakDialog = false,
-                        stats = statsRepository.getStats()
+                        stats = statsRepository.getStats(),
+                        isDailyChallenge = restoredDaily,
+                        dailyChallengeDate = restoredDailyDate,
+                        dailyChallengeSeed = saved.dailyChallengeSeed,
+                        isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                            GameDestination.WORD_CONNECT,
+                            todayKey
+                        )
                     )
                 }
                 return
@@ -160,7 +178,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 bonusWordsFound = state.game.bonusWordsFound,
                 hintsRemaining = state.game.hintsRemaining,
                 bonusProgressTowardHint = state.game.bonusProgressTowardHint,
-                timerSeconds = state.timerSeconds
+                timerSeconds = state.timerSeconds,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate,
+                dailyChallengeSeed = state.dailyChallengeSeed
             )
         )
     }
@@ -191,8 +212,64 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 keyboardPreview = "",
                 showVictoryDialog = false,
                 showDailyStreakDialog = false,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallenge = false,
+                dailyChallengeDate = null,
+                dailyChallengeSeed = 0L
             )
+        }
+    }
+
+    fun startDailyChallenge() {
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        victoryDialogJob?.cancel()
+        puzzleWinRecorded = false
+        statsRepository.clearInProgressGame()
+
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        val seed = DailyChallengeHelper.dailySeedFor(GameDestination.WORD_CONNECT, todayKey)
+        val nextGame = WordConnectEngine.createDailyGame(
+            dailySeed = seed,
+            hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
+            bonusProgressTowardHint = 0,
+            unlimitedHints = statsRepository.isUnlimitedHints()
+        )
+        _uiState.update {
+            it.copy(
+                game = nextGame,
+                status = GameStatus.READY,
+                timerSeconds = 0,
+                isNewBestTime = false,
+                feedbackMessage = null,
+                keyboardPreview = "",
+                showVictoryDialog = false,
+                showDailyStreakDialog = false,
+                stats = statsRepository.getStats(),
+                isDailyChallenge = true,
+                dailyChallengeDate = todayKey,
+                dailyChallengeSeed = seed,
+                isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                    GameDestination.WORD_CONNECT,
+                    todayKey
+                )
+            )
+        }
+    }
+
+    fun restartCurrentMode() {
+        if (_uiState.value.isDailyChallenge) {
+            startDailyChallenge()
+        } else {
+            loadCurrentPuzzle(_uiState.value.difficulty)
+        }
+    }
+
+    fun toggleDailyChallengeMode() {
+        if (_uiState.value.isDailyChallenge) {
+            loadCurrentPuzzle(statsRepository.getDifficulty())
+        } else {
+            startDailyChallenge()
         }
     }
 
@@ -210,9 +287,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val state = _uiState.value
         if (state.isSoundEnabled) soundManager.playClick()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-        val nextNumber = statsRepository.advanceToNextPuzzle()
-        loadCurrentPuzzle(state.difficulty)
-        triggerFeedback("Puzzle #$nextNumber", durationMs = 1400L)
+        if (state.isDailyChallenge) {
+            loadCurrentPuzzle(state.difficulty)
+            val currentNumber = statsRepository.getCurrentPuzzleNumber()
+            triggerFeedback("Free Play • Puzzle #$currentNumber", durationMs = 1400L)
+        } else {
+            val nextNumber = statsRepository.advanceToNextPuzzle()
+            loadCurrentPuzzle(state.difficulty)
+            triggerFeedback("Puzzle #$nextNumber", durationMs = 1400L)
+        }
     }
 
     fun onWheelNodeStepped() {
@@ -408,21 +491,35 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         timerJob?.cancel()
         statsRepository.clearInProgressGame()
 
-        val time = _uiState.value.timerSeconds
+        val currentState = _uiState.value
+        val time = currentState.timerSeconds
         val completedGame = solvedGame.copy(isWon = true)
         val updatedStats = statsRepository.recordPuzzleSolved(
             targetWordsCount = completedGame.puzzle.targetWords.size,
-            timeSeconds = time
+            timeSeconds = time,
+            advancePuzzleNumber = !currentState.isDailyChallenge
         )
         val isNewBest = updatedStats.bestTimeSeconds == time
         val isFirstWinToday = AppSettingsStore.recordDailyWin(
             getApplication(),
             GameDestination.WORD_CONNECT
         )
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        val wonTodayDailyChallenge = currentState.isDailyChallenge && currentState.dailyChallengeDate == todayKey
+        if (wonTodayDailyChallenge) {
+            AppSettingsStore.recordDailyChallengeWin(
+                getApplication(),
+                GameDestination.WORD_CONNECT,
+                todayKey
+            )
+        }
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
 
-        if (_uiState.value.isSoundEnabled) soundManager.playVictory(viewModelScope)
-        triggerFeedback("Puzzle Solved!", durationMs = 2200L)
+        if (currentState.isSoundEnabled) soundManager.playVictory(viewModelScope)
+        triggerFeedback(
+            if (wonTodayDailyChallenge) "Daily Challenge Solved!" else "Puzzle Solved!",
+            durationMs = 2200L
+        )
 
         _uiState.update {
             it.copy(
@@ -431,6 +528,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 stats = updatedStats,
                 isNewBestTime = isNewBest,
                 dailyStreak = streak,
+                isDailyChallengeCompletedToday = it.isDailyChallengeCompletedToday || wonTodayDailyChallenge,
                 keyboardPreview = ""
             )
         }

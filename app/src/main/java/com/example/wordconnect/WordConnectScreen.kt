@@ -104,6 +104,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeHudConfig
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
@@ -168,7 +169,11 @@ fun WordConnectScreen(
     var activeDraggedWord by remember { mutableStateOf("") }
     val puzzle = uiState.game.puzzle
     val wheelCount = puzzle.wheelLetters.size
-    val puzzleMetaLabel = "Puzzle #${puzzle.puzzleNumber} • $wheelCount Letters"
+    val puzzleMetaLabel = if (uiState.isDailyChallenge) {
+        "Daily Challenge • $wheelCount Letters"
+    } else {
+        "Puzzle #${puzzle.puzzleNumber} • $wheelCount Letters"
+    }
 
     Scaffold(
         modifier = modifier
@@ -216,8 +221,13 @@ fun WordConnectScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 dailyStreak = uiState.dailyStreak,
+                dailyChallenge = DailyChallengeHudConfig(
+                    isDailyMode = uiState.isDailyChallenge,
+                    isCompletedToday = uiState.isDailyChallengeCompletedToday,
+                    onToggleDailyMode = viewModel::toggleDailyChallengeMode
+                ),
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.loadCurrentPuzzle() },
+                onResetClick = { viewModel.restartCurrentMode() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
@@ -386,10 +396,16 @@ fun WordConnectScreen(
     } else if (uiState.showVictoryDialog) {
         val wordCount = uiState.game.puzzle.targetWords.size
         ArcadeVictoryDialog(
-            title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
+            title = if (uiState.isDailyChallenge) {
+                "Daily Challenge Cleared!"
+            } else {
+                "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!"
+            },
             subtitle = "You solved all $wordCount words in ${uiState.timerSeconds}s.",
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
+            isDailyChallengeWin = uiState.isDailyChallenge,
+            playAgainLabel = if (uiState.isDailyChallenge) "Free Play" else "Play Again",
             onPlayAgain = { viewModel.loadCurrentPuzzle() },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()

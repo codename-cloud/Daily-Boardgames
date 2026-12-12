@@ -72,6 +72,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeHudConfig
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
@@ -145,8 +146,13 @@ fun SpiderScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 dailyStreak = uiState.dailyStreak,
+                dailyChallenge = DailyChallengeHudConfig(
+                    isDailyMode = uiState.isDailyChallenge,
+                    isCompletedToday = uiState.isDailyChallengeCompletedToday,
+                    onToggleDailyMode = viewModel::toggleDailyChallengeMode
+                ),
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.startNewGame() },
+                onResetClick = { viewModel.restartCurrentMode() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
@@ -264,6 +270,8 @@ fun SpiderScreen(
             subtitle = "Completed all 8 runs in ${uiState.timerSeconds}s (${game.moves} moves)!",
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
+            isDailyChallengeWin = uiState.isDailyChallenge,
+            playAgainLabel = if (uiState.isDailyChallenge) "Free Play" else "Play Again",
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()

@@ -23,6 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,10 +37,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeCompactPill
+import com.example.common.DailyChallengeHudConfig
+import com.example.common.DailyChallengeSwitchBar
 import com.example.common.DailyStreak
 import com.example.common.DailyStreakBadge
 import com.example.common.DigitalCounter
 import com.example.common.GameStatus
+import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SmileyButton
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
@@ -53,6 +64,7 @@ fun GameHUD(
     isSoundEnabled: Boolean,
     isOledMode: Boolean = false,
     dailyStreak: DailyStreak = DailyStreak(),
+    dailyChallenge: DailyChallengeHudConfig? = null,
     onResetClick: () -> Unit,
     onSelectDifficulty: (Difficulty) -> Unit,
     onToggleExpertOrientation: () -> Unit,
@@ -67,6 +79,25 @@ fun GameHUD(
 ) {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    var showRestartConfirmDialog by remember { mutableStateOf(false) }
+    var showModeSwitchConfirmDialog by remember { mutableStateOf(false) }
+    val handleResetAction: () -> Unit = {
+        if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            showRestartConfirmDialog = true
+        } else {
+            onResetClick()
+        }
+    }
+    val handleToggleDailyMode: () -> Unit = {
+        if (dailyChallenge != null) {
+            if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                showModeSwitchConfirmDialog = true
+            } else {
+                dailyChallenge.onToggleDailyMode()
+            }
+        }
+    }
     val hudBackground = when {
         effectiveOled -> Color.Black
         isDark -> Color(0xFF1E293B)
@@ -151,7 +182,7 @@ fun GameHUD(
                 )
                 SmileyButton(
                     status = status,
-                    onClick = onResetClick
+                    onClick = handleResetAction
                 )
                 DigitalCounter(
                     value = timerSeconds,
@@ -159,14 +190,27 @@ fun GameHUD(
                 )
             }
 
-            // Right: Current difficulty indicator
-            Text(
-                text = currentDifficulty.name,
-                color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+            // Right: Daily Challenge toggle + Current difficulty indicator
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (dailyChallenge != null) {
+                    DailyChallengeCompactPill(
+                        isDailyMode = dailyChallenge.isDailyMode,
+                        isCompletedToday = dailyChallenge.isCompletedToday,
+                        isOledMode = isOledMode,
+                        onClick = handleToggleDailyMode
+                    )
+                }
+                Text(
+                    text = currentDifficulty.name,
+                    color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 2.dp)
+                )
+            }
         }
     } else {
         // Portrait Layout: Top nav + status bar, LED counters + Smiley, and Difficulty + Mode strip
@@ -268,13 +312,24 @@ fun GameHUD(
 
                 SmileyButton(
                     status = status,
-                    onClick = onResetClick
+                    onClick = handleResetAction
                 )
 
                 DigitalCounter(
                     value = timerSeconds,
                     testTag = "counter_timer"
                 )
+            }
+
+            if (dailyChallenge != null) {
+                Box(modifier = Modifier.padding(top = 4.dp)) {
+                    DailyChallengeSwitchBar(
+                        isDailyMode = dailyChallenge.isDailyMode,
+                        isCompletedToday = dailyChallenge.isCompletedToday,
+                        isOledMode = isOledMode,
+                        onToggleDailyMode = handleToggleDailyMode
+                    )
+                }
             }
 
             // Sub Row: Active Difficulty & Dig/Flag Mode Toggle
@@ -301,6 +356,30 @@ fun GameHUD(
                 )
             }
         }
+    }
+
+    if (showRestartConfirmDialog) {
+        RestartConfirmationDialog(
+            gameTitle = "Minesweeper",
+            isOledMode = isOledMode,
+            onConfirm = {
+                showRestartConfirmDialog = false
+                onResetClick()
+            },
+            onDismiss = { showRestartConfirmDialog = false }
+        )
+    }
+
+    if (showModeSwitchConfirmDialog && dailyChallenge != null) {
+        ModeSwitchConfirmationDialog(
+            switchingToDaily = !dailyChallenge.isDailyMode,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showModeSwitchConfirmDialog = false
+                dailyChallenge.onToggleDailyMode()
+            },
+            onDismiss = { showModeSwitchConfirmDialog = false }
+        )
     }
 }
 

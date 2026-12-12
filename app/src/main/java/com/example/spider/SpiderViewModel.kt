@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeHelper
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -37,7 +38,10 @@ data class SpiderUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false
+    val showVictoryDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null,
+    val isDailyChallengeCompletedToday: Boolean = false
 )
 
 class SpiderViewModel(application: Application) : AndroidViewModel(application) {
@@ -64,6 +68,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         AppSettingsStore.reloadFromPrefs()
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
+        val dailyChallengeDone = AppSettingsStore.isDailyChallengeCompletedToday(GameDestination.SPIDER_SOLITAIRE)
         _uiState.update {
             it.copy(
                 isOledMode = settings.isOledMode,
@@ -71,7 +76,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.spiderHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallengeCompletedToday = dailyChallengeDone
             )
         }
     }
@@ -84,6 +90,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             undoStack.clear()
             currentGameRecorded = false
             initialDeal = saved.initialDeal
+            val todayKey = DailyChallengeHelper.todayDateKey()
+            val restoredDaily = saved.isDailyChallenge && saved.dailyChallengeDate == todayKey
+            val restoredDailyDate = if (restoredDaily) todayKey else null
             _uiState.update {
                 it.copy(
                     game = saved.game,
@@ -95,7 +104,13 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     stockBlockedMessage = null,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats()
+                    stats = statsRepository.getStats(),
+                    isDailyChallenge = restoredDaily,
+                    dailyChallengeDate = restoredDailyDate,
+                    isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                        GameDestination.SPIDER_SOLITAIRE,
+                        todayKey
+                    )
                 )
             }
             return
@@ -128,7 +143,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             SpiderSavedGame(
                 game = state.game,
                 initialDeal = initialDeal,
-                timerSeconds = state.timerSeconds
+                timerSeconds = state.timerSeconds,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
@@ -159,8 +176,67 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 stockBlockedMessage = null,
                 isNewBestTime = false,
                 showVictoryDialog = false,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallenge = false,
+                dailyChallengeDate = null
             )
+        }
+    }
+
+    fun startDailyChallenge() {
+        if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
+            statsRepository.recordGameFinished(
+                won = false,
+                timeSeconds = _uiState.value.timerSeconds,
+                moves = _uiState.value.game.moves
+            )
+        }
+        timerJob?.cancel()
+        noticeJob?.cancel()
+        undoStack.clear()
+        currentGameRecorded = false
+        statsRepository.clearInProgressGame()
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        initialDeal = SpiderEngine.newDeal(
+            suitMode = SpiderSuitMode.ONE_SUIT,
+            seed = DailyChallengeHelper.dailySeedFor(GameDestination.SPIDER_SOLITAIRE, todayKey)
+        )
+
+        _uiState.update {
+            it.copy(
+                game = initialDeal,
+                dealGeneration = it.dealGeneration + 1,
+                status = GameStatus.READY,
+                timerSeconds = 0,
+                selection = null,
+                canUndo = false,
+                stockBlockedMessage = null,
+                isNewBestTime = false,
+                showVictoryDialog = false,
+                stats = statsRepository.getStats(),
+                isDailyChallenge = true,
+                dailyChallengeDate = todayKey,
+                isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                    GameDestination.SPIDER_SOLITAIRE,
+                    todayKey
+                )
+            )
+        }
+    }
+
+    fun restartCurrentMode() {
+        if (_uiState.value.isDailyChallenge) {
+            startDailyChallenge()
+        } else {
+            startNewGame(_uiState.value.game.suitMode)
+        }
+    }
+
+    fun toggleDailyChallengeMode() {
+        if (_uiState.value.isDailyChallenge) {
+            startNewGame(_uiState.value.game.suitMode)
+        } else {
+            startDailyChallenge()
         }
     }
 
@@ -186,7 +262,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setSuitMode(mode: SpiderSuitMode) {
-        if (mode == _uiState.value.game.suitMode) return
+        if (mode == _uiState.value.game.suitMode && !_uiState.value.isDailyChallenge) return
         startNewGame(mode)
     }
 
@@ -344,6 +420,15 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 getApplication(),
                 GameDestination.SPIDER_SOLITAIRE
             )
+            val todayKey = DailyChallengeHelper.todayDateKey()
+            val wonTodayDailyChallenge = currentState.isDailyChallenge && currentState.dailyChallengeDate == todayKey
+            if (wonTodayDailyChallenge) {
+                AppSettingsStore.recordDailyChallengeWin(
+                    getApplication(),
+                    GameDestination.SPIDER_SOLITAIRE,
+                    todayKey
+                )
+            }
             val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
 
             if (currentState.isSoundEnabled) {
@@ -360,6 +445,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     stats = updatedStats,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
+                    isDailyChallengeCompletedToday = it.isDailyChallengeCompletedToday || wonTodayDailyChallenge,
                     showDailyStreakDialog = isFirstWinToday,
                     showVictoryDialog = true
                 )

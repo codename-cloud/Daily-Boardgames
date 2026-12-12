@@ -25,6 +25,7 @@ import com.example.freecell.FreeCellScreen
 import com.example.freecell.FreeCellViewModel
 import com.example.home.GameDestination
 import com.example.home.GameMenuEntry
+import com.example.home.GameOverviewStats
 import com.example.home.SplashIntroOverlay
 import com.example.home.StartScreen
 import com.example.minesweeper.ui.MinesweeperScreen
@@ -193,8 +194,16 @@ private fun HomeDestinationContent(
             dailyStreak = mineState.dailyStreak,
             isInProgress = mineState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF2563EB),
-            imageRes = R.drawable.simple_minesweeper_thumb_1795482654311,
-            testTag = "game_card_minesweeper"
+            testTag = "game_card_minesweeper",
+            statsSummary = GameOverviewStats(
+                played = mineState.stats.values.sumOf { it.played },
+                won = mineWins,
+                bestTimeSeconds = mineState.stats.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    mineState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    mineState.dailyStreak.longestStreak
+                )
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.SOLITAIRE,
@@ -203,8 +212,13 @@ private fun HomeDestinationContent(
             dailyStreak = solitaireState.dailyStreak,
             isInProgress = solitaireState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF16A34A),
-            imageRes = R.drawable.simple_solitaire_v3_thumb_1795889872699,
-            testTag = "game_card_solitaire"
+            testTag = "game_card_solitaire",
+            statsSummary = GameOverviewStats(
+                played = solitaireState.stats.played,
+                won = solitaireState.stats.won,
+                bestTimeSeconds = solitaireState.stats.bestTimeSeconds,
+                bestStreak = maxOf(solitaireState.stats.maxStreak, solitaireState.dailyStreak.longestStreak)
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.FREECELL,
@@ -213,8 +227,13 @@ private fun HomeDestinationContent(
             dailyStreak = freeCellState.dailyStreak,
             isInProgress = freeCellState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF0D9488),
-            imageRes = R.drawable.simple_freecell_v2_thumb_1795889858146,
-            testTag = "game_card_freecell"
+            testTag = "game_card_freecell",
+            statsSummary = GameOverviewStats(
+                played = freeCellState.stats.played,
+                won = freeCellState.stats.won,
+                bestTimeSeconds = freeCellState.stats.bestTimeSeconds,
+                bestStreak = maxOf(freeCellState.stats.maxStreak, freeCellState.dailyStreak.longestStreak)
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.SPIDER_SOLITAIRE,
@@ -223,8 +242,13 @@ private fun HomeDestinationContent(
             dailyStreak = spiderState.dailyStreak,
             isInProgress = spiderState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF7C3AED),
-            imageRes = R.drawable.simple_spider_thumb_1795889635229,
-            testTag = "game_card_spider_solitaire"
+            testTag = "game_card_spider_solitaire",
+            statsSummary = GameOverviewStats(
+                played = spiderState.stats.played,
+                won = spiderState.stats.won,
+                bestTimeSeconds = spiderState.stats.bestTimeSeconds,
+                bestStreak = maxOf(spiderState.stats.maxStreak, spiderState.dailyStreak.longestStreak)
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.SUDOKU,
@@ -233,8 +257,16 @@ private fun HomeDestinationContent(
             dailyStreak = sudokuState.dailyStreak,
             isInProgress = sudokuState.status == GameStatus.RUNNING,
             accentColor = Color(0xFFD97706),
-            imageRes = R.drawable.simple_sudoku_thumb_1795482655682,
-            testTag = "game_card_sudoku"
+            testTag = "game_card_sudoku",
+            statsSummary = GameOverviewStats(
+                played = sudokuState.stats.values.sumOf { it.played },
+                won = sudokuWins,
+                bestTimeSeconds = sudokuState.stats.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    sudokuState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    sudokuState.dailyStreak.longestStreak
+                )
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_GUESS,
@@ -243,8 +275,13 @@ private fun HomeDestinationContent(
             dailyStreak = wordGuessState.dailyStreak,
             isInProgress = wordGuessState.status == GameStatus.RUNNING,
             accentColor = Color(0xFFE11D48),
-            imageRes = R.drawable.simple_word_guess_thumb_1795886862841,
-            testTag = "game_card_word_guess"
+            testTag = "game_card_word_guess",
+            statsSummary = GameOverviewStats(
+                played = wordGuessState.stats.played,
+                won = wordGuessState.stats.won,
+                bestTimeSeconds = wordGuessState.stats.bestTimeSeconds,
+                bestStreak = maxOf(wordGuessState.stats.maxStreak, wordGuessState.dailyStreak.longestStreak)
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_CONNECT,
@@ -253,8 +290,14 @@ private fun HomeDestinationContent(
             dailyStreak = wordConnectState.dailyStreak,
             isInProgress = wordConnectState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF0284C7),
-            imageRes = R.drawable.simple_word_connect_thumb_1796151791274,
-            testTag = "game_card_word_connect"
+            testTag = "game_card_word_connect",
+            statsSummary = GameOverviewStats(
+                played = wordConnectState.stats.puzzlesSolved,
+                won = wordConnectState.stats.puzzlesSolved,
+                bestTimeSeconds = wordConnectState.stats.bestTimeSeconds,
+                bestStreak = wordConnectState.dailyStreak.longestStreak,
+                isSolvedOnlyStyle = true
+            )
         ),
         GameMenuEntry(
             destination = GameDestination.NONOGRAM,
@@ -263,8 +306,16 @@ private fun HomeDestinationContent(
             dailyStreak = nonogramState.dailyStreak,
             isInProgress = nonogramState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF10B981),
-            imageRes = R.drawable.img_nonogram_thumb_1796568422963,
-            testTag = "game_card_nonogram"
+            testTag = "game_card_nonogram",
+            statsSummary = GameOverviewStats(
+                played = nonogramState.stats.values.sumOf { it.played },
+                won = nonogramWins,
+                bestTimeSeconds = nonogramState.stats.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    nonogramState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    nonogramState.dailyStreak.longestStreak
+                )
+            )
         )
     )
 

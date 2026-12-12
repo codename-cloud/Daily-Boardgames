@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
@@ -79,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
+import com.example.common.DailyChallengeHudConfig
 import com.example.common.DailyStreakDialog
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
@@ -153,8 +155,13 @@ fun NonogramScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 dailyStreak = uiState.dailyStreak,
+                dailyChallenge = DailyChallengeHudConfig(
+                    isDailyMode = uiState.isDailyChallenge,
+                    isCompletedToday = uiState.isDailyChallengeCompletedToday,
+                    onToggleDailyMode = viewModel::toggleDailyChallengeMode
+                ),
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.startNewGame() },
+                onResetClick = { viewModel.restartCurrentMode() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
@@ -483,6 +490,30 @@ fun NonogramScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (uiState.isDailyChallenge) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFD97706))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .testTag("victory_daily_challenge_badge"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "DAILY CHALLENGE COMPLETED",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
                     if (puzzle != null) {
                         NonogramMiniPreview(
                             solution = puzzle.solution,
@@ -531,7 +562,11 @@ fun NonogramScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = accent),
                         modifier = Modifier.testTag("victory_play_again_button")
                     ) {
-                        Text("Play Again", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (uiState.isDailyChallenge) "Free Play" else "Play Again",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

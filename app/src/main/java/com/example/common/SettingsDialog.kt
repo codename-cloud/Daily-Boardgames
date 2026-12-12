@@ -82,6 +82,9 @@ fun SettingsDialog(
     onMoveGameOrder: ((GameDestination, Int) -> Unit)? = null,
     showResetStreaksOption: Boolean = false,
     onResetAllDailyStreaks: (() -> Unit)? = null,
+    showConfirmRestartOption: Boolean = false,
+    confirmRestartInProgress: Boolean = true,
+    onToggleConfirmRestart: ((Boolean) -> Unit)? = null,
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -274,6 +277,40 @@ fun SettingsDialog(
                             checked = isHapticsEnabled,
                             onCheckedChange = onToggleMasterHaptics,
                             modifier = Modifier.testTag("master_haptics_switch")
+                        )
+                    }
+                }
+
+                if (showConfirmRestartOption && onToggleConfirmRestart != null) {
+                    if (hasPreviousSection) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    hasPreviousSection = true
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Confirm Game Restart",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
+                                color = titleColor
+                            )
+                            Text(
+                                text = "Ask before restarting an active game",
+                                fontSize = 12.sp,
+                                color = subTextColor
+                            )
+                        }
+                        Switch(
+                            checked = confirmRestartInProgress,
+                            onCheckedChange = onToggleConfirmRestart,
+                            modifier = Modifier.testTag("confirm_restart_switch")
                         )
                     }
                 }

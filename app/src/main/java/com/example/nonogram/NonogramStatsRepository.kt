@@ -88,6 +88,10 @@ class NonogramStatsRepository(context: Context) {
             put("resetCount", saved.resetCount.coerceAtLeast(0))
             put("activeTool", saved.activeTool.name)
             put("hintsUsed", saved.hintsUsed.coerceAtLeast(0))
+            put("isDailyChallenge", saved.isDailyChallenge)
+            if (saved.dailyChallengeDate != null) {
+                put("dailyChallengeDate", saved.dailyChallengeDate)
+            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -139,7 +143,9 @@ class NonogramStatsRepository(context: Context) {
                 mistakes = obj.optInt("mistakes", 0),
                 resetCount = obj.optInt("resetCount", 0),
                 activeTool = activeTool,
-                hintsUsed = obj.optInt("hintsUsed", 0)
+                hintsUsed = obj.optInt("hintsUsed", 0),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null }
             )
         } catch (_: Exception) {
             null

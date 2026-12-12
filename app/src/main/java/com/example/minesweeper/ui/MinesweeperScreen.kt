@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeHudConfig
 import com.example.common.DailyStreakDialog
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
@@ -148,7 +149,12 @@ fun MinesweeperScreen(
                 isSoundEnabled = uiState.isSoundEnabled,
                 isOledMode = uiState.isOledMode,
                 dailyStreak = uiState.dailyStreak,
-                onResetClick = { viewModel.startNewGame() },
+                dailyChallenge = DailyChallengeHudConfig(
+                    isDailyMode = uiState.isDailyChallenge,
+                    isCompletedToday = uiState.isDailyChallengeCompletedToday,
+                    onToggleDailyMode = viewModel::toggleDailyChallengeMode
+                ),
+                onResetClick = { viewModel.restartCurrentMode() },
                 onSelectDifficulty = { viewModel.setDifficulty(it) },
                 onToggleExpertOrientation = { viewModel.toggleOrientation() },
                 onToggleInteractionMode = { viewModel.toggleInteractionMode() },
@@ -197,6 +203,8 @@ fun MinesweeperScreen(
                 subtitle = "You cleared the ${uiState.difficulty.name} board in ${uiState.timerSeconds}s.",
                 isNewBest = uiState.isNewBestTime,
                 isOledMode = uiState.isOledMode,
+                isDailyChallengeWin = uiState.isDailyChallenge,
+                playAgainLabel = if (uiState.isDailyChallenge) "Free Play" else "Play Again",
                 onPlayAgain = {
                     showGameOverDialog = false
                     viewModel.startNewGame()
@@ -217,7 +225,7 @@ fun MinesweeperScreen(
                 isNewBestTime = uiState.isNewBestTime,
                 onPlayAgain = {
                     showGameOverDialog = false
-                    viewModel.startNewGame()
+                    viewModel.restartCurrentMode()
                 },
                 onDismiss = {
                     showGameOverDialog = false

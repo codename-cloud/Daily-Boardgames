@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -188,19 +189,29 @@ fun SplashIntroOverlay(
                             )
                         }
 
-                        // Tile 2: Solitaire Crimson Card Suit
+                        // Tile 2: Solitaire Crimson Card Diamond
                         SplashTileCard(
                             progress = tile2Progress.value,
                             startTiltDeg = 18f,
                             bgColor = Color(0xFFE11D48),
                             borderColor = Color(0xFFFB7185)
                         ) {
-                            Text(
-                                text = "♥",
-                                color = Color(0xFFFFF1F2),
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Canvas(modifier = Modifier.size(30.dp)) {
+                                val cx = size.width / 2f
+                                val cy = size.height / 2f
+                                val r = size.minDimension * 0.44f
+                                val diamond = Path().apply {
+                                    moveTo(cx, cy - r)
+                                    lineTo(cx + r, cy)
+                                    lineTo(cx, cy + r)
+                                    lineTo(cx - r, cy)
+                                    close()
+                                }
+                                drawPath(
+                                    path = diamond,
+                                    color = Color(0xFFFFF1F2)
+                                )
+                            }
                         }
                     }
 

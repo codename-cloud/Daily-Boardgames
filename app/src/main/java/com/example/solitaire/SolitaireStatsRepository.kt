@@ -8,7 +8,9 @@ import org.json.JSONObject
 data class SolitaireSavedGame(
     val game: SolitaireGameState,
     val initialDeal: SolitaireGameState,
-    val timerSeconds: Int
+    val timerSeconds: Int,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class SolitaireStatsRepository(context: Context) {
@@ -59,6 +61,10 @@ class SolitaireStatsRepository(context: Context) {
             put("game", gameStateToJson(saved.game))
             put("initialDeal", gameStateToJson(saved.initialDeal))
             put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("isDailyChallenge", saved.isDailyChallenge)
+            if (saved.dailyChallengeDate != null) {
+                put("dailyChallengeDate", saved.dailyChallengeDate)
+            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -73,7 +79,9 @@ class SolitaireStatsRepository(context: Context) {
             SolitaireSavedGame(
                 game = game,
                 initialDeal = initialDeal,
-                timerSeconds = obj.optInt("timerSeconds", 0)
+                timerSeconds = obj.optInt("timerSeconds", 0),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null }
             )
         } catch (_: Exception) {
             null

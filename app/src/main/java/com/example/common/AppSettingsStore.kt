@@ -36,7 +36,8 @@ data class AppSettings(
     val githubRepo: String = "",
     val ignoredReleaseTimestamp: String = "",
     val ignoredReleaseTag: String = "",
-    val hasSeenWelcomeTutorial: Boolean = false
+    val hasSeenWelcomeTutorial: Boolean = false,
+    val confirmRestartInProgress: Boolean = true
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
         ThemeMode.SYSTEM -> systemDark
@@ -58,6 +59,12 @@ object AppSettingsStore {
 
     private val _dailySweepStreak = MutableStateFlow(DailyStreak())
     val dailySweepStreak: StateFlow<DailyStreak> = _dailySweepStreak.asStateFlow()
+
+    private val _dailyChallengeCompletedToday = MutableStateFlow<Set<GameDestination>>(emptySet())
+    val dailyChallengeCompletedToday: StateFlow<Set<GameDestination>> = _dailyChallengeCompletedToday.asStateFlow()
+
+    private val _dailyChallengeTotalWins = MutableStateFlow<Map<GameDestination, Int>>(emptyMap())
+    val dailyChallengeTotalWins: StateFlow<Map<GameDestination, Int>> = _dailyChallengeTotalWins.asStateFlow()
 
     @Volatile
     private var initialized = false
@@ -161,10 +168,18 @@ object AppSettingsStore {
             githubRepo = effectiveRepo,
             ignoredReleaseTimestamp = prefs.getString("ignored_release_timestamp", null).orEmpty(),
             ignoredReleaseTag = prefs.getString("ignored_release_tag", null).orEmpty(),
-            hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false)
+            hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
+            confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true)
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        _dailyChallengeCompletedToday.value = GameDestination.entries.filter { game ->
+            prefs.getString(dailyChallengeLastDateKey(game), null) == todayKey
+        }.toSet()
+        _dailyChallengeTotalWins.value = GameDestination.entries.associateWith { game ->
+            prefs.getInt(dailyChallengeCountKey(game), 0)
+        }
         syncDailySweepStreakIfEarned()
     }
 
@@ -173,6 +188,12 @@ object AppSettingsStore {
 
     private fun dailyWinsPrefKey(game: GameDestination): String =
         "daily_wins_include_${game.name.lowercase()}"
+
+    private fun dailyChallengeLastDateKey(game: GameDestination): String =
+        "daily_challenge_last_date_${game.name.lowercase()}"
+
+    private fun dailyChallengeCountKey(game: GameDestination): String =
+        "daily_challenge_count_${game.name.lowercase()}"
 
     fun setGithubRepo(context: Context, repoInput: String): String {
         init(context)
@@ -256,6 +277,12 @@ object AppSettingsStore {
         _settings.update { it.copy(hapticStrength = strength) }
     }
 
+    fun setConfirmRestartInProgress(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("confirm_restart_in_progress", enabled).apply()
+        _settings.update { it.copy(confirmRestartInProgress = enabled) }
+    }
+
     fun setGameCountsForDailyWins(context: Context, game: GameDestination, enabled: Boolean) {
         init(context)
         val current = _settings.value.dailyWinsGames
@@ -336,6 +363,37 @@ object AppSettingsStore {
         return res.isFirstWinToday
     }
 
+    fun isDailyChallengeCompletedToday(
+        game: GameDestination,
+        dateKey: String = DailyChallengeHelper.todayDateKey()
+    ): Boolean {
+        if (!::prefs.isInitialized) return game in _dailyChallengeCompletedToday.value
+        return prefs.getString(dailyChallengeLastDateKey(game), null) == dateKey
+    }
+
+    fun recordDailyChallengeWin(
+        context: Context,
+        game: GameDestination,
+        dateKey: String = DailyChallengeHelper.todayDateKey()
+    ): Boolean {
+        init(context)
+        val lastDate = prefs.getString(dailyChallengeLastDateKey(game), null)
+        val isFirstToday = lastDate != dateKey
+        if (isFirstToday) {
+            val newCount = prefs.getInt(dailyChallengeCountKey(game), 0) + 1
+            prefs.edit()
+                .putString(dailyChallengeLastDateKey(game), dateKey)
+                .putInt(dailyChallengeCountKey(game), newCount)
+                .apply()
+            _dailyChallengeTotalWins.update { it + (game to newCount) }
+        }
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        if (dateKey == todayKey) {
+            _dailyChallengeCompletedToday.update { it + game }
+        }
+        return isFirstToday
+    }
+
     fun resetAllDailyStreaks(context: Context) {
         init(context)
         streakManagers.values.forEach { it.resetCurrentStreak() }
@@ -403,5 +461,7 @@ object AppSettingsStore {
         _settings.value = AppSettings()
         _dailyStreaks.value = emptyMap()
         _dailySweepStreak.value = DailyStreak()
+        _dailyChallengeCompletedToday.value = emptySet()
+        _dailyChallengeTotalWins.value = emptyMap()
     }
 }

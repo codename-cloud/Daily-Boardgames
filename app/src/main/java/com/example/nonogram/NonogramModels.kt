@@ -64,5 +64,7 @@ data class NonogramSavedGame(
     val mistakes: Int,
     val resetCount: Int,
     val activeTool: NonogramTool,
-    val hintsUsed: Int
+    val hintsUsed: Int,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )

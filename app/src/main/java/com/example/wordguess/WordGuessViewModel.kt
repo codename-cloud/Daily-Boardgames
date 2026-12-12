@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeHelper
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 data class WordGuessUiState(
     val game: WordGuessGameState = WordGuessGameState(),
@@ -39,7 +41,10 @@ data class WordGuessUiState(
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
     val showVictoryDialog: Boolean = false,
-    val showLossDialog: Boolean = false
+    val showLossDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null,
+    val isDailyChallengeCompletedToday: Boolean = false
 )
 
 class WordGuessViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,6 +70,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         AppSettingsStore.reloadFromPrefs()
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
+        val dailyChallengeDone = AppSettingsStore.isDailyChallengeCompletedToday(GameDestination.WORD_GUESS)
         _uiState.update {
             it.copy(
                 isOledMode = settings.isOledMode,
@@ -72,7 +78,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.wordGuessHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallengeCompletedToday = dailyChallengeDone
             )
         }
     }
@@ -95,6 +102,9 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 val hasProgress = restored.guessesUsed > 0 ||
                     restored.currentInput.isNotEmpty() ||
                     saved.timerSeconds > 0
+                val todayKey = DailyChallengeHelper.todayDateKey()
+                val restoredDaily = saved.isDailyChallenge && saved.dailyChallengeDate == todayKey
+                val restoredDailyDate = if (restoredDaily) todayKey else null
                 _uiState.update {
                     it.copy(
                         game = restored,
@@ -106,7 +116,13 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         revealRowIndex = -1,
                         showVictoryDialog = false,
                         showLossDialog = false,
-                        stats = statsRepository.getStats()
+                        stats = statsRepository.getStats(),
+                        isDailyChallenge = restoredDaily,
+                        dailyChallengeDate = restoredDailyDate,
+                        isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                            GameDestination.WORD_GUESS,
+                            todayKey
+                        )
                     )
                 }
                 return
@@ -148,12 +164,14 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 submittedGuesses = submittedGuesses,
                 currentInput = state.game.currentInput,
                 isHardMode = state.game.isHardMode,
-                timerSeconds = state.timerSeconds
+                timerSeconds = state.timerSeconds,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame(isHardMode: Boolean = _uiState.value.game.isHardMode) {
+    fun startNewGame(isHardMode: Boolean = statsRepository.isHardModePreferred()) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
                 won = false,
@@ -179,8 +197,69 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 revealRowIndex = -1,
                 showVictoryDialog = false,
                 showLossDialog = false,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallenge = false,
+                dailyChallengeDate = null
             )
+        }
+    }
+
+    fun startDailyChallenge() {
+        if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
+            statsRepository.recordGameFinished(
+                won = false,
+                guessesUsed = _uiState.value.game.guessesUsed,
+                timeSeconds = _uiState.value.timerSeconds
+            )
+        }
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        endDialogJob?.cancel()
+        currentGameRecorded = false
+        statsRepository.clearInProgressGame()
+
+        val todayKey = DailyChallengeHelper.todayDateKey()
+        val seed = DailyChallengeHelper.dailySeedFor(GameDestination.WORD_GUESS, todayKey)
+        val dailyTarget = WordGuessDictionary.randomAnswer(Random(seed))
+        val nextGame = WordGuessEngine.newGame(
+            isHardMode = false,
+            targetWord = dailyTarget
+        )
+        _uiState.update {
+            it.copy(
+                game = nextGame,
+                status = GameStatus.READY,
+                timerSeconds = 0,
+                isNewBestTime = false,
+                feedbackMessage = null,
+                shakeRowIndex = -1,
+                revealRowIndex = -1,
+                showVictoryDialog = false,
+                showLossDialog = false,
+                stats = statsRepository.getStats(),
+                isDailyChallenge = true,
+                dailyChallengeDate = todayKey,
+                isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
+                    GameDestination.WORD_GUESS,
+                    todayKey
+                )
+            )
+        }
+    }
+
+    fun restartCurrentMode() {
+        if (_uiState.value.isDailyChallenge) {
+            startDailyChallenge()
+        } else {
+            startNewGame(isHardMode = statsRepository.isHardModePreferred())
+        }
+    }
+
+    fun toggleDailyChallengeMode() {
+        if (_uiState.value.isDailyChallenge) {
+            startNewGame(isHardMode = statsRepository.isHardModePreferred())
+        } else {
+            startDailyChallenge()
         }
     }
 
@@ -262,6 +341,15 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         getApplication(),
                         GameDestination.WORD_GUESS
                     )
+                    val todayKey = DailyChallengeHelper.todayDateKey()
+                    val wonTodayDailyChallenge = state.isDailyChallenge && state.dailyChallengeDate == todayKey
+                    if (wonTodayDailyChallenge) {
+                        AppSettingsStore.recordDailyChallengeWin(
+                            getApplication(),
+                            GameDestination.WORD_GUESS,
+                            todayKey
+                        )
+                    }
                     val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
                     val compliment = WordGuessEngine.winCompliment(nextGame.guessesUsed)
 
@@ -275,6 +363,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             stats = updatedStats,
                             isNewBestTime = isNewBest,
                             dailyStreak = streak,
+                            isDailyChallengeCompletedToday = it.isDailyChallengeCompletedToday || wonTodayDailyChallenge,
                             revealRowIndex = submittedRowIdx,
                             revealTrigger = it.revealTrigger + 1
                         )
@@ -337,7 +426,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
     fun setHardMode(enabled: Boolean) {
         statsRepository.setHardModePreferred(enabled)
         val current = _uiState.value
-        if (current.game.guessesUsed == 0 && !current.game.isGameOver) {
+        if (!current.isDailyChallenge && current.game.guessesUsed == 0 && !current.game.isGameOver) {
             _uiState.update {
                 it.copy(game = it.game.copy(isHardMode = enabled))
             }

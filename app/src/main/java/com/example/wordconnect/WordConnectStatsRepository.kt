@@ -67,7 +67,8 @@ class WordConnectStatsRepository(context: Context) {
 
     fun recordPuzzleSolved(
         targetWordsCount: Int,
-        timeSeconds: Int
+        timeSeconds: Int,
+        advancePuzzleNumber: Boolean = true
     ): WordConnectStats {
         val cur = getStats()
         val newBest = if (cur.bestTimeSeconds == null || timeSeconds < cur.bestTimeSeconds) {
@@ -77,7 +78,9 @@ class WordConnectStatsRepository(context: Context) {
         }
 
         prefs.edit().apply {
-            putInt("current_puzzle_number", cur.currentPuzzleNumber + 1)
+            if (advancePuzzleNumber) {
+                putInt("current_puzzle_number", cur.currentPuzzleNumber + 1)
+            }
             putInt("puzzles_solved", cur.puzzlesSolved + 1)
             putInt("words_found_total", cur.wordsFoundTotal + targetWordsCount)
             putInt("best_time", newBest)
@@ -108,6 +111,13 @@ class WordConnectStatsRepository(context: Context) {
                 board.bonusProgressTowardHint.coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
             )
             put("timerSeconds", board.timerSeconds.coerceIn(0, 999))
+            put("isDailyChallenge", board.isDailyChallenge)
+            if (board.dailyChallengeDate != null) {
+                put("dailyChallengeDate", board.dailyChallengeDate)
+            }
+            if (board.dailyChallengeSeed != 0L) {
+                put("dailyChallengeSeed", board.dailyChallengeSeed)
+            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -167,7 +177,10 @@ class WordConnectStatsRepository(context: Context) {
                 bonusWordsFound = bonusWords,
                 hintsRemaining = obj.optInt("hintsRemaining", 0),
                 bonusProgressTowardHint = obj.optInt("bonusProgressTowardHint", 0),
-                timerSeconds = obj.optInt("timerSeconds", 0)
+                timerSeconds = obj.optInt("timerSeconds", 0),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null },
+                dailyChallengeSeed = obj.optLong("dailyChallengeSeed", 0L)
             )
         } catch (_: Exception) {
             null

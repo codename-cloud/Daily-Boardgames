@@ -1,11 +1,8 @@
 package com.example.home
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,15 +14,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -44,13 +39,13 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,30 +57,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.cards.CardBackTheme
-import com.example.cards.EmptyCardSlot
-import com.example.cards.PlayingCard
-import com.example.cards.PlayingCardView
-import com.example.cards.Rank
-import com.example.cards.Suit
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.DailyStreakBadge
@@ -112,6 +94,17 @@ enum class GameDestination {
     NONOGRAM
 }
 
+data class GameOverviewStats(
+    val played: Int = 0,
+    val won: Int = 0,
+    val bestTimeSeconds: Int? = null,
+    val bestStreak: Int = 0,
+    val isSolvedOnlyStyle: Boolean = false
+) {
+    val winRatePercent: Int
+        get() = if (played > 0) (won * 100) / played else 0
+}
+
 data class GameMenuEntry(
     val destination: GameDestination,
     val title: String,
@@ -119,8 +112,8 @@ data class GameMenuEntry(
     val dailyStreak: DailyStreak,
     val isInProgress: Boolean,
     val accentColor: Color,
-    @DrawableRes val imageRes: Int,
-    val testTag: String
+    val testTag: String,
+    val statsSummary: GameOverviewStats = GameOverviewStats()
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -135,12 +128,15 @@ fun StartScreen(
     val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val dailyStreaks by AppSettingsStore.dailyStreaks.collectAsStateWithLifecycle()
     val dailySweepStreak by AppSettingsStore.dailySweepStreak.collectAsStateWithLifecycle()
+    val dailyChallengeCompletedToday by AppSettingsStore.dailyChallengeCompletedToday.collectAsStateWithLifecycle()
+    val dailyChallengeTotalWins by AppSettingsStore.dailyChallengeTotalWins.collectAsStateWithLifecycle()
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(settings.isOledMode)
     val isDark = LocalIsDarkTheme.current
 
     var selectedStreakEntry by remember { mutableStateOf<GameMenuEntry?>(null) }
     var showDailySweepStreakDialog by remember { mutableStateOf(false) }
+    var showAllStatsDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showDailySweepCelebration by remember { mutableStateOf(false) }
@@ -271,6 +267,19 @@ fun StartScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                        }
+
+                        IconButton(
+                            onClick = { showAllStatsDialog = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("home_stats_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BarChart,
+                                contentDescription = "All Game Statistics",
+                                tint = colors.primaryText
+                            )
                         }
 
                         IconButton(
@@ -491,17 +500,67 @@ fun StartScreen(
                                         maxLines = 1
                                     )
                                 }
+                                val dailyCompletedCount = dailyChallengeCompletedToday.size
+                                val allDailyDone = orderedGames.isNotEmpty() && dailyCompletedCount >= orderedGames.size
+                                val dailyPillBg = when {
+                                    allDailyDone -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.16f else 0.12f)
+                                    dailyCompletedCount > 0 -> Color(0xFFD97706).copy(alpha = if (isDark) 0.18f else 0.13f)
+                                    else -> colors.pillInactiveBg
+                                }
+                                val dailyPillBorder = when {
+                                    allDailyDone -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.45f else 0.35f)
+                                    dailyCompletedCount > 0 -> Color(0xFFD97706).copy(alpha = if (isDark) 0.48f else 0.35f)
+                                    else -> colors.cardBorder
+                                }
+                                val dailyPillIconTint = when {
+                                    allDailyDone -> if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+                                    dailyCompletedCount > 0 -> Color(0xFFF59E0B)
+                                    else -> colors.secondaryText
+                                }
+                                val dailyPillTextColor = when {
+                                    allDailyDone -> if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                                    dailyCompletedCount > 0 -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+                                    else -> colors.secondaryText
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(dailyPillBg)
+                                        .border(1.dp, dailyPillBorder, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .testTag("home_daily_challenge_pill"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = null,
+                                        tint = dailyPillIconTint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "$dailyCompletedCount/${orderedGames.size} Daily",
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = dailyPillTextColor,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
 
                     items(trackedGames, key = { it.destination.name }) { entry ->
                         val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                        val isDailyChallengeDone = entry.destination in dailyChallengeCompletedToday
                         if (columns == 1) {
                             CompactGameRowCard(
                                 entry = entry.copy(dailyStreak = liveStreak),
                                 isOledMode = settings.isOledMode,
                                 isDark = isDark,
+                                isDailyChallengeCompletedToday = isDailyChallengeDone,
                                 onClick = { onSelectGame(entry.destination) },
                                 onStreakClick = {
                                     selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -513,6 +572,7 @@ fun StartScreen(
                                 entry = entry.copy(dailyStreak = liveStreak),
                                 isOledMode = settings.isOledMode,
                                 isDark = isDark,
+                                isDailyChallengeCompletedToday = isDailyChallengeDone,
                                 onClick = { onSelectGame(entry.destination) },
                                 onStreakClick = {
                                     selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -621,11 +681,13 @@ fun StartScreen(
                         if (isOtherGamesExpanded) {
                             items(otherGames, key = { it.destination.name }) { entry ->
                                 val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                                val isDailyChallengeDone = entry.destination in dailyChallengeCompletedToday
                                 if (columns == 1) {
                                     CompactGameRowCard(
                                         entry = entry.copy(dailyStreak = liveStreak),
                                         isOledMode = settings.isOledMode,
                                         isDark = isDark,
+                                        isDailyChallengeCompletedToday = isDailyChallengeDone,
                                         onClick = { onSelectGame(entry.destination) },
                                         onStreakClick = {
                                             selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -637,6 +699,7 @@ fun StartScreen(
                                         entry = entry.copy(dailyStreak = liveStreak),
                                         isOledMode = settings.isOledMode,
                                         isDark = isDark,
+                                        isDailyChallengeCompletedToday = isDailyChallengeDone,
                                         onClick = { onSelectGame(entry.destination) },
                                         onStreakClick = {
                                             selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -681,6 +744,18 @@ fun StartScreen(
         )
     }
 
+    if (showAllStatsDialog) {
+        AllGamesStatsDialog(
+            games = orderedGames,
+            dailyStreaks = dailyStreaks,
+            dailySweepStreak = dailySweepStreak,
+            dailyChallengeCompletedToday = dailyChallengeCompletedToday,
+            dailyChallengeTotalWins = dailyChallengeTotalWins,
+            isOledMode = settings.isOledMode,
+            onDismiss = { showAllStatsDialog = false }
+        )
+    }
+
     if (showSettingsDialog) {
         SettingsDialog(
             title = "App Settings",
@@ -698,6 +773,9 @@ fun StartScreen(
             showThemeSection = true,
             showSoundAndHapticsSection = true,
             showFlagHapticsSection = false,
+            showConfirmRestartOption = true,
+            confirmRestartInProgress = settings.confirmRestartInProgress,
+            onToggleConfirmRestart = { AppSettingsStore.setConfirmRestartInProgress(context, it) },
             showAppUpdatesOption = true,
             showDailyWinsSelector = true,
             dailyWinsGames = settings.dailyWinsGames,
@@ -748,6 +826,7 @@ private fun GameSelectionCard(
     entry: GameMenuEntry,
     isOledMode: Boolean,
     isDark: Boolean,
+    isDailyChallengeCompletedToday: Boolean = false,
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -777,6 +856,34 @@ private fun GameSelectionCard(
                 entry = entry,
                 modifier = Modifier.fillMaxSize()
             )
+
+            if (isDailyChallengeCompletedToday) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFFD97706))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                        .testTag("${entry.testTag}_daily_badge"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = "Daily Challenge completed today",
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(
+                        text = "Daily",
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
 
             if (entry.isInProgress) {
                 Row(
@@ -841,6 +948,7 @@ private fun CompactGameRowCard(
     entry: GameMenuEntry,
     isOledMode: Boolean,
     isDark: Boolean,
+    isDailyChallengeCompletedToday: Boolean = false,
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -885,14 +993,42 @@ private fun CompactGameRowCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (entry.isInProgress) {
-                Text(
-                    text = "Resume",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
-                    maxLines = 1
-                )
+            if (entry.isInProgress || isDailyChallengeCompletedToday) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isDailyChallengeCompletedToday) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.testTag("${entry.testTag}_daily_badge")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Daily Challenge completed today",
+                                tint = Color(0xFFF59E0B),
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = "Daily",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (entry.isInProgress) {
+                        Text(
+                            text = "Resume",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
 
@@ -903,213 +1039,5 @@ private fun CompactGameRowCard(
             onClick = onStreakClick,
             modifier = Modifier.testTag("${entry.testTag}_streak_badge")
         )
-    }
-}
-
-private val TileSlateBackground = Color(0xFF111A2B)
-
-@Composable
-private fun GameTileArtwork(
-    entry: GameMenuEntry,
-    modifier: Modifier = Modifier
-) {
-    when (entry.destination) {
-        GameDestination.SOLITAIRE,
-        GameDestination.FREECELL,
-        GameDestination.SPIDER_SOLITAIRE -> {
-            CompositionLocalProvider(LocalIsDarkTheme provides true) {
-                BoxWithConstraints(
-                    modifier = modifier
-                        .background(TileSlateBackground)
-                        .semantics { contentDescription = "${entry.title} tabletop preview" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val tileW = maxWidth
-                    val tileH = maxHeight
-
-                    when (entry.destination) {
-                        GameDestination.SOLITAIRE -> {
-                            val cardH = tileH * 0.62f
-                            val cardW = cardH * 0.70f
-                            val corner = (cardW * 0.10f).coerceIn(2.dp, 5.dp)
-                            val gap = tileW * 0.055f
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(gap),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PlayingCardView(
-                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = true),
-                                    cornerRadius = corner,
-                                    cardWidth = cardW,
-                                    cardHeight = cardH
-                                )
-                                PlayingCardView(
-                                    card = PlayingCard(Suit.HEARTS, Rank.ACE, isFaceUp = true),
-                                    cornerRadius = corner,
-                                    cardWidth = cardW,
-                                    cardHeight = cardH
-                                )
-                                PlayingCardView(
-                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
-                                    cardBackTheme = CardBackTheme.BLUE,
-                                    cornerRadius = corner,
-                                    cardWidth = cardW,
-                                    cardHeight = cardH
-                                )
-                            }
-                        }
-
-                        GameDestination.FREECELL -> {
-                            val cardH = tileH * 0.42f
-                            val cardW = cardH * 0.70f
-                            val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(tileH * 0.06f)
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(cardW * 0.22f),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    EmptyCardSlot(
-                                        label = "",
-                                        cornerRadius = corner,
-                                        modifier = Modifier.width(cardW)
-                                    )
-                                    EmptyCardSlot(
-                                        label = "",
-                                        cornerRadius = corner,
-                                        modifier = Modifier.width(cardW)
-                                    )
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .width(cardW * 1.65f)
-                                        .height(cardH * 1.08f)
-                                ) {
-                                    PlayingCardView(
-                                        card = PlayingCard(Suit.DIAMONDS, Rank.SEVEN, isFaceUp = true),
-                                        cornerRadius = corner,
-                                        cardWidth = cardW,
-                                        cardHeight = cardH,
-                                        modifier = Modifier.align(Alignment.TopStart)
-                                    )
-                                    PlayingCardView(
-                                        card = PlayingCard(Suit.CLUBS, Rank.SIX, isFaceUp = true),
-                                        cornerRadius = corner,
-                                        cardWidth = cardW,
-                                        cardHeight = cardH,
-                                        modifier = Modifier.align(Alignment.BottomEnd)
-                                    )
-                                }
-                            }
-                        }
-
-                        GameDestination.SPIDER_SOLITAIRE -> {
-                            val cardH = tileH * 0.43f
-                            val cardW = cardH * 0.70f
-                            val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
-                            val stepY = cardH * 0.30f
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(tileW * 0.055f),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Canvas(modifier = Modifier.size(tileH * 0.23f)) {
-                                    val spiderColor = Color(0xFF8B5CF6).copy(alpha = 0.35f)
-                                    val w = size.width
-                                    val h = size.height
-                                    val legStroke = (w * 0.075f).coerceAtLeast(1.dp.toPx())
-                                    // Body
-                                    drawOval(
-                                        color = spiderColor,
-                                        topLeft = Offset(w * 0.36f, h * 0.40f),
-                                        size = Size(w * 0.28f, h * 0.36f)
-                                    )
-                                    drawCircle(
-                                        color = spiderColor,
-                                        radius = w * 0.10f,
-                                        center = Offset(w * 0.50f, h * 0.32f)
-                                    )
-                                    // 4 pairs of legs
-                                    val legAngles = listOf(
-                                        Pair(Offset(0.42f, 0.38f), Offset(0.14f, 0.18f)),
-                                        Pair(Offset(0.40f, 0.46f), Offset(0.08f, 0.42f)),
-                                        Pair(Offset(0.40f, 0.54f), Offset(0.09f, 0.66f)),
-                                        Pair(Offset(0.42f, 0.64f), Offset(0.18f, 0.88f))
-                                    )
-                                    for ((startFrac, endFrac) in legAngles) {
-                                        drawLine(
-                                            color = spiderColor,
-                                            start = Offset(w * startFrac.x, h * startFrac.y),
-                                            end = Offset(w * endFrac.x, h * endFrac.y),
-                                            strokeWidth = legStroke,
-                                            cap = StrokeCap.Round
-                                        )
-                                        drawLine(
-                                            color = spiderColor,
-                                            start = Offset(w * (1f - startFrac.x), h * startFrac.y),
-                                            end = Offset(w * (1f - endFrac.x), h * endFrac.y),
-                                            strokeWidth = legStroke,
-                                            cap = StrokeCap.Round
-                                        )
-                                    }
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .width(cardW)
-                                        .height(cardH + stepY * 2)
-                                ) {
-                                    PlayingCardView(
-                                        card = PlayingCard(Suit.SPADES, Rank.KING, isFaceUp = true),
-                                        cornerRadius = corner,
-                                        cardWidth = cardW,
-                                        cardHeight = cardH,
-                                        modifier = Modifier.offset(y = 0.dp)
-                                    )
-                                    PlayingCardView(
-                                        card = PlayingCard(Suit.SPADES, Rank.QUEEN, isFaceUp = true),
-                                        cornerRadius = corner,
-                                        cardWidth = cardW,
-                                        cardHeight = cardH,
-                                        modifier = Modifier.offset(y = stepY)
-                                    )
-                                    PlayingCardView(
-                                        card = PlayingCard(Suit.SPADES, Rank.JACK, isFaceUp = true),
-                                        cornerRadius = corner,
-                                        cardWidth = cardW,
-                                        cardHeight = cardH,
-                                        modifier = Modifier.offset(y = stepY * 2)
-                                    )
-                                }
-
-                                PlayingCardView(
-                                    card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
-                                    cardBackTheme = CardBackTheme.PURPLE,
-                                    cornerRadius = corner,
-                                    cardWidth = cardW,
-                                    cardHeight = cardH
-                                )
-                            }
-                        }
-
-                        else -> Unit
-                    }
-                }
-            }
-        }
-
-        else -> {
-            Image(
-                painter = painterResource(id = entry.imageRes),
-                contentDescription = "${entry.title} tabletop preview",
-                contentScale = ContentScale.Crop,
-                modifier = modifier
-            )
-        }
     }
 }

@@ -46,6 +46,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -482,11 +484,13 @@ fun WordGuessScreen(
     }
 
     if (uiState.showStatsDialog) {
+        val activeMode = WordGuessMode.fromHardMode(uiState.game.isHardMode)
         WordGuessStatsDialog(
-            stats = uiState.stats,
+            stats = uiState.statsByMode,
+            activeMode = activeMode,
             highlightedGuess = if (uiState.game.isWon) uiState.game.guessesUsed else null,
             isOledMode = uiState.isOledMode,
-            onReset = { viewModel.resetStats() },
+            onReset = { mode -> viewModel.resetStats(mode) },
             onDismiss = { viewModel.showStatsDialog(false) }
         )
     }
@@ -1035,14 +1039,23 @@ private fun WordGuessLossDialog(
 
 @Composable
 private fun WordGuessStatsDialog(
-    stats: WordGuessStats,
+    stats: Map<WordGuessMode, WordGuessStats>,
+    activeMode: WordGuessMode,
     highlightedGuess: Int?,
     isOledMode: Boolean,
-    onReset: () -> Unit,
+    onReset: (WordGuessMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    val maxDist = (stats.guessDistribution.maxOrNull() ?: 0).coerceAtLeast(1)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    var selectedTab by remember { mutableStateOf(activeMode) }
+    val current = stats[selectedTab] ?: WordGuessStats()
+    val maxDist = (current.guessDistribution.maxOrNull() ?: 0).coerceAtLeast(1)
+    val cardContainer = if (effectiveOled) {
+        Color(0xFF1A1A1A)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1063,22 +1076,43 @@ private fun WordGuessStatsDialog(
                     .testTag("wordguess_stats_dialog"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                TabRow(
+                    selectedTabIndex = WordGuessMode.entries.indexOf(selectedTab).coerceAtLeast(0),
+                    containerColor = Color.Transparent
+                ) {
+                    WordGuessMode.entries.forEach { mode ->
+                        val isSelected = selectedTab == mode
+                        Tab(
+                            selected = isSelected,
+                            onClick = { selectedTab = mode }
+                        ) {
+                            Text(
+                                text = mode.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.primaryText else colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    SummaryStatBox("Played", stats.played.toString(), colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Win %", "${stats.winPercentage}%", colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Streak", stats.currentStreak.toString(), colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Best", stats.maxStreak.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Played", current.played.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Win %", "${current.winPercentage}%", colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Streak", current.currentStreak.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Best", current.maxStreak.toString(), colors.primaryText, colors.secondaryText)
                 }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    )
+                    colors = CardDefaults.cardColors(containerColor = cardContainer)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -1090,9 +1124,9 @@ private fun WordGuessStatsDialog(
                             fontSize = 13.sp,
                             color = colors.primaryText
                         )
-                        stats.guessDistribution.forEachIndexed { idx, count ->
+                        current.guessDistribution.forEachIndexed { idx, count ->
                             val guessNum = idx + 1
-                            val isHighlighted = highlightedGuess == guessNum
+                            val isHighlighted = selectedTab == activeMode && highlightedGuess == guessNum
                             val barFraction = if (count == 0) 0.08f else (count.toFloat() / maxDist.toFloat()).coerceIn(0.12f, 1f)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1135,25 +1169,50 @@ private fun WordGuessStatsDialog(
                     }
                 }
 
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = cardContainer)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Best Time",
+                            fontSize = 14.sp,
+                            color = colors.secondaryText
+                        )
+                        Text(
+                            text = current.bestTimeSeconds?.let { "${it}s" } ?: "—",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primaryText
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(
-                        text = "Best Time: ${stats.bestTimeSeconds?.let { "${it}s" } ?: "—"}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.secondaryText
-                    )
-                    TextButton(onClick = onReset) {
-                        Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    TextButton(
+                        onClick = { onReset(selectedTab) },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
+                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }

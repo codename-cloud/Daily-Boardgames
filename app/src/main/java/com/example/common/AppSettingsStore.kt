@@ -240,10 +240,9 @@ object AppSettingsStore {
         }
     }
 
-    fun setDarkMode(context: Context, enabled: Boolean) {
+    fun setThemeMode(context: Context, mode: ThemeMode) {
         init(context)
-        val mode = if (enabled) ThemeMode.DARK else ThemeMode.LIGHT
-        if (!enabled) {
+        if (mode == ThemeMode.LIGHT) {
             prefs.edit()
                 .putString("theme_mode", mode.name)
                 .putBoolean("oled_mode", false)
@@ -253,6 +252,10 @@ object AppSettingsStore {
             prefs.edit().putString("theme_mode", mode.name).apply()
             _settings.update { it.copy(themeMode = mode) }
         }
+    }
+
+    fun setDarkMode(context: Context, enabled: Boolean) {
+        setThemeMode(context, if (enabled) ThemeMode.DARK else ThemeMode.LIGHT)
     }
 
     fun setOledMode(context: Context, enabled: Boolean) {

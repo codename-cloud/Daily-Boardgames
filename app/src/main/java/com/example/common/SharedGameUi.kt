@@ -257,7 +257,7 @@ fun ArcadeGameHUD(
                     IconButton(
                         onClick = onBackClick,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("back_to_home_button")
                     ) {
                         Icon(
@@ -282,7 +282,7 @@ fun ArcadeGameHUD(
                     IconButton(
                         onClick = onOpenSettings,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("game_settings_button")
                     ) {
                         Icon(
@@ -295,7 +295,7 @@ fun ArcadeGameHUD(
                     IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("stats_button")
                     ) {
                         Icon(

@@ -176,6 +176,11 @@ fun StartScreen(
         (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
     }
     val totalTrackedGames = trackedGames.size
+    val nextDailyGame = remember(trackedGames, dailyStreaks) {
+        trackedGames.firstOrNull { entry ->
+            !(dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
+        }
+    }
 
     LaunchedEffect(completedTodayCount, totalTrackedGames, settings.dailyWinsGames) {
         if (totalTrackedGames > 0 &&
@@ -239,6 +244,7 @@ fun StartScreen(
                         if (availableUpdate != null) {
                             Row(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(Color(0xFF16A34A))
                                     .clickable(
@@ -443,6 +449,7 @@ fun StartScreen(
                             ) {
                                 Row(
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(streakBg)
                                         .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
@@ -451,7 +458,7 @@ fun StartScreen(
                                             onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
                                             onClick = { showDailySweepStreakDialog = true }
                                         )
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                         .testTag("home_daily_sweep_streak_pill"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -474,10 +481,11 @@ fun StartScreen(
 
                                 Row(
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
                                         .clip(RoundedCornerShape(14.dp))
                                         .background(sweepBg)
                                         .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                         .testTag("home_daily_sweep_status_pill"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -496,6 +504,45 @@ fun StartScreen(
                                         color = sweepTextColor,
                                         maxLines = 1
                                     )
+                                }
+
+                                if (nextDailyGame != null) {
+                                    val shortcutLabel = if (nextDailyGame.isInProgress) {
+                                        "Resume: ${nextDailyGame.title}"
+                                    } else {
+                                        "Next: ${nextDailyGame.title}"
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(nextDailyGame.accentColor)
+                                            .clickable(
+                                                role = Role.Button,
+                                                onClickLabel = shortcutLabel,
+                                                onClick = { onSelectGame(nextDailyGame.destination) }
+                                            )
+                                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                                            .testTag("home_play_next_button"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = shortcutLabel,
+                                            fontFamily = OutfitFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -712,6 +759,8 @@ fun StartScreen(
             onTestFlagHaptic = { hapticManager.performFlagHaptic(settings.hapticStrength) },
             onToggleOledMode = { AppSettingsStore.setOledMode(context, it) },
             showThemeSection = true,
+            themeMode = settings.themeMode,
+            onSelectThemeMode = { AppSettingsStore.setThemeMode(context, it) },
             showSoundAndHapticsSection = true,
             showFlagHapticsSection = false,
             showConfirmRestartOption = true,

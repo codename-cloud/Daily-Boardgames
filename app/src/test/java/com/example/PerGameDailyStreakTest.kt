@@ -10,8 +10,15 @@ import com.example.common.ThemeMode
 import com.example.common.tutorialStepsFor
 import com.example.common.welcomeTutorialSteps
 import com.example.home.GameDestination
+import com.example.solitaire.SolitaireDrawMode
+import com.example.solitaire.SolitaireStatsRepository
+import com.example.spider.SpiderStatsRepository
+import com.example.spider.SpiderSuitMode
+import com.example.wordguess.WordGuessMode
+import com.example.wordguess.WordGuessStatsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -141,6 +148,14 @@ class PerGameDailyStreakTest {
         AppSettingsStore.init(fakeContext)
         assertEquals(ThemeMode.LIGHT, AppSettingsStore.settings.value.themeMode)
         assertFalse(AppSettingsStore.settings.value.isOledMode)
+
+        // Three-way selector restores System theme while keeping Light/Dark switching intact
+        AppSettingsStore.setThemeMode(fakeContext, ThemeMode.SYSTEM)
+        AppSettingsStore.setOledMode(fakeContext, true)
+        assertEquals(ThemeMode.SYSTEM, AppSettingsStore.settings.value.themeMode)
+        assertTrue(AppSettingsStore.settings.value.isOledMode)
+        assertTrue(AppSettingsStore.settings.value.resolveIsOled(systemDark = true))
+        assertFalse(AppSettingsStore.settings.value.resolveIsOled(systemDark = false))
     }
 
     @Test
@@ -405,6 +420,112 @@ class PerGameDailyStreakTest {
 
         AppSettingsStore.setAppLauncherIcon(fakeContext, AppLauncherIcon.CLOVER)
         assertEquals(AppLauncherIcon.CLOVER, AppSettingsStore.settings.value.appLauncherIcon)
+    }
+
+    @Test
+    fun testSolitairePerModeStatsMigrationAndSelectiveReset() {
+        val fakeContext = InMemoryPrefsContext()
+        val prefs = fakeContext.getSharedPreferences("solitaire_stats_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putInt("played", 5)
+            .putInt("won", 3)
+            .putInt("best_time", 88)
+            .putInt("best_moves", 92)
+            .putInt("curr_streak", 2)
+            .putInt("max_streak", 3)
+            .putString("in_progress_board_json", "{\"saved\":true}")
+            .apply()
+
+        val repo = SolitaireStatsRepository(fakeContext)
+        val draw1Legacy = repo.getStats(SolitaireDrawMode.DRAW_1)
+        assertEquals(5, draw1Legacy.played)
+        assertEquals(3, draw1Legacy.won)
+        assertEquals(88, draw1Legacy.bestTimeSeconds)
+        assertEquals(92, draw1Legacy.bestMoves)
+        assertEquals(0, repo.getStats(SolitaireDrawMode.DRAW_3).played)
+
+        val draw3AfterWin = repo.recordGameFinished(
+            mode = SolitaireDrawMode.DRAW_3,
+            won = true,
+            timeSeconds = 110,
+            moves = 120
+        )
+        assertEquals(1, draw3AfterWin.played)
+        assertEquals(1, draw3AfterWin.won)
+        assertEquals(110, draw3AfterWin.bestTimeSeconds)
+        assertEquals(5, repo.getStats(SolitaireDrawMode.DRAW_1).played)
+
+        // Resetting Draw 1 clears Draw 1 + legacy keys, leaves Draw 3 and in-progress board intact
+        repo.resetStats(SolitaireDrawMode.DRAW_1)
+        assertEquals(0, repo.getStats(SolitaireDrawMode.DRAW_1).played)
+        assertNull(repo.getStats(SolitaireDrawMode.DRAW_1).bestTimeSeconds)
+        assertEquals(1, repo.getStats(SolitaireDrawMode.DRAW_3).played)
+        assertEquals("{\"saved\":true}", prefs.getString("in_progress_board_json", null))
+    }
+
+    @Test
+    fun testSpiderPerModeStatsMigrationAndSelectiveReset() {
+        val fakeContext = InMemoryPrefsContext()
+        val prefs = fakeContext.getSharedPreferences("spider_stats_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putInt("played", 4)
+            .putInt("won", 2)
+            .putInt("best_time", 240)
+            .putString("in_progress_board_json", "{\"spider\":1}")
+            .apply()
+
+        val repo = SpiderStatsRepository(fakeContext)
+        assertEquals(4, repo.getStats(SpiderSuitMode.ONE_SUIT).played)
+        assertEquals(240, repo.getStats(SpiderSuitMode.ONE_SUIT).bestTimeSeconds)
+        assertEquals(0, repo.getStats(SpiderSuitMode.TWO_SUITS).played)
+        assertEquals(0, repo.getStats(SpiderSuitMode.FOUR_SUITS).played)
+
+        repo.recordGameFinished(SpiderSuitMode.FOUR_SUITS, won = true, timeSeconds = 300, moves = 180)
+        assertEquals(1, repo.getStats(SpiderSuitMode.FOUR_SUITS).won)
+        assertEquals(4, repo.getStats(SpiderSuitMode.ONE_SUIT).played)
+
+        repo.resetStats(SpiderSuitMode.ONE_SUIT)
+        assertEquals(0, repo.getStats(SpiderSuitMode.ONE_SUIT).played)
+        assertEquals(1, repo.getStats(SpiderSuitMode.FOUR_SUITS).won)
+        assertEquals("{\"spider\":1}", prefs.getString("in_progress_board_json", null))
+    }
+
+    @Test
+    fun testWordGuessPerModeStatsMigrationAndSelectiveReset() {
+        val fakeContext = InMemoryPrefsContext()
+        val prefs = fakeContext.getSharedPreferences("word_guess_stats_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putInt("played", 7)
+            .putInt("won", 6)
+            .putInt("best_time", 34)
+            .putInt("dist_3", 4)
+            .putBoolean("hard_mode", true)
+            .putString("in_progress_board_json", "{\"wg\":1}")
+            .apply()
+
+        val repo = WordGuessStatsRepository(fakeContext)
+        val standardStats = repo.getStats(WordGuessMode.STANDARD)
+        assertEquals(7, standardStats.played)
+        assertEquals(6, standardStats.won)
+        assertEquals(34, standardStats.bestTimeSeconds)
+        assertEquals(4, standardStats.guessDistribution[2])
+        assertEquals(0, repo.getStats(WordGuessMode.HARD).played)
+
+        val hardStats = repo.recordGameFinished(
+            mode = WordGuessMode.HARD,
+            won = true,
+            guessesUsed = 4,
+            timeSeconds = 52
+        )
+        assertEquals(1, hardStats.won)
+        assertEquals(1, hardStats.guessDistribution[3])
+        assertEquals(7, repo.getStats(WordGuessMode.STANDARD).played)
+
+        repo.resetStats(WordGuessMode.STANDARD)
+        assertEquals(0, repo.getStats(WordGuessMode.STANDARD).played)
+        assertEquals(1, repo.getStats(WordGuessMode.HARD).won)
+        assertTrue(repo.isHardModePreferred())
+        assertEquals("{\"wg\":1}", prefs.getString("in_progress_board_json", null))
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

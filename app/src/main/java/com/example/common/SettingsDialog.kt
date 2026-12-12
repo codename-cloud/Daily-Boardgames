@@ -64,6 +64,8 @@ fun SettingsDialog(
     isSoundEnabled: Boolean? = null,
     onToggleSound: ((Boolean) -> Unit)? = null,
     showThemeSection: Boolean = false,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onSelectThemeMode: ((ThemeMode) -> Unit)? = null,
     showSoundAndHapticsSection: Boolean = false,
     showFlagHapticsSection: Boolean = false,
     onOpenTutorial: (() -> Unit)? = null,
@@ -173,7 +175,7 @@ fun SettingsDialog(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 AppSettingsFolderCard(
                                     title = "Look and Feel",
-                                    subtitle = "Dark mode, OLED, sound, vibrations & app icon",
+                                    subtitle = "Theme, OLED, sound, vibrations & app icon",
                                     icon = Icons.Default.Palette,
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     containerColor = folderCardColor,
@@ -219,10 +221,10 @@ fun SettingsDialog(
                             var hasPrevious = false
                             if (showThemeSection) {
                                 ThemeSettingsSection(
-                                    isDarkMode = isDarkMode,
+                                    themeMode = themeMode,
                                     isOledMode = isOledMode,
-                                    effectiveOledMode = effectiveOledMode,
-                                    onToggleDarkMode = { AppSettingsStore.setDarkMode(context, it) },
+                                    onSelectThemeMode = onSelectThemeMode
+                                        ?: { mode -> AppSettingsStore.setThemeMode(context, mode) },
                                     onToggleOledMode = onToggleOledMode,
                                     titleColor = titleColor,
                                     subTextColor = subTextColor
@@ -314,10 +316,10 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         ThemeSettingsSection(
-                            isDarkMode = isDarkMode,
+                            themeMode = themeMode,
                             isOledMode = isOledMode,
-                            effectiveOledMode = effectiveOledMode,
-                            onToggleDarkMode = { AppSettingsStore.setDarkMode(context, it) },
+                            onSelectThemeMode = onSelectThemeMode
+                                ?: { mode -> AppSettingsStore.setThemeMode(context, mode) },
                             onToggleOledMode = onToggleOledMode,
                             titleColor = titleColor,
                             subTextColor = subTextColor

@@ -31,6 +31,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,6 +81,7 @@ import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -350,9 +353,10 @@ fun SpiderScreen(
 
     if (uiState.showStatsDialog) {
         SpiderStatsDialog(
-            stats = uiState.stats,
+            stats = uiState.statsByMode,
+            initialMode = uiState.game.suitMode,
             isOledMode = uiState.isOledMode,
-            onReset = { viewModel.resetStats() },
+            onReset = { mode -> viewModel.resetStats(mode) },
             onDismiss = { viewModel.showStatsDialog(false) }
         )
     }
@@ -671,12 +675,17 @@ private fun computeSpiderCascadeOffsets(
 
 @Composable
 private fun SpiderStatsDialog(
-    stats: SpiderStats,
+    stats: Map<SpiderSuitMode, SpiderStats>,
+    initialMode: SpiderSuitMode,
     isOledMode: Boolean,
-    onReset: () -> Unit,
+    onReset: (SpiderSuitMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    var selectedTab by remember { mutableStateOf(initialMode) }
+    val current = stats[selectedTab] ?: SpiderStats()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.dialogSurface,
@@ -689,25 +698,56 @@ private fun SpiderStatsDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("spider_stats_dialog")
+            ) {
+                TabRow(
+                    selectedTabIndex = SpiderSuitMode.entries.indexOf(selectedTab).coerceAtLeast(0),
+                    containerColor = Color.Transparent
+                ) {
+                    SpiderSuitMode.entries.forEach { mode ->
+                        val isSelected = selectedTab == mode
+                        Tab(
+                            selected = isSelected,
+                            onClick = { selectedTab = mode }
+                        ) {
+                            Text(
+                                text = mode.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.primaryText else colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 2.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = if (effectiveOled) {
+                            Color(0xFF1A1A1A)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        }
                     )
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        SpiderStatLine("Games Played", stats.played.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Games Won", stats.won.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Win Rate", "${stats.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Best Time", stats.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Fewest Moves", stats.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Current Streak", stats.currentStreak.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Best Streak", stats.maxStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Games Won", current.won.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Fewest Moves", current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -715,14 +755,20 @@ private fun SpiderStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onReset) {
-                        Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    TextButton(
+                        onClick = { onReset(selectedTab) },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
+                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }

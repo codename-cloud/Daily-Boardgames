@@ -1287,6 +1287,7 @@ private fun WordConnectStatsDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1325,50 +1326,75 @@ private fun WordConnectStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = if (effectiveOled) {
+                            Color(0xFF1A1A1A)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        }
                     )
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Current Puzzle",
-                            fontSize = 13.sp,
-                            color = colors.secondaryText
-                        )
-                        Text(
-                            text = "#${stats.currentPuzzleNumber}",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = colors.primaryText
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Current Puzzle",
+                                fontSize = 14.sp,
+                                color = colors.secondaryText
+                            )
+                            Text(
+                                text = "#${stats.currentPuzzleNumber}",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = colors.primaryText
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Best Time",
+                                fontSize = 14.sp,
+                                color = colors.secondaryText
+                            )
+                            Text(
+                                text = stats.bestTimeSeconds?.let { "${it}s" } ?: "—",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.primaryText
+                            )
+                        }
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(
-                        text = "Best Time: ${stats.bestTimeSeconds?.let { "${it}s" } ?: "—"}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.secondaryText
-                    )
-                    TextButton(onClick = onReset) {
+                    TextButton(
+                        onClick = onReset,
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
                         Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }

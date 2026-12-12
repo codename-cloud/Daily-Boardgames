@@ -26,6 +26,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,6 +70,7 @@ import com.example.common.Handedness
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
+import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -337,9 +340,10 @@ fun SolitaireScreen(
 
     if (uiState.showStatsDialog) {
         SolitaireStatsDialog(
-            stats = uiState.stats,
+            stats = uiState.statsByMode,
+            initialMode = uiState.game.drawMode,
             isOledMode = uiState.isOledMode,
-            onReset = { viewModel.resetStats() },
+            onReset = { mode -> viewModel.resetStats(mode) },
             onDismiss = { viewModel.showStatsDialog(false) }
         )
     }
@@ -742,12 +746,17 @@ private fun computeCascadeOffsets(
 
 @Composable
 private fun SolitaireStatsDialog(
-    stats: SolitaireStats,
+    stats: Map<SolitaireDrawMode, SolitaireStats>,
+    initialMode: SolitaireDrawMode,
     isOledMode: Boolean,
-    onReset: () -> Unit,
+    onReset: (SolitaireDrawMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    var selectedTab by remember { mutableStateOf(initialMode) }
+    val current = stats[selectedTab] ?: SolitaireStats()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.dialogSurface,
@@ -760,25 +769,56 @@ private fun SolitaireStatsDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("solitaire_stats_dialog")
+            ) {
+                TabRow(
+                    selectedTabIndex = SolitaireDrawMode.entries.indexOf(selectedTab).coerceAtLeast(0),
+                    containerColor = Color.Transparent
+                ) {
+                    SolitaireDrawMode.entries.forEach { mode ->
+                        val isSelected = selectedTab == mode
+                        Tab(
+                            selected = isSelected,
+                            onClick = { selectedTab = mode }
+                        ) {
+                            Text(
+                                text = mode.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.primaryText else colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isOledMode) Color(0xFF1A1A1A) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = if (effectiveOled) {
+                            Color(0xFF1A1A1A)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        }
                     )
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        StatLine("Games Played", stats.played.toString(), colors.secondaryText, colors.primaryText)
-                        StatLine("Games Won", stats.won.toString(), colors.secondaryText, colors.primaryText)
-                        StatLine("Win Rate", "${stats.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        StatLine("Best Time", stats.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
-                        StatLine("Fewest Moves", stats.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
-                        StatLine("Current Streak", stats.currentStreak.toString(), colors.secondaryText, colors.primaryText)
-                        StatLine("Best Streak", stats.maxStreak.toString(), colors.secondaryText, colors.primaryText)
+                        StatLine("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
+                        StatLine("Games Won", current.won.toString(), colors.secondaryText, colors.primaryText)
+                        StatLine("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
+                        StatLine("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        StatLine("Fewest Moves", current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
+                        StatLine("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
+                        StatLine("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -786,14 +826,20 @@ private fun SolitaireStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onReset) {
-                        Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    TextButton(
+                        onClick = { onReset(selectedTab) },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
+                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }

@@ -19,18 +19,33 @@ class SolitaireStatsRepository(context: Context) {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
     }
 
-    fun getStats(): SolitaireStats {
-        val played = prefs.getInt("played", 0)
-        val won = prefs.getInt("won", 0)
-        val bestTime = prefs.getInt("best_time", -1).let { if (it > 0) it else null }
-        val bestMoves = prefs.getInt("best_moves", -1).let { if (it > 0) it else null }
-        val currStreak = prefs.getInt("curr_streak", 0)
-        val maxStreak = prefs.getInt("max_streak", 0)
+    fun getStats(mode: SolitaireDrawMode = SolitaireDrawMode.DRAW_1): SolitaireStats {
+        val prefix = "${mode.name}_"
+        val useLegacy = mode == SolitaireDrawMode.DRAW_1 &&
+            !prefs.contains("${prefix}played") &&
+            prefs.contains("played")
+        val keyPrefix = if (useLegacy) "" else prefix
+
+        val played = prefs.getInt("${keyPrefix}played", 0)
+        val won = prefs.getInt("${keyPrefix}won", 0)
+        val bestTime = prefs.getInt("${keyPrefix}best_time", -1).let { if (it > 0) it else null }
+        val bestMoves = prefs.getInt("${keyPrefix}best_moves", -1).let { if (it > 0) it else null }
+        val currStreak = prefs.getInt("${keyPrefix}curr_streak", 0)
+        val maxStreak = prefs.getInt("${keyPrefix}max_streak", 0)
         return SolitaireStats(played, won, bestTime, bestMoves, currStreak, maxStreak)
     }
 
-    fun recordGameFinished(won: Boolean, timeSeconds: Int, moves: Int): SolitaireStats {
-        val current = getStats()
+    fun getAllStats(): Map<SolitaireDrawMode, SolitaireStats> {
+        return SolitaireDrawMode.entries.associateWith { getStats(it) }
+    }
+
+    fun recordGameFinished(
+        mode: SolitaireDrawMode = SolitaireDrawMode.DRAW_1,
+        won: Boolean,
+        timeSeconds: Int,
+        moves: Int
+    ): SolitaireStats {
+        val current = getStats(mode)
         val newPlayed = current.played + 1
         val newWon = if (won) current.won + 1 else current.won
         val newBestTime = if (won) {
@@ -42,13 +57,14 @@ class SolitaireStatsRepository(context: Context) {
         val newCurrStreak = if (won) current.currentStreak + 1 else 0
         val newMaxStreak = maxOf(current.maxStreak, newCurrStreak)
 
+        val prefix = "${mode.name}_"
         prefs.edit().apply {
-            putInt("played", newPlayed)
-            putInt("won", newWon)
-            if (newBestTime != null) putInt("best_time", newBestTime)
-            if (newBestMoves != null) putInt("best_moves", newBestMoves)
-            putInt("curr_streak", newCurrStreak)
-            putInt("max_streak", newMaxStreak)
+            putInt("${prefix}played", newPlayed)
+            putInt("${prefix}won", newWon)
+            if (newBestTime != null) putInt("${prefix}best_time", newBestTime)
+            if (newBestMoves != null) putInt("${prefix}best_moves", newBestMoves)
+            putInt("${prefix}curr_streak", newCurrStreak)
+            putInt("${prefix}max_streak", newMaxStreak)
             apply()
         }
         return SolitaireStats(newPlayed, newWon, newBestTime, newBestMoves, newCurrStreak, newMaxStreak)
@@ -116,15 +132,28 @@ class SolitaireStatsRepository(context: Context) {
         )
     }
 
-    fun resetStats() {
-        val inProgress = prefs.getString(KEY_IN_PROGRESS_GAME, null)
-        prefs.edit()
-            .clear()
-            .apply {
-                if (inProgress != null) {
-                    putString(KEY_IN_PROGRESS_GAME, inProgress)
-                }
+    fun resetStats(mode: SolitaireDrawMode) {
+        val prefix = "${mode.name}_"
+        prefs.edit().apply {
+            remove("${prefix}played")
+            remove("${prefix}won")
+            remove("${prefix}best_time")
+            remove("${prefix}best_moves")
+            remove("${prefix}curr_streak")
+            remove("${prefix}max_streak")
+            if (mode == SolitaireDrawMode.DRAW_1) {
+                remove("played")
+                remove("won")
+                remove("best_time")
+                remove("best_moves")
+                remove("curr_streak")
+                remove("max_streak")
             }
-            .apply()
+            apply()
+        }
+    }
+
+    fun resetStats() {
+        SolitaireDrawMode.entries.forEach { resetStats(it) }
     }
 }

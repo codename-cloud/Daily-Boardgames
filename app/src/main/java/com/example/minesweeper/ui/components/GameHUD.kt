@@ -206,7 +206,7 @@ fun GameHUD(
                         IconButton(
                             onClick = onBackToHome,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .testTag("back_to_home_button")
                         ) {
                             Icon(
@@ -233,7 +233,7 @@ fun GameHUD(
                     IconButton(
                         onClick = onOpenHapticSettings,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("haptic_settings_button")
                     ) {
                         Icon(
@@ -246,7 +246,7 @@ fun GameHUD(
                     IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("stats_button")
                     ) {
                         Icon(

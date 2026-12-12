@@ -33,7 +33,7 @@ data class SolitaireUiState(
     val isHapticsEnabled: Boolean = true,
     val handedness: Handedness = Handedness.LEFT_HANDED,
     val dailyStreak: DailyStreak = DailyStreak(),
-    val stats: SolitaireStats = SolitaireStats(),
+    val statsByMode: Map<SolitaireDrawMode, SolitaireStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
@@ -72,7 +72,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.solitaireHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -97,7 +97,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     isAutoCompleting = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats()
+                    statsByMode = statsRepository.getAllStats()
                 )
             }
             return
@@ -142,6 +142,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     fun startNewGame(drawMode: SolitaireDrawMode = _uiState.value.game.drawMode) {
         if (currentGameRecorded.not() && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
+                mode = _uiState.value.game.drawMode,
                 won = false,
                 timeSeconds = _uiState.value.timerSeconds,
                 moves = _uiState.value.game.moves
@@ -166,7 +167,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 isAutoCompleting = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -349,7 +350,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun showStatsDialog(show: Boolean) {
         _uiState.update {
-            it.copy(showStatsDialog = show, stats = statsRepository.getStats())
+            it.copy(showStatsDialog = show, statsByMode = statsRepository.getAllStats())
         }
     }
 
@@ -361,9 +362,9 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(showVictoryDialog = false) }
     }
 
-    fun resetStats() {
-        statsRepository.resetStats()
-        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+    fun resetStats(mode: SolitaireDrawMode) {
+        statsRepository.resetStats(mode)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats()) }
     }
 
     private fun applyMove(
@@ -392,7 +393,9 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             currentGameRecorded = true
             statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
+            val mode = currentState.game.drawMode
             val updatedStats = statsRepository.recordGameFinished(
+                mode = mode,
                 won = true,
                 timeSeconds = time,
                 moves = next.moves
@@ -413,7 +416,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     canUndo = false,
                     canAutoComplete = false,
                     isAutoCompleting = false,
-                    stats = updatedStats,
+                    statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
                     showDailyStreakDialog = isFirstWinToday,

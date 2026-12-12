@@ -1,5 +1,14 @@
 package com.example.wordguess
 
+enum class WordGuessMode(val isHardMode: Boolean, val label: String) {
+    STANDARD(false, "Standard"),
+    HARD(true, "Hard");
+
+    companion object {
+        fun fromHardMode(isHardMode: Boolean): WordGuessMode = if (isHardMode) HARD else STANDARD
+    }
+}
+
 enum class LetterEvaluation {
     EMPTY,
     TYPED,

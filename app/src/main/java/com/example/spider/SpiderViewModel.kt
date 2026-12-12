@@ -32,7 +32,7 @@ data class SpiderUiState(
     val isHapticsEnabled: Boolean = true,
     val handedness: Handedness = Handedness.RIGHT_HANDED,
     val dailyStreak: DailyStreak = DailyStreak(),
-    val stats: SpiderStats = SpiderStats(),
+    val statsByMode: Map<SpiderSuitMode, SpiderStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
@@ -71,7 +71,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.spiderHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -95,7 +95,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     stockBlockedMessage = null,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats()
+                    statsByMode = statsRepository.getAllStats()
                 )
             }
             return
@@ -136,6 +136,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     fun startNewGame(suitMode: SpiderSuitMode = _uiState.value.game.suitMode) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
+                mode = _uiState.value.game.suitMode,
                 won = false,
                 timeSeconds = _uiState.value.timerSeconds,
                 moves = _uiState.value.game.moves
@@ -159,7 +160,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 stockBlockedMessage = null,
                 isNewBestTime = false,
                 showVictoryDialog = false,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -288,7 +289,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun showStatsDialog(show: Boolean) {
         _uiState.update {
-            it.copy(showStatsDialog = show, stats = statsRepository.getStats())
+            it.copy(showStatsDialog = show, statsByMode = statsRepository.getAllStats())
         }
     }
 
@@ -300,9 +301,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(showVictoryDialog = false) }
     }
 
-    fun resetStats() {
-        statsRepository.resetStats()
-        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+    fun resetStats(mode: SpiderSuitMode) {
+        statsRepository.resetStats(mode)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats()) }
     }
 
     private fun showStockBlockedNotice(message: String) {
@@ -335,6 +336,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
             val updatedStats = statsRepository.recordGameFinished(
+                mode = currentState.game.suitMode,
                 won = true,
                 timeSeconds = time,
                 moves = next.moves
@@ -357,7 +359,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     selection = null,
                     canUndo = false,
                     stockBlockedMessage = null,
-                    stats = updatedStats,
+                    statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
                     showDailyStreakDialog = isFirstWinToday,

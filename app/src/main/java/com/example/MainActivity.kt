@@ -184,7 +184,10 @@ private fun HomeDestinationContent(
     val nonogramState by nonogramViewModel.uiState.collectAsStateWithLifecycle()
 
     val mineWins = mineState.stats.values.sumOf { it.won }
+    val solitaireWins = solitaireState.statsByMode.values.sumOf { it.won }
+    val spiderWins = spiderState.statsByMode.values.sumOf { it.won }
     val sudokuWins = sudokuState.stats.values.sumOf { it.won }
+    val wordGuessWins = wordGuessState.statsByMode.values.sumOf { it.won }
     val nonogramWins = nonogramState.stats.values.sumOf { it.won }
 
     val menuEntries = listOf(
@@ -209,16 +212,19 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.SOLITAIRE,
             title = "Solitaire",
-            wins = solitaireState.stats.won,
+            wins = solitaireWins,
             dailyStreak = solitaireState.dailyStreak,
             isInProgress = solitaireState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF16A34A),
             testTag = "game_card_solitaire",
             statsSummary = GameOverviewStats(
-                played = solitaireState.stats.played,
-                won = solitaireState.stats.won,
-                bestTimeSeconds = solitaireState.stats.bestTimeSeconds,
-                bestStreak = maxOf(solitaireState.stats.maxStreak, solitaireState.dailyStreak.longestStreak)
+                played = solitaireState.statsByMode.values.sumOf { it.played },
+                won = solitaireWins,
+                bestTimeSeconds = solitaireState.statsByMode.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    solitaireState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    solitaireState.dailyStreak.longestStreak
+                )
             )
         ),
         GameMenuEntry(
@@ -239,16 +245,19 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.SPIDER_SOLITAIRE,
             title = "Spider Solitaire",
-            wins = spiderState.stats.won,
+            wins = spiderWins,
             dailyStreak = spiderState.dailyStreak,
             isInProgress = spiderState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF7C3AED),
             testTag = "game_card_spider_solitaire",
             statsSummary = GameOverviewStats(
-                played = spiderState.stats.played,
-                won = spiderState.stats.won,
-                bestTimeSeconds = spiderState.stats.bestTimeSeconds,
-                bestStreak = maxOf(spiderState.stats.maxStreak, spiderState.dailyStreak.longestStreak)
+                played = spiderState.statsByMode.values.sumOf { it.played },
+                won = spiderWins,
+                bestTimeSeconds = spiderState.statsByMode.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    spiderState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    spiderState.dailyStreak.longestStreak
+                )
             )
         ),
         GameMenuEntry(
@@ -272,16 +281,19 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.WORD_GUESS,
             title = "Word Guess",
-            wins = wordGuessState.stats.won,
+            wins = wordGuessWins,
             dailyStreak = wordGuessState.dailyStreak,
             isInProgress = wordGuessState.status == GameStatus.RUNNING,
             accentColor = Color(0xFFE11D48),
             testTag = "game_card_word_guess",
             statsSummary = GameOverviewStats(
-                played = wordGuessState.stats.played,
-                won = wordGuessState.stats.won,
-                bestTimeSeconds = wordGuessState.stats.bestTimeSeconds,
-                bestStreak = maxOf(wordGuessState.stats.maxStreak, wordGuessState.dailyStreak.longestStreak)
+                played = wordGuessState.statsByMode.values.sumOf { it.played },
+                won = wordGuessWins,
+                bestTimeSeconds = wordGuessState.statsByMode.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
+                bestStreak = maxOf(
+                    wordGuessState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
+                    wordGuessState.dailyStreak.longestStreak
+                )
             )
         ),
         GameMenuEntry(

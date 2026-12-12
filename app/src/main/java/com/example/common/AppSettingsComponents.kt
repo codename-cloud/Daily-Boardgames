@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.home.GameDestination
+import com.example.ui.theme.LocalIsDarkTheme
 
 internal enum class AppSettingsPage {
     LANDING,
@@ -176,45 +177,107 @@ internal fun SettingsSwitchRow(
 
 @Composable
 internal fun ThemeSettingsSection(
-    isDarkMode: Boolean,
+    themeMode: ThemeMode,
     isOledMode: Boolean,
-    effectiveOledMode: Boolean,
-    onToggleDarkMode: (Boolean) -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleOledMode: (Boolean) -> Unit,
     titleColor: Color,
     subTextColor: Color
 ) {
-    SettingsSwitchRow(
-        title = "Dark Mode",
-        subtitle = if (isDarkMode) "Dark slate theme active" else "Light theme active",
-        checked = isDarkMode,
-        onCheckedChange = { enabled ->
-            onToggleDarkMode(enabled)
-            if (!enabled && isOledMode) {
-                onToggleOledMode(false)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    val canUseOled = themeMode != ThemeMode.LIGHT
+    val subtitleText = when (themeMode) {
+        ThemeMode.SYSTEM -> "Follows your device appearance"
+        ThemeMode.LIGHT -> "Always use light appearance"
+        ThemeMode.DARK -> "Always use dark appearance"
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "Appearance",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = subtitleText,
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+
+        val trackBg = if (effectiveOled) {
+            Color(0xFF1A1A1A)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        }
+
+        Surface(
+            color = trackBg,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, subTextColor.copy(alpha = 0.16f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("theme_mode_selector")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf(
+                    ThemeMode.SYSTEM to "System",
+                    ThemeMode.LIGHT to "Light",
+                    ThemeMode.DARK to "Dark"
+                ).forEach { (mode, label) ->
+                    val isSelected = themeMode == mode
+                    Surface(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = RoundedCornerShape(9.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable { onSelectThemeMode(mode) }
+                            .testTag("theme_mode_${mode.name.lowercase()}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = label,
+                                fontSize = 13.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.White else titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
-        },
-        titleColor = titleColor,
-        subTextColor = subTextColor,
-        switchTestTag = "dark_mode_switch"
-    )
+        }
+    }
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
     SettingsSwitchRow(
         title = "OLED Pure Black Mode",
-        subtitle = if (isDarkMode) {
-            "Pure #000000 theme for OLED screens"
+        subtitle = if (canUseOled) {
+            "Pure #000000 theme when dark mode is active"
         } else {
-            "Enable Dark Mode to use OLED Pure Black"
+            "Select System or Dark appearance to use OLED Pure Black"
         },
-        checked = effectiveOledMode,
+        checked = canUseOled && isOledMode,
         onCheckedChange = { enabled ->
-            if (isDarkMode) {
+            if (canUseOled) {
                 onToggleOledMode(enabled)
             }
         },
-        enabled = isDarkMode,
+        enabled = canUseOled,
         titleColor = titleColor,
         subTextColor = subTextColor,
         switchTestTag = "oled_mode_switch"
@@ -476,7 +539,7 @@ internal fun HomeOrderAndDailyWinsSection(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             if (onMoveGameOrder != null) {
                                 val canMoveUp = index > 0
@@ -485,7 +548,7 @@ internal fun HomeOrderAndDailyWinsSection(
                                     onClick = { onMoveGameOrder(game, -1) },
                                     enabled = canMoveUp,
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(48.dp)
                                         .testTag("move_game_up_${game.name.lowercase()}")
                                 ) {
                                     Icon(
@@ -499,7 +562,7 @@ internal fun HomeOrderAndDailyWinsSection(
                                     onClick = { onMoveGameOrder(game, 1) },
                                     enabled = canMoveDown,
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(48.dp)
                                         .testTag("move_game_down_${game.name.lowercase()}")
                                 ) {
                                     Icon(

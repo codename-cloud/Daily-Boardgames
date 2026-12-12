@@ -28,7 +28,7 @@ data class WordGuessUiState(
     val isHapticsEnabled: Boolean = true,
     val handedness: Handedness = Handedness.RIGHT_HANDED,
     val dailyStreak: DailyStreak = DailyStreak(),
-    val stats: WordGuessStats = WordGuessStats(),
+    val statsByMode: Map<WordGuessMode, WordGuessStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
     val feedbackMessage: String? = null,
     val shakeRowIndex: Int = -1,
@@ -72,7 +72,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.wordGuessHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -106,7 +106,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         revealRowIndex = -1,
                         showVictoryDialog = false,
                         showLossDialog = false,
-                        stats = statsRepository.getStats()
+                        statsByMode = statsRepository.getAllStats()
                     )
                 }
                 return
@@ -156,6 +156,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
     fun startNewGame(isHardMode: Boolean = statsRepository.isHardModePreferred()) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
+                mode = WordGuessMode.fromHardMode(_uiState.value.game.isHardMode),
                 won = false,
                 guessesUsed = _uiState.value.game.guessesUsed,
                 timeSeconds = _uiState.value.timerSeconds
@@ -179,7 +180,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 revealRowIndex = -1,
                 showVictoryDialog = false,
                 showLossDialog = false,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -253,6 +254,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     statsRepository.clearInProgressGame()
                     val time = _uiState.value.timerSeconds
                     val updatedStats = statsRepository.recordGameFinished(
+                        mode = WordGuessMode.fromHardMode(nextGame.isHardMode),
                         won = true,
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = time
@@ -272,7 +274,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         it.copy(
                             game = nextGame,
                             status = GameStatus.WON,
-                            stats = updatedStats,
+                            statsByMode = statsRepository.getAllStats(),
                             isNewBestTime = isNewBest,
                             dailyStreak = streak,
                             revealRowIndex = submittedRowIdx,
@@ -294,7 +296,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     timerJob?.cancel()
                     currentGameRecorded = true
                     statsRepository.clearInProgressGame()
-                    val updatedStats = statsRepository.recordGameFinished(
+                    statsRepository.recordGameFinished(
+                        mode = WordGuessMode.fromHardMode(nextGame.isHardMode),
                         won = false,
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = _uiState.value.timerSeconds
@@ -307,7 +310,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         it.copy(
                             game = nextGame,
                             status = GameStatus.LOST,
-                            stats = updatedStats,
+                            statsByMode = statsRepository.getAllStats(),
                             revealRowIndex = submittedRowIdx,
                             revealTrigger = it.revealTrigger + 1
                         )
@@ -353,7 +356,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun showStatsDialog(show: Boolean) {
         _uiState.update {
-            it.copy(showStatsDialog = show, stats = statsRepository.getStats())
+            it.copy(showStatsDialog = show, statsByMode = statsRepository.getAllStats())
         }
     }
 
@@ -369,9 +372,9 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(showLossDialog = false) }
     }
 
-    fun resetStats() {
-        statsRepository.resetStats()
-        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+    fun resetStats(mode: WordGuessMode) {
+        statsRepository.resetStats(mode)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats()) }
     }
 
     private fun triggerFeedback(message: String, durationMs: Long = 1800L) {

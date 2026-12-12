@@ -65,10 +65,6 @@ class SudokuStatsRepository(context: Context) {
             put("mistakes", saved.mistakes.coerceAtLeast(0))
             put("resetCount", saved.resetCount.coerceAtLeast(0))
             put("isNotesMode", saved.isNotesMode)
-            put("isDailyChallenge", saved.isDailyChallenge)
-            if (saved.dailyChallengeDate != null) {
-                put("dailyChallengeDate", saved.dailyChallengeDate)
-            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -113,9 +109,7 @@ class SudokuStatsRepository(context: Context) {
                 timerSeconds = obj.optInt("timerSeconds", 0),
                 mistakes = obj.optInt("mistakes", 0),
                 resetCount = obj.optInt("resetCount", 0),
-                isNotesMode = obj.optBoolean("isNotesMode", false),
-                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
-                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null }
+                isNotesMode = obj.optBoolean("isNotesMode", false)
             )
         } catch (_: Exception) {
             null

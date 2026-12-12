@@ -9,9 +9,7 @@ data class FreeCellSavedGame(
     val game: FreeCellGameState,
     val initialDeal: FreeCellGameState,
     val timerSeconds: Int,
-    val isAutoFoundationEnabled: Boolean,
-    val isDailyChallenge: Boolean = false,
-    val dailyChallengeDate: String? = null
+    val isAutoFoundationEnabled: Boolean
 )
 
 class FreeCellStatsRepository(context: Context) {
@@ -63,10 +61,6 @@ class FreeCellStatsRepository(context: Context) {
             put("initialDeal", gameStateToJson(saved.initialDeal))
             put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
             put("isAutoFoundationEnabled", saved.isAutoFoundationEnabled)
-            put("isDailyChallenge", saved.isDailyChallenge)
-            if (saved.dailyChallengeDate != null) {
-                put("dailyChallengeDate", saved.dailyChallengeDate)
-            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -82,9 +76,7 @@ class FreeCellStatsRepository(context: Context) {
                 game = game,
                 initialDeal = initialDeal,
                 timerSeconds = obj.optInt("timerSeconds", 0),
-                isAutoFoundationEnabled = obj.optBoolean("isAutoFoundationEnabled", true),
-                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
-                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null }
+                isAutoFoundationEnabled = obj.optBoolean("isAutoFoundationEnabled", true)
             )
         } catch (_: Exception) {
             null

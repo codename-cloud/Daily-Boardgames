@@ -34,9 +34,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.example.cards.CardBackTheme
 import com.example.cards.EmptyCardSlot
@@ -50,6 +55,24 @@ import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
 private val TileSlateBackground = Color(0xFF111A2B)
+
+private fun centeredTileTextStyle(
+    fontSize: TextUnit,
+    fontFamily: FontFamily,
+    fontWeight: FontWeight,
+    textAlign: TextAlign = TextAlign.Center
+): TextStyle = TextStyle(
+    fontFamily = fontFamily,
+    fontWeight = fontWeight,
+    fontSize = fontSize,
+    lineHeight = fontSize,
+    textAlign = textAlign,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both
+    )
+)
 
 @Composable
 fun GameTileArtwork(
@@ -266,16 +289,12 @@ private fun MinesweeperTilePreview(tileH: Dp) {
                         when (cell) {
                             MinePreviewCell.ONE -> Text(
                                 text = "1",
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = digitSp,
+                                style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
                                 color = Color(0xFF60A5FA)
                             )
                             MinePreviewCell.TWO -> Text(
                                 text = "2",
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = digitSp,
+                                style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
                                 color = Color(0xFF4ADE80)
                             )
                             MinePreviewCell.FLAG -> MinesweeperFlagIcon(
@@ -334,9 +353,7 @@ private fun SudokuTilePreview(tileH: Dp) {
                         if (value.isNotEmpty()) {
                             Text(
                                 text = value,
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = digitSp,
+                                style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
                                 color = if (isUserEntry) Color(0xFF60A5FA) else Color.White
                             )
                         }
@@ -404,10 +421,10 @@ private fun WordGuessTilePreview(tileH: Dp) {
                     ) {
                         Text(
                             text = ch.toString(),
-                            fontFamily = OutfitFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = letterSp,
-                            color = Color.White
+                            style = centeredTileTextStyle(letterSp, OutfitFontFamily, FontWeight.ExtraBold),
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -430,11 +447,11 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
         horizontalArrangement = Arrangement.spacedBy(tileW * 0.06f),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Mini intersecting crossword: P L A Y (row 0) + L I N K (col 1)
+        // Mini intersecting crossword using only wheel letters (P, L, A, Y): P L A Y + L A P
         val crossRows: List<List<Char?>> = listOf(
             listOf('P', 'L', 'A', 'Y'),
-            listOf(null, 'I', null, null),
-            listOf(null, 'N', null, null)
+            listOf(null, 'A', null, null),
+            listOf(null, 'P', null, null)
         )
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             crossRows.forEachIndexed { r, row ->
@@ -443,7 +460,7 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                         if (ch == null) {
                             Spacer(modifier = Modifier.size(cellSize))
                         } else {
-                            val isFilled = r == 0 || ch == 'I'
+                            val isFilled = r == 0 || r == 1
                             Box(
                                 modifier = Modifier
                                     .size(cellSize)
@@ -458,10 +475,10 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                             ) {
                                 Text(
                                     text = if (isFilled) ch.toString() else "",
-                                    fontFamily = OutfitFontFamily,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = letterSp,
-                                    color = Color.White
+                                    style = centeredTileTextStyle(letterSp, OutfitFontFamily, FontWeight.ExtraBold),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -510,10 +527,10 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                 ) {
                     Text(
                         text = letter,
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = wheelLetterSp,
-                        color = Color.White
+                        style = centeredTileTextStyle(wheelLetterSp, OutfitFontFamily, FontWeight.ExtraBold),
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -523,9 +540,11 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
 
 @Composable
 private fun NonogramTilePreview(tileH: Dp) {
-    val cellSize = tileH * 0.132f
+    val cellSize = tileH * 0.124f
+    val colGutterH = cellSize * 1.15f
+    val rowGutterW = cellSize * 2.15f
     val density = LocalDensity.current
-    val clueSp = with(density) { (cellSize * 0.58f).toSp() }
+    val clueSp = with(density) { (cellSize * 0.56f).toSp() }
 
     val rowClues = listOf("1 1", "5", "5", "3", "1")
     val colClues = listOf("2", "4", "4", "4", "2")
@@ -551,16 +570,16 @@ private fun NonogramTilePreview(tileH: Dp) {
             colClues.forEachIndexed { idx, clue ->
                 Box(
                     modifier = Modifier
-                        .size(width = cellSize, height = cellSize * 0.95f)
+                        .size(width = cellSize, height = colGutterH)
                         .background(if (idx % 2 == 1) Color(0xFF1E293B) else Color(0xFF172133)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = clue,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = clueSp,
-                        color = Color(0xFFF8FAFC)
+                        style = centeredTileTextStyle(clueSp, JetBrainsMonoFontFamily, FontWeight.Bold),
+                        color = Color(0xFFF8FAFC),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -578,18 +597,22 @@ private fun NonogramTilePreview(tileH: Dp) {
                 rowClues.forEachIndexed { r, clue ->
                     Box(
                         modifier = Modifier
-                            .size(width = cellSize * 1.7f, height = cellSize)
+                            .size(width = rowGutterW, height = cellSize)
                             .background(if (r % 2 == 1) Color(0xFF1E293B) else Color(0xFF172133))
-                            .padding(end = 2.dp),
+                            .padding(end = (cellSize * 0.22f).coerceAtLeast(1.5.dp)),
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Text(
                             text = clue,
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = clueSp,
+                            style = centeredTileTextStyle(
+                                clueSp,
+                                JetBrainsMonoFontFamily,
+                                FontWeight.Bold,
+                                textAlign = TextAlign.End
+                            ),
                             color = Color(0xFFF8FAFC),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

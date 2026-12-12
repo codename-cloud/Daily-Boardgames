@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
-import com.example.common.DailyChallengeHelper
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -39,10 +38,7 @@ data class SolitaireUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false,
-    val isDailyChallenge: Boolean = false,
-    val dailyChallengeDate: String? = null,
-    val isDailyChallengeCompletedToday: Boolean = false
+    val showVictoryDialog: Boolean = false
 )
 
 class SolitaireViewModel(application: Application) : AndroidViewModel(application) {
@@ -69,7 +65,6 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         AppSettingsStore.reloadFromPrefs()
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
-        val dailyChallengeDone = AppSettingsStore.isDailyChallengeCompletedToday(GameDestination.SOLITAIRE)
         _uiState.update {
             it.copy(
                 isOledMode = settings.isOledMode,
@@ -77,8 +72,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 isHapticsEnabled = settings.isHapticsEnabled,
                 handedness = settings.solitaireHandedness,
                 dailyStreak = streak,
-                stats = statsRepository.getStats(),
-                isDailyChallengeCompletedToday = dailyChallengeDone
+                stats = statsRepository.getStats()
             )
         }
     }
@@ -91,9 +85,6 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             undoStack.clear()
             currentGameRecorded = false
             initialDeal = saved.initialDeal
-            val todayKey = DailyChallengeHelper.todayDateKey()
-            val restoredDaily = saved.isDailyChallenge && saved.dailyChallengeDate == todayKey
-            val restoredDailyDate = if (restoredDaily) todayKey else null
             _uiState.update {
                 it.copy(
                     game = saved.game,
@@ -106,13 +97,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     isAutoCompleting = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats(),
-                    isDailyChallenge = restoredDaily,
-                    dailyChallengeDate = restoredDailyDate,
-                    isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
-                        GameDestination.SOLITAIRE,
-                        todayKey
-                    )
+                    stats = statsRepository.getStats()
                 )
             }
             return
@@ -149,9 +134,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             SolitaireSavedGame(
                 game = state.game,
                 initialDeal = initialDeal,
-                timerSeconds = state.timerSeconds,
-                isDailyChallenge = state.isDailyChallenge,
-                dailyChallengeDate = state.dailyChallengeDate
+                timerSeconds = state.timerSeconds
             )
         )
     }
@@ -183,68 +166,8 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 isAutoCompleting = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
-                stats = statsRepository.getStats(),
-                isDailyChallenge = false,
-                dailyChallengeDate = null
+                stats = statsRepository.getStats()
             )
-        }
-    }
-
-    fun startDailyChallenge() {
-        if (currentGameRecorded.not() && _uiState.value.status == GameStatus.RUNNING) {
-            statsRepository.recordGameFinished(
-                won = false,
-                timeSeconds = _uiState.value.timerSeconds,
-                moves = _uiState.value.game.moves
-            )
-        }
-        timerJob?.cancel()
-        autoCompleteJob?.cancel()
-        undoStack.clear()
-        currentGameRecorded = false
-        statsRepository.clearInProgressGame()
-        val todayKey = DailyChallengeHelper.todayDateKey()
-        initialDeal = SolitaireEngine.newDeal(
-            drawMode = SolitaireDrawMode.DRAW_1,
-            seed = DailyChallengeHelper.dailySeedFor(GameDestination.SOLITAIRE, todayKey)
-        )
-
-        _uiState.update {
-            it.copy(
-                game = initialDeal,
-                dealGeneration = it.dealGeneration + 1,
-                status = GameStatus.READY,
-                timerSeconds = 0,
-                selection = null,
-                canUndo = false,
-                canAutoComplete = false,
-                isAutoCompleting = false,
-                isNewBestTime = false,
-                showVictoryDialog = false,
-                stats = statsRepository.getStats(),
-                isDailyChallenge = true,
-                dailyChallengeDate = todayKey,
-                isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
-                    GameDestination.SOLITAIRE,
-                    todayKey
-                )
-            )
-        }
-    }
-
-    fun restartCurrentMode() {
-        if (_uiState.value.isDailyChallenge) {
-            startDailyChallenge()
-        } else {
-            startNewGame(_uiState.value.game.drawMode)
-        }
-    }
-
-    fun toggleDailyChallengeMode() {
-        if (_uiState.value.isDailyChallenge) {
-            startNewGame(_uiState.value.game.drawMode)
-        } else {
-            startDailyChallenge()
         }
     }
 
@@ -271,7 +194,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setDrawMode(mode: SolitaireDrawMode) {
-        if (mode == _uiState.value.game.drawMode && !_uiState.value.isDailyChallenge) return
+        if (mode == _uiState.value.game.drawMode) return
         startNewGame(mode)
     }
 
@@ -390,9 +313,10 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             while (isActive) {
                 val current = _uiState.value.game
                 val next = SolitaireEngine.stepAutoComplete(current) ?: break
-                applyMove(next, isCardPlace = true, recordUndo = false, performHaptic = false)
+                val isFoundationMove = next.foundationCardCount > current.foundationCardCount
+                applyMove(next, isCardPlace = isFoundationMove, recordUndo = false, performHaptic = false)
                 if (next.isWon) break
-                delay(90)
+                delay(if (isFoundationMove) 90L else 55L)
             }
             _uiState.update { it.copy(isAutoCompleting = false) }
             persistCurrentBoardState()
@@ -475,15 +399,6 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             )
             val isNewBest = updatedStats.bestTimeSeconds == time
             val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.SOLITAIRE)
-            val todayKey = DailyChallengeHelper.todayDateKey()
-            val wonTodayDailyChallenge = currentState.isDailyChallenge && currentState.dailyChallengeDate == todayKey
-            if (wonTodayDailyChallenge) {
-                AppSettingsStore.recordDailyChallengeWin(
-                    getApplication(),
-                    GameDestination.SOLITAIRE,
-                    todayKey
-                )
-            }
             val streak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
 
             if (currentState.isSoundEnabled) {
@@ -501,7 +416,6 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     stats = updatedStats,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
-                    isDailyChallengeCompletedToday = it.isDailyChallengeCompletedToday || wonTodayDailyChallenge,
                     showDailyStreakDialog = isFirstWinToday,
                     showVictoryDialog = true
                 )

@@ -72,6 +72,56 @@ class BoardgamesEngineTest {
         val stepped = SolitaireEngine.stepAutoComplete(state)
         assertNotNull(stepped)
         assertEquals(1, stepped!!.foundations[0].size)
+
+        // Face-down tableau card prevents auto-complete even in Draw 1
+        val hiddenState = SolitaireGameState(
+            drawMode = SolitaireDrawMode.DRAW_1,
+            tableau = List(7) { col ->
+                if (col == 0) listOf(PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false))
+                else emptyList()
+            }
+        )
+        assertFalse(SolitaireEngine.canAutoComplete(hiddenState))
+
+        // Draw 1 allows auto-complete as soon as all tableau cards are face-up, even with stock & waste cards
+        val draw1WithStockAndWaste = SolitaireGameState(
+            drawMode = SolitaireDrawMode.DRAW_1,
+            stock = listOf(PlayingCard(Suit.HEARTS, Rank.ACE, isFaceUp = false)),
+            waste = listOf(
+                PlayingCard(Suit.HEARTS, Rank.TWO, isFaceUp = true),
+                PlayingCard(Suit.SPADES, Rank.THREE, isFaceUp = true)
+            ),
+            tableau = List(7) { col ->
+                when (col) {
+                    0 -> listOf(
+                        PlayingCard(Suit.SPADES, Rank.TWO, isFaceUp = true),
+                        PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = true)
+                    )
+                    else -> emptyList()
+                }
+            }
+        )
+        assertTrue(SolitaireEngine.canAutoComplete(draw1WithStockAndWaste))
+
+        // Draw 3 still requires stock/waste to be cleared down
+        assertFalse(
+            SolitaireEngine.canAutoComplete(
+                draw1WithStockAndWaste.copy(drawMode = SolitaireDrawMode.DRAW_3)
+            )
+        )
+
+        // Stepping auto-complete should clear all cards to foundations without penalizing score
+        var current = draw1WithStockAndWaste
+        var safety = 0
+        while (safety++ < 30 && current.foundationCardCount < 5) {
+            val next = SolitaireEngine.stepAutoComplete(current)
+            assertNotNull("Expected auto-complete step at iteration $safety", next)
+            current = next!!
+        }
+        assertEquals(5, current.foundationCardCount)
+        assertTrue(current.stock.isEmpty())
+        assertTrue(current.waste.isEmpty())
+        assertTrue(current.tableau.all { it.isEmpty() })
     }
 
     @Test

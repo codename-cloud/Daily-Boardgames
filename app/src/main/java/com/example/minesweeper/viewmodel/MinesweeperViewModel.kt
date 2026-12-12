@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
-import com.example.common.DailyChallengeHelper
 import com.example.common.DailyStreak
 import com.example.common.DailyStreakManager
 import com.example.common.GameStatus
@@ -53,10 +52,7 @@ data class MinesweeperUiState(
     val showDailyStreakDialog: Boolean = false,
     val stats: Map<DifficultyType, DifficultyStats> = emptyMap(),
     val lastWonTime: Int? = null,
-    val isNewBestTime: Boolean = false,
-    val isDailyChallenge: Boolean = false,
-    val dailyChallengeDate: String? = null,
-    val isDailyChallengeCompletedToday: Boolean = false
+    val isNewBestTime: Boolean = false
 )
 
 class MinesweeperViewModel(application: Application) : AndroidViewModel(application) {
@@ -98,7 +94,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         AppSettingsStore.reloadFromPrefs()
         val appSettings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.MINESWEEPER)
-        val dailyChallengeDone = AppSettingsStore.isDailyChallengeCompletedToday(GameDestination.MINESWEEPER)
         _uiState.update {
             it.copy(
                 isOledMode = appSettings.isOledMode,
@@ -106,8 +101,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 isHapticsEnabled = appSettings.isHapticsEnabled,
                 isFlagHapticsEnabled = appSettings.isFlagHapticsEnabled,
                 hapticStrength = appSettings.hapticStrength,
-                dailyStreak = streak,
-                isDailyChallengeCompletedToday = dailyChallengeDone
+                dailyStreak = streak
             )
         }
     }
@@ -141,9 +135,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 undoSnapshot = null
                 val flagsCount = saved.board.sumOf { rowCells -> rowCells.count { it.isFlagged } }
                 val remaining = saved.difficulty.mines - flagsCount
-                val todayKey = DailyChallengeHelper.todayDateKey()
-                val restoredDaily = saved.isDailyChallenge && saved.dailyChallengeDate == todayKey
-                val restoredDailyDate = if (restoredDaily) todayKey else null
                 _uiState.update {
                     it.copy(
                         difficulty = saved.difficulty,
@@ -155,13 +146,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                         isExpertRotated = saved.isExpertRotated,
                         canUndo = false,
                         isNewBestTime = false,
-                        lastWonTime = null,
-                        isDailyChallenge = restoredDaily,
-                        dailyChallengeDate = restoredDailyDate,
-                        isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
-                            GameDestination.MINESWEEPER,
-                            todayKey
-                        )
+                        lastWonTime = null
                     )
                 }
                 return
@@ -192,9 +177,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 board = state.board,
                 timerSeconds = state.timerSeconds,
                 interactionMode = state.interactionMode,
-                isExpertRotated = state.isExpertRotated,
-                isDailyChallenge = state.isDailyChallenge,
-                dailyChallengeDate = state.dailyChallengeDate
+                isExpertRotated = state.isExpertRotated
             )
         )
     }
@@ -220,62 +203,8 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 board = emptyBoard,
                 canUndo = false,
                 isNewBestTime = false,
-                lastWonTime = null,
-                isDailyChallenge = false,
-                dailyChallengeDate = null
+                lastWonTime = null
             )
-        }
-    }
-
-    fun startDailyChallenge() {
-        timerJob?.cancel()
-        timerJob = null
-        undoSnapshot = null
-        statsRepository.clearInProgressGame()
-
-        val current = _uiState.value.difficulty
-        val isLandscape = current.rows < current.cols
-        val dailyDifficulty = if (isLandscape) Difficulty.INTERMEDIATE_LANDSCAPE else Difficulty.INTERMEDIATE_PORTRAIT
-        val todayKey = DailyChallengeHelper.todayDateKey()
-        val emptyBoard = List(dailyDifficulty.rows) { r ->
-            List(dailyDifficulty.cols) { c ->
-                Cell(row = r, col = c)
-            }
-        }
-
-        _uiState.update {
-            it.copy(
-                difficulty = dailyDifficulty,
-                status = GameStatus.READY,
-                timerSeconds = 0,
-                remainingMines = dailyDifficulty.mines,
-                board = emptyBoard,
-                canUndo = false,
-                isNewBestTime = false,
-                lastWonTime = null,
-                isDailyChallenge = true,
-                dailyChallengeDate = todayKey,
-                isDailyChallengeCompletedToday = AppSettingsStore.isDailyChallengeCompletedToday(
-                    GameDestination.MINESWEEPER,
-                    todayKey
-                )
-            )
-        }
-    }
-
-    fun restartCurrentMode() {
-        if (_uiState.value.isDailyChallenge) {
-            startDailyChallenge()
-        } else {
-            startNewGame(_uiState.value.difficulty)
-        }
-    }
-
-    fun toggleDailyChallengeMode() {
-        if (_uiState.value.isDailyChallenge) {
-            startNewGame(_uiState.value.difficulty)
-        } else {
-            startDailyChallenge()
         }
     }
 
@@ -648,20 +577,10 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             )
 
             val isNewBest = updatedStats.bestTimeSeconds == time
-            val currentState = _uiState.value
             val isFirstWinToday = AppSettingsStore.recordDailyWin(
                 getApplication(),
                 GameDestination.MINESWEEPER
             )
-            val todayKey = DailyChallengeHelper.todayDateKey()
-            val wonTodayDailyChallenge = currentState.isDailyChallenge && currentState.dailyChallengeDate == todayKey
-            if (wonTodayDailyChallenge) {
-                AppSettingsStore.recordDailyChallengeWin(
-                    getApplication(),
-                    GameDestination.MINESWEEPER,
-                    todayKey
-                )
-            }
             val streak = AppSettingsStore.getDailyStreak(GameDestination.MINESWEEPER)
 
             _uiState.update {
@@ -673,7 +592,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                     lastWonTime = time,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
-                    isDailyChallengeCompletedToday = it.isDailyChallengeCompletedToday || wonTodayDailyChallenge,
                     showDailyStreakDialog = isFirstWinToday
                 )
             }
@@ -743,19 +661,11 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun initializeMines(safeRow: Int, safeCol: Int, difficulty: Difficulty): List<List<Cell>> {
-        val state = _uiState.value
-        val seed = if (state.isDailyChallenge) {
-            val dateKey = state.dailyChallengeDate ?: DailyChallengeHelper.todayDateKey()
-            DailyChallengeHelper.dailySeedFor(GameDestination.MINESWEEPER, dateKey) xor (safeRow * 97L + safeCol)
-        } else {
-            null
-        }
         return GuessFreeBoardGenerator.generate(
             safeRow = safeRow,
             safeCol = safeCol,
             difficulty = difficulty,
-            existingBoard = state.board,
-            randomSeed = seed
+            existingBoard = _uiState.value.board
         )
     }
 

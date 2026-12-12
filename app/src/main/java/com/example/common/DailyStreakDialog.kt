@@ -27,8 +27,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.theme.LocalIsDarkTheme
 
 internal data class DailyStreakDialogCopy(
     val title: String,
@@ -118,14 +122,20 @@ fun DailyStreakBadge(
     isOledMode: Boolean,
     isDark: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dimWhenUncompleted: Boolean = false
 ) {
     val count = streak.currentStreak
     val isAwarded = streak.isWinAwardedToday
+    val badgeAlpha by animateFloatAsState(
+        targetValue = if (dimWhenUncompleted && !isAwarded) 0.45f else 1f,
+        label = "daily_streak_badge_alpha"
+    )
 
     Box(
         modifier = modifier
             .testTag("daily_streak_badge")
+            .alpha(badgeAlpha)
             .clip(RoundedCornerShape(14.dp))
             .background(
                 when {
@@ -170,8 +180,10 @@ fun DailyStreakDialog(
     onDismiss: () -> Unit
 ) {
     val copy = resolveDailyStreakDialogCopy(streak, isDailySweep = isDailySweep)
+    val isDark = LocalIsDarkTheme.current
+    val effectiveOled = isDark && isOledMode
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val containerColor = if (isOledMode) Color(0xFF121212) else MaterialTheme.colorScheme.surface
+    val containerColor = if (effectiveOled) Color(0xFF121212) else MaterialTheme.colorScheme.surface
 
     if (isLandscape) {
         Dialog(
@@ -181,7 +193,7 @@ fun DailyStreakDialog(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = containerColor,
-                tonalElevation = if (isOledMode) 0.dp else 6.dp,
+                tonalElevation = if (effectiveOled) 0.dp else 6.dp,
                 modifier = Modifier
                     .padding(horizontal = 24.dp, vertical = 12.dp)
                     .widthIn(max = 560.dp)
@@ -201,7 +213,7 @@ fun DailyStreakDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         StreakFlameBadge(
-                            isOledMode = isOledMode,
+                            isOledMode = effectiveOled,
                             badgeSize = 58.dp,
                             emojiSize = 30.sp
                         )
@@ -222,14 +234,14 @@ fun DailyStreakDialog(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 21.sp,
                             textAlign = TextAlign.Center,
-                            color = if (isOledMode) Color.White else MaterialTheme.colorScheme.onSurface
+                            color = if (effectiveOled) Color.White else MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = copy.subtitle,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
-                            color = if (isOledMode) Color(0xFFCCCCCC) else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (effectiveOled) Color(0xFFCCCCCC) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -240,7 +252,8 @@ fun DailyStreakDialog(
                     ) {
                         StreakStatsCard(
                             streak = streak,
-                            isOledMode = isOledMode,
+                            isDark = isDark,
+                            isOledMode = effectiveOled,
                             compact = true
                         )
                         StreakConfirmButton(
@@ -267,7 +280,7 @@ fun DailyStreakDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     StreakFlameBadge(
-                        isOledMode = isOledMode,
+                        isOledMode = effectiveOled,
                         badgeSize = 80.dp,
                         emojiSize = 42.sp
                     )
@@ -291,7 +304,7 @@ fun DailyStreakDialog(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 24.sp,
                         textAlign = TextAlign.Center,
-                        color = if (isOledMode) Color.White else MaterialTheme.colorScheme.onSurface
+                        color = if (effectiveOled) Color.White else MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -300,14 +313,15 @@ fun DailyStreakDialog(
                         text = copy.subtitle,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
-                        color = if (isOledMode) Color(0xFFCCCCCC) else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (effectiveOled) Color(0xFFCCCCCC) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
 
                     StreakStatsCard(
                         streak = streak,
-                        isOledMode = isOledMode,
+                        isDark = isDark,
+                        isOledMode = effectiveOled,
                         compact = false
                     )
                 }
@@ -366,14 +380,22 @@ private fun StreakFlameBadge(
 @Composable
 private fun StreakStatsCard(
     streak: DailyStreak,
+    isDark: Boolean,
     isOledMode: Boolean,
     compact: Boolean
 ) {
     val count = streak.currentStreak
+    val useDarkCard = isDark || isOledMode
+    val cardContainerColor = when {
+        isOledMode -> Color(0xFF1E1E1E)
+        isDark -> Color(0xFF101318)
+        else -> Color(0xFFFFF3E0)
+    }
+
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isOledMode) Color(0xFF1E1E1E) else Color(0xFFFFF3E0)
+            containerColor = cardContainerColor
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -391,14 +413,14 @@ private fun StreakStatsCard(
                 Text(
                     text = "Current Streak",
                     fontSize = 11.sp,
-                    color = if (isOledMode) Color(0xFFAAAAAA) else Color(0xFFE65100),
+                    color = if (useDarkCard) Color(0xFFAAAAAA) else Color(0xFFE65100),
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "🔥 $count ${if (count == 1) "day" else "days"}",
                     fontSize = if (compact) 16.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isOledMode) Color(0xFFFFB74D) else Color(0xFFBF360C)
+                    color = if (useDarkCard) Color(0xFFFFB74D) else Color(0xFFBF360C)
                 )
             }
 
@@ -406,14 +428,14 @@ private fun StreakStatsCard(
                 Text(
                     text = "Longest Streak",
                     fontSize = 11.sp,
-                    color = if (isOledMode) Color(0xFFAAAAAA) else Color(0xFF795548),
+                    color = if (useDarkCard) Color(0xFFAAAAAA) else Color(0xFF795548),
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "🏆 ${streak.longestStreak} ${if (streak.longestStreak == 1) "day" else "days"}",
                     fontSize = if (compact) 16.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isOledMode) Color(0xFFFFD54F) else Color(0xFF5D4037)
+                    color = if (useDarkCard) Color(0xFFFFD54F) else Color(0xFF5D4037)
                 )
             }
         }

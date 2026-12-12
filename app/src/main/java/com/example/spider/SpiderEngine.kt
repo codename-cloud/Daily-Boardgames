@@ -3,7 +3,6 @@ package com.example.spider
 import com.example.cards.PlayingCard
 import com.example.cards.Rank
 import com.example.cards.Suit
-import kotlin.random.Random
 
 object SpiderEngine {
 
@@ -28,8 +27,7 @@ object SpiderEngine {
                 )
             }
         }
-        val rng = if (seed != null) Random(seed) else Random.Default
-        return deck.shuffled(rng)
+        return if (seed != null) deck.shuffled(kotlin.random.Random(seed)) else deck.shuffled()
     }
 
     fun newDeal(

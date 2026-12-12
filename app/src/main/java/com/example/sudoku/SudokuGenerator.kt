@@ -4,10 +4,7 @@ import kotlin.random.Random
 
 object SudokuGenerator {
 
-    fun generatePuzzle(
-        difficulty: SudokuDifficulty,
-        seed: Long? = null
-    ): List<List<SudokuCell>> {
+    fun generatePuzzle(difficulty: SudokuDifficulty, seed: Long? = null): List<List<SudokuCell>> {
         val rng = if (seed != null) Random(seed) else Random.Default
         val solutionGrid = Array(9) { IntArray(9) }
 

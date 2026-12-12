@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -128,8 +127,6 @@ fun StartScreen(
     val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val dailyStreaks by AppSettingsStore.dailyStreaks.collectAsStateWithLifecycle()
     val dailySweepStreak by AppSettingsStore.dailySweepStreak.collectAsStateWithLifecycle()
-    val dailyChallengeCompletedToday by AppSettingsStore.dailyChallengeCompletedToday.collectAsStateWithLifecycle()
-    val dailyChallengeTotalWins by AppSettingsStore.dailyChallengeTotalWins.collectAsStateWithLifecycle()
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(settings.isOledMode)
     val isDark = LocalIsDarkTheme.current
@@ -500,67 +497,17 @@ fun StartScreen(
                                         maxLines = 1
                                     )
                                 }
-                                val dailyCompletedCount = dailyChallengeCompletedToday.size
-                                val allDailyDone = orderedGames.isNotEmpty() && dailyCompletedCount >= orderedGames.size
-                                val dailyPillBg = when {
-                                    allDailyDone -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.16f else 0.12f)
-                                    dailyCompletedCount > 0 -> Color(0xFFD97706).copy(alpha = if (isDark) 0.18f else 0.13f)
-                                    else -> colors.pillInactiveBg
-                                }
-                                val dailyPillBorder = when {
-                                    allDailyDone -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.45f else 0.35f)
-                                    dailyCompletedCount > 0 -> Color(0xFFD97706).copy(alpha = if (isDark) 0.48f else 0.35f)
-                                    else -> colors.cardBorder
-                                }
-                                val dailyPillIconTint = when {
-                                    allDailyDone -> if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
-                                    dailyCompletedCount > 0 -> Color(0xFFF59E0B)
-                                    else -> colors.secondaryText
-                                }
-                                val dailyPillTextColor = when {
-                                    allDailyDone -> if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-                                    dailyCompletedCount > 0 -> if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
-                                    else -> colors.secondaryText
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(dailyPillBg)
-                                        .border(1.dp, dailyPillBorder, RoundedCornerShape(14.dp))
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                        .testTag("home_daily_challenge_pill"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = dailyPillIconTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "$dailyCompletedCount/${orderedGames.size} Daily",
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
-                                        color = dailyPillTextColor,
-                                        maxLines = 1
-                                    )
-                                }
                             }
                         }
                     }
 
                     items(trackedGames, key = { it.destination.name }) { entry ->
                         val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        val isDailyChallengeDone = entry.destination in dailyChallengeCompletedToday
                         if (columns == 1) {
                             CompactGameRowCard(
                                 entry = entry.copy(dailyStreak = liveStreak),
                                 isOledMode = settings.isOledMode,
                                 isDark = isDark,
-                                isDailyChallengeCompletedToday = isDailyChallengeDone,
                                 onClick = { onSelectGame(entry.destination) },
                                 onStreakClick = {
                                     selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -572,7 +519,6 @@ fun StartScreen(
                                 entry = entry.copy(dailyStreak = liveStreak),
                                 isOledMode = settings.isOledMode,
                                 isDark = isDark,
-                                isDailyChallengeCompletedToday = isDailyChallengeDone,
                                 onClick = { onSelectGame(entry.destination) },
                                 onStreakClick = {
                                     selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -681,13 +627,11 @@ fun StartScreen(
                         if (isOtherGamesExpanded) {
                             items(otherGames, key = { it.destination.name }) { entry ->
                                 val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                                val isDailyChallengeDone = entry.destination in dailyChallengeCompletedToday
                                 if (columns == 1) {
                                     CompactGameRowCard(
                                         entry = entry.copy(dailyStreak = liveStreak),
                                         isOledMode = settings.isOledMode,
                                         isDark = isDark,
-                                        isDailyChallengeCompletedToday = isDailyChallengeDone,
                                         onClick = { onSelectGame(entry.destination) },
                                         onStreakClick = {
                                             selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -699,7 +643,6 @@ fun StartScreen(
                                         entry = entry.copy(dailyStreak = liveStreak),
                                         isOledMode = settings.isOledMode,
                                         isDark = isDark,
-                                        isDailyChallengeCompletedToday = isDailyChallengeDone,
                                         onClick = { onSelectGame(entry.destination) },
                                         onStreakClick = {
                                             selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
@@ -749,8 +692,6 @@ fun StartScreen(
             games = orderedGames,
             dailyStreaks = dailyStreaks,
             dailySweepStreak = dailySweepStreak,
-            dailyChallengeCompletedToday = dailyChallengeCompletedToday,
-            dailyChallengeTotalWins = dailyChallengeTotalWins,
             isOledMode = settings.isOledMode,
             onDismiss = { showAllStatsDialog = false }
         )
@@ -826,7 +767,6 @@ private fun GameSelectionCard(
     entry: GameMenuEntry,
     isOledMode: Boolean,
     isDark: Boolean,
-    isDailyChallengeCompletedToday: Boolean = false,
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -856,34 +796,6 @@ private fun GameSelectionCard(
                 entry = entry,
                 modifier = Modifier.fillMaxSize()
             )
-
-            if (isDailyChallengeCompletedToday) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFFD97706))
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                        .testTag("${entry.testTag}_daily_badge"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = "Daily Challenge completed today",
-                        tint = Color.White,
-                        modifier = Modifier.size(11.dp)
-                    )
-                    Text(
-                        text = "Daily",
-                        color = Color.White,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
-            }
 
             if (entry.isInProgress) {
                 Row(
@@ -937,6 +849,7 @@ private fun GameSelectionCard(
                 isOledMode = isOledMode,
                 isDark = isDark,
                 onClick = onStreakClick,
+                dimWhenUncompleted = true,
                 modifier = Modifier.testTag("${entry.testTag}_streak_badge")
             )
         }
@@ -948,7 +861,6 @@ private fun CompactGameRowCard(
     entry: GameMenuEntry,
     isOledMode: Boolean,
     isDark: Boolean,
-    isDailyChallengeCompletedToday: Boolean = false,
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -993,42 +905,14 @@ private fun CompactGameRowCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (entry.isInProgress || isDailyChallengeCompletedToday) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isDailyChallengeCompletedToday) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            modifier = Modifier.testTag("${entry.testTag}_daily_badge")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = "Daily Challenge completed today",
-                                tint = Color(0xFFF59E0B),
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = "Daily",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                    if (entry.isInProgress) {
-                        Text(
-                            text = "Resume",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
-                            maxLines = 1
-                        )
-                    }
-                }
+            if (entry.isInProgress) {
+                Text(
+                    text = "Resume",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                    maxLines = 1
+                )
             }
         }
 
@@ -1037,6 +921,7 @@ private fun CompactGameRowCard(
             isOledMode = isOledMode,
             isDark = isDark,
             onClick = onStreakClick,
+            dimWhenUncompleted = true,
             modifier = Modifier.testTag("${entry.testTag}_streak_badge")
         )
     }

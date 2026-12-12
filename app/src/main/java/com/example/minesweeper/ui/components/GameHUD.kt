@@ -1,8 +1,10 @@
 package com.example.minesweeper.ui.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -39,14 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
-import com.example.common.DailyChallengeCompactPill
-import com.example.common.DailyChallengeHudConfig
-import com.example.common.DailyChallengeSwitchBar
 import com.example.common.DailyStreak
 import com.example.common.DailyStreakBadge
 import com.example.common.DigitalCounter
 import com.example.common.GameStatus
-import com.example.common.ModeSwitchConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SmileyButton
 import com.example.minesweeper.model.Difficulty
@@ -64,7 +67,6 @@ fun GameHUD(
     isSoundEnabled: Boolean,
     isOledMode: Boolean = false,
     dailyStreak: DailyStreak = DailyStreak(),
-    dailyChallenge: DailyChallengeHudConfig? = null,
     onResetClick: () -> Unit,
     onSelectDifficulty: (Difficulty) -> Unit,
     onToggleExpertOrientation: () -> Unit,
@@ -81,21 +83,11 @@ fun GameHUD(
     val effectiveOled = isDark && isOledMode
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
-    var showModeSwitchConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
         if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
             showRestartConfirmDialog = true
         } else {
             onResetClick()
-        }
-    }
-    val handleToggleDailyMode: () -> Unit = {
-        if (dailyChallenge != null) {
-            if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
-                showModeSwitchConfirmDialog = true
-            } else {
-                dailyChallenge.onToggleDailyMode()
-            }
         }
     }
     val hudBackground = when {
@@ -190,27 +182,14 @@ fun GameHUD(
                 )
             }
 
-            // Right: Daily Challenge toggle + Current difficulty indicator
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (dailyChallenge != null) {
-                    DailyChallengeCompactPill(
-                        isDailyMode = dailyChallenge.isDailyMode,
-                        isCompletedToday = dailyChallenge.isCompletedToday,
-                        isOledMode = isOledMode,
-                        onClick = handleToggleDailyMode
-                    )
-                }
-                Text(
-                    text = currentDifficulty.name,
-                    color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
-            }
+            // Right: Current difficulty indicator
+            Text(
+                text = currentDifficulty.name,
+                color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(end = 4.dp)
+            )
         }
     } else {
         // Portrait Layout: Top nav + status bar, LED counters + Smiley, and Difficulty + Mode strip
@@ -321,17 +300,6 @@ fun GameHUD(
                 )
             }
 
-            if (dailyChallenge != null) {
-                Box(modifier = Modifier.padding(top = 4.dp)) {
-                    DailyChallengeSwitchBar(
-                        isDailyMode = dailyChallenge.isDailyMode,
-                        isCompletedToday = dailyChallenge.isCompletedToday,
-                        isOledMode = isOledMode,
-                        onToggleDailyMode = handleToggleDailyMode
-                    )
-                }
-            }
-
             // Sub Row: Active Difficulty & Dig/Flag Mode Toggle
             Row(
                 modifier = Modifier
@@ -367,18 +335,6 @@ fun GameHUD(
                 onResetClick()
             },
             onDismiss = { showRestartConfirmDialog = false }
-        )
-    }
-
-    if (showModeSwitchConfirmDialog && dailyChallenge != null) {
-        ModeSwitchConfirmationDialog(
-            switchingToDaily = !dailyChallenge.isDailyMode,
-            isOledMode = isOledMode,
-            onConfirm = {
-                showModeSwitchConfirmDialog = false
-                dailyChallenge.onToggleDailyMode()
-            },
-            onDismiss = { showModeSwitchConfirmDialog = false }
         )
     }
 }
@@ -426,50 +382,92 @@ private fun ModeToggleButton(
     onToggle: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
-    val useDarkPalette = isDark || isOledMode
+    val effectiveOled = isDark && isOledMode
+    val useDarkPalette = isDark || effectiveOled
     val isDig = currentMode == InteractionMode.DIG
+
+    val trackColor = when {
+        effectiveOled -> Color(0xFF161616)
+        isDark -> Color(0xFF0F172A)
+        else -> Color(0xFFE2E8F0)
+    }
+    val inactiveLabelColor = if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)
+
+    val digBg by animateColorAsState(
+        targetValue = if (isDig) Color(0xFF2563EB) else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "dig_segment_bg"
+    )
+    val flagBg by animateColorAsState(
+        targetValue = if (!isDig) Color(0xFFDC2626) else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "flag_segment_bg"
+    )
+    val digLabelColor by animateColorAsState(
+        targetValue = if (isDig) Color.White else inactiveLabelColor,
+        animationSpec = tween(durationMillis = 180),
+        label = "dig_label_color"
+    )
+    val flagLabelColor by animateColorAsState(
+        targetValue = if (!isDig) Color.White else inactiveLabelColor,
+        animationSpec = tween(durationMillis = 180),
+        label = "flag_label_color"
+    )
+    val digIconColor by animateColorAsState(
+        targetValue = if (isDig) Color.White else if (useDarkPalette) Color(0xFF60A5FA) else Color(0xFF2563EB),
+        animationSpec = tween(durationMillis = 180),
+        label = "dig_icon_color"
+    )
+    val flagIconColor by animateColorAsState(
+        targetValue = if (!isDig) Color.White else Color(0xFFEF4444),
+        animationSpec = tween(durationMillis = 180),
+        label = "flag_icon_color"
+    )
 
     Row(
         modifier = Modifier
             .testTag("mode_toggle_button")
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                when {
-                    isOledMode -> Color(0xFF0A0A0A)
-                    isDark -> Color(0xFF0F172A)
-                    else -> Color(0xFFE2E8F0)
-                }
-            )
-            .border(1.dp, if (useDarkPalette) Color(0xFF334155) else Color(0xFFCBD5E1), RoundedCornerShape(20.dp))
+            .clip(CircleShape)
+            .background(trackColor)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Toggle Dig or Flag mode",
                 onClick = onToggle
             )
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (isDig) Color(0xFF2563EB) else Color.Transparent)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .clip(CircleShape)
+                .background(digBg)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "⛏️ DIG",
-                color = if (isDig) Color.White else (if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)),
-                fontSize = 12.sp,
-                fontWeight = if (isDig) FontWeight.Bold else FontWeight.Normal
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                MinesweeperDigIcon(
+                    color = digIconColor,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = "DIG",
+                    color = digLabelColor,
+                    fontSize = 11.5.sp,
+                    letterSpacing = 0.4.sp,
+                    fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
+                )
+            }
         }
 
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (!isDig) Color(0xFFDC2626) else Color.Transparent)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .clip(CircleShape)
+                .background(flagBg)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -477,16 +475,60 @@ private fun ModeToggleButton(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 MinesweeperFlagIcon(
-                    color = if (!isDig) Color.White else Color(0xFFEF4444),
+                    color = flagIconColor,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
                     text = "FLAG",
-                    color = if (!isDig) Color.White else (if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)),
-                    fontSize = 12.sp,
-                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.Normal
+                    color = flagLabelColor,
+                    fontSize = 11.5.sp,
+                    letterSpacing = 0.4.sp,
+                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
                 )
             }
         }
     }
 }
+
+@Composable
+private fun MinesweeperDigIcon(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val s = minOf(size.width, size.height)
+        val ox = (size.width - s) / 2f
+        val oy = (size.height - s) / 2f
+        val strokeWidth = (s * 0.14f).coerceAtLeast(1.2.dp.toPx())
+
+        // Pickaxe handle
+        drawLine(
+            color = color,
+            start = Offset(ox + s * 0.18f, oy + s * 0.82f),
+            end = Offset(ox + s * 0.69f, oy + s * 0.31f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round
+        )
+
+        // Curved pickaxe head
+        val headPath = Path().apply {
+            moveTo(ox + s * 0.34f, oy + s * 0.16f)
+            quadraticTo(
+                ox + s * 0.66f,
+                oy + s * 0.25f,
+                ox + s * 0.84f,
+                oy + s * 0.66f
+            )
+        }
+        drawPath(
+            path = headPath,
+            color = color,
+            style = Stroke(
+                width = strokeWidth,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+    }
+}
+

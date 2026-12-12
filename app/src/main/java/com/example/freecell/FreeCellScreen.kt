@@ -61,7 +61,6 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
-import com.example.common.DailyChallengeHudConfig
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
@@ -133,13 +132,8 @@ fun FreeCellScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 dailyStreak = uiState.dailyStreak,
-                dailyChallenge = DailyChallengeHudConfig(
-                    isDailyMode = uiState.isDailyChallenge,
-                    isCompletedToday = uiState.isDailyChallengeCompletedToday,
-                    onToggleDailyMode = viewModel::toggleDailyChallengeMode
-                ),
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.restartCurrentMode() },
+                onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
@@ -227,8 +221,6 @@ fun FreeCellScreen(
             subtitle = "Solved Deal #${game.dealNumber} in ${uiState.timerSeconds}s (${game.moves} moves).",
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
-            isDailyChallengeWin = uiState.isDailyChallenge,
-            playAgainLabel = if (uiState.isDailyChallenge) "Free Play" else "Play Again",
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()

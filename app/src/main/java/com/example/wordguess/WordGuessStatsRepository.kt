@@ -84,10 +84,6 @@ class WordGuessStatsRepository(context: Context) {
             put("currentInput", saved.currentInput)
             put("isHardMode", saved.isHardMode)
             put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
-            put("isDailyChallenge", saved.isDailyChallenge)
-            if (saved.dailyChallengeDate != null) {
-                put("dailyChallengeDate", saved.dailyChallengeDate)
-            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -110,9 +106,7 @@ class WordGuessStatsRepository(context: Context) {
                 submittedGuesses = guesses,
                 currentInput = obj.optString("currentInput", ""),
                 isHardMode = obj.optBoolean("isHardMode", false),
-                timerSeconds = obj.optInt("timerSeconds", 0),
-                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
-                dailyChallengeDate = obj.optString("dailyChallengeDate", "").ifBlank { null }
+                timerSeconds = obj.optInt("timerSeconds", 0)
             )
         } catch (_: Exception) {
             null

@@ -236,12 +236,17 @@ object SolitaireEngine {
 
     fun canAutoComplete(state: SolitaireGameState): Boolean {
         if (state.isWon) return false
-        if (state.stock.isNotEmpty() || state.waste.isNotEmpty()) return false
-        return state.tableau.all { pile -> pile.all { it.isFaceUp } }
+        if (!state.tableau.all { pile -> pile.all { it.isFaceUp } }) return false
+        return when (state.drawMode) {
+            SolitaireDrawMode.DRAW_1 -> true
+            SolitaireDrawMode.DRAW_3 -> state.stock.isEmpty() && state.waste.size <= 1
+        }
     }
 
     fun stepAutoComplete(state: SolitaireGameState): SolitaireGameState? {
-        // Move the lowest-rank top tableau card that fits on a foundation
+        if (state.isWon) return null
+
+        // Move the lowest-rank available card (tableau top or waste top) that fits on a foundation
         var bestCol = -1
         var bestFoundation = -1
         var lowestRank = Int.MAX_VALUE
@@ -260,11 +265,44 @@ object SolitaireEngine {
             }
         }
 
-        return if (bestCol >= 0 && bestFoundation >= 0) {
-            moveTableauToFoundation(state, bestCol, bestFoundation)
-        } else {
-            null
+        val wasteTop = state.waste.lastOrNull()
+        var bestWasteFoundation = -1
+        if (wasteTop != null) {
+            for (f in 0..3) {
+                if (wasteTop.canStackOnFoundation(state.foundations[f].lastOrNull())) {
+                    if (wasteTop.rank.value < lowestRank) {
+                        lowestRank = wasteTop.rank.value
+                        bestWasteFoundation = f
+                        bestCol = -1
+                        bestFoundation = -1
+                    }
+                    break
+                }
+            }
         }
+
+        if (bestWasteFoundation >= 0) {
+            return moveWasteToFoundation(state, bestWasteFoundation)
+        }
+        if (bestCol >= 0 && bestFoundation >= 0) {
+            return moveTableauToFoundation(state, bestCol, bestFoundation)
+        }
+
+        // In Draw 1 mode, draw/recycle through stock & waste when a needed card is in stock/waste
+        if (state.drawMode == SolitaireDrawMode.DRAW_1 &&
+            (state.stock.isNotEmpty() || state.waste.isNotEmpty())
+        ) {
+            val hasPlayableStockOrWasteCard = state.stock.any { card ->
+                state.foundations.any { pile -> card.canStackOnFoundation(pile.lastOrNull()) }
+            } || state.waste.any { card ->
+                state.foundations.any { pile -> card.canStackOnFoundation(pile.lastOrNull()) }
+            }
+            if (hasPlayableStockOrWasteCard) {
+                return drawFromStock(state)?.copy(score = state.score)
+            }
+        }
+
+        return null
     }
 
     fun findHint(state: SolitaireGameState): SolitaireHint? {

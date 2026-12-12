@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -47,8 +46,6 @@ fun AllGamesStatsDialog(
     games: List<GameMenuEntry>,
     dailyStreaks: Map<GameDestination, DailyStreak>,
     dailySweepStreak: DailyStreak,
-    dailyChallengeCompletedToday: Set<GameDestination> = emptySet(),
-    dailyChallengeTotalWins: Map<GameDestination, Int> = emptyMap(),
     isOledMode: Boolean,
     onDismiss: () -> Unit
 ) {
@@ -162,36 +159,10 @@ fun AllGamesStatsDialog(
                                     )
                                 }
 
-                                val dailyCount = dailyChallengeTotalWins[entry.destination] ?: 0
-                                val isDailyToday = entry.destination in dailyChallengeCompletedToday
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    if (dailyCount > 0 || isDailyToday) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Star,
-                                                contentDescription = if (isDailyToday) "Daily Challenge completed today" else "Daily Challenges won",
-                                                tint = if (isDailyToday) Color(0xFFF59E0B) else colors.secondaryText,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                            Text(
-                                                text = "$dailyCount",
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.5.sp,
-                                                color = if (isDailyToday) {
-                                                    if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
-                                                } else {
-                                                    colors.secondaryText
-                                                }
-                                            )
-                                        }
-                                    }
                                     if (streak.isWinAwardedToday) {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,

@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -279,24 +282,19 @@ fun NonogramBoardView(
                     contentAlignment = Alignment.Center
                 ) {
                     if (effectiveZoom > 1.02f) {
-                        val roundedTenths = (effectiveZoom * 10f).roundToInt()
-                        val zoomLabel = if (roundedTenths % 10 == 0) {
-                            "${roundedTenths / 10}×"
-                        } else {
-                            "${roundedTenths / 10f}×"
-                        }
                         Box(
                             modifier = Modifier
+                                .size(24.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(fillBlockColor.copy(alpha = 0.2f))
-                                .border(1.dp, fillBlockColor.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 5.dp, vertical = 3.dp),
+                                .border(1.dp, fillBlockColor.copy(alpha = 0.6f), RoundedCornerShape(6.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = zoomLabel,
-                                style = clueTextStyle,
-                                color = fillBlockColor
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Reset zoom",
+                                tint = fillBlockColor,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -334,7 +332,7 @@ fun NonogramBoardView(
                             val tokens = colClueTokens.getOrElse(c) { emptyList() }
                             Column(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .width(zoomedCellSide)
                                     .fillMaxHeight()
                                     .background(bg)
                                     .drawWithContent {
@@ -408,7 +406,7 @@ fun NonogramBoardView(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .weight(1f)
+                                    .height(zoomedCellSide)
                                     .background(bg)
                                     .drawWithContent {
                                         drawContent()

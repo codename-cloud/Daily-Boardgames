@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Option 4: Fused Clover Crest -->
+    <!-- Four quadrant-clipped circles (centers 42/66, radius 15.5) -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M 54,54 L 54,32.19 A 15.5,15.5 0 1,0 32.19,54 Z" />
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M 54,54 L 75.81,54 A 15.5,15.5 0 1,0 54,32.19 Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M 54,54 L 32.19,54 A 15.5,15.5 0 1,0 54,75.81 Z" />
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M 54,54 L 54,75.81 A 15.5,15.5 0 1,0 75.81,54 Z" />
+
+    <!-- Central black diamond cutout -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M 54,47.5 L 60.5,54 L 54,60.5 L 47.5,54 Z" />
+
+    <!-- Emblems inside each lobe -->
+    <group android:translateX="40.8" android:translateY="40.8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M -4.6,-5.4 L -2.8,-5.4 L -2.8,5.6 L -4.6,5.6 Z M -2.8,-5.2 L 1.2,-5.2 L 1.8,-4.4 L 5.0,-4.4 L 5.0,1.8 L 1.8,1.8 L 1.2,1.0 L -2.8,1.0 Z" />
+    </group>
+
+    <group android:translateX="67.2" android:translateY="40.8">
+        <path
+            android:fillColor="#FFF1F2"
+            android:pathData="M 0,-6.0 Q 0.5,-6.0 0.9,-5.5 L 5.0,-0.6 Q 5.5,0 5.0,0.6 L 0.9,5.5 Q 0.5,6.0 0,6.0 Q -0.5,6.0 -0.9,5.5 L -5.0,0.6 Q -5.5,0 -5.0,-0.6 L -0.9,-5.5 Q -0.5,-6.0 0,-6.0 Z" />
+    </group>
+
+    <group android:translateX="40.8" android:translateY="67.2">
+        <path
+            android:fillColor="#ECFDF5"
+            android:pathData="M -5.4,-5.4 L -0.8,-5.4 L -0.8,-0.8 L -5.4,-0.8 Z M -5.4,0.8 L -0.8,0.8 L -0.8,5.4 L -5.4,5.4 Z M 0.8,0.8 L 5.4,0.8 L 5.4,5.4 L 0.8,5.4 Z" />
+    </group>
+
+    <group android:translateX="67.2" android:translateY="67.2">
+        <path
+            android:fillColor="#FFFBEB"
+            android:fillType="evenOdd"
+            android:pathData="M -2.2,5.8 L -0.1,5.8 C 2.1,3.3 3.9,0.9 3.9,-2.0 C 3.9,-4.3 2.3,-5.8 0.0,-5.8 C -2.3,-5.8 -3.9,-4.3 -3.9,-2.0 C -3.9,0.2 -2.3,1.5 -0.2,1.5 C 0.8,1.5 1.4,1.1 1.9,0.5 C 1.0,2.6 -0.5,4.3 -2.2,5.8 Z M 0.0,-4.0 C -1.15,-4.0 -1.9,-3.2 -1.9,-2.0 C -1.9,-0.9 -1.15,-0.1 0.0,-0.1 C 1.15,-0.1 1.9,-0.9 1.9,-2.0 C 1.9,-3.2 1.15,-4.0 0.0,-4.0 Z" />
+    </group>
+</vector>

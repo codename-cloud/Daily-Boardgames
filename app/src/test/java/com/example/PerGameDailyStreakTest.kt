@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import com.example.common.AppLauncherIcon
 import com.example.common.AppSettingsStore
 import com.example.common.Handedness
 import com.example.common.ThemeMode
@@ -385,6 +386,25 @@ class PerGameDailyStreakTest {
 
         AppSettingsStore.setConfirmRestartInProgress(fakeContext, true)
         assertTrue(AppSettingsStore.settings.value.confirmRestartInProgress)
+    }
+
+    @Test
+    fun testAppLauncherIconDefaultsToMedallionAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertEquals(AppLauncherIcon.MEDALLION, AppSettingsStore.settings.value.appLauncherIcon)
+        assertEquals(4, AppLauncherIcon.entries.size)
+
+        AppSettingsStore.setAppLauncherIcon(fakeContext, AppLauncherIcon.OVERLAPPING)
+        assertEquals(AppLauncherIcon.OVERLAPPING, AppSettingsStore.settings.value.appLauncherIcon)
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertEquals(AppLauncherIcon.OVERLAPPING, AppSettingsStore.settings.value.appLauncherIcon)
+
+        AppSettingsStore.setAppLauncherIcon(fakeContext, AppLauncherIcon.CLOVER)
+        assertEquals(AppLauncherIcon.CLOVER, AppSettingsStore.settings.value.appLauncherIcon)
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

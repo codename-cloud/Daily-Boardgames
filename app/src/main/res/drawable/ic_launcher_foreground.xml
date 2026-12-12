@@ -5,42 +5,61 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Option 2 (Default): Fused Circle-Wedge Medallion -->
+    <!-- Top-Left Wedge: Minesweeper Blue -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M 51.8,47.8 L 51.8,29.0 Q 51.8,25.2 48.4,25.6 A 29,29 0 0,0 25.6,48.4 Q 25.2,51.8 29.0,51.8 L 47.8,51.8 Q 51.8,51.8 51.8,47.8 Z" />
     <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="1.0"
-        android:scaleY="1.0">
-
-        <!-- Top-left tile: Minesweeper Blue -->
-        <path
-            android:fillColor="#2563EB"
-            android:pathData="M36,30 L46,30 A6,6 0 0,1 52,36 L52,46 A6,6 0 0,1 46,52 L36,52 A6,6 0 0,1 30,46 L30,36 A6,6 0 0,1 36,30 Z" />
+        android:translateX="41.2"
+        android:translateY="41.2"
+        android:scaleX="1.05"
+        android:scaleY="1.05">
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M37,35 L39,35 L39,47 L37,47 Z M39,35 L47,38 L39,41 Z" />
+            android:pathData="M -4.6,-5.4 L -2.8,-5.4 L -2.8,5.6 L -4.6,5.6 Z M -2.8,-5.2 L 1.2,-5.2 L 1.8,-4.4 L 5.0,-4.4 L 5.0,1.8 L 1.8,1.8 L 1.2,1.0 L -2.8,1.0 Z" />
+    </group>
 
-        <!-- Top-right tile: Card Crimson -->
-        <path
-            android:fillColor="#E11D48"
-            android:pathData="M62,30 L72,30 A6,6 0 0,1 78,36 L78,46 A6,6 0 0,1 72,52 L62,52 A6,6 0 0,1 56,46 L56,36 A6,6 0 0,1 62,30 Z" />
+    <!-- Top-Right Wedge: Solitaire Crimson -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M 60.2,51.8 L 79.0,51.8 Q 82.8,51.8 82.4,48.4 A 29,29 0 0,0 59.6,25.6 Q 56.2,25.2 56.2,29.0 L 56.2,47.8 Q 56.2,51.8 60.2,51.8 Z" />
+    <group
+        android:translateX="66.8"
+        android:translateY="41.2"
+        android:scaleX="1.05"
+        android:scaleY="1.05">
         <path
             android:fillColor="#FFF1F2"
-            android:pathData="M67,35 L73,41 L67,47 L61,41 Z" />
+            android:pathData="M 0,-6.0 Q 0.5,-6.0 0.9,-5.5 L 5.0,-0.6 Q 5.5,0 5.0,0.6 L 0.9,5.5 Q 0.5,6.0 0,6.0 Q -0.5,6.0 -0.9,5.5 L -5.0,0.6 Q -5.5,0 -5.0,-0.6 L -0.9,-5.5 Q -0.5,-6.0 0,-6.0 Z" />
+    </group>
 
-        <!-- Bottom-left tile: Nonogram Emerald -->
-        <path
-            android:fillColor="#10B981"
-            android:pathData="M36,56 L46,56 A6,6 0 0,1 52,62 L52,72 A6,6 0 0,1 46,78 L36,78 A6,6 0 0,1 30,72 L30,62 A6,6 0 0,1 36,56 Z" />
+    <!-- Bottom-Left Wedge: Nonogram Emerald (3-square pyramid) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M 47.8,56.2 L 29.0,56.2 Q 25.2,56.2 25.6,59.6 A 29,29 0 0,0 48.4,82.4 Q 51.8,82.8 51.8,79.0 L 51.8,60.2 Q 51.8,56.2 47.8,56.2 Z" />
+    <group
+        android:translateX="41.0"
+        android:translateY="67.2"
+        android:scaleX="0.96"
+        android:scaleY="0.96">
         <path
             android:fillColor="#ECFDF5"
-            android:pathData="M35,61 L40,61 L40,66 L35,66 Z M42,61 L47,61 L47,66 L42,66 Z M42,68 L47,68 L47,73 L42,73 Z" />
+            android:pathData="M -2.1,-4.5 L 2.1,-4.5 L 2.1,-0.3 L -2.1,-0.3 Z M -6.6,0.3 L -2.4,0.3 L -2.4,4.5 L -6.6,4.5 Z M 2.4,0.3 L 6.6,0.3 L 6.6,4.5 L 2.4,4.5 Z" />
+    </group>
 
-        <!-- Bottom-right tile: Sudoku Amber -->
-        <path
-            android:fillColor="#D97706"
-            android:pathData="M62,56 L72,56 A6,6 0 0,1 78,62 L78,72 A6,6 0 0,1 72,78 L62,78 A6,6 0 0,1 56,72 L56,62 A6,6 0 0,1 62,56 Z" />
+    <!-- Bottom-Right Wedge: Sudoku Amber (JetBrains Mono Bold 9) -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M 56.2,60.2 L 56.2,79.0 Q 56.2,82.8 59.6,82.4 A 29,29 0 0,0 82.4,59.6 Q 82.8,56.2 79.0,56.2 L 60.2,56.2 Q 56.2,56.2 56.2,60.2 Z" />
+    <group
+        android:translateX="66.8"
+        android:translateY="66.8"
+        android:scaleX="1.06"
+        android:scaleY="1.06">
         <path
             android:fillColor="#FFFBEB"
-            android:pathData="M63,62 L71,62 L71,72 L63,72 Z M65,64 L65,70 L69,70 L69,64 Z" />
+            android:fillType="evenOdd"
+            android:pathData="M -2.2,5.8 L -0.1,5.8 C 2.1,3.3 3.9,0.9 3.9,-2.0 C 3.9,-4.3 2.3,-5.8 0.0,-5.8 C -2.3,-5.8 -3.9,-4.3 -3.9,-2.0 C -3.9,0.2 -2.3,1.5 -0.2,1.5 C 0.8,1.5 1.4,1.1 1.9,0.5 C 1.0,2.6 -0.5,4.3 -2.2,5.8 Z M 0.0,-4.0 C -1.15,-4.0 -1.9,-3.2 -1.9,-2.0 C -1.9,-0.9 -1.15,-0.1 0.0,-0.1 C 1.15,-0.1 1.9,-0.9 1.9,-2.0 C 1.9,-3.2 1.15,-4.0 0.0,-4.0 Z" />
     </group>
 </vector>

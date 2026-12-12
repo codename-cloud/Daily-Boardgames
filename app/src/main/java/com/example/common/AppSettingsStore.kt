@@ -1,13 +1,44 @@
 package com.example.common
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import androidx.annotation.DrawableRes
 import com.example.BuildConfig
+import com.example.R
 import com.example.home.GameDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+
+enum class AppLauncherIcon(
+    val label: String,
+    val aliasClassName: String,
+    @DrawableRes val foregroundRes: Int
+) {
+    MEDALLION(
+        label = "Circle Medallion",
+        aliasClassName = "com.example.LauncherAliasMedallion",
+        foregroundRes = R.drawable.ic_launcher_foreground
+    ),
+    ROUNDED(
+        label = "Rounded Squircles",
+        aliasClassName = "com.example.LauncherAliasRounded",
+        foregroundRes = R.drawable.ic_launcher_rounded_foreground
+    ),
+    OVERLAPPING(
+        label = "Fanned Tiles",
+        aliasClassName = "com.example.LauncherAliasOverlapping",
+        foregroundRes = R.drawable.ic_launcher_overlapping_foreground
+    ),
+    CLOVER(
+        label = "Clover Crest",
+        aliasClassName = "com.example.LauncherAliasClover",
+        foregroundRes = R.drawable.ic_launcher_clover_foreground
+    )
+}
 
 enum class ThemeMode {
     SYSTEM,
@@ -37,7 +68,8 @@ data class AppSettings(
     val ignoredReleaseTimestamp: String = "",
     val ignoredReleaseTag: String = "",
     val hasSeenWelcomeTutorial: Boolean = false,
-    val confirmRestartInProgress: Boolean = true
+    val confirmRestartInProgress: Boolean = true,
+    val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
         ThemeMode.SYSTEM -> systemDark
@@ -163,7 +195,15 @@ object AppSettingsStore {
             ignoredReleaseTimestamp = prefs.getString("ignored_release_timestamp", null).orEmpty(),
             ignoredReleaseTag = prefs.getString("ignored_release_tag", null).orEmpty(),
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
-            confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true)
+            confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
+            appLauncherIcon = try {
+                AppLauncherIcon.valueOf(
+                    prefs.getString("app_launcher_icon", AppLauncherIcon.MEDALLION.name)
+                        ?: AppLauncherIcon.MEDALLION.name
+                )
+            } catch (_: Exception) {
+                AppLauncherIcon.MEDALLION
+            }
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
@@ -262,6 +302,43 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("confirm_restart_in_progress", enabled).apply()
         _settings.update { it.copy(confirmRestartInProgress = enabled) }
+    }
+
+    fun setAppLauncherIcon(context: Context, icon: AppLauncherIcon) {
+        init(context)
+        if (_settings.value.appLauncherIcon == icon &&
+            prefs.getString("app_launcher_icon", null) == icon.name
+        ) {
+            return
+        }
+        prefs.edit().putString("app_launcher_icon", icon.name).apply()
+        _settings.update { it.copy(appLauncherIcon = icon) }
+        applyLauncherIconAlias(context, icon)
+    }
+
+    private fun applyLauncherIconAlias(context: Context, selected: AppLauncherIcon) {
+        try {
+            val appContext = context.applicationContext
+            val pm = appContext.packageManager ?: return
+            val pkg = appContext.packageName
+            // Enable the newly chosen alias first before disabling the rest.
+            pm.setComponentEnabledSetting(
+                ComponentName(pkg, selected.aliasClassName),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            AppLauncherIcon.entries.forEach { entry ->
+                if (entry != selected) {
+                    pm.setComponentEnabledSetting(
+                        ComponentName(pkg, entry.aliasClassName),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore in test environments where manifest aliases are not registered
+        }
     }
 
     fun setGameCountsForDailyWins(context: Context, game: GameDestination, enabled: Boolean) {

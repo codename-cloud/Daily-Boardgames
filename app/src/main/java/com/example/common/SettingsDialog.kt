@@ -1,6 +1,6 @@
 package com.example.common
 
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,15 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.BuildConfig
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 
@@ -85,6 +80,10 @@ fun SettingsDialog(
     showConfirmRestartOption: Boolean = false,
     confirmRestartInProgress: Boolean = true,
     onToggleConfirmRestart: ((Boolean) -> Unit)? = null,
+    useCategorizedAppLanding: Boolean = false,
+    showAppIconSelector: Boolean = false,
+    selectedAppIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
+    onSelectAppIcon: ((AppLauncherIcon) -> Unit)? = null,
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -96,7 +95,29 @@ fun SettingsDialog(
     var showInternalUpdateDialog by remember { mutableStateOf(false) }
     var showResetStreaksConfirm by remember { mutableStateOf(false) }
     var streaksJustReset by remember { mutableStateOf(false) }
+    var currentPage by remember { mutableStateOf(AppSettingsPage.LANDING) }
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
+
+    if (useCategorizedAppLanding && currentPage != AppSettingsPage.LANDING) {
+        BackHandler {
+            currentPage = AppSettingsPage.LANDING
+        }
+    }
+
+    val headerTitle = when {
+        !useCategorizedAppLanding -> title
+        currentPage == AppSettingsPage.LOOK_AND_FEEL -> "Look and Feel"
+        currentPage == AppSettingsPage.HOME_AND_GAMES -> "Home and Games"
+        else -> title
+    }
+
+    val openUpdates: () -> Unit = {
+        if (onOpenAppUpdates != null) {
+            onOpenAppUpdates()
+        } else {
+            showInternalUpdateDialog = true
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -106,13 +127,28 @@ fun SettingsDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                if (useCategorizedAppLanding && currentPage != AppSettingsPage.LANDING) {
+                    IconButton(
+                        onClick = { currentPage = AppSettingsPage.LANDING },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("settings_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to $title",
+                            tint = titleColor
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Text(
-                    text = title,
+                    text = headerTitle,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = titleColor
@@ -126,327 +162,236 @@ fun SettingsDialog(
                     .verticalScroll(rememberScrollState())
                     .testTag("haptic_settings_dialog")
             ) {
-                var hasPreviousSection = false
+                if (useCategorizedAppLanding) {
+                    when (currentPage) {
+                        AppSettingsPage.LANDING -> {
+                            val folderCardColor = if (effectiveOledMode) {
+                                Color(0xFF1A1A1A)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                AppSettingsFolderCard(
+                                    title = "Look and Feel",
+                                    subtitle = "Dark mode, OLED, sound, vibrations & app icon",
+                                    icon = Icons.Default.Palette,
+                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    containerColor = folderCardColor,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    testTag = "settings_folder_look_and_feel",
+                                    onClick = { currentPage = AppSettingsPage.LOOK_AND_FEEL }
+                                )
 
-                if (gameOptionsContent != null) {
-                    gameOptionsContent()
-                    hasPreviousSection = true
-                }
+                                AppSettingsFolderCard(
+                                    title = "Home and Games",
+                                    subtitle = "Restart prompt, home order, daily wins & streaks",
+                                    icon = Icons.Default.SportsEsports,
+                                    iconTint = MaterialTheme.colorScheme.tertiary,
+                                    containerColor = folderCardColor,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    testTag = "settings_folder_home_and_games",
+                                    onClick = { currentPage = AppSettingsPage.HOME_AND_GAMES }
+                                )
 
-                if (showThemeSection) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    }
-                    hasPreviousSection = true
-
-                    // Theme Section: Dark Mode + OLED Pure Black Mode
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Dark Mode",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = titleColor
-                            )
-                            Text(
-                                text = if (isDarkMode) "Dark slate theme active" else "Light theme active",
-                                fontSize = 12.sp,
-                                color = subTextColor
-                            )
-                        }
-                        Switch(
-                            checked = isDarkMode,
-                            onCheckedChange = { enabled ->
-                                AppSettingsStore.setDarkMode(context, enabled)
-                                if (!enabled && isOledMode) {
-                                    onToggleOledMode(false)
+                                if (onOpenTutorial != null || showAppUpdatesOption) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                 }
-                            },
-                            modifier = Modifier.testTag("dark_mode_switch")
+
+                                if (onOpenTutorial != null) {
+                                    TutorialActionButton(
+                                        label = tutorialButtonLabel,
+                                        onClick = onOpenTutorial
+                                    )
+                                }
+
+                                if (showAppUpdatesOption) {
+                                    AppUpdatesActionButton(
+                                        availableTag = updateState.availableUpdate?.tagOrVersion,
+                                        onClick = openUpdates
+                                    )
+                                }
+                            }
+                        }
+
+                        AppSettingsPage.LOOK_AND_FEEL -> {
+                            var hasPrevious = false
+                            if (showThemeSection) {
+                                ThemeSettingsSection(
+                                    isDarkMode = isDarkMode,
+                                    isOledMode = isOledMode,
+                                    effectiveOledMode = effectiveOledMode,
+                                    onToggleDarkMode = { AppSettingsStore.setDarkMode(context, it) },
+                                    onToggleOledMode = onToggleOledMode,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showSoundAndHapticsSection) {
+                                SoundAndMasterHapticsSection(
+                                    isSoundEnabled = isSoundEnabled,
+                                    onToggleSound = onToggleSound,
+                                    isHapticsEnabled = isHapticsEnabled,
+                                    onToggleMasterHaptics = onToggleMasterHaptics,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    leadingDivider = hasPrevious
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showAppIconSelector && onSelectAppIcon != null) {
+                                if (hasPrevious) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                }
+                                AppIconSelectorSection(
+                                    selectedIcon = selectedAppIcon,
+                                    onSelectIcon = onSelectAppIcon,
+                                    effectiveOledMode = effectiveOledMode,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor
+                                )
+                            }
+                        }
+
+                        AppSettingsPage.HOME_AND_GAMES -> {
+                            var hasPrevious = false
+                            if (showConfirmRestartOption && onToggleConfirmRestart != null) {
+                                SettingsSwitchRow(
+                                    title = "Confirm Game Restart",
+                                    subtitle = "Ask before restarting an active game",
+                                    checked = confirmRestartInProgress,
+                                    onCheckedChange = onToggleConfirmRestart,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    switchTestTag = "confirm_restart_switch"
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
+                                if (hasPrevious) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                }
+                                HomeOrderAndDailyWinsSection(
+                                    gameOrder = gameOrder,
+                                    dailyWinsGames = dailyWinsGames,
+                                    onToggleDailyWinsGame = onToggleDailyWinsGame,
+                                    onMoveGameOrder = onMoveGameOrder,
+                                    effectiveOledMode = effectiveOledMode,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showResetStreaksOption && onResetAllDailyStreaks != null) {
+                                if (hasPrevious) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                }
+                                ResetDailyStreaksSection(
+                                    streaksJustReset = streaksJustReset,
+                                    subTextColor = subTextColor,
+                                    onRequestConfirm = { showResetStreaksConfirm = true }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    var hasPreviousSection = false
+
+                    if (gameOptionsContent != null) {
+                        gameOptionsContent()
+                        hasPreviousSection = true
+                    }
+
+                    if (showThemeSection) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        ThemeSettingsSection(
+                            isDarkMode = isDarkMode,
+                            isOledMode = isOledMode,
+                            effectiveOledMode = effectiveOledMode,
+                            onToggleDarkMode = { AppSettingsStore.setDarkMode(context, it) },
+                            onToggleOledMode = onToggleOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
                         )
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    if (showSoundAndHapticsSection) {
+                        SoundAndMasterHapticsSection(
+                            isSoundEnabled = isSoundEnabled,
+                            onToggleSound = onToggleSound,
+                            isHapticsEnabled = isHapticsEnabled,
+                            onToggleMasterHaptics = onToggleMasterHaptics,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            leadingDivider = hasPreviousSection
+                        )
+                        hasPreviousSection = true
+                    }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "OLED Pure Black Mode",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = if (isDarkMode) titleColor else titleColor.copy(alpha = 0.4f)
-                            )
-                            Text(
-                                text = if (isDarkMode) {
-                                    "Pure #000000 theme for OLED screens"
-                                } else {
-                                    "Enable Dark Mode to use OLED Pure Black"
-                                },
-                                fontSize = 12.sp,
-                                color = if (isDarkMode) subTextColor else subTextColor.copy(alpha = 0.35f)
-                            )
+                    if (showAppIconSelector && onSelectAppIcon != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                         }
-                        Switch(
-                            checked = effectiveOledMode,
-                            onCheckedChange = { enabled ->
-                                if (isDarkMode) {
-                                    onToggleOledMode(enabled)
-                                }
-                            },
-                            enabled = isDarkMode,
-                            modifier = Modifier.testTag("oled_mode_switch")
+                        hasPreviousSection = true
+                        AppIconSelectorSection(
+                            selectedIcon = selectedAppIcon,
+                            onSelectIcon = onSelectAppIcon,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
                         )
                     }
-                }
 
-                if (showSoundAndHapticsSection) {
-                    if (isSoundEnabled != null && onToggleSound != null) {
+                    if (showConfirmRestartOption && onToggleConfirmRestart != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = "Confirm Game Restart",
+                            subtitle = "Ask before restarting an active game",
+                            checked = confirmRestartInProgress,
+                            onCheckedChange = onToggleConfirmRestart,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "confirm_restart_switch"
+                        )
+                    }
+
+                    if (showFlagHapticsSection) {
                         if (hasPreviousSection) {
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                         }
                         hasPreviousSection = true
 
-                        // Sound Selector
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(
-                                    text = "Sound Effects",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    color = titleColor
-                                )
-                                Text(
-                                    text = "Play audio cues for moves and wins",
-                                    fontSize = 12.sp,
-                                    color = subTextColor
-                                )
-                            }
-                            Switch(
-                                checked = isSoundEnabled,
-                                onCheckedChange = onToggleSound,
-                                modifier = Modifier.testTag("sound_enabled_switch")
-                            )
-                        }
-                    }
-
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                    hasPreviousSection = true
-
-                    // Master Haptics Switch
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Vibrations & Haptics",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = titleColor
-                            )
-                            Text(
-                                text = "Enable all tactile feedback",
-                                fontSize = 12.sp,
-                                color = subTextColor
-                            )
-                        }
-                        Switch(
-                            checked = isHapticsEnabled,
-                            onCheckedChange = onToggleMasterHaptics,
-                            modifier = Modifier.testTag("master_haptics_switch")
-                        )
-                    }
-                }
-
-                if (showConfirmRestartOption && onToggleConfirmRestart != null) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                    hasPreviousSection = true
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Confirm Game Restart",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = titleColor
-                            )
-                            Text(
-                                text = "Ask before restarting an active game",
-                                fontSize = 12.sp,
-                                color = subTextColor
-                            )
-                        }
-                        Switch(
-                            checked = confirmRestartInProgress,
-                            onCheckedChange = onToggleConfirmRestart,
-                            modifier = Modifier.testTag("confirm_restart_switch")
-                        )
-                    }
-                }
-
-                if (showFlagHapticsSection) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                    hasPreviousSection = true
-
-                    // Flag Placement Haptic Toggle
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Flag Placement Haptic",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = if (isHapticsEnabled) titleColor else titleColor.copy(alpha = 0.4f)
-                            )
-                            Text(
-                                text = "Vibrate when planting or removing a flag",
-                                fontSize = 12.sp,
-                                color = if (isHapticsEnabled) subTextColor else subTextColor.copy(alpha = 0.35f)
-                            )
-                        }
-                        Switch(
+                        SettingsSwitchRow(
+                            title = "Flag Placement Haptic",
+                            subtitle = "Vibrate when planting or removing a flag",
                             checked = isFlagHapticsEnabled,
                             onCheckedChange = onToggleFlagHaptics,
                             enabled = isHapticsEnabled,
-                            modifier = Modifier.testTag("flag_haptics_switch")
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "flag_haptics_switch"
                         )
-                    }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    // Vibration Strength Selector
-                    Text(
-                        text = "Vibration Strength",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = if (isHapticsEnabled && isFlagHapticsEnabled) titleColor else titleColor.copy(alpha = 0.4f),
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
-
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (effectiveOledMode) Color(0xFF1E1E1E) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            HapticStrength.values().forEach { strength ->
-                                val isSelected = hapticStrength == strength
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(
-                                            enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                                            onClick = { onSelectHapticStrength(strength) }
-                                        )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { onSelectHapticStrength(strength) },
-                                        enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                                        modifier = Modifier.testTag("haptic_strength_${strength.name.lowercase()}")
-                                    )
-                                    Text(
-                                        text = strength.label,
-                                        fontSize = 14.sp,
-                                        modifier = Modifier.padding(start = 6.dp),
-                                        color = if (isHapticsEnabled && isFlagHapticsEnabled) {
-                                            titleColor
-                                        } else {
-                                            titleColor.copy(alpha = 0.4f)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedButton(
-                        onClick = onTestFlagHaptic,
-                        enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("test_flag_haptic_button"),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("Test Flag Vibration (${hapticStrength.label})")
-                    }
-                }
-
-                if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    }
-                    hasPreviousSection = true
-
-                    val orderedGames = remember(gameOrder) {
-                        val unique = gameOrder.distinct()
-                        unique + GameDestination.entries.filterNot { it in unique }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("daily_wins_settings_section"),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
                         Text(
-                            text = if (onMoveGameOrder != null) "Home Order & Daily Wins" else "Daily Wins Tracker",
+                            text = "Vibration Strength",
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            color = titleColor
-                        )
-                        Text(
-                            text = if (onMoveGameOrder != null) {
-                                "Reorder games on the home screen and toggle Daily Wins"
-                            } else {
-                                "Choose which games count toward Daily Wins & Daily Sweep"
-                            },
-                            fontSize = 12.sp,
-                            color = subTextColor
+                            fontSize = 14.sp,
+                            color = if (isHapticsEnabled && isFlagHapticsEnabled) titleColor else titleColor.copy(alpha = 0.4f),
+                            modifier = Modifier.padding(bottom = 6.dp)
                         )
 
                         Card(
@@ -456,189 +401,100 @@ fun SettingsDialog(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                orderedGames.forEachIndexed { index, game ->
-                                    val isIncluded = game in dailyWinsGames
-                                    val canToggleOff = !(isIncluded && dailyWinsGames.size <= 1)
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                HapticStrength.values().forEach { strength ->
+                                    val isSelected = hapticStrength == strength
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 2.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                            .clickable(
+                                                enabled = isHapticsEnabled && isFlagHapticsEnabled,
+                                                onClick = { onSelectHapticStrength(strength) }
+                                            )
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = gameTitleFor(game),
-                                            fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = titleColor,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(end = 4.dp)
+                                        RadioButton(
+                                            selected = isSelected,
+                                            onClick = { onSelectHapticStrength(strength) },
+                                            enabled = isHapticsEnabled && isFlagHapticsEnabled,
+                                            modifier = Modifier.testTag("haptic_strength_${strength.name.lowercase()}")
                                         )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            if (onMoveGameOrder != null) {
-                                                val canMoveUp = index > 0
-                                                val canMoveDown = index < orderedGames.lastIndex
-                                                IconButton(
-                                                    onClick = { onMoveGameOrder(game, -1) },
-                                                    enabled = canMoveUp,
-                                                    modifier = Modifier
-                                                        .size(34.dp)
-                                                        .testTag("move_game_up_${game.name.lowercase()}")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.KeyboardArrowUp,
-                                                        contentDescription = "Move ${gameTitleFor(game)} up",
-                                                        tint = if (canMoveUp) titleColor else subTextColor.copy(alpha = 0.28f),
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                                IconButton(
-                                                    onClick = { onMoveGameOrder(game, 1) },
-                                                    enabled = canMoveDown,
-                                                    modifier = Modifier
-                                                        .size(34.dp)
-                                                        .testTag("move_game_down_${game.name.lowercase()}")
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.KeyboardArrowDown,
-                                                        contentDescription = "Move ${gameTitleFor(game)} down",
-                                                        tint = if (canMoveDown) titleColor else subTextColor.copy(alpha = 0.28f),
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
+                                        Text(
+                                            text = strength.label,
+                                            fontSize = 14.sp,
+                                            modifier = Modifier.padding(start = 6.dp),
+                                            color = if (isHapticsEnabled && isFlagHapticsEnabled) {
+                                                titleColor
+                                            } else {
+                                                titleColor.copy(alpha = 0.4f)
                                             }
-                                            Switch(
-                                                checked = isIncluded,
-                                                enabled = canToggleOff,
-                                                onCheckedChange = { checked ->
-                                                    onToggleDailyWinsGame(game, checked)
-                                                },
-                                                modifier = Modifier.testTag("daily_wins_toggle_${game.name.lowercase()}")
-                                            )
-                                        }
-                                    }
-                                    if (index < orderedGames.lastIndex) {
-                                        HorizontalDivider(
-                                            color = subTextColor.copy(alpha = 0.14f)
                                         )
                                     }
                                 }
                             }
                         }
 
-                        if (dailyWinsGames.size <= 1) {
-                            Text(
-                                text = "At least 1 game must remain active.",
-                                fontSize = 11.sp,
-                                color = subTextColor
-                            )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = onTestFlagHaptic,
+                            enabled = isHapticsEnabled && isFlagHapticsEnabled,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("test_flag_haptic_button"),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Test Flag Vibration (${hapticStrength.label})")
                         }
                     }
-                }
 
-                if (onOpenTutorial != null) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    }
-                    hasPreviousSection = true
-
-                    OutlinedButton(
-                        onClick = onOpenTutorial,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("watch_tutorial_button"),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                        Text(
-                            text = tutorialButtonLabel,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                if (showAppUpdatesOption) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    }
-                    hasPreviousSection = true
-
-                    val hasUpdate = updateState.availableUpdate != null
-                    OutlinedButton(
-                        onClick = {
-                            if (onOpenAppUpdates != null) {
-                                onOpenAppUpdates()
-                            } else {
-                                showInternalUpdateDialog = true
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_app_updates_button"),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SystemUpdate,
-                            contentDescription = null,
-                            tint = if (hasUpdate) Color(0xFF22C55E) else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                        Text(
-                            text = if (hasUpdate) {
-                                "Update Available (${updateState.availableUpdate?.tagOrVersion})"
-                            } else {
-                                "GitHub Updates (v${BuildConfig.VERSION_NAME})"
-                            },
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                if (showResetStreaksOption && onResetAllDailyStreaks != null) {
-                    if (hasPreviousSection) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    }
-
-                    OutlinedButton(
-                        onClick = { showResetStreaksConfirm = true },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("reset_all_daily_streaks_button"),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RestartAlt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                        Text(
-                            text = "Reset All Daily Streaks",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.SemiBold
+                    if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        HomeOrderAndDailyWinsSection(
+                            gameOrder = gameOrder,
+                            dailyWinsGames = dailyWinsGames,
+                            onToggleDailyWinsGame = onToggleDailyWinsGame,
+                            onMoveGameOrder = onMoveGameOrder,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
                         )
                     }
 
-                    if (streaksJustReset) {
-                        Text(
-                            text = "All daily streaks have been reset.",
-                            fontSize = 12.sp,
-                            color = subTextColor,
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .testTag("streaks_reset_confirmation_text")
+                    if (onOpenTutorial != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        TutorialActionButton(
+                            label = tutorialButtonLabel,
+                            onClick = onOpenTutorial
+                        )
+                    }
+
+                    if (showAppUpdatesOption) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        AppUpdatesActionButton(
+                            availableTag = updateState.availableUpdate?.tagOrVersion,
+                            onClick = openUpdates
+                        )
+                    }
+
+                    if (showResetStreaksOption && onResetAllDailyStreaks != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        ResetDailyStreaksSection(
+                            streaksJustReset = streaksJustReset,
+                            subTextColor = subTextColor,
+                            onRequestConfirm = { showResetStreaksConfirm = true }
                         )
                     }
                 }

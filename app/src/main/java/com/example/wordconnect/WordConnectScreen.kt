@@ -215,11 +215,9 @@ fun WordConnectScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
-                dailyStreak = uiState.dailyStreak,
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.loadCurrentPuzzle() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
-                onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
                     Text(

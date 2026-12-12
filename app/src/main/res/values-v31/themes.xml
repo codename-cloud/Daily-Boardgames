@@ -4,7 +4,5 @@
         <item name="android:windowBackground">@color/black</item>
         <item name="android:colorBackground">@color/black</item>
         <item name="android:windowSplashScreenBackground">@color/black</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/avd_splash_logo</item>
-        <item name="android:windowSplashScreenAnimationDuration">500</item>
     </style>
 </resources>

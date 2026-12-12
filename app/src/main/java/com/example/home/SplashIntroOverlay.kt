@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,10 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +43,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.common.AppLauncherIcon
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +63,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SplashIntroOverlay(
     visible: Boolean,
+    selectedIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -74,7 +73,7 @@ fun SplashIntroOverlay(
             onFinished()
             return@LaunchedEffect
         }
-        delay(2600L)
+        delay(2400L)
         onFinished()
     }
 
@@ -84,37 +83,22 @@ fun SplashIntroOverlay(
             scaleOut(targetScale = 1.06f, animationSpec = tween(durationMillis = 320)),
         modifier = modifier
     ) {
-        val tile1Progress = remember { Animatable(0f) }
-        val tile2Progress = remember { Animatable(0f) }
-        val tile3Progress = remember { Animatable(0f) }
-        val tile4Progress = remember { Animatable(0f) }
+        val emblemProgress = remember { Animatable(0f) }
+        val sheenProgress = remember { Animatable(0f) }
         val titleProgress = remember { Animatable(0f) }
-        val nonogramSweep = remember { Animatable(0f) }
 
         LaunchedEffect(Unit) {
             val bounceSpec = spring<Float>(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
                 stiffness = Spring.StiffnessMediumLow
             )
-            launch { tile1Progress.animateTo(1f, bounceSpec) }
+            launch { emblemProgress.animateTo(1f, bounceSpec) }
             launch {
-                delay(75L)
-                tile2Progress.animateTo(1f, bounceSpec)
-            }
-            launch {
-                delay(150L)
-                tile3Progress.animateTo(1f, bounceSpec)
-            }
-            launch {
-                delay(225L)
-                tile4Progress.animateTo(1f, bounceSpec)
+                delay(240L)
+                sheenProgress.animateTo(1f, tween(durationMillis = 700, easing = FastOutSlowInEasing))
             }
             launch {
                 delay(260L)
-                nonogramSweep.animateTo(1f, tween(durationMillis = 620, easing = FastOutSlowInEasing))
-            }
-            launch {
-                delay(280L)
                 titleProgress.animateTo(1f, tween(durationMillis = 480, easing = FastOutSlowInEasing))
             }
         }
@@ -147,7 +131,7 @@ fun SplashIntroOverlay(
                 .testTag("splash_intro_overlay"),
             contentAlignment = Alignment.Center
         ) {
-            // Subtle ambient rings expanding behind the mosaic
+            // Subtle ambient rings expanding behind the emblem
             Canvas(modifier = Modifier.size(280.dp)) {
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val baseRadius = size.minDimension * 0.28f
@@ -168,77 +152,52 @@ fun SplashIntroOverlay(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             ) {
-                // 2x2 Animated Game Tile Mosaic
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                val p = emblemProgress.value
+                val clamped = p.coerceIn(0f, 1.2f)
+                Box(
+                    modifier = Modifier
+                        .size(152.dp)
+                        .graphicsLayer {
+                            scaleX = 0.45f + 0.55f * clamped
+                            scaleY = 0.45f + 0.55f * clamped
+                            rotationZ = (1f - p.coerceIn(0f, 1f)) * -16f
+                            alpha = p.coerceIn(0f, 1f)
+                        }
+                        .clip(CircleShape)
+                        .background(Color.Black)
+                        .border(
+                            width = 1.5.dp,
+                            color = Color.White.copy(alpha = 0.16f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // Tile 1: Minesweeper Blue Flag
-                        SplashTileCard(
-                            progress = tile1Progress.value,
-                            startTiltDeg = -18f,
-                            bgColor = Color(0xFF2563EB),
-                            borderColor = Color(0xFF60A5FA)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Flag,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-
-                        // Tile 2: Solitaire Crimson Card Diamond
-                        SplashTileCard(
-                            progress = tile2Progress.value,
-                            startTiltDeg = 18f,
-                            bgColor = Color(0xFFE11D48),
-                            borderColor = Color(0xFFFB7185)
-                        ) {
-                            Canvas(modifier = Modifier.size(30.dp)) {
-                                val cx = size.width / 2f
-                                val cy = size.height / 2f
-                                val r = size.minDimension * 0.44f
-                                val diamond = Path().apply {
-                                    moveTo(cx, cy - r)
-                                    lineTo(cx + r, cy)
-                                    lineTo(cx, cy + r)
-                                    lineTo(cx - r, cy)
-                                    close()
-                                }
-                                drawPath(
-                                    path = diamond,
-                                    color = Color(0xFFFFF1F2)
-                                )
+                    Image(
+                        painter = painterResource(id = selectedIcon.foregroundRes),
+                        contentDescription = "${selectedIcon.label} app icon",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = 1.45f
+                                scaleY = 1.45f
                             }
-                        }
-                    }
+                    )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // Tile 3: Nonogram Emerald Pixel Pattern
-                        SplashTileCard(
-                            progress = tile3Progress.value,
-                            startTiltDeg = 16f,
-                            bgColor = Color(0xFF10B981),
-                            borderColor = Color(0xFF6EE7B7)
-                        ) {
-                            SplashMiniNonogramGrid(sweepProgress = nonogramSweep.value)
-                        }
-
-                        // Tile 4: Sudoku Amber 9
-                        SplashTileCard(
-                            progress = tile4Progress.value,
-                            startTiltDeg = -16f,
-                            bgColor = Color(0xFFD97706),
-                            borderColor = Color(0xFFFBBF24)
-                        ) {
-                            Text(
-                                text = "9",
-                                color = Color(0xFFFFFBEB),
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 30.sp
+                    val s = sheenProgress.value
+                    if (s in 0.01f..0.99f) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val sweepX = size.width * (-0.4f + 1.8f * s)
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.18f),
+                                        Color.Transparent
+                                    ),
+                                    start = Offset(sweepX - size.width * 0.25f, 0f),
+                                    end = Offset(sweepX + size.width * 0.25f, size.height)
+                                )
                             )
                         }
                     }
@@ -250,9 +209,9 @@ fun SplashIntroOverlay(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.graphicsLayer {
-                        val p = titleProgress.value
-                        alpha = p
-                        translationY = (1f - p) * 22.dp.toPx()
+                        val tp = titleProgress.value
+                        alpha = tp
+                        translationY = (1f - tp) * 22.dp.toPx()
                     }
                 ) {
                     Text(
@@ -307,79 +266,6 @@ fun SplashIntroOverlay(
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF64748B).copy(alpha = titleProgress.value * 0.85f),
                         textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SplashTileCard(
-    progress: Float,
-    startTiltDeg: Float,
-    bgColor: Color,
-    borderColor: Color,
-    content: @Composable () -> Unit
-) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(
-        modifier = Modifier
-            .size(68.dp)
-            .graphicsLayer {
-                val clamped = progress.coerceIn(0f, 1.2f)
-                scaleX = 0.35f + 0.65f * clamped
-                scaleY = 0.35f + 0.65f * clamped
-                rotationZ = (1f - progress.coerceIn(0f, 1f)) * startTiltDeg
-                rotationY = (1f - progress.coerceIn(0f, 1f)) * 45f
-                alpha = progress.coerceIn(0f, 1f)
-            }
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        bgColor,
-                        bgColor.copy(alpha = 0.85f)
-                    )
-                )
-            )
-            .border(1.5.dp, borderColor.copy(alpha = 0.65f), shape),
-        contentAlignment = Alignment.Center
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun SplashMiniNonogramGrid(sweepProgress: Float) {
-    // 3x3 heart-corner / checkerboard pixel art lighting up sequentially
-    val litPattern = listOf(
-        true, false, true,
-        false, true, false,
-        true, false, true
-    )
-    val litCount = (sweepProgress * 5f).toInt().coerceIn(0, 5)
-    var seenLit = 0
-
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        for (r in 0 until 3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (c in 0 until 3) {
-                    val idx = r * 3 + c
-                    val isTargetLit = litPattern[idx]
-                    val active = if (isTargetLit) {
-                        seenLit++
-                        seenLit <= litCount
-                    } else {
-                        false
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(9.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(
-                                if (active) Color(0xFFECFDF5) else Color(0xFF065F46).copy(alpha = 0.45f)
-                            )
                     )
                 }
             }

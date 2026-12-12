@@ -46,8 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
-import com.example.common.DailyStreak
-import com.example.common.DailyStreakBadge
 import com.example.common.DigitalCounter
 import com.example.common.GameStatus
 import com.example.common.RestartConfirmationDialog
@@ -66,14 +64,12 @@ fun GameHUD(
     interactionMode: InteractionMode,
     isSoundEnabled: Boolean,
     isOledMode: Boolean = false,
-    dailyStreak: DailyStreak = DailyStreak(),
     onResetClick: () -> Unit,
     onSelectDifficulty: (Difficulty) -> Unit,
     onToggleExpertOrientation: () -> Unit,
     onToggleInteractionMode: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleOledMode: () -> Unit = {},
-    onOpenDailyStreak: () -> Unit = {},
     onOpenHapticSettings: () -> Unit,
     onOpenStats: () -> Unit,
     onBackToHome: (() -> Unit)? = null,
@@ -130,13 +126,6 @@ fun GameHUD(
                     currentMode = interactionMode,
                     isOledMode = isOledMode,
                     onToggle = onToggleInteractionMode
-                )
-
-                DailyStreakBadge(
-                    streak = dailyStreak,
-                    isOledMode = isOledMode,
-                    isDark = isDark,
-                    onClick = onOpenDailyStreak
                 )
 
                 IconButton(
@@ -241,13 +230,6 @@ fun GameHUD(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    DailyStreakBadge(
-                        streak = dailyStreak,
-                        isOledMode = isOledMode,
-                        isDark = isDark,
-                        onClick = onOpenDailyStreak
-                    )
-
                     IconButton(
                         onClick = onOpenHapticSettings,
                         modifier = Modifier

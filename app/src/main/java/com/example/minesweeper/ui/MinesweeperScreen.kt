@@ -147,14 +147,12 @@ fun MinesweeperScreen(
                 interactionMode = uiState.interactionMode,
                 isSoundEnabled = uiState.isSoundEnabled,
                 isOledMode = uiState.isOledMode,
-                dailyStreak = uiState.dailyStreak,
                 onResetClick = { viewModel.startNewGame() },
                 onSelectDifficulty = { viewModel.setDifficulty(it) },
                 onToggleExpertOrientation = { viewModel.toggleOrientation() },
                 onToggleInteractionMode = { viewModel.toggleInteractionMode() },
                 onToggleSound = { viewModel.toggleSound() },
                 onToggleOledMode = { viewModel.toggleOledMode() },
-                onOpenDailyStreak = { viewModel.showDailyStreakDialog(true) },
                 onOpenHapticSettings = { viewModel.showHapticSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 onBackToHome = onBackToHome
@@ -302,7 +300,7 @@ fun MinesweeperScreen(
     if (uiState.showStatsDialog) {
         StatsDialog(
             stats = uiState.stats,
-            dailyStreak = uiState.dailyStreak,
+            isOledMode = uiState.isOledMode,
             onResetStats = { viewModel.resetStats(it) },
             onDismiss = { viewModel.showStatsDialog(false) }
         )

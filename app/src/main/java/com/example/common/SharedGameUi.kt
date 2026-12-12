@@ -104,9 +104,9 @@ fun rememberArcadeThemeColors(isOledMode: Boolean): ArcadeThemeColors {
 }
 
 /**
- * Minesweeper-style top HUD shared by Solitaire, FreeCell, and Sudoku:
+ * Minesweeper-style top HUD shared by arcade games:
  * - Top row: Left LED counter, center Smiley reset button, right LED timer
- * - Action row: Back to menu, game title, Daily Streak badge, Sound toggle, OLED toggle, Stats
+ * - Action row: Back to menu, game title, Settings, Stats
  */
 @Composable
 fun ArcadeGameHUD(
@@ -116,18 +116,15 @@ fun ArcadeGameHUD(
     timerSeconds: Int,
     status: GameStatus,
     isOledMode: Boolean,
-    dailyStreak: DailyStreak,
     onBackClick: () -> Unit,
     onResetClick: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenDailyStreak: () -> Unit,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    val isDark = LocalIsDarkTheme.current
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
@@ -177,13 +174,6 @@ fun ArcadeGameHUD(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
-                )
-
-                DailyStreakBadge(
-                    streak = dailyStreak,
-                    isOledMode = isOledMode,
-                    isDark = isDark,
-                    onClick = onOpenDailyStreak
                 )
 
                 IconButton(
@@ -289,13 +279,6 @@ fun ArcadeGameHUD(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    DailyStreakBadge(
-                        streak = dailyStreak,
-                        isOledMode = isOledMode,
-                        isDark = isDark,
-                        onClick = onOpenDailyStreak
-                    )
-
                     IconButton(
                         onClick = onOpenSettings,
                         modifier = Modifier

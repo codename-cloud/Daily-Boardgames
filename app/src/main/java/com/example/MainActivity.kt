@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
 
                     SplashIntroOverlay(
                         visible = showSplash,
+                        selectedIcon = appSettings.appLauncherIcon,
                         onFinished = { showSplash = false }
                     )
                 }

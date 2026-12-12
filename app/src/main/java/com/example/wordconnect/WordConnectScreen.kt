@@ -57,7 +57,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -494,11 +497,12 @@ fun WordConnectScreen(
 
     if (uiState.showStatsDialog) {
         WordConnectStatsDialog(
-            stats = uiState.stats,
+            statsByMode = uiState.statsByMode,
+            currentDifficulty = uiState.difficulty,
             hintsRemaining = uiState.game.hintsRemaining,
             unlimitedHints = uiState.game.unlimitedHints,
             isOledMode = uiState.isOledMode,
-            onReset = { viewModel.resetStats() },
+            onReset = { diff -> viewModel.resetStats(diff) },
             onDismiss = { viewModel.showStatsDialog(false) }
         )
     }
@@ -1279,15 +1283,35 @@ private fun WordConnectBonusWordsDialog(
 
 @Composable
 private fun WordConnectStatsDialog(
-    stats: WordConnectStats,
+    statsByMode: Map<WordConnectDifficulty, WordConnectStats>,
+    currentDifficulty: WordConnectDifficulty,
     hintsRemaining: Int,
     unlimitedHints: Boolean,
     isOledMode: Boolean,
-    onReset: () -> Unit,
+    onReset: (WordConnectDifficulty) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val statDifficulties = listOf(
+        WordConnectDifficulty.FOUR_LETTERS,
+        WordConnectDifficulty.FIVE_LETTERS,
+        WordConnectDifficulty.SIX_LETTERS,
+        WordConnectDifficulty.SEVEN_LETTERS,
+        WordConnectDifficulty.EIGHT_LETTERS
+    )
+    val initialTab = if (currentDifficulty == WordConnectDifficulty.PROGRESSIVE || !statDifficulties.contains(currentDifficulty)) {
+        WordConnectDifficulty.FOUR_LETTERS
+    } else {
+        currentDifficulty
+    }
+    var selectedTab by remember { mutableStateOf(initialTab) }
+    val stats = statsByMode[selectedTab] ?: WordConnectStats()
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    val cardContainer = if (effectiveOled) {
+        Color(0xFF1A1A1A)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1304,9 +1328,34 @@ private fun WordConnectStatsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .testTag("wordconnect_stats_dialog"),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                ScrollableTabRow(
+                    selectedTabIndex = statDifficulties.indexOf(selectedTab).coerceAtLeast(0),
+                    containerColor = Color.Transparent,
+                    edgePadding = 0.dp
+                ) {
+                    statDifficulties.forEach { diff ->
+                        val isSelected = selectedTab == diff
+                        Tab(
+                            selected = isSelected,
+                            onClick = { selectedTab = diff }
+                        ) {
+                            Text(
+                                text = diff.label,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.primaryText else colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -1325,13 +1374,7 @@ private fun WordConnectStatsDialog(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (effectiveOled) {
-                            Color(0xFF1A1A1A)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        }
-                    )
+                    colors = CardDefaults.cardColors(containerColor = cardContainer)
                 ) {
                     Column(
                         modifier = Modifier
@@ -1382,10 +1425,10 @@ private fun WordConnectStatsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = onReset,
+                        onClick = { onReset(selectedTab) },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
-                        Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text("Reset ${selectedTab.label} Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }

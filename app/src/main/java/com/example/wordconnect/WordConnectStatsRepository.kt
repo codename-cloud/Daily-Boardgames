@@ -49,38 +49,76 @@ class WordConnectStatsRepository(context: Context) {
         return next
     }
 
-    fun getStats(): WordConnectStats {
-        val best = prefs.getInt("best_time", -1)
+    private fun resolveEffectiveDifficulty(difficulty: WordConnectDifficulty, wordLength: Int?): WordConnectDifficulty {
+        if (difficulty != WordConnectDifficulty.PROGRESSIVE) return difficulty
+        return when (wordLength) {
+            4 -> WordConnectDifficulty.FOUR_LETTERS
+            5 -> WordConnectDifficulty.FIVE_LETTERS
+            6 -> WordConnectDifficulty.SIX_LETTERS
+            7 -> WordConnectDifficulty.SEVEN_LETTERS
+            8 -> WordConnectDifficulty.EIGHT_LETTERS
+            else -> WordConnectDifficulty.FOUR_LETTERS
+        }
+    }
+
+    fun getStats(difficulty: WordConnectDifficulty): WordConnectStats {
+        val prefix = "${difficulty.name}_"
+        val useLegacy = difficulty == WordConnectDifficulty.FOUR_LETTERS &&
+            !prefs.contains("${prefix}puzzles_solved") &&
+            prefs.contains("puzzles_solved")
+        val keyPrefix = if (useLegacy) "" else prefix
+
+        val best = prefs.getInt("${keyPrefix}best_time", -1)
         return WordConnectStats(
             currentPuzzleNumber = getCurrentPuzzleNumber(),
-            puzzlesSolved = prefs.getInt("puzzles_solved", 0),
-            wordsFoundTotal = prefs.getInt("words_found_total", 0),
-            bonusWordsTotal = prefs.getInt("bonus_words_total", 0),
+            puzzlesSolved = prefs.getInt("${keyPrefix}puzzles_solved", 0),
+            wordsFoundTotal = prefs.getInt("${keyPrefix}words_found_total", 0),
+            bonusWordsTotal = prefs.getInt("${keyPrefix}bonus_words_total", 0),
             bestTimeSeconds = if (best >= 0) best else null
         )
     }
 
-    fun recordBonusWordFound() {
-        val cur = prefs.getInt("bonus_words_total", 0)
-        prefs.edit().putInt("bonus_words_total", cur + 1).apply()
+    fun getAllStats(): Map<WordConnectDifficulty, WordConnectStats> {
+        val boardSizes = listOf(
+            WordConnectDifficulty.FOUR_LETTERS,
+            WordConnectDifficulty.FIVE_LETTERS,
+            WordConnectDifficulty.SIX_LETTERS,
+            WordConnectDifficulty.SEVEN_LETTERS,
+            WordConnectDifficulty.EIGHT_LETTERS
+        )
+        return boardSizes.associateWith { getStats(it) }
     }
 
-    fun recordPuzzleSolved(targetWordsCount: Int, timeSeconds: Int): WordConnectStats {
-        val cur = getStats()
+    fun recordBonusWordFound(difficulty: WordConnectDifficulty = getDifficulty(), wordLength: Int? = null) {
+        val effectiveDiff = resolveEffectiveDifficulty(difficulty, wordLength)
+        val prefix = "${effectiveDiff.name}_"
+        val cur = prefs.getInt("${prefix}bonus_words_total", 0)
+        prefs.edit().putInt("${prefix}bonus_words_total", cur + 1).apply()
+    }
+
+    fun recordPuzzleSolved(difficulty: WordConnectDifficulty, wordLength: Int?, targetWordsCount: Int, timeSeconds: Int): WordConnectStats {
+        val effectiveDiff = resolveEffectiveDifficulty(difficulty, wordLength)
+        val cur = getStats(effectiveDiff)
         val newBest = if (cur.bestTimeSeconds == null || timeSeconds < cur.bestTimeSeconds) {
             timeSeconds
         } else {
             cur.bestTimeSeconds
         }
 
+        val prefix = "${effectiveDiff.name}_"
         prefs.edit().apply {
-            putInt("current_puzzle_number", cur.currentPuzzleNumber + 1)
-            putInt("puzzles_solved", cur.puzzlesSolved + 1)
-            putInt("words_found_total", cur.wordsFoundTotal + targetWordsCount)
-            putInt("best_time", newBest)
+            putInt("current_puzzle_number", getCurrentPuzzleNumber() + 1)
+            putInt("${prefix}puzzles_solved", cur.puzzlesSolved + 1)
+            putInt("${prefix}words_found_total", cur.wordsFoundTotal + targetWordsCount)
+            putInt("${prefix}best_time", newBest)
+            if (effectiveDiff == WordConnectDifficulty.FOUR_LETTERS) {
+                remove("puzzles_solved")
+                remove("words_found_total")
+                remove("best_time")
+            }
             apply()
         }
-        return getStats()
+        return getStats(effectiveDiff)
     }
 
     fun saveInProgressGame(board: WordConnectSavedBoard) {
@@ -175,21 +213,30 @@ class WordConnectStatsRepository(context: Context) {
         prefs.edit().remove(KEY_IN_PROGRESS_GAME).apply()
     }
 
-    fun resetStats() {
-        val difficulty = getDifficulty()
-        val unlimitedHints = isUnlimitedHints()
-        val puzzleNumber = getCurrentPuzzleNumber()
-        val inProgress = prefs.getString(KEY_IN_PROGRESS_GAME, null)
-        prefs.edit()
-            .clear()
-            .putString("difficulty", difficulty.name)
-            .putBoolean("unlimited_hints", unlimitedHints)
-            .putInt("current_puzzle_number", puzzleNumber)
-            .apply {
-                if (inProgress != null) {
-                    putString(KEY_IN_PROGRESS_GAME, inProgress)
-                }
+    fun resetStats(difficulty: WordConnectDifficulty) {
+        val prefix = "${difficulty.name}_"
+        prefs.edit().apply {
+            remove("${prefix}puzzles_solved")
+            remove("${prefix}words_found_total")
+            remove("${prefix}bonus_words_total")
+            remove("${prefix}best_time")
+            if (difficulty == WordConnectDifficulty.FOUR_LETTERS) {
+                remove("puzzles_solved")
+                remove("words_found_total")
+                remove("bonus_words_total")
+                remove("best_time")
             }
-            .apply()
+            apply()
+        }
+    }
+
+    fun resetStats() {
+        listOf(
+            WordConnectDifficulty.FOUR_LETTERS,
+            WordConnectDifficulty.FIVE_LETTERS,
+            WordConnectDifficulty.SIX_LETTERS,
+            WordConnectDifficulty.SEVEN_LETTERS,
+            WordConnectDifficulty.EIGHT_LETTERS
+        ).forEach { resetStats(it) }
     }
 }

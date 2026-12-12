@@ -33,7 +33,7 @@ data class WordConnectUiState(
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
     val dailyStreak: DailyStreak = DailyStreak(),
-    val stats: WordConnectStats = WordConnectStats(),
+    val statsByMode: Map<WordConnectDifficulty, WordConnectStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
     val feedbackMessage: String? = null,
     val shakePreviewTrigger: Int = 0,
@@ -76,7 +76,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 isHapticsEnabled = settings.isHapticsEnabled,
                 dailyStreak = streak,
                 difficulty = statsRepository.getDifficulty(),
-                stats = statsRepository.getStats(),
+                statsByMode = statsRepository.getAllStats(),
                 game = state.game.copy(unlimitedHints = unlimitedHints)
             )
         }
@@ -113,7 +113,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         keyboardPreview = "",
                         showVictoryDialog = false,
                         showDailyStreakDialog = false,
-                        stats = statsRepository.getStats()
+                        statsByMode = statsRepository.getAllStats()
                     )
                 }
                 return
@@ -187,7 +187,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 keyboardPreview = "",
                 showVictoryDialog = false,
                 showDailyStreakDialog = false,
-                stats = statsRepository.getStats()
+                statsByMode = statsRepository.getAllStats()
             )
         }
     }
@@ -249,7 +249,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             }
 
             is WordConnectSubmitResult.BonusWordFound -> {
-                statsRepository.recordBonusWordFound()
+                statsRepository.recordBonusWordFound(state.difficulty, state.game.puzzle.seedWord.length)
                 if (state.isSoundEnabled) soundManager.playClick()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
@@ -265,7 +265,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         game = result.nextState,
                         status = GameStatus.RUNNING,
                         keyboardPreview = "",
-                        stats = statsRepository.getStats()
+                        statsByMode = statsRepository.getAllStats()
                     )
                 }
                 persistCurrentBoardState()
@@ -381,7 +381,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun showStatsDialog(show: Boolean) {
         _uiState.update {
-            it.copy(showStatsDialog = show, stats = statsRepository.getStats())
+            it.copy(showStatsDialog = show, statsByMode = statsRepository.getAllStats())
         }
     }
 
@@ -393,9 +393,9 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(showVictoryDialog = false) }
     }
 
-    fun resetStats() {
-        statsRepository.resetStats()
-        _uiState.update { it.copy(stats = statsRepository.getStats()) }
+    fun resetStats(difficulty: WordConnectDifficulty) {
+        statsRepository.resetStats(difficulty)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats()) }
     }
 
     private fun handlePuzzleSolved(solvedGame: WordConnectGameState) {
@@ -408,6 +408,8 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val time = currentState.timerSeconds
         val completedGame = solvedGame.copy(isWon = true)
         val updatedStats = statsRepository.recordPuzzleSolved(
+            difficulty = currentState.difficulty,
+            wordLength = completedGame.puzzle.seedWord.length,
             targetWordsCount = completedGame.puzzle.targetWords.size,
             timeSeconds = time
         )
@@ -425,7 +427,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             it.copy(
                 game = completedGame,
                 status = GameStatus.WON,
-                stats = updatedStats,
+                statsByMode = statsRepository.getAllStats(),
                 isNewBestTime = isNewBest,
                 dailyStreak = streak,
                 keyboardPreview = ""

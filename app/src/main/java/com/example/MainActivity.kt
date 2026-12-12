@@ -299,15 +299,15 @@ private fun HomeDestinationContent(
         GameMenuEntry(
             destination = GameDestination.WORD_CONNECT,
             title = "Word Connect",
-            wins = wordConnectState.stats.puzzlesSolved,
+            wins = wordConnectState.statsByMode.values.sumOf { it.puzzlesSolved },
             dailyStreak = wordConnectState.dailyStreak,
             isInProgress = wordConnectState.status == GameStatus.RUNNING,
             accentColor = Color(0xFF0284C7),
             testTag = "game_card_word_connect",
             statsSummary = GameOverviewStats(
-                played = wordConnectState.stats.puzzlesSolved,
-                won = wordConnectState.stats.puzzlesSolved,
-                bestTimeSeconds = wordConnectState.stats.bestTimeSeconds,
+                played = wordConnectState.statsByMode.values.sumOf { it.puzzlesSolved },
+                won = wordConnectState.statsByMode.values.sumOf { it.puzzlesSolved },
+                bestTimeSeconds = wordConnectState.statsByMode.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
                 bestStreak = wordConnectState.dailyStreak.longestStreak,
                 isSolvedOnlyStyle = true
             )

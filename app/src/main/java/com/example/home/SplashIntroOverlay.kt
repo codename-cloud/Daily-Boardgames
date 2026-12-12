@@ -73,7 +73,7 @@ fun SplashIntroOverlay(
             onFinished()
             return@LaunchedEffect
         }
-        delay(1350L)
+        delay(2600L)
         onFinished()
     }
 
@@ -134,15 +134,7 @@ fun SplashIntroOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF0F1B33),
-                            Color(0xFF060913),
-                            Color(0xFF000000)
-                        )
-                    )
-                )
+                .background(Color.Black)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .clickable(
@@ -295,6 +287,16 @@ fun SplashIntroOverlay(
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    Text(
+                        text = "Tap anywhere to continue",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF64748B).copy(alpha = titleProgress.value * 0.85f),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

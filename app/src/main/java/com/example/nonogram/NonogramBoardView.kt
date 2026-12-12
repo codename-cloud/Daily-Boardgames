@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -189,9 +191,6 @@ fun NonogramBoardView(
             textMeasurer.measure("0", style = clueTextStyle).size.height.toFloat()
         }
 
-        val maxAvailableWidth = remember(puzzle.id) { maxWidth }
-        val maxAvailableHeight = remember(puzzle.id) { maxHeight }
-
         val minRowGutter = when (size) {
             5 -> 28.dp
             10 -> 30.dp
@@ -203,23 +202,23 @@ fun NonogramBoardView(
             else -> 32.dp
         }
 
-        val rowGutterWidth = remember(puzzle.id, size) {
-            val measuredRowGutterWidth = with(density) { maxRowTextWidthPx.toDp() } + 8.dp
-            measuredRowGutterWidth.coerceIn(minRowGutter, (maxAvailableWidth * 0.28f).coerceAtLeast(minRowGutter))
-        }
+        val measuredRowGutterWidth = with(density) { maxRowTextWidthPx.toDp() } + 8.dp
+        val rowGutterWidth: Dp = measuredRowGutterWidth.coerceIn(
+            minRowGutter,
+            (maxWidth * 0.28f).coerceAtLeast(minRowGutter)
+        )
 
         val colLineHeightDp = with(density) { singleDigitHeightPx.toDp() }
-        val colGutterHeight = remember(puzzle.id, size) {
-            val measuredColGutterHeight = colLineHeightDp * maxColClues + 1.5.dp * (maxColClues - 1) + 7.dp
-            measuredColGutterHeight.coerceIn(minColGutter, (maxAvailableHeight * 0.28f).coerceAtLeast(minColGutter))
-        }
+        val measuredColGutterHeight = colLineHeightDp * maxColClues + 1.5.dp * (maxColClues - 1) + 7.dp
+        val colGutterHeight: Dp = measuredColGutterHeight.coerceIn(
+            minColGutter,
+            (maxHeight * 0.28f).coerceAtLeast(minColGutter)
+        )
 
-        val baseCellSide = remember(puzzle.id, size) {
-            minOf(
-                (maxAvailableWidth - rowGutterWidth) / size,
-                (maxAvailableHeight - colGutterHeight) / size
-            ).coerceAtLeast(12.dp)
-        }
+        val baseCellSide: Dp = minOf(
+            (maxWidth - rowGutterWidth) / size,
+            (maxHeight - colGutterHeight) / size
+        ).coerceAtLeast(12.dp)
 
         val effectiveZoom = zoomScale.coerceIn(1f, 2.5f)
         val zoomedCellSide: Dp = baseCellSide * effectiveZoom
@@ -227,11 +226,11 @@ fun NonogramBoardView(
 
         val viewportGridWidth: Dp = minOf(
             totalGridSide,
-            (maxAvailableWidth - rowGutterWidth).coerceAtLeast(baseCellSide)
+            (maxWidth - rowGutterWidth).coerceAtLeast(baseCellSide)
         )
         val viewportGridHeight: Dp = minOf(
             totalGridSide,
-            (maxAvailableHeight - colGutterHeight).coerceAtLeast(baseCellSide)
+            (maxHeight - colGutterHeight).coerceAtLeast(baseCellSide)
         )
 
         val totalGridPx = with(density) { totalGridSide.toPx() }
@@ -313,11 +312,13 @@ fun NonogramBoardView(
                                 change.consume()
                                 scrollX = (scrollX - dragAmount).coerceIn(0f, maxScrollX)
                             }
-                        }
+                        },
+                    contentAlignment = Alignment.TopStart
                 ) {
                     Row(
                         modifier = Modifier
-                            .requiredWidth(totalGridSide)
+                            .wrapContentWidth(Alignment.Start, unbounded = true)
+                            .width(totalGridSide)
                             .fillMaxHeight()
                             .graphicsLayer { translationX = -scrollX }
                     ) {
@@ -385,12 +386,14 @@ fun NonogramBoardView(
                                 change.consume()
                                 scrollY = (scrollY - dragAmount).coerceIn(0f, maxScrollY)
                             }
-                        }
+                        },
+                    contentAlignment = Alignment.TopStart
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .requiredHeight(totalGridSide)
+                            .wrapContentHeight(Alignment.Top, unbounded = true)
+                            .height(totalGridSide)
                             .graphicsLayer { translationY = -scrollY }
                     ) {
                         for (r in 0 until size) {

@@ -317,7 +317,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 val isFoundationMove = next.foundationCardCount > current.foundationCardCount
                 applyMove(next, isCardPlace = isFoundationMove, recordUndo = false, performHaptic = false)
                 if (next.isWon) break
-                delay(if (isFoundationMove) 90L else 55L)
+                delay(if (isFoundationMove) 85L else 65L)
             }
             _uiState.update { it.copy(isAutoCompleting = false) }
             persistCurrentBoardState()
@@ -381,7 +381,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             startTimer()
         }
 
-        if (currentState.isSoundEnabled) {
+        if (currentState.isSoundEnabled && !next.isWon) {
             when {
                 next.foundationCardCount > currentState.game.foundationCardCount -> soundManager.playFlag()
                 isCardPlace -> soundManager.playCardSlide()

@@ -11,26 +11,26 @@ import kotlin.math.sin
 
 class SoundManager {
 
-    fun playClick() = SharedAudioEngine.play(SharedAudioEngine.clickClip, minIntervalMs = 45L)
+    fun playClick() = SharedAudioEngine.play(SoundClip.CLICK, SharedAudioEngine.clickClip, minIntervalMs = 45L)
 
-    fun playFlag() = SharedAudioEngine.play(SharedAudioEngine.flagClip, minIntervalMs = 45L)
+    fun playFlag() = SharedAudioEngine.play(SoundClip.FLAG, SharedAudioEngine.flagClip, minIntervalMs = 45L)
 
-    fun playChord() = SharedAudioEngine.play(SharedAudioEngine.chordClip, minIntervalMs = 55L)
+    fun playChord() = SharedAudioEngine.play(SoundClip.CHORD, SharedAudioEngine.chordClip, minIntervalMs = 55L)
 
-    fun playExplosion() = SharedAudioEngine.play(SharedAudioEngine.explosionClip, minIntervalMs = 0L)
+    fun playExplosion() = SharedAudioEngine.play(SoundClip.EXPLOSION, SharedAudioEngine.explosionClip, minIntervalMs = 0L)
 
-    fun playCardSlide() = SharedAudioEngine.play(SharedAudioEngine.cardSlideClip, minIntervalMs = 45L)
+    fun playCardSlide() = SharedAudioEngine.play(SoundClip.CARD_SLIDE, SharedAudioEngine.cardSlideClip, minIntervalMs = 45L)
 
-    fun playNoteTick() = SharedAudioEngine.play(SharedAudioEngine.noteTickClip, minIntervalMs = 35L)
+    fun playNoteTick() = SharedAudioEngine.play(SoundClip.NOTE_TICK, SharedAudioEngine.noteTickClip, minIntervalMs = 35L)
 
-    fun playUndo() = SharedAudioEngine.play(SharedAudioEngine.undoClip, minIntervalMs = 40L)
+    fun playUndo() = SharedAudioEngine.play(SoundClip.UNDO, SharedAudioEngine.undoClip, minIntervalMs = 40L)
 
-    fun playError() = SharedAudioEngine.play(SharedAudioEngine.errorClip, minIntervalMs = 80L)
+    fun playError() = SharedAudioEngine.play(SoundClip.ERROR, SharedAudioEngine.errorClip, minIntervalMs = 80L)
 
-    fun playWordFound() = SharedAudioEngine.play(SharedAudioEngine.wordFoundClip, minIntervalMs = 55L)
+    fun playWordFound() = SharedAudioEngine.play(SoundClip.WORD_FOUND, SharedAudioEngine.wordFoundClip, minIntervalMs = 55L)
 
     fun playVictory(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope) {
-        SharedAudioEngine.play(SharedAudioEngine.victoryClip, minIntervalMs = 0L)
+        SharedAudioEngine.play(SoundClip.VICTORY, SharedAudioEngine.victoryClip, minIntervalMs = 0L)
     }
 
     /**
@@ -41,14 +41,40 @@ class SoundManager {
         SharedAudioEngine.stopCurrentTrack()
     }
 
+    private enum class SoundClip {
+        CLICK,
+        FLAG,
+        CHORD,
+        EXPLOSION,
+        CARD_SLIDE,
+        NOTE_TICK,
+        UNDO,
+        ERROR,
+        WORD_FOUND,
+        VICTORY
+    }
+
     private object SharedAudioEngine {
+        private data class PendingPlay(
+            val clip: SoundClip,
+            val samples: ShortArray,
+            val minIntervalMs: Long,
+            val requestedAtMs: Long
+        )
+
         private const val SAMPLE_RATE = 22050
+        private const val STALE_SOUND_DROP_MS = 180L
         private val audioExecutor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "DailyBoardgames-Audio").apply { isDaemon = true }
         }
 
-        private var lastToneMs = 0L
-        private var activeTrack: AudioTrack? = null
+        private val lock = Any()
+        private var pendingPlay: PendingPlay? = null
+        private var isDrainScheduled = false
+        private var lastQueuedMs = 0L
+
+        private val cachedTracks = mutableMapOf<SoundClip, AudioTrack>()
+        private var activeClip: SoundClip? = null
 
         val clickClip: ShortArray by lazy { synthesizeTapClip() }
         val flagClip: ShortArray by lazy { synthesizeFlagClip() }
@@ -61,65 +87,140 @@ class SoundManager {
         val wordFoundClip: ShortArray by lazy { synthesizeWordFoundClip() }
         val victoryClip: ShortArray by lazy { synthesizeVictoryClip() }
 
-        fun play(samples: ShortArray, minIntervalMs: Long) {
+        fun play(clip: SoundClip, samples: ShortArray, minIntervalMs: Long) {
             if (samples.isEmpty()) return
-            try {
-                audioExecutor.execute {
-                    val now = System.currentTimeMillis()
-                    if (minIntervalMs > 0L && now - lastToneMs < minIntervalMs) return@execute
-                    lastToneMs = now
-
-                    try {
-                        activeTrack?.let { prev ->
-                            try {
-                                prev.stop()
-                            } catch (_: Throwable) {}
-                            try {
-                                prev.release()
-                            } catch (_: Throwable) {}
-                        }
-                        activeTrack = null
-
-                        val byteSize = samples.size * 2
-                        val track = AudioTrack.Builder()
-                            .setAudioAttributes(
-                                AudioAttributes.Builder()
-                                    .setUsage(AudioAttributes.USAGE_GAME)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                    .build()
-                            )
-                            .setAudioFormat(
-                                AudioFormat.Builder()
-                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                    .setSampleRate(SAMPLE_RATE)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                    .build()
-                            )
-                            .setBufferSizeInBytes(byteSize)
-                            .setTransferMode(AudioTrack.MODE_STATIC)
-                            .build()
-
-                        track.write(samples, 0, samples.size)
-                        track.play()
-                        activeTrack = track
-                    } catch (_: Throwable) {
-                        activeTrack = null
+            val nowMs = System.nanoTime() / 1_000_000L
+            val shouldSchedule: Boolean
+            synchronized(lock) {
+                if (minIntervalMs > 0L && nowMs - lastQueuedMs < minIntervalMs) {
+                    return
+                }
+                val existing = pendingPlay
+                if (existing != null && existing.minIntervalMs == 0L && minIntervalMs > 0L) {
+                    return
+                }
+                lastQueuedMs = nowMs
+                pendingPlay = PendingPlay(
+                    clip = clip,
+                    samples = samples,
+                    minIntervalMs = minIntervalMs,
+                    requestedAtMs = nowMs
+                )
+                shouldSchedule = !isDrainScheduled
+                if (shouldSchedule) {
+                    isDrainScheduled = true
+                }
+            }
+            if (shouldSchedule) {
+                try {
+                    audioExecutor.execute { drainPending() }
+                } catch (_: Throwable) {
+                    synchronized(lock) {
+                        isDrainScheduled = false
+                        pendingPlay = null
                     }
                 }
-            } catch (_: Throwable) {
             }
         }
 
+        private fun drainPending() {
+            while (true) {
+                val request = synchronized(lock) {
+                    val next = pendingPlay
+                    pendingPlay = null
+                    if (next == null) {
+                        isDrainScheduled = false
+                    }
+                    next
+                } ?: return
+                val ageMs = (System.nanoTime() / 1_000_000L) - request.requestedAtMs
+                if (request.minIntervalMs > 0L && ageMs > STALE_SOUND_DROP_MS) {
+                    continue
+                }
+                playOnAudioThread(request.clip, request.samples)
+            }
+        }
+
+        private fun playOnAudioThread(clip: SoundClip, samples: ShortArray) {
+            try {
+                val prevClip = activeClip
+                if (prevClip != null && prevClip != clip) {
+                    cachedTracks[prevClip]?.let { prevTrack ->
+                        try {
+                            if (prevTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                                prevTrack.stop()
+                            }
+                        } catch (_: Throwable) {}
+                    }
+                }
+
+                val existing = cachedTracks[clip]
+                if (existing != null) {
+                    try {
+                        if (existing.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                            existing.stop()
+                        }
+                        if (existing.reloadStaticData() != AudioTrack.SUCCESS) {
+                            throw IllegalStateException("AudioTrack reloadStaticData failed")
+                        }
+                        existing.play()
+                        activeClip = clip
+                        return
+                    } catch (_: Throwable) {
+                        try {
+                            existing.release()
+                        } catch (_: Throwable) {}
+                        cachedTracks.remove(clip)
+                    }
+                }
+
+                val created = createStaticTrack(samples)
+                created.play()
+                cachedTracks[clip] = created
+                activeClip = clip
+            } catch (_: Throwable) {
+                activeClip = null
+            }
+        }
+
+        private fun createStaticTrack(samples: ShortArray): AudioTrack {
+            val byteSize = samples.size * 2
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(SAMPLE_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(byteSize)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            track.write(samples, 0, samples.size)
+            return track
+        }
+
         fun stopCurrentTrack() {
+            synchronized(lock) {
+                pendingPlay = null
+            }
             try {
                 audioExecutor.execute {
-                    try {
-                        activeTrack?.stop()
-                    } catch (_: Throwable) {}
-                    try {
-                        activeTrack?.release()
-                    } catch (_: Throwable) {}
-                    activeTrack = null
+                    val clip = activeClip ?: return@execute
+                    cachedTracks[clip]?.let { track ->
+                        try {
+                            if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                                track.stop()
+                            }
+                        } catch (_: Throwable) {}
+                    }
+                    activeClip = null
                 }
             } catch (_: Throwable) {
             }

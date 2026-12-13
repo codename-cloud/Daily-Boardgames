@@ -359,7 +359,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             startTimer()
         }
         val isFoundationMove = next.foundations.sumOf { it.size } > currentState.game.foundations.sumOf { it.size }
-        if (currentState.isSoundEnabled) {
+        if (currentState.isSoundEnabled && !next.isWon) {
             if (isFoundationMove) soundManager.playFlag() else soundManager.playCardSlide()
         }
         if (currentState.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -390,11 +390,11 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 val current = _uiState.value
                 if (current.status == GameStatus.WON || !current.isAutoFoundationEnabled) break
                 val step = FreeCellEngine.stepSafeAutoFoundation(current.game) ?: break
-                if (current.isSoundEnabled) soundManager.playCardSlide()
                 if (step.isWon) {
                     handleWin(step)
                     break
                 } else {
+                    if (current.isSoundEnabled) soundManager.playFlag()
                     _uiState.update { it.copy(game = step) }
                 }
             }

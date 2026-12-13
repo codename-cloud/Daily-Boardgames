@@ -452,11 +452,13 @@ fun StartScreen(
                                 colors.secondaryText
                             }
 
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
+                            val pillSpacing = if (forcedCompactCards) 8.dp else 6.dp
+                            val pillHorizontalPadding = if (forcedCompactCards) 10.dp else 8.dp
+                            val nextHorizontalPadding = if (forcedCompactCards) 11.dp else 9.dp
+                            val pillTextSize = if (forcedCompactCards) 11.5.sp else 11.sp
+                            val pillIconSize = if (forcedCompactCards) 14.dp else 13.dp
+
+                            val streakPill: @Composable () -> Unit = {
                                 Box(
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 48.dp)
@@ -475,7 +477,7 @@ fun StartScreen(
                                             .clip(RoundedCornerShape(14.dp))
                                             .background(streakBg)
                                             .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            .padding(horizontal = pillHorizontalPadding, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -483,19 +485,22 @@ fun StartScreen(
                                             imageVector = Icons.Default.LocalFireDepartment,
                                             contentDescription = null,
                                             tint = streakIconTint,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(pillIconSize)
                                         )
                                         Text(
                                             text = "${dailySweepStreak.currentStreak}d Streak",
                                             fontFamily = JetBrainsMonoFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = pillTextSize,
                                             color = streakTextColor,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
+                            }
 
+                            val sweepPill: @Composable () -> Unit = {
                                 Box(
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                                     contentAlignment = Alignment.Center
@@ -506,7 +511,7 @@ fun StartScreen(
                                             .clip(RoundedCornerShape(14.dp))
                                             .background(sweepBg)
                                             .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                            .padding(horizontal = pillHorizontalPadding, vertical = 6.dp)
                                             .testTag("home_daily_sweep_status_pill"),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -515,19 +520,22 @@ fun StartScreen(
                                             imageVector = Icons.Default.EmojiEvents,
                                             contentDescription = null,
                                             tint = sweepIconTint,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(pillIconSize)
                                         )
                                         Text(
                                             text = "Daily Sweep!",
                                             fontFamily = OutfitFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = pillTextSize,
                                             color = sweepTextColor,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
+                            }
 
+                            val nextPill: @Composable (Modifier) -> Unit = { boxModifier ->
                                 if (nextDailyGame != null) {
                                     val shortcutLabel = if (nextDailyGame.isInProgress) {
                                         "Resume: ${nextDailyGame.title}"
@@ -535,7 +543,7 @@ fun StartScreen(
                                         "Next: ${nextDailyGame.title}"
                                     }
                                     Box(
-                                        modifier = Modifier
+                                        modifier = boxModifier
                                             .defaultMinSize(minHeight = 48.dp)
                                             .clip(RoundedCornerShape(16.dp))
                                             .clickable(
@@ -551,7 +559,7 @@ fun StartScreen(
                                                 .defaultMinSize(minHeight = 36.dp)
                                                 .clip(RoundedCornerShape(14.dp))
                                                 .background(nextDailyGame.accentColor)
-                                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                                                .padding(horizontal = nextHorizontalPadding, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
@@ -559,19 +567,42 @@ fun StartScreen(
                                                 imageVector = Icons.Default.PlayArrow,
                                                 contentDescription = null,
                                                 tint = Color.White,
-                                                modifier = Modifier.size(15.dp)
+                                                modifier = Modifier.size(pillIconSize + 1.dp)
                                             )
                                             Text(
                                                 text = shortcutLabel,
                                                 fontFamily = OutfitFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.5.sp,
+                                                fontSize = pillTextSize,
                                                 color = Color.White,
                                                 maxLines = 1,
+                                                softWrap = false,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
+                                }
+                            }
+
+                            if (forcedCompactCards) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    streakPill()
+                                    sweepPill()
+                                    nextPill(Modifier)
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    streakPill()
+                                    sweepPill()
+                                    nextPill(Modifier.weight(1f, fill = false))
                                 }
                             }
                         }

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.minesweeper.data.DifficultyStats
 import com.example.minesweeper.model.DifficultyType
@@ -43,6 +44,7 @@ fun StatsDialog(
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOledMode = LocalIsDarkTheme.current && isOledMode
     var selectedTab by remember { mutableStateOf(DifficultyType.BEGINNER) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val currentStats = stats[selectedTab] ?: DifficultyStats()
 
     val tabs = listOf(
@@ -156,7 +158,7 @@ fun StatsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = { onResetStats(selectedTab) },
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
                         Text(
@@ -177,6 +179,19 @@ fun StatsDialog(
             }
         }
     )
+
+    if (showResetConfirm) {
+        val categoryName = tabs.firstOrNull { it.first == selectedTab }?.second
+        ResetStatsConfirmationDialog(
+            categoryLabel = categoryName,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onResetStats(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

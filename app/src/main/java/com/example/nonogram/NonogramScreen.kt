@@ -82,6 +82,8 @@ import com.example.common.ArcadePillButton
 import com.example.common.DailyStreakDialog
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
+import com.example.common.Handedness
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -262,19 +264,56 @@ fun NonogramScreen(
             val isFillSelected = uiState.activeTool == NonogramTool.FILL
             val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
 
+            val renderTools: @Composable (Modifier, Modifier) -> Unit = { fillMod, crossMod ->
+                if (uiState.swapTools) {
+                    NonogramToolToggleButton(
+                        label = "Cross",
+                        iconContent = { tint -> NonogramCrossIcon(tint = tint) },
+                        selected = isCrossSelected,
+                        selectedBg = Color(0xFF0284C7),
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.CROSS) },
+                        modifier = crossMod.testTag("nonogram_tool_cross")
+                    )
+                    NonogramToolToggleButton(
+                        label = "Fill",
+                        iconContent = { tint -> NonogramFillIcon(tint = tint) },
+                        selected = isFillSelected,
+                        selectedBg = accent,
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.FILL) },
+                        modifier = fillMod.testTag("nonogram_tool_fill")
+                    )
+                } else {
+                    NonogramToolToggleButton(
+                        label = "Fill",
+                        iconContent = { tint -> NonogramFillIcon(tint = tint) },
+                        selected = isFillSelected,
+                        selectedBg = accent,
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.FILL) },
+                        modifier = fillMod.testTag("nonogram_tool_fill")
+                    )
+                    NonogramToolToggleButton(
+                        label = "Cross",
+                        iconContent = { tint -> NonogramCrossIcon(tint = tint) },
+                        selected = isCrossSelected,
+                        selectedBg = Color(0xFF0284C7),
+                        isDark = isDark,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.selectTool(NonogramTool.CROSS) },
+                        modifier = crossMod.testTag("nonogram_tool_cross")
+                    )
+                }
+            }
+
             if (isLandscape) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                val boardPane: @Composable (Modifier) -> Unit = { paneMod ->
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
+                        modifier = paneMod.fillMaxHeight(),
                         contentAlignment = Alignment.Center
                     ) {
                         uiState.puzzle?.let { puzzle ->
@@ -296,7 +335,9 @@ fun NonogramScreen(
                             )
                         }
                     }
+                }
 
+                val dockPane: @Composable () -> Unit = {
                     Column(
                         modifier = Modifier
                             .width(148.dp)
@@ -309,33 +350,10 @@ fun NonogramScreen(
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                     ) {
-                        NonogramToolToggleButton(
-                            label = "Fill",
-                            iconContent = { tint -> NonogramFillIcon(tint = tint) },
-                            selected = isFillSelected,
-                            selectedBg = accent,
-                            isDark = isDark,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.selectTool(NonogramTool.FILL) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
-                                .testTag("nonogram_tool_fill")
-                        )
-
-                        NonogramToolToggleButton(
-                            label = "Cross",
-                            iconContent = { tint -> NonogramCrossIcon(tint = tint) },
-                            selected = isCrossSelected,
-                            selectedBg = Color(0xFF0284C7),
-                            isDark = isDark,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.selectTool(NonogramTool.CROSS) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
-                                .testTag("nonogram_tool_cross")
-                        )
+                        val toolMod = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 46.dp)
+                        renderTools(toolMod, toolMod)
 
                         NonogramSecondaryActionButton(
                             label = zoomLabelText,
@@ -350,6 +368,23 @@ fun NonogramScreen(
                                 .semantics { contentDescription = "Cycle Nonogram board zoom" }
                                 .testTag("nonogram_zoom_button")
                         )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (uiState.handedness == Handedness.LEFT_HANDED) {
+                        dockPane()
+                        boardPane(Modifier.weight(1f))
+                    } else {
+                        boardPane(Modifier.weight(1f))
+                        dockPane()
                     }
                 }
             } else {
@@ -398,33 +433,10 @@ fun NonogramScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    NonogramToolToggleButton(
-                        label = "Fill",
-                        iconContent = { tint -> NonogramFillIcon(tint = tint) },
-                        selected = isFillSelected,
-                        selectedBg = accent,
-                        isDark = isDark,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.selectTool(NonogramTool.FILL) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("nonogram_tool_fill")
-                    )
-
-                    NonogramToolToggleButton(
-                        label = "Cross",
-                        iconContent = { tint -> NonogramCrossIcon(tint = tint) },
-                        selected = isCrossSelected,
-                        selectedBg = Color(0xFF0284C7),
-                        isDark = isDark,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.selectTool(NonogramTool.CROSS) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("nonogram_tool_cross")
-                    )
+                    val toolMod = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                    renderTools(toolMod, toolMod)
 
                     NonogramSecondaryActionButton(
                         label = zoomLabelText,
@@ -627,6 +639,65 @@ fun NonogramScreen(
                             modifier = Modifier.testTag("nonogram_auto_cross_switch")
                         )
                     }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    Text(
+                        text = "Layout Handedness",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.primaryText
+                    )
+                    Text(
+                        text = "Moves the tool dock to the left or right side in landscape",
+                        fontSize = 12.sp,
+                        color = colors.secondaryText
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Handedness.entries.forEach { handedness ->
+                            ArcadePillButton(
+                                label = handedness.label,
+                                selected = uiState.handedness == handedness,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = accent,
+                                onClick = { viewModel.setHandedness(handedness) },
+                                modifier = Modifier.weight(1f),
+                                testTag = if (handedness == Handedness.LEFT_HANDED) {
+                                    "nonogram_handedness_left"
+                                } else {
+                                    "nonogram_handedness_right"
+                                }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Swap Fill & Cross",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp,
+                                color = colors.primaryText
+                            )
+                            Text(
+                                text = "Put Cross before Fill in the tool dock",
+                                fontSize = 12.sp,
+                                color = colors.secondaryText
+                            )
+                        }
+                        Switch(
+                            checked = uiState.swapTools,
+                            onCheckedChange = { viewModel.setSwapTools(it) },
+                            modifier = Modifier.testTag("nonogram_swap_tools_switch")
+                        )
+                    }
                 }
             }
         )
@@ -810,6 +881,7 @@ private fun NonogramStatsDialog(
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     var selectedTab by remember { mutableStateOf(NonogramDifficulty.EASY) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: NonogramStats()
 
     AlertDialog(
@@ -869,18 +941,36 @@ private fun NonogramStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = { onReset(selectedTab) }) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
                         Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

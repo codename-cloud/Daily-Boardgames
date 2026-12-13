@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
@@ -82,14 +81,7 @@ fun GameTileArtwork(
     CompositionLocalProvider(LocalIsDarkTheme provides true) {
         BoxWithConstraints(
             modifier = modifier
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            entry.accentColor.copy(alpha = 0.16f),
-                            TileSlateBackground
-                        )
-                    )
-                )
+                .background(TileSlateBackground)
                 .semantics { contentDescription = "${entry.title} preview" },
             contentAlignment = Alignment.Center
         ) {

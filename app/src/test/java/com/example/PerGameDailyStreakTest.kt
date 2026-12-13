@@ -528,6 +528,46 @@ class PerGameDailyStreakTest {
         assertEquals("{\"wg\":1}", prefs.getString("in_progress_board_json", null))
     }
 
+    @Test
+    fun testErgonomicLayoutPreferencesDefaultAndPersist() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        val defaults = AppSettingsStore.settings.value
+        assertEquals(Handedness.RIGHT_HANDED, defaults.nonogramHandedness)
+        assertFalse(defaults.nonogramSwapTools)
+        assertEquals(Handedness.RIGHT_HANDED, defaults.sudokuHandedness)
+        assertFalse(defaults.sudokuSwapActions)
+        assertEquals(Handedness.RIGHT_HANDED, defaults.wordConnectHandedness)
+        assertFalse(defaults.compactHomeCards)
+
+        AppSettingsStore.setNonogramHandedness(fakeContext, Handedness.LEFT_HANDED)
+        AppSettingsStore.setNonogramSwapTools(fakeContext, true)
+        AppSettingsStore.setSudokuHandedness(fakeContext, Handedness.LEFT_HANDED)
+        AppSettingsStore.setSudokuSwapActions(fakeContext, true)
+        AppSettingsStore.setWordConnectHandedness(fakeContext, Handedness.LEFT_HANDED)
+        AppSettingsStore.setCompactHomeCards(fakeContext, true)
+
+        val updated = AppSettingsStore.settings.value
+        assertEquals(Handedness.LEFT_HANDED, updated.nonogramHandedness)
+        assertTrue(updated.nonogramSwapTools)
+        assertEquals(Handedness.LEFT_HANDED, updated.sudokuHandedness)
+        assertTrue(updated.sudokuSwapActions)
+        assertEquals(Handedness.LEFT_HANDED, updated.wordConnectHandedness)
+        assertTrue(updated.compactHomeCards)
+
+        // Simulate app restart and confirm all preferences reload cleanly
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        val reloaded = AppSettingsStore.settings.value
+        assertEquals(Handedness.LEFT_HANDED, reloaded.nonogramHandedness)
+        assertTrue(reloaded.nonogramSwapTools)
+        assertEquals(Handedness.LEFT_HANDED, reloaded.sudokuHandedness)
+        assertTrue(reloaded.sudokuSwapActions)
+        assertEquals(Handedness.LEFT_HANDED, reloaded.wordConnectHandedness)
+        assertTrue(reloaded.compactHomeCards)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

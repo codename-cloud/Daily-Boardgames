@@ -155,13 +155,13 @@ fun ArcadeGameHUD(
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(44.dp)
                         .testTag("back_to_home_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Game Selection",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = colors.primaryText
                     )
                 }
@@ -179,13 +179,13 @@ fun ArcadeGameHUD(
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(44.dp)
                         .testTag("game_settings_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "Game Settings",
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = colors.primaryText
                     )
                 }
@@ -193,13 +193,13 @@ fun ArcadeGameHUD(
                 IconButton(
                     onClick = onOpenStats,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(44.dp)
                         .testTag("stats_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.BarChart,
                         contentDescription = "Game statistics",
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = colors.primaryText
                     )
                 }
@@ -396,6 +396,57 @@ fun RestartConfirmationDialog(
                 modifier = Modifier.testTag("confirm_restart_accept_button")
             ) {
                 Text("Restart", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
+fun ResetStatsConfirmationDialog(
+    categoryLabel: String?,
+    isOledMode: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val subject = categoryLabel?.takeIf { it.isNotBlank() }?.let { "$it statistics" } ?: "statistics"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = "Reset Statistics?",
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Text(
+                text = "Resetting $subject will permanently clear your saved wins, streaks, and best records for this category.",
+                fontSize = 14.sp,
+                color = colors.secondaryText,
+                modifier = Modifier.testTag("confirm_reset_stats_dialog")
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("cancel_reset_stats_button")
+            ) {
+                Text("Cancel")
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.testTag("confirm_reset_stats_button")
+            ) {
+                Text("Reset", fontWeight = FontWeight.Bold)
             }
         }
     )

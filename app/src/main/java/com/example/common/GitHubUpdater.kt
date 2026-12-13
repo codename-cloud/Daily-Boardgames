@@ -270,6 +270,14 @@ internal fun parseBuildRunNumber(text: String?): Long? {
     return null
 }
 
+internal fun parseFooterBuildRunNumber(body: String?): Long? {
+    if (body.isNullOrBlank()) return null
+    val buildMatch = Regex("""\bbuild\s*#\s*([0-9]+)\b""", RegexOption.IGNORE_CASE)
+        .findAll(body)
+        .lastOrNull()
+    return buildMatch?.groupValues?.get(1)?.toLongOrNull()
+}
+
 private fun extractVersionParts(version: String): List<Int> =
     Regex("""\d+""").findAll(version).mapNotNull { it.value.toIntOrNull() }.toList()
 
@@ -374,6 +382,17 @@ internal fun isRemoteBuildNewer(
         return false
     }
 
+    if (remote.source == GitHubBuildInfo.Source.WORKFLOW_RUN) {
+        if (localRunNumber > 0 && remote.runNumber != null) {
+            return remote.runNumber > localRunNumber.toLong()
+        }
+        val remoteCode = remote.versionCode
+        if (remoteCode != null && remoteCode != localVersionCode) {
+            return remoteCode > localVersionCode
+        }
+        return false
+    }
+
     val remoteParts = extractVersionParts(remote.tagOrVersion)
     val localParts = extractVersionParts(localVersionName)
     if (remoteParts.isNotEmpty() && localParts.isNotEmpty()) {
@@ -385,14 +404,14 @@ internal fun isRemoteBuildNewer(
         return remote.runNumber > localRunNumber.toLong()
     }
 
-    val remoteCode = remote.versionCode
-    if (remoteCode != null && remoteCode != localVersionCode) {
-        return remoteCode > localVersionCode
-    }
-
     if (remoteParts.isNotEmpty() && localParts.isNotEmpty()) {
         val cmp = compareVersionStrings(remote.tagOrVersion, localVersionName)
         if (cmp != 0) return cmp > 0
+    }
+
+    val remoteCode = remote.versionCode
+    if (remoteCode != null && remoteCode != localVersionCode) {
+        return remoteCode > localVersionCode
     }
 
     if (localCommitSha.isNotBlank() &&
@@ -521,11 +540,14 @@ internal object GitHubApiParser {
                 !it.browserDownloadUrl.isNullOrBlank()
         }?.browserDownloadUrl
 
-        val tagVersionMatch = Regex("""^v(\d+\.\d+(?:\.\d+)?)$""", RegexOption.IGNORE_CASE).find(tag.trim())
+        val tagVersionMatch = Regex("""^v(\d+\.\d+(?:\.\d+)?)(?:-b\d+)?$""", RegexOption.IGNORE_CASE).find(tag.trim())
         val nameVersionMatch = dto.name?.let {
             Regex("""\bv(\d+\.\d+(?:\.\d+)?)\b""", RegexOption.IGNORE_CASE).find(it)
         }
-        val parsedRunNumber = parseBuildRunNumber(tag) ?: parseBuildRunNumber(dto.name)
+        val bodyText = dto.body?.trim().orEmpty()
+        val parsedRunNumber = parseBuildRunNumber(tag)
+            ?: parseBuildRunNumber(dto.name)
+            ?: parseFooterBuildRunNumber(bodyText)
         val tagOrVersion = when {
             tagVersionMatch != null -> "v${tagVersionMatch.groupValues[1]}"
             nameVersionMatch != null -> "v${nameVersionMatch.groupValues[1]}"
@@ -535,14 +557,13 @@ internal object GitHubApiParser {
 
         val versionParts = extractVersionParts(tagOrVersion)
         val derivedVersionCode = when {
-            versionParts.size >= 3 ->
-                versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
             parsedRunNumber != null && tagOrVersion.startsWith("v2.", ignoreCase = true) ->
                 (2L + parsedRunNumber).toInt()
             parsedRunNumber != null -> (30000L + parsedRunNumber).toInt()
+            versionParts.size >= 3 ->
+                versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
             else -> null
         }
-        val bodyText = dto.body?.trim().orEmpty()
         val changelogEntries = formatStructuredChangelog(bodyText, isCommitMessage = false)
         val title = dto.name?.takeIf { it.isNotBlank() } ?: tagOrVersion
 
@@ -608,7 +629,7 @@ internal object GitHubApiParser {
                 val shortSha = run.headSha?.take(7)
                 val commitMsg = run.headCommit?.message?.trim().orEmpty()
                 val changelogEntries = formatStructuredChangelog(commitMsg, isCommitMessage = true)
-                val tagOrVersion = "v3.0.$runNum"
+                val tagOrVersion = "Build #$runNum"
                 val title = "Build #$runNum"
                 GitHubBuildInfo(
                     repo = repo,

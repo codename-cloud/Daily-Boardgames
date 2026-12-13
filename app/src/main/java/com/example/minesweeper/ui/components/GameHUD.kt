@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +44,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +60,7 @@ import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
 import com.example.minesweeper.model.InteractionMode
 import com.example.ui.theme.LocalIsDarkTheme
+import kotlin.math.roundToInt
 
 @Composable
 fun GameHUD(
@@ -73,6 +80,8 @@ fun GameHUD(
     onOpenHapticSettings: () -> Unit,
     onOpenStats: () -> Unit,
     onBackToHome: (() -> Unit)? = null,
+    zoomScale: Float = 1f,
+    onCycleZoom: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -107,17 +116,17 @@ fun GameHUD(
             // Left: Back button, Mode switch, Daily Streak badge, and quick settings
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (onBackToHome != null) {
                     IconButton(
                         onClick = onBackToHome,
-                        modifier = Modifier.size(34.dp).testTag("back_to_home_button")
+                        modifier = Modifier.size(44.dp).testTag("back_to_home_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back to Game Selection",
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                             tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
                         )
                     }
@@ -130,7 +139,7 @@ fun GameHUD(
 
                 IconButton(
                     onClick = onOpenHapticSettings,
-                    modifier = Modifier.size(36.dp).testTag("haptic_settings_button")
+                    modifier = Modifier.size(44.dp).testTag("haptic_settings_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
@@ -141,7 +150,7 @@ fun GameHUD(
                 }
                 IconButton(
                     onClick = onOpenStats,
-                    modifier = Modifier.size(36.dp).testTag("stats_button")
+                    modifier = Modifier.size(44.dp).testTag("stats_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.BarChart,
@@ -171,14 +180,27 @@ fun GameHUD(
                 )
             }
 
-            // Right: Current difficulty indicator
-            Text(
-                text = currentDifficulty.name,
-                color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+            // Right: Zoom pill + Current difficulty indicator
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.padding(end = 4.dp)
-            )
+            ) {
+                if (onCycleZoom != null) {
+                    MinesweeperZoomChip(
+                        zoomScale = zoomScale,
+                        isOledMode = isOledMode,
+                        onClick = onCycleZoom
+                    )
+                }
+                Text(
+                    text = currentDifficulty.name,
+                    color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
         }
     } else {
         // Portrait Layout: Top nav + status bar, LED counters + Smiley, and Difficulty + Mode strip
@@ -282,12 +304,12 @@ fun GameHUD(
                 )
             }
 
-            // Sub Row: Active Difficulty & Dig/Flag Mode Toggle
+            // Sub Row: Active Difficulty, Zoom Chip & Dig/Flag Mode Toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
-                    .padding(top = 4.dp, bottom = 2.dp),
+                    .padding(top = 2.dp, bottom = 0.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -296,14 +318,31 @@ fun GameHUD(
                     color = secondaryText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.testTag("minesweeper_difficulty_label")
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 6.dp)
+                        .testTag("minesweeper_difficulty_label")
                 )
 
-                ModeToggleButton(
-                    currentMode = interactionMode,
-                    isOledMode = isOledMode,
-                    onToggle = onToggleInteractionMode
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (onCycleZoom != null) {
+                        MinesweeperZoomChip(
+                            zoomScale = zoomScale,
+                            isOledMode = isOledMode,
+                            onClick = onCycleZoom
+                        )
+                    }
+                    ModeToggleButton(
+                        currentMode = interactionMode,
+                        isOledMode = isOledMode,
+                        onToggle = onToggleInteractionMode
+                    )
+                }
             }
         }
     }
@@ -406,68 +445,130 @@ private fun ModeToggleButton(
         label = "flag_icon_color"
     )
 
-    Row(
+    Box(
         modifier = Modifier
-            .testTag("mode_toggle_button")
-            .clip(CircleShape)
-            .background(trackColor)
+            .defaultMinSize(minHeight = 44.dp)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Toggle Dig or Flag mode",
                 onClick = onToggle
             )
-            .padding(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+            .testTag("mode_toggle_button"),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(digBg)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
+                .background(trackColor)
+                .padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(digBg)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
             ) {
-                MinesweeperDigIcon(
-                    color = digIconColor,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = "DIG",
-                    color = digLabelColor,
-                    fontSize = 11.5.sp,
-                    letterSpacing = 0.4.sp,
-                    fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MinesweeperDigIcon(
+                        color = digIconColor,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = "DIG",
+                        color = digLabelColor,
+                        fontSize = 11.5.sp,
+                        letterSpacing = 0.4.sp,
+                        fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(flagBg)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MinesweeperFlagIcon(
+                        color = flagIconColor,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = "FLAG",
+                        color = flagLabelColor,
+                        fontSize = 11.5.sp,
+                        letterSpacing = 0.4.sp,
+                        fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
+                    )
+                }
             }
         }
+    }
+}
 
-        Box(
+@Composable
+private fun MinesweeperZoomChip(
+    zoomScale: Float,
+    isOledMode: Boolean,
+    onClick: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val effectiveOled = isDark && isOledMode
+    val isZoomed = zoomScale > 1.02f
+    val tenths = (zoomScale * 10f).roundToInt()
+    val label = if (tenths % 10 == 0) "${tenths / 10}×" else "${tenths / 10f}×"
+    val bg = when {
+        isZoomed -> Color(0xFF2563EB)
+        effectiveOled -> Color(0xFF161616)
+        isDark -> Color(0xFF0F172A)
+        else -> Color(0xFFE2E8F0)
+    }
+    val fg = when {
+        isZoomed -> Color.White
+        isDark || effectiveOled -> Color(0xFFCBD5E1)
+        else -> Color(0xFF334155)
+    }
+
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Cycle Minesweeper board zoom" }
+            .testTag("minesweeper_zoom_button"),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(flagBg)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
+                .background(bg)
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                MinesweeperFlagIcon(
-                    color = flagIconColor,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = "FLAG",
-                    color = flagLabelColor,
-                    fontSize = 11.5.sp,
-                    letterSpacing = 0.4.sp,
-                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
-                )
-            }
+            Icon(
+                imageVector = if (zoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(13.dp)
+            )
+            Text(
+                text = label,
+                color = fg,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

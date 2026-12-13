@@ -84,12 +84,74 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
+      - name: Resolve Semantic Version
+        id: resolve_version
+        run: |
+          python3 - << 'PY' >> "$GITHUB_OUTPUT"
+          import os, re, subprocess
+
+          def parse_major_minor(text):
+              major, minor = None, None
+              for line in text.splitlines():
+                  stripped = line.strip()
+                  if not stripped or stripped.startswith("#"):
+                      continue
+                  m = re.match(r'^VERSION_MAJOR\s*=\s*(\d+)$', stripped)
+                  if m:
+                      major = int(m.group(1))
+                  m2 = re.match(r'^VERSION_MINOR\s*=\s*(\d+)$', stripped)
+                  if m2:
+                      minor = int(m2.group(1))
+              return major, minor
+
+          major, minor = 3, 1
+          if os.path.isfile("version.properties"):
+              with open("version.properties", "r", encoding="utf-8") as f:
+                  m, n = parse_major_minor(f.read())
+              if m is not None and n is not None:
+                  major, minor = m, n
+
+          patch = 0
+          base_commit = None
+          res = subprocess.run(
+              ["git", "log", "--format=%H", "--", "version.properties"],
+              capture_output=True, text=True
+          )
+          if res.returncode == 0 and res.stdout.strip():
+              commits = [c.strip() for c in res.stdout.splitlines() if c.strip()]
+              for sha in commits:
+                  show = subprocess.run(
+                      ["git", "show", f"{sha}:version.properties"],
+                      capture_output=True, text=True
+                  )
+                  if show.returncode != 0:
+                      break
+                  cm, cn = parse_major_minor(show.stdout)
+                  if (cm, cn) == (major, minor):
+                      base_commit = sha
+                  else:
+                      break
+          if base_commit:
+              cnt = subprocess.run(
+                  ["git", "rev-list", "--count", f"{base_commit}..HEAD"],
+                  capture_output=True, text=True
+              )
+              if cnt.returncode == 0 and cnt.stdout.strip().isdigit():
+                  patch = int(cnt.stdout.strip())
+
+          run_number = int(os.environ.get("GITHUB_RUN_NUMBER", "0") or "0")
+          version_name = f"{major}.{minor}.{patch}"
+          version_code = 30000 + run_number
+          print(f"version_name={version_name}")
+          print(f"version_code={version_code}")
+          PY
+
       - name: Build Installable APK
         run: |
           ./gradlew assembleDebug \
             -Pandroid.injected.testOnly=false \
-            -PbuildVersionCode=$((30000 + ${{ github.run_number }})) \
-            -PbuildVersionName="3.0.${{ github.run_number }}" \
+            -PbuildVersionCode="${{ steps.resolve_version.outputs.version_code }}" \
+            -PbuildVersionName="${{ steps.resolve_version.outputs.version_name }}" \
             -PbuildRunNumber="${{ github.run_number }}" \
             -PbuildCommitSha="${{ github.sha }}" \
             -PbuildGithubRepo="${{ github.repository }}" \
@@ -112,18 +174,23 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ steps.resolve_version.outputs.version_name }}
           RUN_NUMBER: ${{ github.run_number }}
           SHORT_SHA: ${{ github.sha }}
           HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          TAG="build-${RUN_NUMBER}"
-          TITLE="Daily Boardgames v3.0.${RUN_NUMBER} (Build #${RUN_NUMBER})"
+          TAG="v${VERSION_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; then
+            TAG="v${VERSION_NAME}-b${RUN_NUMBER}"
+          fi
+          TITLE="Daily Boardgames v${VERSION_NAME}"
 
           PREV_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || echo "")
           export PREV_TAG
           python3 - << 'PY' > release_notes.md
           import os, re, subprocess
 
+          version_name = os.environ.get("VERSION_NAME", "").strip()
           run_number = os.environ.get("RUN_NUMBER", "").strip()
           short_sha = os.environ.get("SHORT_SHA", "").strip()[:7]
           prev_tag = os.environ.get("PREV_TAG", "").strip()
@@ -226,9 +293,9 @@ jobs:
                       bullets.append((indent, text))
 
           if not bullets:
-              bullets.append((0, f"Automated APK build for Build #{run_number}."))
+              bullets.append((0, f"Automated APK build for v{version_name}."))
 
-          print(f"### What's New in Build #{run_number}")
+          print(f"### What's New in v{version_name}")
           for indent, text in bullets[:16]:
               prefix = "  - " if indent > 0 else "- "
               print(f"{prefix}{text}")

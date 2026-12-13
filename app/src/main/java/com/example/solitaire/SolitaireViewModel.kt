@@ -293,7 +293,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     fun undo() {
         if (_uiState.value.isAutoCompleting || _uiState.value.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
-        if (_uiState.value.isSoundEnabled) soundManager.playClick()
+        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
             it.copy(
                 game = previous,
@@ -382,7 +382,11 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         if (currentState.isSoundEnabled) {
-            if (isCardPlace) soundManager.playFlag() else soundManager.playClick()
+            when {
+                next.foundationCardCount > currentState.game.foundationCardCount -> soundManager.playFlag()
+                isCardPlace -> soundManager.playCardSlide()
+                else -> soundManager.playCardSlide()
+            }
         }
         if (performHaptic && currentState.isHapticsEnabled && isCardPlace) {
             hapticManager.performRevealHaptic()

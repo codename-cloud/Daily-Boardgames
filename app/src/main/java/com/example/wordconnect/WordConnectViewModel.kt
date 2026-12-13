@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
+import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.SoundManager
 import com.example.home.GameDestination
@@ -32,6 +33,7 @@ data class WordConnectUiState(
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
+    val handedness: Handedness = Handedness.RIGHT_HANDED,
     val dailyStreak: DailyStreak = DailyStreak(),
     val statsByMode: Map<WordConnectDifficulty, WordConnectStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
@@ -74,6 +76,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 isOledMode = settings.isOledMode,
                 isSoundEnabled = settings.isSoundEnabled,
                 isHapticsEnabled = settings.isHapticsEnabled,
+                handedness = settings.wordConnectHandedness,
                 dailyStreak = streak,
                 difficulty = statsRepository.getDifficulty(),
                 statsByMode = statsRepository.getAllStats(),
@@ -230,7 +233,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         when (val result = WordConnectEngine.submitWord(state.game, normalized)) {
             is WordConnectSubmitResult.TargetWordFound -> {
                 val nextGame = result.nextState
-                if (state.isSoundEnabled) soundManager.playFlag()
+                if (state.isSoundEnabled && !nextGame.isWon) soundManager.playWordFound()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
                 if (nextGame.isWon) {
@@ -250,7 +253,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
             is WordConnectSubmitResult.BonusWordFound -> {
                 statsRepository.recordBonusWordFound(state.difficulty, state.game.puzzle.seedWord.length)
-                if (state.isSoundEnabled) soundManager.playClick()
+                if (state.isSoundEnabled) soundManager.playFlag()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
                 val msg = if (result.earnedHint) {
@@ -272,6 +275,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             }
 
             is WordConnectSubmitResult.AlreadyFound -> {
+                if (state.isSoundEnabled) soundManager.playNoteTick()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
                 val msg = if (result.isBonus) "Already in bonus words" else "Already found"
                 triggerFeedback(msg, durationMs = 1300L)
@@ -285,6 +289,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
             is WordConnectSubmitResult.Invalid -> {
                 if (normalized.length >= 3) {
+                    if (state.isSoundEnabled) soundManager.playError()
                     if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
                     triggerFeedback(result.message, durationMs = 1200L)
                     _uiState.update {
@@ -346,7 +351,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
     fun onKeyboardBackspace() {
         val current = _uiState.value.keyboardPreview
         if (current.isEmpty()) return
-        if (_uiState.value.isSoundEnabled) soundManager.playClick()
+        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
             it.copy(keyboardPreview = current.dropLast(1))
         }
@@ -369,6 +374,11 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update {
             it.copy(game = it.game.copy(unlimitedHints = enabled))
         }
+    }
+
+    fun setHandedness(handedness: Handedness) {
+        AppSettingsStore.setWordConnectHandedness(getApplication(), handedness)
+        _uiState.update { it.copy(handedness = handedness) }
     }
 
     fun showBonusWordsDialog(show: Boolean) {

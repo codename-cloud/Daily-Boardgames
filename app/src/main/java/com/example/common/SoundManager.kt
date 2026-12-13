@@ -10,100 +10,120 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 class SoundManager {
-    private val audioExecutor = Executors.newSingleThreadExecutor()
 
-    @Volatile
-    private var released = false
+    fun playClick() = SharedAudioEngine.play(SharedAudioEngine.clickClip, minIntervalMs = 45L)
 
-    private var lastToneMs = 0L
-    private var activeTrack: AudioTrack? = null
+    fun playFlag() = SharedAudioEngine.play(SharedAudioEngine.flagClip, minIntervalMs = 45L)
 
-    private val clickClip: ShortArray by lazy { synthesizeTapClip() }
-    private val flagClip: ShortArray by lazy { synthesizeFlagClip() }
-    private val chordClip: ShortArray by lazy { synthesizeChordClip() }
-    private val explosionClip: ShortArray by lazy { synthesizeExplosionClip() }
-    private val victoryClip: ShortArray by lazy { synthesizeVictoryClip() }
+    fun playChord() = SharedAudioEngine.play(SharedAudioEngine.chordClip, minIntervalMs = 55L)
 
-    fun playClick() = playClip(clickClip, minIntervalMs = 45L)
+    fun playExplosion() = SharedAudioEngine.play(SharedAudioEngine.explosionClip, minIntervalMs = 0L)
 
-    fun playFlag() = playClip(flagClip, minIntervalMs = 45L)
+    fun playCardSlide() = SharedAudioEngine.play(SharedAudioEngine.cardSlideClip, minIntervalMs = 45L)
 
-    fun playChord() = playClip(chordClip, minIntervalMs = 55L)
+    fun playNoteTick() = SharedAudioEngine.play(SharedAudioEngine.noteTickClip, minIntervalMs = 35L)
 
-    fun playExplosion() = playClip(explosionClip, minIntervalMs = 0L)
+    fun playUndo() = SharedAudioEngine.play(SharedAudioEngine.undoClip, minIntervalMs = 40L)
+
+    fun playError() = SharedAudioEngine.play(SharedAudioEngine.errorClip, minIntervalMs = 80L)
+
+    fun playWordFound() = SharedAudioEngine.play(SharedAudioEngine.wordFoundClip, minIntervalMs = 55L)
 
     fun playVictory(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope) {
-        playClip(victoryClip, minIntervalMs = 0L)
+        SharedAudioEngine.play(SharedAudioEngine.victoryClip, minIntervalMs = 0L)
     }
 
-    private fun playClip(samples: ShortArray, minIntervalMs: Long) {
-        if (released || samples.isEmpty()) return
-        try {
-            audioExecutor.execute {
-                if (released) return@execute
-                val now = System.currentTimeMillis()
-                if (minIntervalMs > 0L && now - lastToneMs < minIntervalMs) return@execute
-                lastToneMs = now
+    /**
+     * Stops any currently playing sound without shutting down the shared process-wide engine,
+     * so other ViewModels/screens keep working seamlessly.
+     */
+    fun release() {
+        SharedAudioEngine.stopCurrentTrack()
+    }
 
-                try {
-                    activeTrack?.let { prev ->
-                        try {
-                            prev.stop()
-                        } catch (_: Throwable) {}
-                        try {
-                            prev.release()
-                        } catch (_: Throwable) {}
+    private object SharedAudioEngine {
+        private const val SAMPLE_RATE = 22050
+        private val audioExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "DailyBoardgames-Audio").apply { isDaemon = true }
+        }
+
+        private var lastToneMs = 0L
+        private var activeTrack: AudioTrack? = null
+
+        val clickClip: ShortArray by lazy { synthesizeTapClip() }
+        val flagClip: ShortArray by lazy { synthesizeFlagClip() }
+        val chordClip: ShortArray by lazy { synthesizeChordClip() }
+        val explosionClip: ShortArray by lazy { synthesizeExplosionClip() }
+        val cardSlideClip: ShortArray by lazy { synthesizeCardSlideClip() }
+        val noteTickClip: ShortArray by lazy { synthesizeNoteTickClip() }
+        val undoClip: ShortArray by lazy { synthesizeUndoClip() }
+        val errorClip: ShortArray by lazy { synthesizeErrorClip() }
+        val wordFoundClip: ShortArray by lazy { synthesizeWordFoundClip() }
+        val victoryClip: ShortArray by lazy { synthesizeVictoryClip() }
+
+        fun play(samples: ShortArray, minIntervalMs: Long) {
+            if (samples.isEmpty()) return
+            try {
+                audioExecutor.execute {
+                    val now = System.currentTimeMillis()
+                    if (minIntervalMs > 0L && now - lastToneMs < minIntervalMs) return@execute
+                    lastToneMs = now
+
+                    try {
+                        activeTrack?.let { prev ->
+                            try {
+                                prev.stop()
+                            } catch (_: Throwable) {}
+                            try {
+                                prev.release()
+                            } catch (_: Throwable) {}
+                        }
+                        activeTrack = null
+
+                        val byteSize = samples.size * 2
+                        val track = AudioTrack.Builder()
+                            .setAudioAttributes(
+                                AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_GAME)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build()
+                            )
+                            .setAudioFormat(
+                                AudioFormat.Builder()
+                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                    .setSampleRate(SAMPLE_RATE)
+                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                    .build()
+                            )
+                            .setBufferSizeInBytes(byteSize)
+                            .setTransferMode(AudioTrack.MODE_STATIC)
+                            .build()
+
+                        track.write(samples, 0, samples.size)
+                        track.play()
+                        activeTrack = track
+                    } catch (_: Throwable) {
+                        activeTrack = null
                     }
-                    activeTrack = null
+                }
+            } catch (_: Throwable) {
+            }
+        }
 
-                    val byteSize = samples.size * 2
-                    val track = AudioTrack.Builder()
-                        .setAudioAttributes(
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_GAME)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build()
-                        )
-                        .setAudioFormat(
-                            AudioFormat.Builder()
-                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                .setSampleRate(SAMPLE_RATE)
-                                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                .build()
-                        )
-                        .setBufferSizeInBytes(byteSize)
-                        .setTransferMode(AudioTrack.MODE_STATIC)
-                        .build()
-
-                    track.write(samples, 0, samples.size)
-                    track.play()
-                    activeTrack = track
-                } catch (_: Throwable) {
+        fun stopCurrentTrack() {
+            try {
+                audioExecutor.execute {
+                    try {
+                        activeTrack?.stop()
+                    } catch (_: Throwable) {}
+                    try {
+                        activeTrack?.release()
+                    } catch (_: Throwable) {}
                     activeTrack = null
                 }
+            } catch (_: Throwable) {
             }
-        } catch (_: Throwable) {
         }
-    }
-
-    fun release() {
-        released = true
-        try {
-            audioExecutor.execute {
-                try {
-                    activeTrack?.stop()
-                } catch (_: Throwable) {}
-                try {
-                    activeTrack?.release()
-                } catch (_: Throwable) {}
-                activeTrack = null
-            }
-            audioExecutor.shutdown()
-        } catch (_: Throwable) {}
-    }
-
-    private companion object {
-        const val SAMPLE_RATE = 22050
 
         private fun synthesizeTapClip(): ShortArray {
             val durationSec = 0.028
@@ -144,6 +164,89 @@ class SoundManager {
                     0.55 * sin(2.0 * PI * 659.25 * t) * env2) *
                     fadeEdges(i, count, fadeSamples = 40)
                 (sample * 0.32 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+
+        private fun synthesizeCardSlideClip(): ShortArray {
+            val durationSec = 0.046
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            var seed = 0x2F4D91A3L
+            var prev = 0.0
+            var band = 0.0
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val progress = i.toDouble() / count
+                seed = (seed * 6364136223846793005L + 1442695040888963407L)
+                val white = ((seed ushr 33).toInt().toDouble() / Int.MAX_VALUE.toDouble()) * 2.0 - 1.0
+                val hp = white - prev * 0.72
+                prev = white
+                band = band * 0.65 + hp * 0.35
+                val swishEnv = sin(PI * progress) * exp(-t * 28.0)
+                val thump = 0.25 * sin(2.0 * PI * 230.0 * t) * exp(-t * 95.0)
+                val sample = (0.78 * band * swishEnv + thump) * fadeEdges(i, count, fadeSamples = 32)
+                (sample * 0.38 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+
+        private fun synthesizeNoteTickClip(): ShortArray {
+            val durationSec = 0.022
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val env = exp(-t * 195.0) * fadeEdges(i, count, fadeSamples = 20)
+                val tone = 0.65 * sin(2.0 * PI * 980.0 * t) + 0.35 * sin(2.0 * PI * 1480.0 * t)
+                (tone * env * 0.24 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+
+        private fun synthesizeUndoClip(): ShortArray {
+            val durationSec = 0.036
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            var phase = 0.0
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val progress = i.toDouble() / count
+                val freq = 620.0 - 210.0 * progress
+                phase += 2.0 * PI * freq / SAMPLE_RATE
+                val env = exp(-t * 88.0) * fadeEdges(i, count, fadeSamples = 28)
+                val wave = 0.85 * sin(phase) + 0.15 * sin(phase * 2.0)
+                (wave * env * 0.28 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+
+        private fun synthesizeErrorClip(): ShortArray {
+            val durationSec = 0.145
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val pulse1 = exp(-t * 36.0)
+                val pulse2 = if (t >= 0.062) exp(-(t - 0.062) * 30.0) else 0.0
+                val tone1 = (0.72 * sin(2.0 * PI * 246.94 * t) + 0.28 * sin(2.0 * PI * 493.88 * t)) * pulse1
+                val tone2 = (0.72 * sin(2.0 * PI * 196.00 * t) + 0.28 * sin(2.0 * PI * 392.00 * t)) * pulse2
+                val sample = (tone1 + tone2) * fadeEdges(i, count, fadeSamples = 44)
+                (sample * 0.28 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+        }
+
+        private fun synthesizeWordFoundClip(): ShortArray {
+            val durationSec = 0.125
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val env1 = exp(-t * 38.0) * (1.0 - exp(-t * 300.0))
+                val env2 = if (t >= 0.036) {
+                    val dt = t - 0.036
+                    exp(-dt * 28.0) * (1.0 - exp(-dt * 300.0))
+                } else 0.0
+                val n1 = (0.78 * sin(2.0 * PI * 783.99 * t) + 0.22 * sin(2.0 * PI * 1567.98 * t)) * env1
+                val n2 = (0.78 * sin(2.0 * PI * 1046.50 * t) + 0.22 * sin(2.0 * PI * 2093.00 * t)) * env2
+                val sample = (n1 + n2) * 0.28 * fadeEdges(i, count, fadeSamples = 48)
+                (sample * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }

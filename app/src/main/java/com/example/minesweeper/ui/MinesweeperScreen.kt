@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -131,6 +132,13 @@ fun MinesweeperScreen(
         containerColor = screenBackgroundColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
+        var boardZoomScale by rememberSaveable(uiState.difficulty.type) { mutableFloatStateOf(1f) }
+        val nextZoomScale = when {
+            boardZoomScale < 1.25f -> 1.5f
+            boardZoomScale < 1.75f -> 2.0f
+            else -> 1.0f
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -147,6 +155,8 @@ fun MinesweeperScreen(
                 interactionMode = uiState.interactionMode,
                 isSoundEnabled = uiState.isSoundEnabled,
                 isOledMode = uiState.isOledMode,
+                zoomScale = boardZoomScale,
+                onCycleZoom = { boardZoomScale = nextZoomScale },
                 onResetClick = { viewModel.startNewGame() },
                 onSelectDifficulty = { viewModel.setDifficulty(it) },
                 onToggleExpertOrientation = { viewModel.toggleOrientation() },
@@ -171,6 +181,8 @@ fun MinesweeperScreen(
                     board = uiState.board,
                     fillScreen = uiState.fillScreen,
                     isOledMode = uiState.isOledMode,
+                    zoomScale = boardZoomScale,
+                    onZoomScaleChange = { boardZoomScale = it },
                     onCellClick = { r, c -> viewModel.onCellPrimaryAction(r, c) },
                     onCellLongClick = { r, c -> viewModel.onCellSecondaryAction(r, c) }
                 )

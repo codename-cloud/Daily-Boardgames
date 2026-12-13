@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
+import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.SoundManager
 import com.example.home.GameDestination
@@ -41,6 +42,8 @@ data class NonogramUiState(
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
+    val handedness: Handedness = Handedness.RIGHT_HANDED,
+    val swapTools: Boolean = false,
     val dailyStreak: DailyStreak = DailyStreak(),
     val stats: Map<NonogramDifficulty, NonogramStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
@@ -86,6 +89,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 isOledMode = settings.isOledMode,
                 isSoundEnabled = settings.isSoundEnabled,
                 isHapticsEnabled = settings.isHapticsEnabled,
+                handedness = settings.nonogramHandedness,
+                swapTools = settings.nonogramSwapTools,
                 checkMistakes = statsRepository.isCheckMistakesEnabled(),
                 autoCrossLines = statsRepository.isAutoCrossLinesEnabled(),
                 dailyStreak = streak,
@@ -308,7 +313,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }
 
         if (isMistake) {
-            if (state.isSoundEnabled) soundManager.playExplosion()
+            if (state.isSoundEnabled) soundManager.playError()
             if (state.isHapticsEnabled) hapticManager.performFlagHaptic()
             triggerErrorFlash(row to col)
             strokeHalted = true
@@ -330,7 +335,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }
 
         if (state.isSoundEnabled) {
-            if (targetCell == NonogramCellState.FILLED) soundManager.playFlag() else soundManager.playClick()
+            if (targetCell == NonogramCellState.FILLED) soundManager.playFlag() else soundManager.playNoteTick()
         }
         if (state.isHapticsEnabled) {
             hapticManager.performRevealHaptic()
@@ -503,6 +508,16 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     fun setHapticsEnabled(enabled: Boolean) {
         AppSettingsStore.setHapticsEnabled(getApplication(), enabled)
         _uiState.update { it.copy(isHapticsEnabled = enabled) }
+    }
+
+    fun setHandedness(handedness: Handedness) {
+        AppSettingsStore.setNonogramHandedness(getApplication(), handedness)
+        _uiState.update { it.copy(handedness = handedness) }
+    }
+
+    fun setSwapTools(swap: Boolean) {
+        AppSettingsStore.setNonogramSwapTools(getApplication(), swap)
+        _uiState.update { it.copy(swapTools = swap) }
     }
 
     fun showSettingsDialog(show: Boolean) {

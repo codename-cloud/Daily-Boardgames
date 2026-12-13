@@ -385,11 +385,10 @@ private fun StreakStatsCard(
     compact: Boolean
 ) {
     val count = streak.currentStreak
-    val useDarkCard = isDark || isOledMode
     val cardContainerColor = when {
         isOledMode -> Color(0xFF1E1E1E)
         isDark -> Color(0xFF101318)
-        else -> Color(0xFFFFF3E0)
+        else -> Color(0xFF1A202C)
     }
 
     Card(
@@ -413,14 +412,14 @@ private fun StreakStatsCard(
                 Text(
                     text = "Current Streak",
                     fontSize = 11.sp,
-                    color = if (useDarkCard) Color(0xFFAAAAAA) else Color(0xFFE65100),
+                    color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "🔥 $count ${if (count == 1) "day" else "days"}",
                     fontSize = if (compact) 16.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (useDarkCard) Color(0xFFFFB74D) else Color(0xFFBF360C)
+                    color = Color(0xFFFFB74D)
                 )
             }
 
@@ -428,14 +427,14 @@ private fun StreakStatsCard(
                 Text(
                     text = "Longest Streak",
                     fontSize = 11.sp,
-                    color = if (useDarkCard) Color(0xFFAAAAAA) else Color(0xFF795548),
+                    color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "🏆 ${streak.longestStreak} ${if (streak.longestStreak == 1) "day" else "days"}",
                     fontSize = if (compact) 16.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (useDarkCard) Color(0xFFFFD54F) else Color(0xFF5D4037)
+                    color = Color(0xFFFFD54F)
                 )
             }
         }

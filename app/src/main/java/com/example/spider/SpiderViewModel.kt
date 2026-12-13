@@ -197,6 +197,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         if (state.game.stock.isEmpty()) return
 
         if (SpiderEngine.isStockDealBlockedByEmptyColumn(state.game)) {
+            if (state.isSoundEnabled) soundManager.playError()
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
             showStockBlockedNotice("Fill all empty columns before dealing from Stock")
             return
@@ -251,7 +252,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     fun undo() {
         if (_uiState.value.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
-        if (_uiState.value.isSoundEnabled) soundManager.playClick()
+        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
             it.copy(
                 game = previous,
@@ -323,7 +324,11 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (currentState.isSoundEnabled) {
-            if (isCardPlace) soundManager.playFlag() else soundManager.playClick()
+            when {
+                next.completedSuits.size > currentState.game.completedSuits.size -> soundManager.playWordFound()
+                isCardPlace -> soundManager.playCardSlide()
+                else -> soundManager.playCardSlide()
+            }
         }
         if (currentState.isHapticsEnabled && isCardPlace) {
             hapticManager.performRevealHaptic()

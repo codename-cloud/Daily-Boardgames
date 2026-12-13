@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -82,6 +83,9 @@ fun SettingsDialog(
     showConfirmRestartOption: Boolean = false,
     confirmRestartInProgress: Boolean = true,
     onToggleConfirmRestart: ((Boolean) -> Unit)? = null,
+    showCompactHomeCardsOption: Boolean = false,
+    compactHomeCards: Boolean = false,
+    onToggleCompactHomeCards: ((Boolean) -> Unit)? = null,
     useCategorizedAppLanding: Boolean = false,
     showAppIconSelector: Boolean = false,
     selectedAppIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
@@ -89,6 +93,7 @@ fun SettingsDialog(
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val forcedCompactCardsByFontScale = LocalDensity.current.fontScale >= COMPACT_CARDS_FONT_SCALE_THRESHOLD
     val isDarkMode = LocalIsDarkTheme.current
     val effectiveOledMode = isDarkMode && isOledMode
     val dialogContainer = if (effectiveOledMode) Color(0xFF121212) else MaterialTheme.colorScheme.surface
@@ -175,7 +180,7 @@ fun SettingsDialog(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 AppSettingsFolderCard(
                                     title = "Look and Feel",
-                                    subtitle = "Theme, OLED, sound, vibrations & app icon",
+                                    subtitle = "Theme, layout, sound, haptics & icon",
                                     icon = Icons.Default.Palette,
                                     iconTint = MaterialTheme.colorScheme.primary,
                                     containerColor = folderCardColor,
@@ -228,6 +233,31 @@ fun SettingsDialog(
                                     onToggleOledMode = onToggleOledMode,
                                     titleColor = titleColor,
                                     subTextColor = subTextColor
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
+                                if (hasPrevious) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                }
+                                SettingsSwitchRow(
+                                    title = "Compact List Cards",
+                                    subtitle = if (forcedCompactCardsByFontScale) {
+                                        "System font size is too large to disable Compact List Cards."
+                                    } else {
+                                        "Show single-row game cards on the home screen"
+                                    },
+                                    checked = forcedCompactCardsByFontScale || compactHomeCards,
+                                    onCheckedChange = { enabled ->
+                                        if (!forcedCompactCardsByFontScale) {
+                                            onToggleCompactHomeCards(enabled)
+                                        }
+                                    },
+                                    enabled = !forcedCompactCardsByFontScale,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    switchTestTag = "compact_home_cards_switch"
                                 )
                                 hasPrevious = true
                             }
@@ -323,6 +353,31 @@ fun SettingsDialog(
                             onToggleOledMode = onToggleOledMode,
                             titleColor = titleColor,
                             subTextColor = subTextColor
+                        )
+                    }
+
+                    if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = "Compact List Cards",
+                            subtitle = if (forcedCompactCardsByFontScale) {
+                                "System font size is too large to disable Compact List Cards."
+                            } else {
+                                "Show single-row game cards on the home screen"
+                            },
+                            checked = forcedCompactCardsByFontScale || compactHomeCards,
+                            onCheckedChange = { enabled ->
+                                if (!forcedCompactCardsByFontScale) {
+                                    onToggleCompactHomeCards(enabled)
+                                }
+                            },
+                            enabled = !forcedCompactCardsByFontScale,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "compact_home_cards_switch"
                         )
                     }
 

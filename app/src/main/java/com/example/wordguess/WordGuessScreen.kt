@@ -89,6 +89,7 @@ import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -1049,6 +1050,7 @@ private fun WordGuessStatsDialog(
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
     var selectedTab by remember { mutableStateOf(activeMode) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: WordGuessStats()
     val maxDist = (current.guessDistribution.maxOrNull() ?: 0).coerceAtLeast(1)
     val cardContainer = if (effectiveOled) {
@@ -1200,7 +1202,7 @@ private fun WordGuessStatsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = { onReset(selectedTab) },
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
                         Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -1217,6 +1219,18 @@ private fun WordGuessStatsDialog(
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

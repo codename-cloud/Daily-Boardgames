@@ -242,33 +242,40 @@ fun StartScreen(
                     ) {
                         val availableUpdate = updateState.availableUpdate
                         if (availableUpdate != null) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .defaultMinSize(minHeight = 36.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFF16A34A))
                                     .clickable(
                                         role = Role.Button,
                                         onClickLabel = "Open GitHub Update",
                                         onClick = { showUpdateDialog = true }
                                     )
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                                     .testTag("home_update_available_badge"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.SystemUpdate,
-                                    contentDescription = "Update available",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "Update",
-                                    color = Color.White,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(Color(0xFF16A34A))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.SystemUpdate,
+                                        contentDescription = "Update available",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "Update",
+                                        color = Color.White,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
 
@@ -309,10 +316,13 @@ fun StartScreen(
                 contentAlignment = Alignment.TopCenter
             ) {
                 val fontScale = LocalDensity.current.fontScale
+                val forcedCompactCards = fontScale >= com.example.common.COMPACT_CARDS_FONT_SCALE_THRESHOLD
+                val isCompactCards = forcedCompactCards || settings.compactHomeCards
                 val columns = when {
+                    forcedCompactCards -> if (maxWidth >= 900.dp) 2 else 1
+                    isCompactCards -> if (maxWidth >= 640.dp) 2 else 1
                     maxWidth >= 1050.dp -> 6
                     maxWidth >= 580.dp -> 3
-                    fontScale >= 1.25f -> 1
                     else -> 2
                 }
 
@@ -445,65 +455,77 @@ fun StartScreen(
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Row(
+                                Box(
                                     modifier = Modifier
-                                        .defaultMinSize(minHeight = 36.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(streakBg)
-                                        .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
                                         .clickable(
                                             role = Role.Button,
                                             onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
                                             onClick = { showDailySweepStreakDialog = true }
                                         )
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
                                         .testTag("home_daily_sweep_streak_pill"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = streakIconTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "${dailySweepStreak.currentStreak}d Streak",
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
-                                        color = streakTextColor,
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(streakBg)
+                                            .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.LocalFireDepartment,
+                                            contentDescription = null,
+                                            tint = streakIconTint,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "${dailySweepStreak.currentStreak}d Streak",
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            color = streakTextColor,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
 
-                                Row(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = 36.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(sweepBg)
-                                        .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                        .testTag("home_daily_sweep_status_pill"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                Box(
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = sweepIconTint,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "Daily Sweep!",
-                                        fontFamily = OutfitFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
-                                        color = sweepTextColor,
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(sweepBg)
+                                            .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                            .testTag("home_daily_sweep_status_pill"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = sweepIconTint,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "Daily Sweep!",
+                                            fontFamily = OutfitFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            color = sweepTextColor,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
 
                                 if (nextDailyGame != null) {
@@ -512,36 +534,43 @@ fun StartScreen(
                                     } else {
                                         "Next: ${nextDailyGame.title}"
                                     }
-                                    Row(
+                                    Box(
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 36.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(nextDailyGame.accentColor)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clip(RoundedCornerShape(16.dp))
                                             .clickable(
                                                 role = Role.Button,
                                                 onClickLabel = shortcutLabel,
                                                 onClick = { onSelectGame(nextDailyGame.destination) }
                                             )
-                                            .padding(horizontal = 11.dp, vertical = 6.dp)
                                             .testTag("home_play_next_button"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.PlayArrow,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                        Text(
-                                            text = shortcutLabel,
-                                            fontFamily = OutfitFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 36.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(nextDailyGame.accentColor)
+                                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Text(
+                                                text = shortcutLabel,
+                                                fontFamily = OutfitFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.5.sp,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -550,7 +579,7 @@ fun StartScreen(
 
                     items(trackedGames, key = { it.destination.name }) { entry ->
                         val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        if (columns == 1) {
+                        if (isCompactCards) {
                             CompactGameRowCard(
                                 entry = entry.copy(dailyStreak = liveStreak),
                                 isOledMode = settings.isOledMode,
@@ -674,7 +703,7 @@ fun StartScreen(
                         if (isOtherGamesExpanded) {
                             items(otherGames, key = { it.destination.name }) { entry ->
                                 val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                                if (columns == 1) {
+                                if (isCompactCards) {
                                     CompactGameRowCard(
                                         entry = entry.copy(dailyStreak = liveStreak),
                                         isOledMode = settings.isOledMode,
@@ -740,6 +769,10 @@ fun StartScreen(
             dailyStreaks = dailyStreaks,
             dailySweepStreak = dailySweepStreak,
             isOledMode = settings.isOledMode,
+            onSelectGame = { dest ->
+                showAllStatsDialog = false
+                onSelectGame(dest)
+            },
             onDismiss = { showAllStatsDialog = false }
         )
     }
@@ -766,6 +799,9 @@ fun StartScreen(
             showConfirmRestartOption = true,
             confirmRestartInProgress = settings.confirmRestartInProgress,
             onToggleConfirmRestart = { AppSettingsStore.setConfirmRestartInProgress(context, it) },
+            showCompactHomeCardsOption = true,
+            compactHomeCards = settings.compactHomeCards,
+            onToggleCompactHomeCards = { AppSettingsStore.setCompactHomeCards(context, it) },
             useCategorizedAppLanding = true,
             showAppIconSelector = true,
             selectedAppIcon = settings.appLauncherIcon,
@@ -826,6 +862,17 @@ private fun GameSelectionCard(
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val shape = RoundedCornerShape(12.dp)
+    val isCompletedToday = entry.dailyStreak.isWinAwardedToday
+    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
+    val borderColor = if (isCompletedToday) {
+        if (isDark || isOledMode) {
+            Color(0xFF4ADE80).copy(alpha = 0.72f)
+        } else {
+            Color(0xFF16A34A).copy(alpha = 0.72f)
+        }
+    } else {
+        colors.cardBorder
+    }
 
     Column(
         modifier = modifier
@@ -833,7 +880,16 @@ private fun GameSelectionCard(
             .testTag(entry.testTag)
             .clip(shape)
             .background(colors.cardBackground)
-            .border(1.dp, colors.cardBorder, shape)
+            .then(
+                if (isCompletedToday) {
+                    Modifier.background(
+                        Color(0xFF22C55E).copy(alpha = if (isDark || isOledMode) 0.07f else 0.055f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .border(borderWidth, borderColor, shape)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Play ${entry.title}",
@@ -920,6 +976,17 @@ private fun CompactGameRowCard(
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val shape = RoundedCornerShape(12.dp)
+    val isCompletedToday = entry.dailyStreak.isWinAwardedToday
+    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
+    val borderColor = if (isCompletedToday) {
+        if (isDark || isOledMode) {
+            Color(0xFF4ADE80).copy(alpha = 0.72f)
+        } else {
+            Color(0xFF16A34A).copy(alpha = 0.72f)
+        }
+    } else {
+        colors.cardBorder
+    }
 
     Row(
         modifier = modifier
@@ -927,7 +994,16 @@ private fun CompactGameRowCard(
             .testTag(entry.testTag)
             .clip(shape)
             .background(colors.cardBackground)
-            .border(1.dp, colors.cardBorder, shape)
+            .then(
+                if (isCompletedToday) {
+                    Modifier.background(
+                        Color(0xFF22C55E).copy(alpha = if (isDark || isOledMode) 0.07f else 0.055f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .border(borderWidth, borderColor, shape)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Play ${entry.title}",

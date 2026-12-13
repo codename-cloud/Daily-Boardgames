@@ -109,6 +109,8 @@ import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
+import com.example.common.Handedness
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -271,17 +273,9 @@ fun WordConnectScreen(
                     .weight(1f)
             ) {
                 if (isLandscape) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    val gridPane: @Composable (Modifier) -> Unit = { paneMod ->
                         Box(
-                            modifier = Modifier
-                                .weight(1.15f)
-                                .fillMaxHeight(),
+                            modifier = paneMod.fillMaxHeight(),
                             contentAlignment = Alignment.Center
                         ) {
                             CrosswordGridBoard(
@@ -291,11 +285,10 @@ fun WordConnectScreen(
                                 isOledMode = uiState.isOledMode
                             )
                         }
-
+                    }
+                    val wheelPane: @Composable (Modifier) -> Unit = { paneMod ->
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
+                            modifier = paneMod.fillMaxHeight(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -322,6 +315,22 @@ fun WordConnectScreen(
                                 onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
                                 onSkipPuzzle = viewModel::skipToNextPuzzle
                             )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (uiState.handedness == Handedness.LEFT_HANDED) {
+                            wheelPane(Modifier.weight(1f))
+                            gridPane(Modifier.weight(1.15f))
+                        } else {
+                            gridPane(Modifier.weight(1.15f))
+                            wheelPane(Modifier.weight(1f))
                         }
                     }
                 } else {
@@ -489,6 +498,43 @@ fun WordConnectScreen(
                             onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
                             modifier = Modifier.testTag("wordconnect_unlimited_hints_switch")
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Layout Handedness",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        Text(
+                            text = "Swaps the letter wheel side in landscape",
+                            fontSize = 12.sp,
+                            color = colors.secondaryText
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Handedness.entries.forEach { handedness ->
+                                ArcadePillButton(
+                                    label = handedness.label,
+                                    selected = uiState.handedness == handedness,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = WordConnectAccent,
+                                    onClick = { viewModel.setHandedness(handedness) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = if (handedness == Handedness.LEFT_HANDED) {
+                                        "wordconnect_handedness_left"
+                                    } else {
+                                        "wordconnect_handedness_right"
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1304,6 +1350,7 @@ private fun WordConnectStatsDialog(
         currentDifficulty
     }
     var selectedTab by remember { mutableStateOf(initialTab) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val stats = statsByMode[selectedTab] ?: WordConnectStats()
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
@@ -1425,7 +1472,7 @@ private fun WordConnectStatsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = { onReset(selectedTab) },
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
                         Text("Reset ${selectedTab.label} Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -1442,6 +1489,18 @@ private fun WordConnectStatsDialog(
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

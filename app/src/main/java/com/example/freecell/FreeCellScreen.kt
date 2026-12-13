@@ -63,6 +63,7 @@ import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -538,6 +539,7 @@ private fun FreeCellStatsDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    var showResetConfirm by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.dialogSurface,
@@ -576,18 +578,36 @@ private fun FreeCellStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onReset) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
                         Text("Reset Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = "FreeCell",
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

@@ -6,7 +6,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -456,10 +458,12 @@ fun NonogramBoardView(
                         .testTag("nonogram_grid")
                         .pointerInput(puzzle.id, size, isWon, baseCellSide, viewportGridWidth, viewportGridHeight) {
                             val touchSlop = viewConfiguration.touchSlop
+                            val baseCellPx = with(density) { baseCellSide.toPx() }
+                            val vpW = this.size.width.toFloat()
+                            val vpH = this.size.height.toFloat()
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val downPos = down.position
-                                val isPanEnabled = latestMaxScrollX > 0f || latestMaxScrollY > 0f
                                 var strokeStarted = false
                                 var hadMultiTouch = false
                                 val visited = mutableSetOf<Pair<Int, Int>>()
@@ -467,7 +471,7 @@ fun NonogramBoardView(
                                 var prevCol = -1
 
                                 fun coordForViewportPosition(pos: Offset): Pair<Int, Int> {
-                                    val cellPx = with(density) { (baseCellSide * latestZoomScale.coerceIn(1f, 2.5f)).toPx() }
+                                    val cellPx = baseCellPx * latestZoomScale.coerceIn(1f, 2.5f)
                                     val col = ((pos.x + scrollX) / cellPx).toInt().coerceIn(0, size - 1)
                                     val row = ((pos.y + scrollY) / cellPx).toInt().coerceIn(0, size - 1)
                                     return row to col
@@ -483,19 +487,35 @@ fun NonogramBoardView(
                                     latestBeginStroke(startRow, startCol)
                                 }
 
-                                if (!isPanEnabled) {
-                                    startStrokeIfNeeded()
-                                }
-
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val pressedChanges = event.changes.filter { it.pressed }
 
-                                    if (isPanEnabled && pressedChanges.size >= 2 && !strokeStarted) {
+                                    if (pressedChanges.size >= 2 && !strokeStarted) {
                                         hadMultiTouch = true
+                                        val zoomChange = event.calculateZoom()
                                         val panDelta = event.calculatePan()
-                                        scrollX = (scrollX - panDelta.x).coerceIn(0f, latestMaxScrollX)
-                                        scrollY = (scrollY - panDelta.y).coerceIn(0f, latestMaxScrollY)
+                                        val centroid = event.calculateCentroid(useCurrent = false)
+
+                                        val oldZoom = latestZoomScale.coerceIn(1f, 2.5f)
+                                        val newZoom = (oldZoom * zoomChange).coerceIn(1f, 2.5f)
+                                        val scaleRatio = if (oldZoom > 0f) newZoom / oldZoom else 1f
+                                        val newGridPx = baseCellPx * newZoom * size
+                                        val maxSX = (newGridPx - vpW).coerceAtLeast(0f)
+                                        val maxSY = (newGridPx - vpH).coerceAtLeast(0f)
+
+                                        if (newZoom <= 1.001f) {
+                                            scrollX = 0f
+                                            scrollY = 0f
+                                        } else {
+                                            val focusX = scrollX + centroid.x
+                                            val focusY = scrollY + centroid.y
+                                            scrollX = (focusX * scaleRatio - centroid.x - panDelta.x).coerceIn(0f, maxSX)
+                                            scrollY = (focusY * scaleRatio - centroid.y - panDelta.y).coerceIn(0f, maxSY)
+                                        }
+                                        if (abs(newZoom - oldZoom) > 0.0005f) {
+                                            latestOnZoomScaleChange(newZoom)
+                                        }
                                         event.changes.forEach { it.consume() }
                                         continue
                                     }
@@ -521,16 +541,14 @@ fun NonogramBoardView(
                                             (primary.position.y - downPos.y).toDouble()
                                         ).toFloat()
 
-                                        if (!strokeStarted && movedDist > touchSlop) {
+                                        if (!strokeStarted && movedDist > touchSlop * 0.6f) {
                                             startStrokeIfNeeded()
                                         }
 
                                         if (strokeStarted) {
                                             val x = primary.position.x
                                             val y = primary.position.y
-                                            if (x in 0f..this.size.width.toFloat() &&
-                                                y in 0f..this.size.height.toFloat()
-                                            ) {
+                                            if (x in 0f..vpW && y in 0f..vpH) {
                                                 val (curRow, curCol) = coordForViewportPosition(primary.position)
                                                 if (curRow != prevRow || curCol != prevCol) {
                                                     for ((stepR, stepC) in lineCellsBetween(prevRow, prevCol, curRow, curCol)) {
@@ -544,6 +562,8 @@ fun NonogramBoardView(
                                             }
                                         }
                                         primary.consume()
+                                    } else if (hadMultiTouch) {
+                                        event.changes.forEach { it.consume() }
                                     }
                                 }
                             }

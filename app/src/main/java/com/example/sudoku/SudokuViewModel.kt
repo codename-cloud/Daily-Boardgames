@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
+import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.SoundManager
 import com.example.home.GameDestination
@@ -35,6 +36,8 @@ data class SudokuUiState(
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
+    val handedness: Handedness = Handedness.RIGHT_HANDED,
+    val swapActions: Boolean = false,
     val dailyStreak: DailyStreak = DailyStreak(),
     val stats: Map<SudokuDifficulty, SudokuStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
@@ -72,6 +75,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 isOledMode = settings.isOledMode,
                 isSoundEnabled = settings.isSoundEnabled,
                 isHapticsEnabled = settings.isHapticsEnabled,
+                handedness = settings.sudokuHandedness,
+                swapActions = settings.sudokuSwapActions,
                 dailyStreak = streak,
                 stats = loadAllStats()
             )
@@ -220,7 +225,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     if (rowIdx == r && colIdx == c) cur.copy(notes = newNotes) else cur
                 }
             }
-            if (state.isSoundEnabled) soundManager.playClick()
+            if (state.isSoundEnabled) soundManager.playNoteTick()
             _uiState.update {
                 it.copy(
                     board = updatedBoard,
@@ -269,7 +274,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (isError) {
-            if (state.isSoundEnabled) soundManager.playExplosion()
+            if (state.isSoundEnabled) soundManager.playError()
             if (state.isHapticsEnabled) hapticManager.performFlagHaptic()
         } else {
             if (state.isSoundEnabled) soundManager.playFlag()
@@ -297,7 +302,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 if (rowIdx == r && colIdx == c) cur.copy(value = 0, notes = emptySet(), isError = false) else cur
             }
         }
-        if (state.isSoundEnabled) soundManager.playClick()
+        if (state.isSoundEnabled) soundManager.playUndo()
         applyBoardUpdate(updatedBoard, state.mistakes)
     }
 
@@ -336,7 +341,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         val state = _uiState.value
         if (state.status == GameStatus.WON) return
         val prev = undoStack.removeLastOrNull() ?: return
-        if (state.isSoundEnabled) soundManager.playClick()
+        if (state.isSoundEnabled) soundManager.playUndo()
         applyBoardUpdate(prev, state.mistakes)
     }
 
@@ -404,6 +409,16 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     fun setHapticsEnabled(enabled: Boolean) {
         AppSettingsStore.setHapticsEnabled(getApplication(), enabled)
         _uiState.update { it.copy(isHapticsEnabled = enabled) }
+    }
+
+    fun setHandedness(handedness: Handedness) {
+        AppSettingsStore.setSudokuHandedness(getApplication(), handedness)
+        _uiState.update { it.copy(handedness = handedness) }
+    }
+
+    fun setSwapActions(swap: Boolean) {
+        AppSettingsStore.setSudokuSwapActions(getApplication(), swap)
+        _uiState.update { it.copy(swapActions = swap) }
     }
 
     fun showSettingsDialog(show: Boolean) {

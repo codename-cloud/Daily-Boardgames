@@ -1,6 +1,7 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -14,8 +15,18 @@ android {
   compileSdk = 36
 
   defaultConfig {
+    val versionProps = Properties().apply {
+      val versionFile = rootProject.file("version.properties")
+      if (versionFile.isFile) {
+        versionFile.inputStream().use { load(it) }
+      }
+    }
+    val baseMajor = versionProps.getProperty("VERSION_MAJOR")?.trim()?.toIntOrNull() ?: 3
+    val baseMinor = versionProps.getProperty("VERSION_MINOR")?.trim()?.toIntOrNull() ?: 1
+    val defaultVersionName = "$baseMajor.$baseMinor.0"
+
     val ciVersionCode = (project.findProperty("buildVersionCode") as? String)?.toIntOrNull() ?: 30000
-    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: "3.0.0"
+    val ciVersionName = (project.findProperty("buildVersionName") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: defaultVersionName
     val ciRunNumber = (project.findProperty("buildRunNumber") as? String)?.toIntOrNull() ?: 0
     val ciCommitSha = (project.findProperty("buildCommitSha") as? String)?.trim()?.replace("\"", "").orEmpty()
     val ciGithubRepo = (project.findProperty("buildGithubRepo") as? String)?.trim()?.replace("\"", "").orEmpty()

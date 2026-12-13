@@ -2,6 +2,7 @@ package com.example.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,7 @@ fun AllGamesStatsDialog(
     dailyStreaks: Map<GameDestination, DailyStreak>,
     dailySweepStreak: DailyStreak,
     isOledMode: Boolean,
+    onSelectGame: (GameDestination) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
@@ -128,6 +132,11 @@ fun AllGamesStatsDialog(
                                 .clip(cardShape)
                                 .background(colors.pillInactiveBg.copy(alpha = if (isDark) 0.55f else 0.45f))
                                 .border(1.dp, colors.cardBorder, cardShape)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Play ${entry.title}",
+                                    onClick = { onSelectGame(entry.destination) }
+                                )
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                                 .testTag("all_stats_row_${entry.destination.name.lowercase()}"),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -193,6 +202,12 @@ fun AllGamesStatsDialog(
                                             }
                                         )
                                     }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Open ${entry.title}",
+                                        tint = colors.secondaryText,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 }
                             }
 

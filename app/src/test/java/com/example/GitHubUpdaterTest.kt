@@ -171,7 +171,7 @@ class GitHubUpdaterTest {
         assertEquals(GitHubBuildInfo.Source.WORKFLOW_RUN, latest.source)
         assertEquals(51L, latest.runNumber)
         assertEquals("cafebab", latest.commitSha)
-        assertEquals("v3.0.51", latest.tagOrVersion)
+        assertEquals("Build #51", latest.tagOrVersion)
         assertEquals(30051, latest.versionCode)
         assertEquals(
             listOf(
@@ -529,6 +529,119 @@ class GitHubUpdaterTest {
         assertNotNull(pending)
         assertEquals("v3.0.56", pending!!.tagOrVersion)
         assertEquals(listOf("v3.0.56"), pending.releaseChangelogs.map { it.versionLabel })
+    }
+
+    @Test
+    fun testDecoupledSemVerReleasesAndUpgradeFrom30x() {
+        val json = """
+            [
+              {
+                "tag_name": "v3.2.0",
+                "name": "Daily Boardgames v3.2.0",
+                "body": "### What's New in v3.2.0\n- feat: add Compact List Cards toggle\n\n---\nBuild #103 • commit def5678",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v3.2.0",
+                "published_at": "2026-12-13T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": [
+                  {
+                    "name": "daily-boardgames.apk",
+                    "browser_download_url": "https://github.com/kody/daily-boardgames/releases/download/v3.2.0/daily-boardgames.apk"
+                  }
+                ]
+              },
+              {
+                "tag_name": "v3.1.1",
+                "name": "Daily Boardgames v3.1.1",
+                "body": "### What's New in v3.1.1\n- fix: darken streak stats box in light theme\n\n---\nBuild #102 • commit bcd2345",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v3.1.1",
+                "published_at": "2026-12-12T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v3.1.0",
+                "name": "Daily Boardgames v3.1.0",
+                "body": "### What's New in v3.1.0\n- feat: switch to decoupled semantic versioning\n\n---\nBuild #101 • commit abc1234",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/v3.1.0",
+                "published_at": "2026-12-11T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "build-99",
+                "name": "Daily Boardgames v3.0.99 (Build #99)",
+                "body": "### What's New in Build #99\n- polish: previous 3.0 build\n\n---\nBuild #99 • commit 9999999",
+                "html_url": "https://github.com/kody/daily-boardgames/releases/tag/build-99",
+                "published_at": "2026-12-10T12:00:00Z",
+                "draft": false,
+                "prerelease": false,
+                "assets": []
+              }
+            ]
+        """.trimIndent()
+
+        val builds = GitHubApiParser.parseSortedReleases("kody/daily-boardgames", json)
+        assertEquals(listOf("v3.2.0", "v3.1.1", "v3.1.0", "v3.0.99"), builds.map { it.tagOrVersion })
+        assertEquals(listOf(103L, 102L, 101L, 99L), builds.map { it.runNumber })
+        assertEquals(listOf(30103, 30102, 30101, 30099), builds.map { it.versionCode })
+
+        // Transitioning from old 3.0.99 -> picks up v3.1.0, v3.1.1, v3.2.0
+        val pendingFrom99 = buildPendingUpdateInfo(
+            builds = builds,
+            localVersionCode = 30099,
+            localVersionName = "3.0.99",
+            localRunNumber = 99
+        )
+        assertNotNull(pendingFrom99)
+        assertEquals("v3.2.0", pendingFrom99!!.tagOrVersion)
+        assertEquals(listOf("v3.2.0", "v3.1.1", "v3.1.0"), pendingFrom99.releaseChangelogs.map { it.versionLabel })
+
+        // Local 3.0.105 (even with higher localVersionCode=30105 and runNumber=0) still upgrades to v3.1.0
+        val v310 = builds.first { it.tagOrVersion == "v3.1.0" }
+        assertTrue(
+            isRemoteBuildNewer(
+                remote = v310,
+                localVersionCode = 30105,
+                localVersionName = "3.0.105",
+                localRunNumber = 0
+            )
+        )
+
+        // Installed v3.2.0 (run 103) is up to date
+        assertNull(
+            buildPendingUpdateInfo(
+                builds = builds,
+                localVersionCode = 30103,
+                localVersionName = "3.2.0",
+                localRunNumber = 103
+            )
+        )
+
+        // Workflow run #105 is newer than installed v3.2.0 (run 103)
+        val workflowBuild = GitHubBuildInfo(
+            repo = "kody/daily-boardgames",
+            source = GitHubBuildInfo.Source.WORKFLOW_RUN,
+            title = "Build #105",
+            tagOrVersion = "Build #105",
+            runNumber = 105L,
+            commitSha = "1122334",
+            versionCode = 30105,
+            notes = "fix: tweak padding",
+            publishedAt = "2026-12-14T08:00:00Z",
+            browserUrl = "https://github.com/kody/daily-boardgames/actions/runs/105",
+            apkDownloadUrl = null
+        )
+        assertTrue(
+            isRemoteBuildNewer(
+                remote = workflowBuild,
+                localVersionCode = 30103,
+                localVersionName = "3.2.0",
+                localRunNumber = 103
+            )
+        )
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

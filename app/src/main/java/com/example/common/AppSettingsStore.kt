@@ -51,6 +51,8 @@ enum class Handedness(val label: String) {
     RIGHT_HANDED("Right-Handed")
 }
 
+internal const val COMPACT_CARDS_FONT_SCALE_THRESHOLD = 1.25f
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isOledMode: Boolean = false,
@@ -64,11 +66,17 @@ data class AppSettings(
     val solitaireHandedness: Handedness = Handedness.LEFT_HANDED,
     val spiderHandedness: Handedness = Handedness.RIGHT_HANDED,
     val wordGuessHandedness: Handedness = Handedness.RIGHT_HANDED,
+    val nonogramHandedness: Handedness = Handedness.RIGHT_HANDED,
+    val nonogramSwapTools: Boolean = false,
+    val sudokuHandedness: Handedness = Handedness.RIGHT_HANDED,
+    val sudokuSwapActions: Boolean = false,
+    val wordConnectHandedness: Handedness = Handedness.RIGHT_HANDED,
     val githubRepo: String = "",
     val ignoredReleaseTimestamp: String = "",
     val ignoredReleaseTag: String = "",
     val hasSeenWelcomeTutorial: Boolean = false,
     val confirmRestartInProgress: Boolean = true,
+    val compactHomeCards: Boolean = false,
     val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -178,6 +186,30 @@ object AppSettingsStore {
         } catch (_: Exception) {
             Handedness.RIGHT_HANDED
         }
+        val nonogramHandedness = try {
+            Handedness.valueOf(
+                prefs.getString("nonogram_handedness", Handedness.RIGHT_HANDED.name)
+                    ?: Handedness.RIGHT_HANDED.name
+            )
+        } catch (_: Exception) {
+            Handedness.RIGHT_HANDED
+        }
+        val sudokuHandedness = try {
+            Handedness.valueOf(
+                prefs.getString("sudoku_handedness", Handedness.RIGHT_HANDED.name)
+                    ?: Handedness.RIGHT_HANDED.name
+            )
+        } catch (_: Exception) {
+            Handedness.RIGHT_HANDED
+        }
+        val wordConnectHandedness = try {
+            Handedness.valueOf(
+                prefs.getString("word_connect_handedness", Handedness.RIGHT_HANDED.name)
+                    ?: Handedness.RIGHT_HANDED.name
+            )
+        } catch (_: Exception) {
+            Handedness.RIGHT_HANDED
+        }
         _settings.value = AppSettings(
             themeMode = themeMode,
             isOledMode = if (themeMode == ThemeMode.LIGHT) false else storedOled,
@@ -191,11 +223,17 @@ object AppSettingsStore {
             solitaireHandedness = solitaireHandedness,
             spiderHandedness = spiderHandedness,
             wordGuessHandedness = wordGuessHandedness,
+            nonogramHandedness = nonogramHandedness,
+            nonogramSwapTools = prefs.getBoolean("nonogram_swap_tools", false),
+            sudokuHandedness = sudokuHandedness,
+            sudokuSwapActions = prefs.getBoolean("sudoku_swap_actions", false),
+            wordConnectHandedness = wordConnectHandedness,
             githubRepo = effectiveRepo,
             ignoredReleaseTimestamp = prefs.getString("ignored_release_timestamp", null).orEmpty(),
             ignoredReleaseTag = prefs.getString("ignored_release_tag", null).orEmpty(),
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
             confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
+            compactHomeCards = prefs.getBoolean("compact_home_cards", false),
             appLauncherIcon = try {
                 AppLauncherIcon.valueOf(
                     prefs.getString("app_launcher_icon", AppLauncherIcon.MEDALLION.name)
@@ -307,6 +345,12 @@ object AppSettingsStore {
         _settings.update { it.copy(confirmRestartInProgress = enabled) }
     }
 
+    fun setCompactHomeCards(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("compact_home_cards", enabled).apply()
+        _settings.update { it.copy(compactHomeCards = enabled) }
+    }
+
     fun setAppLauncherIcon(context: Context, icon: AppLauncherIcon) {
         init(context)
         if (_settings.value.appLauncherIcon == icon &&
@@ -397,6 +441,36 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putString("word_guess_handedness", handedness.name).apply()
         _settings.update { it.copy(wordGuessHandedness = handedness) }
+    }
+
+    fun setNonogramHandedness(context: Context, handedness: Handedness) {
+        init(context)
+        prefs.edit().putString("nonogram_handedness", handedness.name).apply()
+        _settings.update { it.copy(nonogramHandedness = handedness) }
+    }
+
+    fun setNonogramSwapTools(context: Context, swap: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("nonogram_swap_tools", swap).apply()
+        _settings.update { it.copy(nonogramSwapTools = swap) }
+    }
+
+    fun setSudokuHandedness(context: Context, handedness: Handedness) {
+        init(context)
+        prefs.edit().putString("sudoku_handedness", handedness.name).apply()
+        _settings.update { it.copy(sudokuHandedness = handedness) }
+    }
+
+    fun setSudokuSwapActions(context: Context, swap: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("sudoku_swap_actions", swap).apply()
+        _settings.update { it.copy(sudokuSwapActions = swap) }
+    }
+
+    fun setWordConnectHandedness(context: Context, handedness: Handedness) {
+        init(context)
+        prefs.edit().putString("word_connect_handedness", handedness.name).apply()
+        _settings.update { it.copy(wordConnectHandedness = handedness) }
     }
 
     fun getDailyStreak(game: GameDestination): DailyStreak {

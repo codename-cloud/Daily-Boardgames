@@ -213,7 +213,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val next = WordGuessEngine.deleteLetter(state.game)
         if (next === state.game) return
 
-        if (state.isSoundEnabled) soundManager.playClick()
+        if (state.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
             it.copy(
                 game = next,
@@ -230,6 +230,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val submittedRowIdx = state.game.currentRowIndex
         when (val result = WordGuessEngine.submitGuess(state.game)) {
             is WordGuessSubmitResult.Invalid -> {
+                if (state.isSoundEnabled) soundManager.playError()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
                 triggerFeedback(result.message)
                 _uiState.update {
@@ -245,7 +246,9 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 if (state.status == GameStatus.READY) {
                     startTimer()
                 }
-                if (state.isSoundEnabled) soundManager.playFlag()
+                if (state.isSoundEnabled && !nextGame.isWon && !nextGame.isLost) {
+                    soundManager.playWordFound()
+                }
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
                 if (nextGame.isWon) {
@@ -302,7 +305,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = _uiState.value.timerSeconds
                     )
-                    if (state.isSoundEnabled) soundManager.playExplosion()
+                    if (state.isSoundEnabled) soundManager.playError()
                     if (state.isHapticsEnabled) hapticManager.performExplosionHaptic()
                     triggerFeedback("Word: ${nextGame.targetWord}", durationMs = 3000L)
 

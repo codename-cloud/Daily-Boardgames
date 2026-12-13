@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,14 +23,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -70,6 +76,8 @@ import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
+import com.example.common.Handedness
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -209,25 +217,6 @@ fun SudokuScreen(
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-            // 9x9 Sudoku Grid centered between HUD and bottom controls
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = if (isLandscape) 4.dp else 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (uiState.board.isNotEmpty()) {
-                    SudokuBoardView(
-                        board = uiState.board,
-                        selectedCell = uiState.selectedCell,
-                        isDark = isDark,
-                        onCellClick = { r, c -> viewModel.selectCell(r, c) }
-                    )
-                }
-            }
-
-            // Bottom Controls Dock: 1..9 Number Pad above Undo / Erase / Notes
             val digitCounts = remember(uiState.board) {
                 val counts = IntArray(10)
                 for (row in uiState.board) {
@@ -251,105 +240,243 @@ fun SudokuScreen(
             }
             val dockShape = RoundedCornerShape(20.dp)
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = 10.dp,
-                        end = 10.dp,
-                        top = if (isLandscape) 2.dp else 4.dp,
-                        bottom = if (isLandscape) 6.dp else 24.dp
-                    )
-                    .clip(dockShape)
-                    .background(dockBg)
-                    .border(1.dp, dockBorder, dockShape)
-                    .padding(
-                        horizontal = if (isLandscape) 8.dp else 10.dp,
-                        vertical = if (isLandscape) 6.dp else 12.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 5.dp)
-                ) {
-                    for (digit in 1..9) {
-                        val remaining = (9 - digitCounts[digit]).coerceAtLeast(0)
-                        val isDone = remaining == 0
-                        val keyBg = when {
-                            isDone -> colors.pillInactiveBg.copy(alpha = 0.35f)
-                            effectiveOled -> Color(0xFF1D222B)
-                            isDark -> Color(0xFF1E293B)
-                            else -> Color.White
-                        }
-                        val keyBorder = when {
-                            isDone -> Color.Transparent
-                            effectiveOled -> Color(0xFF334155)
-                            isDark -> Color(0xFF475569)
-                            else -> Color(0xFF94A3B8)
-                        }
-                        val keyTextColor = when {
-                            isDone -> colors.secondaryText.copy(alpha = 0.35f)
-                            isDark -> Color(0xFF60A5FA)
-                            else -> Color(0xFF1D4ED8)
-                        }
+            val renderDigitButton: @Composable (Int, Modifier, androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.TextUnit) -> Unit =
+                { digit, keyModifier, keyHeight, keyFontSize ->
+                    val remaining = (9 - digitCounts[digit]).coerceAtLeast(0)
+                    val isDone = remaining == 0
+                    val keyBg = when {
+                        isDone -> colors.pillInactiveBg.copy(alpha = 0.35f)
+                        effectiveOled -> Color(0xFF1D222B)
+                        isDark -> Color(0xFF1E293B)
+                        else -> Color.White
+                    }
+                    val keyBorder = when {
+                        isDone -> Color.Transparent
+                        effectiveOled -> Color(0xFF334155)
+                        isDark -> Color(0xFF475569)
+                        else -> Color(0xFF94A3B8)
+                    }
+                    val keyTextColor = when {
+                        isDone -> colors.secondaryText.copy(alpha = 0.35f)
+                        isDark -> Color(0xFF60A5FA)
+                        else -> Color(0xFF1D4ED8)
+                    }
 
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(if (isLandscape) 44.dp else 58.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(keyBg)
-                                .border(1.dp, keyBorder, RoundedCornerShape(10.dp))
-                                .clickable(
-                                    enabled = !isDone,
-                                    role = Role.Button,
-                                    onClick = { viewModel.enterDigit(digit) }
-                                )
-                                .testTag("sudoku_num_$digit"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = digit.toString(),
-                                color = keyTextColor,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (isLandscape) 18.sp else 22.sp
+                    Box(
+                        modifier = keyModifier
+                            .height(keyHeight)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(keyBg)
+                            .border(1.dp, keyBorder, RoundedCornerShape(10.dp))
+                            .clickable(
+                                enabled = !isDone,
+                                role = Role.Button,
+                                onClick = { viewModel.enterDigit(digit) }
+                            )
+                            .testTag("sudoku_num_$digit"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = digit.toString(),
+                            color = keyTextColor,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = keyFontSize
+                        )
+                    }
+                }
+
+            val undoButton: @Composable (Modifier) -> Unit = { btnMod ->
+                ArcadePillButton(
+                    label = "Undo",
+                    selected = false,
+                    enabled = uiState.canUndo,
+                    isOledMode = uiState.isOledMode,
+                    onClick = { viewModel.undo() },
+                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    testTag = "sudoku_undo_button"
+                )
+            }
+            val eraseButton: @Composable (Modifier) -> Unit = { btnMod ->
+                ArcadePillButton(
+                    label = "Erase",
+                    selected = false,
+                    isOledMode = uiState.isOledMode,
+                    onClick = { viewModel.eraseCell() },
+                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    testTag = "sudoku_erase_button"
+                )
+            }
+            val notesButton: @Composable (Modifier) -> Unit = { btnMod ->
+                ArcadePillButton(
+                    label = if (uiState.isNotesMode) "Notes ON" else "Notes",
+                    selected = uiState.isNotesMode,
+                    isOledMode = uiState.isOledMode,
+                    onClick = { viewModel.toggleNotesMode() },
+                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    testTag = "sudoku_notes_button"
+                )
+            }
+
+            if (isLandscape) {
+                val boardPane: @Composable (Modifier) -> Unit = { paneMod ->
+                    Box(
+                        modifier = paneMod
+                            .fillMaxHeight()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (uiState.board.isNotEmpty()) {
+                            SudokuBoardView(
+                                board = uiState.board,
+                                selectedCell = uiState.selectedCell,
+                                isDark = isDark,
+                                onCellClick = { r, c -> viewModel.selectCell(r, c) }
                             )
                         }
                     }
                 }
 
-                // Tools Row: Undo, Erase, Notes
+                val sideDockPane: @Composable () -> Unit = {
+                    Column(
+                        modifier = Modifier
+                            .width(196.dp)
+                            .fillMaxHeight()
+                            .padding(vertical = 2.dp)
+                            .clip(dockShape)
+                            .background(dockBg)
+                            .border(1.dp, dockBorder, dockShape)
+                            .verticalScroll(rememberScrollState())
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            for (rowIdx in 0 until 3) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    for (colIdx in 0 until 3) {
+                                        val digit = rowIdx * 3 + colIdx + 1
+                                        renderDigitButton(
+                                            digit,
+                                            Modifier.weight(1f),
+                                            46.dp,
+                                            19.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (uiState.swapActions) {
+                            notesButton(Modifier.fillMaxWidth())
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                eraseButton(Modifier.weight(1f))
+                                undoButton(Modifier.weight(1f))
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                undoButton(Modifier.weight(1f))
+                                eraseButton(Modifier.weight(1f))
+                            }
+                            notesButton(Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ArcadePillButton(
-                        label = "Undo",
-                        selected = false,
-                        enabled = uiState.canUndo,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.undo() },
-                        modifier = Modifier.weight(1f),
-                        testTag = "sudoku_undo_button"
-                    )
-                    ArcadePillButton(
-                        label = "Erase",
-                        selected = false,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.eraseCell() },
-                        modifier = Modifier.weight(1f),
-                        testTag = "sudoku_erase_button"
-                    )
-                    ArcadePillButton(
-                        label = if (uiState.isNotesMode) "Notes ON" else "Notes",
-                        selected = uiState.isNotesMode,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.toggleNotesMode() },
-                        modifier = Modifier.weight(1f),
-                        testTag = "sudoku_notes_button"
-                    )
+                    if (uiState.handedness == Handedness.LEFT_HANDED) {
+                        sideDockPane()
+                        boardPane(Modifier.weight(1f))
+                    } else {
+                        boardPane(Modifier.weight(1f))
+                        sideDockPane()
+                    }
+                }
+            } else {
+                // 9x9 Sudoku Grid centered between HUD and bottom controls
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (uiState.board.isNotEmpty()) {
+                        SudokuBoardView(
+                            board = uiState.board,
+                            selectedCell = uiState.selectedCell,
+                            isDark = isDark,
+                            onCellClick = { r, c -> viewModel.selectCell(r, c) }
+                        )
+                    }
+                }
+
+                // Bottom Controls Dock: 1..9 Number Pad above Undo / Erase / Notes
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = 10.dp,
+                            end = 10.dp,
+                            top = 4.dp,
+                            bottom = 24.dp
+                        )
+                        .clip(dockShape)
+                        .background(dockBg)
+                        .border(1.dp, dockBorder, dockShape)
+                        .padding(
+                            horizontal = 10.dp,
+                            vertical = 12.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        for (digit in 1..9) {
+                            renderDigitButton(
+                                digit,
+                                Modifier.weight(1f),
+                                58.dp,
+                                22.sp
+                            )
+                        }
+                    }
+
+                    // Tools Row: Undo, Erase, Notes (or Notes first when swapped)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                    ) {
+                        if (uiState.swapActions) {
+                            notesButton(Modifier.weight(1f))
+                            eraseButton(Modifier.weight(1f))
+                            undoButton(Modifier.weight(1f))
+                        } else {
+                            undoButton(Modifier.weight(1f))
+                            eraseButton(Modifier.weight(1f))
+                            notesButton(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -410,6 +537,64 @@ fun SudokuScreen(
                                 testTag = "sudoku_diff_${diff.name.lowercase()}"
                             )
                         }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    Text(
+                        text = "Layout Handedness",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.primaryText
+                    )
+                    Text(
+                        text = "Places the number pad on the left or right side in landscape",
+                        fontSize = 12.sp,
+                        color = colors.secondaryText
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Handedness.entries.forEach { handedness ->
+                            ArcadePillButton(
+                                label = handedness.label,
+                                selected = uiState.handedness == handedness,
+                                isOledMode = uiState.isOledMode,
+                                onClick = { viewModel.setHandedness(handedness) },
+                                modifier = Modifier.weight(1f),
+                                testTag = if (handedness == Handedness.LEFT_HANDED) {
+                                    "sudoku_handedness_left"
+                                } else {
+                                    "sudoku_handedness_right"
+                                }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Notes Button First",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp,
+                                color = colors.primaryText
+                            )
+                            Text(
+                                text = "Put Notes ahead of Erase & Undo for quicker toggling",
+                                fontSize = 12.sp,
+                                color = colors.secondaryText
+                            )
+                        }
+                        Switch(
+                            checked = uiState.swapActions,
+                            onCheckedChange = { viewModel.setSwapActions(it) },
+                            modifier = Modifier.testTag("sudoku_swap_actions_switch")
+                        )
                     }
                 }
             }
@@ -600,6 +785,7 @@ private fun SudokuStatsDialog(
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     var selectedTab by remember { mutableStateOf(SudokuDifficulty.EASY) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: SudokuStats()
 
     AlertDialog(
@@ -659,18 +845,36 @@ private fun SudokuStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = { onReset(selectedTab) }) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
                         Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
                 Text("Close")
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

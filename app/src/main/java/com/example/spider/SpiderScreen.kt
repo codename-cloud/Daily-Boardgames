@@ -77,6 +77,7 @@ import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
+import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -684,6 +685,7 @@ private fun SpiderStatsDialog(
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
     var selectedTab by remember { mutableStateOf(initialMode) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: SpiderStats()
 
     AlertDialog(
@@ -756,7 +758,7 @@ private fun SpiderStatsDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = { onReset(selectedTab) },
+                        onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
                         Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -773,6 +775,18 @@ private fun SpiderStatsDialog(
             }
         }
     )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
 }
 
 @Composable

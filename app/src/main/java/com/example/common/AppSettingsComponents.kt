@@ -158,12 +158,12 @@ internal fun SettingsSwitchRow(
                 text = title,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
-                color = if (enabled) titleColor else titleColor.copy(alpha = 0.4f)
+                color = if (enabled) titleColor else titleColor.copy(alpha = 0.5f)
             )
             Text(
                 text = subtitle,
                 fontSize = 12.sp,
-                color = if (enabled) subTextColor else subTextColor.copy(alpha = 0.35f)
+                color = if (enabled) subTextColor else subTextColor.copy(alpha = 0.6f)
             )
         }
         Switch(

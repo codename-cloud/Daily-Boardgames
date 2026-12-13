@@ -4,17 +4,38 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -22,7 +43,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -30,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.minesweeper.model.Cell
 import com.example.ui.theme.LocalIsDarkTheme
+import kotlin.math.abs
+import kotlin.math.hypot
 
 @Composable
 fun MinesweeperBoard(
@@ -38,16 +70,23 @@ fun MinesweeperBoard(
     isOledMode: Boolean = false,
     onCellClick: (row: Int, col: Int) -> Unit,
     onCellLongClick: (row: Int, col: Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    zoomScale: Float = 1f,
+    onZoomScaleChange: (Float) -> Unit = {}
 ) {
     if (board.isEmpty()) return
     val rows = board.size
     val cols = board[0].size
 
+    val latestZoomScale by rememberUpdatedState(zoomScale)
+    val latestOnZoomScaleChange by rememberUpdatedState(onZoomScaleChange)
+
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
     // Grid border color matching both perimeter and inner cell borders
     val gridBorderColor = if (isDark) Color(0xFF1E293B) else Color(0xFF94A3B8)
+    val density = LocalDensity.current
+    val viewConfiguration = LocalViewConfiguration.current
 
     BoxWithConstraints(
         modifier = modifier
@@ -59,26 +98,175 @@ fun MinesweeperBoard(
         val totalHeight = maxHeight
 
         // Cells are always true squares, dynamically sized to fit available screen space
-        val cellSide = minOf(totalWidth / cols, totalHeight / rows)
+        val baseCellSide = minOf(totalWidth / cols, totalHeight / rows)
+        val effectiveZoom = zoomScale.coerceIn(1f, 2.5f)
+        val zoomedCellSide = baseCellSide * effectiveZoom
 
-        Column(
+        val totalGridWidth = zoomedCellSide * cols
+        val totalGridHeight = zoomedCellSide * rows
+        val viewportWidth = minOf(totalGridWidth, totalWidth)
+        val viewportHeight = minOf(totalGridHeight, totalHeight)
+
+        val totalGridWidthPx = with(density) { totalGridWidth.toPx() }
+        val totalGridHeightPx = with(density) { totalGridHeight.toPx() }
+        val vpWidthPx = with(density) { viewportWidth.toPx() }
+        val vpHeightPx = with(density) { viewportHeight.toPx() }
+        val maxScrollX = (totalGridWidthPx - vpWidthPx).coerceAtLeast(0f)
+        val maxScrollY = (totalGridHeightPx - vpHeightPx).coerceAtLeast(0f)
+
+        val latestMaxScrollX by rememberUpdatedState(maxScrollX)
+        val latestMaxScrollY by rememberUpdatedState(maxScrollY)
+
+        var scrollX by remember(rows, cols) { mutableFloatStateOf(0f) }
+        var scrollY by remember(rows, cols) { mutableFloatStateOf(0f) }
+
+        LaunchedEffect(effectiveZoom, maxScrollX, maxScrollY) {
+            if (effectiveZoom <= 1.001f) {
+                scrollX = 0f
+                scrollY = 0f
+            } else {
+                scrollX = scrollX.coerceIn(0f, maxScrollX)
+                scrollY = scrollY.coerceIn(0f, maxScrollY)
+            }
+        }
+
+        Box(
             modifier = Modifier
+                .size(width = viewportWidth, height = viewportHeight)
+                .clipToBounds()
                 .border(0.5.dp, gridBorderColor)
                 .background(if (effectiveOled) Color.Black else if (isDark) Color(0xFF0F172A) else Color(0xFF94A3B8))
-        ) {
-            for (r in 0 until rows) {
-                Row {
-                    for (c in 0 until cols) {
-                        val cell = board[r][c]
-                        CellView(
-                            cell = cell,
-                            side = cellSide,
-                            gridBorderColor = gridBorderColor,
-                            isOledMode = isOledMode,
-                            onClick = { onCellClick(r, c) },
-                            onLongClick = { onCellLongClick(r, c) }
-                        )
+                .pointerInput(rows, cols, baseCellSide, viewportWidth, viewportHeight) {
+                    val touchSlop = viewConfiguration.touchSlop
+                    val baseCellPx = with(density) { baseCellSide.toPx() }
+                    val vpW = this.size.width.toFloat()
+                    val vpH = this.size.height.toFloat()
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val downPos = down.position
+                        var panActive = false
+                        var pinchActive = false
+
+                        while (true) {
+                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) {
+                                if (pinchActive || panActive) {
+                                    event.changes.forEach { it.consume() }
+                                }
+                                break
+                            }
+
+                            if (pressed.size >= 2) {
+                                pinchActive = true
+                                val zoomChange = event.calculateZoom()
+                                val panDelta = event.calculatePan()
+                                val centroid = event.calculateCentroid(useCurrent = false)
+
+                                val oldZoom = latestZoomScale.coerceIn(1f, 2.5f)
+                                val newZoom = (oldZoom * zoomChange).coerceIn(1f, 2.5f)
+                                val scaleRatio = if (oldZoom > 0f) newZoom / oldZoom else 1f
+                                val newGridW = baseCellPx * newZoom * cols
+                                val newGridH = baseCellPx * newZoom * rows
+                                val maxSX = (newGridW - vpW).coerceAtLeast(0f)
+                                val maxSY = (newGridH - vpH).coerceAtLeast(0f)
+
+                                if (newZoom <= 1.001f) {
+                                    scrollX = 0f
+                                    scrollY = 0f
+                                } else {
+                                    val focusX = scrollX + centroid.x
+                                    val focusY = scrollY + centroid.y
+                                    scrollX = (focusX * scaleRatio - centroid.x - panDelta.x).coerceIn(0f, maxSX)
+                                    scrollY = (focusY * scaleRatio - centroid.y - panDelta.y).coerceIn(0f, maxSY)
+                                }
+                                if (abs(newZoom - oldZoom) > 0.0005f) {
+                                    latestOnZoomScaleChange(newZoom)
+                                }
+                                event.changes.forEach { it.consume() }
+                                continue
+                            }
+
+                            val primary = pressed.firstOrNull { it.id == down.id } ?: pressed.first()
+                            if (!pinchActive && (latestMaxScrollX > 0f || latestMaxScrollY > 0f)) {
+                                val dist = hypot(
+                                    (primary.position.x - downPos.x).toDouble(),
+                                    (primary.position.y - downPos.y).toDouble()
+                                ).toFloat()
+                                if (!panActive && dist > touchSlop) {
+                                    panActive = true
+                                }
+                                if (panActive) {
+                                    val delta = primary.positionChange()
+                                    scrollX = (scrollX - delta.x).coerceIn(0f, latestMaxScrollX)
+                                    scrollY = (scrollY - delta.y).coerceIn(0f, latestMaxScrollY)
+                                    primary.consume()
+                                }
+                            } else if (pinchActive) {
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
                     }
+                },
+            contentAlignment = Alignment.TopStart
+        ) {
+            Column(
+                modifier = Modifier
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .size(width = totalGridWidth, height = totalGridHeight)
+                    .graphicsLayer {
+                        translationX = -scrollX
+                        translationY = -scrollY
+                    }
+            ) {
+                for (r in 0 until rows) {
+                    Row {
+                        for (c in 0 until cols) {
+                            val cell = board[r][c]
+                            CellView(
+                                cell = cell,
+                                side = zoomedCellSide,
+                                gridBorderColor = gridBorderColor,
+                                isOledMode = isOledMode,
+                                onClick = { onCellClick(r, c) },
+                                onLongClick = { onCellLongClick(r, c) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (effectiveZoom > 1.02f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .size(48.dp)
+                    .clickable(role = Role.Button) {
+                        latestOnZoomScaleChange(1f)
+                    }
+                    .semantics { contentDescription = "Reset board zoom to fit" }
+                    .testTag("minesweeper_zoom_reset_chip"),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            (if (effectiveOled) Color(0xFF171717) else if (isDark) Color(0xFF1E293B) else Color.White)
+                                .copy(alpha = 0.92f)
+                        )
+                        .border(1.dp, Color(0xFF2563EB).copy(alpha = 0.7f), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        tint = Color(0xFF3B82F6),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }

@@ -147,8 +147,21 @@ jobs:
           PY
 
       - name: Build Installable APK
+        env:
+          KEYSTORE_PATH: /tmp/ci-release.keystore
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
         run: |
-          ./gradlew assembleDebug \
+          rm -f /tmp/ci-release.keystore
+          cp debug.keystore /tmp/ci-release.keystore
+          keytool -changealias \
+            -keystore /tmp/ci-release.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -destalias upload \
+            -keypass android
+
+          ./gradlew assembleRelease \
             -Pandroid.injected.testOnly=false \
             -PbuildVersionCode="${{ steps.resolve_version.outputs.version_code }}" \
             -PbuildVersionName="${{ steps.resolve_version.outputs.version_name }}" \
@@ -157,9 +170,9 @@ jobs:
             -PbuildGithubRepo="${{ github.repository }}" \
             -PbuildTimestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --no-daemon --stacktrace
-          # Create clean APK filename without the -debug tag
+          # Create clean APK filename for release asset
           mkdir -p app/build/outputs/apk/release-artifact
-          cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release-artifact/daily-boardgames.apk
+          cp app/build/outputs/apk/release/*.apk app/build/outputs/apk/release-artifact/daily-boardgames.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

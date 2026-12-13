@@ -8,6 +8,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,17 +55,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,6 +79,8 @@ import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
 import com.example.cards.PlayingCardView
 import com.example.cards.Rank
+import com.example.cards.TableauScrollIndicator
+import com.example.cards.computeTableauCascadeOffsets
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
@@ -406,6 +417,12 @@ private fun SpiderPlayfield(
         prevRef.game = game
     }
 
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val tableauScrollState = rememberScrollState()
+    LaunchedEffect(dealGeneration) {
+        tableauScrollState.scrollTo(0)
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .padding(
@@ -418,10 +435,10 @@ private fun SpiderPlayfield(
         val gap = 2.5.dp
         val boardMaxWidth = maxWidth
         val boardMaxHeight = maxHeight
-        val rowSpacing = if (isLandscape) 5.dp else 9.dp
+        val rowSpacing = if (isLandscape) 4.dp else 9.dp
         val widthBasedCardWidth = ((boardMaxWidth - gap * 9) / 10f).coerceAtMost(64.dp)
         val maxCardHeightForLayout = if (isLandscape) {
-            (boardMaxHeight * 0.27f).coerceAtLeast(44.dp)
+            (boardMaxHeight * 0.245f).coerceAtLeast(44.dp)
         } else {
             180.dp
         }
@@ -446,16 +463,99 @@ private fun SpiderPlayfield(
             with(density) { Offset((colStep * 9).toPx(), 0f) }
         }
         val tableauTopY = cardHeight + rowSpacing
-        val tableauAvailableHeight = (boardMaxHeight - cardHeight - rowSpacing).coerceAtLeast(48.dp)
+        val tableauAvailableHeight = (boardMaxHeight - tableauTopY).coerceAtLeast(48.dp)
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Layer 1: Static top slots (8 completed suit piles + spacer + stock) and 10 tableau slots
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(rowSpacing)
+        val defaultFaceDownStep = if (isLandscape) 6.dp else 7.dp
+        val minFaceDownStep = 3.5.dp
+        val defaultFaceUpStep = maxOf(18.dp, cardHeight * 0.28f)
+        val minFaceUpStep = maxOf(17.dp, cardHeight * 0.275f)
+
+        val colOffsets = List(10) { col ->
+            val pile = game.tableau[col]
+            computeTableauCascadeOffsets(
+                faceUpFlags = pile.map { it.isFaceUp },
+                availableHeight = tableauAvailableHeight,
+                cardHeight = cardHeight,
+                defaultFaceDownStep = defaultFaceDownStep,
+                minFaceDownStep = minFaceDownStep,
+                defaultFaceUpStep = defaultFaceUpStep,
+                minFaceUpStep = minFaceUpStep
+            )
+        }
+        val maxColBottom = colOffsets.maxOfOrNull { offsets ->
+            if (offsets.isEmpty()) cardHeight else offsets.last() + cardHeight
+        } ?: cardHeight
+        val isTableauOverflowing = maxColBottom > tableauAvailableHeight
+        val tableauContentHeight = if (isTableauOverflowing) {
+            maxColBottom + 10.dp
+        } else {
+            tableauAvailableHeight
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .scrollable(
+                    state = tableauScrollState,
+                    orientation = Orientation.Vertical,
+                    enabled = isTableauOverflowing,
+                    reverseDirection = true,
+                    flingBehavior = ScrollableDefaults.flingBehavior()
+                )
+        ) {
+            // Layer 1a: Scrollable empty tableau column slots (measures scroll bounds)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = tableauTopY)
+                    .height(tableauAvailableHeight)
+                    .clipToBounds()
+                    .verticalScroll(tableauScrollState, enabled = false)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(tableauContentHeight),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    for (col in 0 until 10) {
+                        val isEmptyCol = game.tableau[col].isEmpty()
+                        Box(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .fillMaxHeight()
+                                .testTag("spider_tableau_$col")
+                        ) {
+                            EmptyCardSlot(
+                                label = "",
+                                isHighlighted = highlightEmptyColumns && isEmptyCol,
+                                isOledMode = isOledMode,
+                                cornerRadius = 4.dp,
+                                onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Layer 1b: Pinned top row (8 completed suit piles + spacer + stock) masking scrolled cards underneath
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(tableauTopY)
+                    .zIndex(45f)
+                    .background(colors.screenBackground)
+                    .pointerInput(Unit) {
+                        detectTapGestures {}
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(cardHeight),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
@@ -544,33 +644,6 @@ private fun SpiderPlayfield(
                         stockSlotSection()
                     }
                 }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    for (col in 0 until 10) {
-                        val isEmptyCol = game.tableau[col].isEmpty()
-                        Box(
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .height(tableauAvailableHeight)
-                                .testTag("spider_tableau_$col")
-                        ) {
-                            EmptyCardSlot(
-                                label = "",
-                                isHighlighted = highlightEmptyColumns && isEmptyCol,
-                                isOledMode = isOledMode,
-                                cornerRadius = 4.dp,
-                                onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
             }
 
             // Layer 2: Keyed animated playing cards across the 10 tableau columns
@@ -585,11 +658,7 @@ private fun SpiderPlayfield(
                 for (col in 0 until 10) {
                     val pile = game.tableau[col]
                     if (pile.isNotEmpty()) {
-                        val offsets = computeSpiderCascadeOffsets(
-                            pile = pile,
-                            availableHeight = tableauAvailableHeight,
-                            cardHeight = cardHeight
-                        )
+                        val offsets = colOffsets[col]
                         val colX = colStep * col
                         pile.forEachIndexed { idx, spiderCard ->
                             val isSelected = selection != null &&
@@ -609,8 +678,9 @@ private fun SpiderPlayfield(
                                         entranceOriginPx = if (justDealt) stockOffsetPx else null,
                                         entranceDelayMs = if (justDealt) col * 24 else 0,
                                         entranceFlip = justDealt,
-                                        restZIndex = 10f + idx,
-                                        isSelected = isSelected
+                                        restZIndex = 10f + idx * 0.5f,
+                                        isSelected = isSelected,
+                                        applyTableauScroll = true
                                     ),
                                     tapCol = col,
                                     tapCardIndex = idx
@@ -636,42 +706,24 @@ private fun SpiderPlayfield(
                         isOledMode = isOledMode,
                         cornerFont = cornerFont,
                         centerFont = centerFont,
-                        cardBackTheme = CardBackTheme.PURPLE
+                        cardBackTheme = CardBackTheme.PURPLE,
+                        tableauScrollPx = { tableauScrollState.value.toFloat() }
                     )
                 }
             }
+
+            TableauScrollIndicator(
+                scrollState = tableauScrollState,
+                contentHeight = tableauContentHeight,
+                viewportHeight = tableauAvailableHeight,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = tableauTopY)
+                    .height(tableauAvailableHeight)
+                    .zIndex(48f)
+            )
         }
     }
-}
-
-private fun computeSpiderCascadeOffsets(
-    pile: List<SpiderCard>,
-    availableHeight: Dp,
-    cardHeight: Dp
-): List<Dp> {
-    if (pile.size <= 1) return listOf(0.dp)
-    val defaultFaceDownStep = 7.dp
-    val defaultFaceUpStep = 18.dp
-
-    var totalStep = 0.dp
-    for (i in 0 until pile.lastIndex) {
-        totalStep += if (pile[i].isFaceUp) defaultFaceUpStep else defaultFaceDownStep
-    }
-    val maxUsable = (availableHeight - cardHeight).coerceAtLeast(32.dp)
-    val scale = if (totalStep > maxUsable && totalStep > 0.dp) {
-        maxUsable.value / totalStep.value
-    } else {
-        1f
-    }
-
-    val result = mutableListOf(0.dp)
-    var y = 0.dp
-    for (i in 0 until pile.lastIndex) {
-        val step = if (pile[i].isFaceUp) defaultFaceUpStep else defaultFaceDownStep
-        y += step * scale
-        result.add(y)
-    }
-    return result
 }
 
 @Composable

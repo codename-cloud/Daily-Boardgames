@@ -175,7 +175,7 @@ private fun PlayingCardContent(
         val isCourt = card.rank.value >= 11
         val isTen = card.rank == Rank.TEN
 
-        val headerHeight = cardHeight * 0.28f
+        val headerHeight = cardHeight * 0.26f
         val hPad = (cardWidth * 0.055f).coerceAtLeast(if (cardWidth < 30.dp) 1.dp else 2.dp)
         val rankFontDp = if (isTen) cardWidth * 0.295f else cardWidth * 0.35f
         val rankFontSize = with(density) { rankFontDp.toSp() }
@@ -186,7 +186,7 @@ private fun PlayingCardContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(headerHeight)
-                    .padding(horizontal = hPad, vertical = 1.dp),
+                    .padding(start = hPad, end = hPad, top = 0.5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {

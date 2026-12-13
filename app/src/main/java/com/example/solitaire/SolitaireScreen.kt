@@ -4,6 +4,10 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +24,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,8 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,6 +70,8 @@ import com.example.cards.AnimatedBoardCard
 import com.example.cards.BoardCardPlacement
 import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
+import com.example.cards.TableauScrollIndicator
+import com.example.cards.computeTableauCascadeOffsets
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
@@ -400,6 +412,12 @@ private fun SolitairePlayfield(
         prevRef.game = game
     }
 
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val tableauScrollState = rememberScrollState()
+    LaunchedEffect(dealGeneration) {
+        tableauScrollState.scrollTo(0)
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .padding(
@@ -412,10 +430,10 @@ private fun SolitairePlayfield(
         val gap = 4.dp
         val boardMaxWidth = maxWidth
         val boardMaxHeight = maxHeight
-        val rowSpacing = if (isLandscape) 6.dp else 10.dp
+        val rowSpacing = if (isLandscape) 5.dp else 10.dp
         val widthBasedCardWidth = ((boardMaxWidth - gap * 6) / 7f).coerceAtMost(74.dp)
         val maxCardHeightForLayout = if (isLandscape) {
-            (boardMaxHeight * 0.28f).coerceAtLeast(48.dp)
+            (boardMaxHeight * 0.25f).coerceAtLeast(48.dp)
         } else {
             200.dp
         }
@@ -447,18 +465,98 @@ private fun SolitairePlayfield(
             0.dp
         }
         val tableauTopY = cardHeight + rowSpacing
-        val tableauAvailableHeight = (boardMaxHeight - cardHeight - rowSpacing).coerceAtLeast(48.dp)
+        val tableauAvailableHeight = (boardMaxHeight - tableauTopY).coerceAtLeast(48.dp)
         val tableauColGap = ((boardMaxWidth - cardWidth * 7) / 6f).coerceAtLeast(0.dp)
         val tableauColStep = cardWidth + tableauColGap
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Layer 1: Static empty slots & test-tagged pile targets
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(rowSpacing)
+        val defaultFaceDownStep = if (isLandscape) 8.dp else 10.dp
+        val minFaceDownStep = 4.dp
+        val defaultFaceUpStep = maxOf(24.dp, cardHeight * 0.28f)
+        val minFaceUpStep = maxOf(17.dp, cardHeight * 0.275f)
+
+        val colOffsets = List(7) { col ->
+            val pile = game.tableau[col]
+            computeTableauCascadeOffsets(
+                faceUpFlags = pile.map { it.isFaceUp },
+                availableHeight = tableauAvailableHeight,
+                cardHeight = cardHeight,
+                defaultFaceDownStep = defaultFaceDownStep,
+                minFaceDownStep = minFaceDownStep,
+                defaultFaceUpStep = defaultFaceUpStep,
+                minFaceUpStep = minFaceUpStep
+            )
+        }
+        val maxColBottom = colOffsets.maxOfOrNull { offsets ->
+            if (offsets.isEmpty()) cardHeight else offsets.last() + cardHeight
+        } ?: cardHeight
+        val isTableauOverflowing = maxColBottom > tableauAvailableHeight
+        val tableauContentHeight = if (isTableauOverflowing) {
+            maxColBottom + 10.dp
+        } else {
+            tableauAvailableHeight
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .scrollable(
+                    state = tableauScrollState,
+                    orientation = Orientation.Vertical,
+                    enabled = isTableauOverflowing,
+                    reverseDirection = true,
+                    flingBehavior = ScrollableDefaults.flingBehavior()
+                )
+        ) {
+            // Layer 1a: Scrollable empty tableau slots (measures scroll bounds)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = tableauTopY)
+                    .height(tableauAvailableHeight)
+                    .clipToBounds()
+                    .verticalScroll(tableauScrollState, enabled = false)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(tableauContentHeight),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    for (col in 0..6) {
+                        Box(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .fillMaxHeight()
+                                .testTag("solitaire_tableau_$col")
+                        ) {
+                            EmptyCardSlot(
+                                label = "K",
+                                isOledMode = isOledMode,
+                                onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Layer 1b: Pinned top row backdrop & empty slots masking scrolled tableau cards underneath
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(tableauTopY)
+                    .zIndex(45f)
+                    .background(colors.screenBackground)
+                    .pointerInput(Unit) {
+                        detectTapGestures {}
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(cardHeight),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
@@ -545,30 +643,6 @@ private fun SolitairePlayfield(
                         stockWasteSection()
                     }
                 }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    for (col in 0..6) {
-                        Box(
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .height(tableauAvailableHeight)
-                                .testTag("solitaire_tableau_$col")
-                        ) {
-                            EmptyCardSlot(
-                                label = "K",
-                                isOledMode = isOledMode,
-                                onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
             }
 
             // Layer 2: Keyed animated playing cards
@@ -584,7 +658,7 @@ private fun SolitairePlayfield(
                                 pileKey = "stock",
                                 targetOffsetPx = stockOffsetPx,
                                 entranceOriginPx = if (isTop && recycledFromWaste) wasteBaseOffsetPx else null,
-                                restZIndex = 1f + idx
+                                restZIndex = 51f + idx
                             ),
                             tapType = if (isTop) SOL_TAP_STOCK else SOL_TAP_NONE
                         )
@@ -615,7 +689,7 @@ private fun SolitairePlayfield(
                                 entranceOriginPx = if (justDrawn) stockOffsetPx else null,
                                 entranceDelayMs = if (justDrawn && game.drawMode == SolitaireDrawMode.DRAW_3) idx * 35 else 0,
                                 entranceFlip = justDrawn,
-                                restZIndex = 20f + idx,
+                                restZIndex = 70f + idx,
                                 isSelected = isTop && selection == SolitaireSelection.Waste
                             ),
                             tapType = if (isTop) SOL_TAP_WASTE else SOL_TAP_NONE
@@ -635,7 +709,7 @@ private fun SolitairePlayfield(
                                     card = card,
                                     pileKey = "foundation_$f",
                                     targetOffsetPx = foundationOffsetPx,
-                                    restZIndex = 5f + card.rank.value * 0.01f,
+                                    restZIndex = 55f + card.rank.value * 0.01f,
                                     isSelected = isTop && selection == SolitaireSelection.Foundation(f)
                                 ),
                                 tapType = if (isTop) SOL_TAP_FOUNDATION else SOL_TAP_NONE,
@@ -648,11 +722,7 @@ private fun SolitairePlayfield(
                 for (col in 0..6) {
                     val pile = game.tableau[col]
                     if (pile.isNotEmpty()) {
-                        val offsets = computeCascadeOffsets(
-                            pile = pile,
-                            availableHeight = tableauAvailableHeight,
-                            cardHeight = cardHeight
-                        )
+                        val offsets = colOffsets[col]
                         val colX = tableauColStep * col
                         pile.forEachIndexed { idx, card ->
                             val isSelected = selection is SolitaireSelection.Tableau &&
@@ -666,8 +736,9 @@ private fun SolitairePlayfield(
                                         card = card,
                                         pileKey = "tableau_$col",
                                         targetOffsetPx = targetPx,
-                                        restZIndex = 10f + idx,
-                                        isSelected = isSelected
+                                        restZIndex = 10f + idx * 0.5f,
+                                        isSelected = isSelected,
+                                        applyTableauScroll = true
                                     ),
                                     tapType = SOL_TAP_TABLEAU,
                                     arg1 = col,
@@ -707,42 +778,24 @@ private fun SolitairePlayfield(
                         boardSizeKey = boardSizeKey,
                         isOledMode = isOledMode,
                         cornerFont = cornerFont,
-                        centerFont = centerFont
+                        centerFont = centerFont,
+                        tableauScrollPx = { tableauScrollState.value.toFloat() }
                     )
                 }
             }
+
+            TableauScrollIndicator(
+                scrollState = tableauScrollState,
+                contentHeight = tableauContentHeight,
+                viewportHeight = tableauAvailableHeight,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = tableauTopY)
+                    .height(tableauAvailableHeight)
+                    .zIndex(48f)
+            )
         }
     }
-}
-
-private fun computeCascadeOffsets(
-    pile: List<PlayingCard>,
-    availableHeight: androidx.compose.ui.unit.Dp,
-    cardHeight: androidx.compose.ui.unit.Dp
-): List<androidx.compose.ui.unit.Dp> {
-    if (pile.size <= 1) return listOf(0.dp)
-    val defaultFaceDownStep = 10.dp
-    val defaultFaceUpStep = 24.dp
-
-    var totalStep = 0.dp
-    for (i in 0 until pile.lastIndex) {
-        totalStep += if (pile[i].isFaceUp) defaultFaceUpStep else defaultFaceDownStep
-    }
-    val maxUsable = (availableHeight - cardHeight).coerceAtLeast(32.dp)
-    val scale = if (totalStep > maxUsable && totalStep > 0.dp) {
-        maxUsable.value / totalStep.value
-    } else {
-        1f
-    }
-
-    val result = mutableListOf(0.dp)
-    var y = 0.dp
-    for (i in 0 until pile.lastIndex) {
-        val step = if (pile[i].isFaceUp) defaultFaceUpStep else defaultFaceDownStep
-        y += step * scale
-        result.add(y)
-    }
-    return result
 }
 
 @Composable

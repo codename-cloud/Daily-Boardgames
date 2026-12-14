@@ -46,9 +46,45 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CardSelectedGold
 import com.example.ui.theme.LocalIsDarkTheme
 
-enum class CardBackTheme {
-    BLUE,
-    PURPLE
+enum class CardBackTheme(
+    val label: String,
+    val primaryColor: Color,
+    val secondaryColor: Color
+) {
+    BLUE("Classic Blue", Color(0xFF2563EB), Color(0xFF1E3A8A)),
+    PURPLE("Royal Purple", Color(0xFF7C3AED), Color(0xFF4C1D95)),
+    EMERALD("Emerald Green", Color(0xFF059669), Color(0xFF065F46)),
+    CRIMSON("Crimson Red", Color(0xFFDC2626), Color(0xFF991B1B)),
+    GOLD("Amber Gold", Color(0xFFD97706), Color(0xFFB45309))
+}
+
+enum class CardTableFelt(
+    val label: String,
+    val lightBoardColor: Color,
+    val darkBoardColor: Color,
+    val oledBoardColor: Color
+) {
+    DEFAULT("Classic Slate", Color(0xFFE2E8F0), Color(0xFF0F172A), Color(0xFF000000)),
+    EMERALD("Casino Green", Color(0xFF14532D), Color(0xFF0A2E1A), Color(0xFF051A0E)),
+    NAVY("Midnight Blue", Color(0xFF1E3A5F), Color(0xFF0F223D), Color(0xFF071222)),
+    TEAL("Ocean Teal", Color(0xFF114252), Color(0xFF08222B), Color(0xFF041318)),
+    BURGUNDY("Royal Burgundy", Color(0xFF5B1928), Color(0xFF2D0B14), Color(0xFF17050A)),
+    CHARCOAL("Warm Charcoal", Color(0xFF334155), Color(0xFF18181B), Color(0xFF0C0C0E))
+}
+
+@Composable
+fun rememberCardBoardBackground(
+    felt: CardTableFelt,
+    isOledMode: Boolean,
+    defaultBackground: Color
+): Color {
+    if (felt == CardTableFelt.DEFAULT) return defaultBackground
+    val isDark = LocalIsDarkTheme.current
+    return when {
+        isDark && isOledMode -> felt.oledBoardColor
+        isDark -> felt.darkBoardColor
+        else -> felt.lightBoardColor
+    }
 }
 
 private val BlueCardBackGradient = Brush.linearGradient(
@@ -57,6 +93,18 @@ private val BlueCardBackGradient = Brush.linearGradient(
 
 private val PurpleCardBackGradient = Brush.linearGradient(
     colors = listOf(Color(0xFF7C3AED), Color(0xFF4C1D95))
+)
+
+private val EmeraldCardBackGradient = Brush.linearGradient(
+    colors = listOf(Color(0xFF059669), Color(0xFF065F46))
+)
+
+private val CrimsonCardBackGradient = Brush.linearGradient(
+    colors = listOf(Color(0xFFDC2626), Color(0xFF991B1B))
+)
+
+private val GoldCardBackGradient = Brush.linearGradient(
+    colors = listOf(Color(0xFFD97706), Color(0xFFB45309))
 )
 
 @Suppress("UNUSED_PARAMETER")
@@ -81,6 +129,9 @@ fun PlayingCardView(
     val backBg = when (cardBackTheme) {
         CardBackTheme.BLUE -> Color(0xFF1E3A8A)
         CardBackTheme.PURPLE -> Color(0xFF4C1D95)
+        CardBackTheme.EMERALD -> Color(0xFF065F46)
+        CardBackTheme.CRIMSON -> Color(0xFF991B1B)
+        CardBackTheme.GOLD -> Color(0xFFB45309)
     }
 
     val borderColor = when {
@@ -88,6 +139,9 @@ fun PlayingCardView(
         isHinted -> Color(0xFF38BDF8)
         card.isFaceUp -> Color(0xFF334155)
         cardBackTheme == CardBackTheme.PURPLE -> Color(0xFFA78BFA).copy(alpha = 0.65f)
+        cardBackTheme == CardBackTheme.EMERALD -> Color(0xFF6EE7B7).copy(alpha = 0.65f)
+        cardBackTheme == CardBackTheme.CRIMSON -> Color(0xFFFCA5A5).copy(alpha = 0.65f)
+        cardBackTheme == CardBackTheme.GOLD -> Color(0xFFFCD34D).copy(alpha = 0.65f)
         else -> Color(0xFF60A5FA).copy(alpha = 0.55f)
     }
     val borderWidth = if (isSelected || isHinted) 2.dp else 1.dp
@@ -263,10 +317,16 @@ private fun PlayingCardContent(
         val backGradient = when (cardBackTheme) {
             CardBackTheme.BLUE -> BlueCardBackGradient
             CardBackTheme.PURPLE -> PurpleCardBackGradient
+            CardBackTheme.EMERALD -> EmeraldCardBackGradient
+            CardBackTheme.CRIMSON -> CrimsonCardBackGradient
+            CardBackTheme.GOLD -> GoldCardBackGradient
         }
         val patternColor = when (cardBackTheme) {
             CardBackTheme.BLUE -> Color(0xFF93C5FD).copy(alpha = 0.35f)
             CardBackTheme.PURPLE -> Color(0xFFC4B5FD).copy(alpha = 0.38f)
+            CardBackTheme.EMERALD -> Color(0xFFA7F3D0).copy(alpha = 0.38f)
+            CardBackTheme.CRIMSON -> Color(0xFFFECACA).copy(alpha = 0.38f)
+            CardBackTheme.GOLD -> Color(0xFFFDE68A).copy(alpha = 0.38f)
         }
         val backInset = (cardWidth * 0.06f).coerceIn(1.2.dp, 2.5.dp)
         Box(
@@ -312,6 +372,7 @@ fun EmptyCardSlot(
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false,
     isOledMode: Boolean = false,
+    onDarkFelt: Boolean = false,
     tint: Color? = null,
     cornerRadius: Dp = 5.dp,
     onClick: (() -> Unit)? = null
@@ -320,17 +381,20 @@ fun EmptyCardSlot(
     val effectiveOled = isDark && isOledMode
     val shape = RoundedCornerShape(cornerRadius)
     val slotBg = when {
+        onDarkFelt -> Color.Black.copy(alpha = if (effectiveOled) 0.34f else 0.24f)
         effectiveOled -> Color.Black
         isDark -> Color(0xFF1E293B).copy(alpha = 0.7f)
         else -> Color(0xFFCBD5E1).copy(alpha = 0.65f)
     }
     val slotBorder = when {
         isHighlighted -> CardSelectedGold
+        onDarkFelt -> Color.White.copy(alpha = 0.24f)
         effectiveOled -> Color(0xFF334155)
         isDark -> Color(0xFF334155)
         else -> Color(0xFF94A3B8)
     }
     val labelTint = tint ?: when {
+        onDarkFelt -> Color.White.copy(alpha = 0.65f)
         effectiveOled -> Color(0xFF64748B)
         isDark -> Color(0xFF94A3B8)
         else -> Color(0xFF475569)

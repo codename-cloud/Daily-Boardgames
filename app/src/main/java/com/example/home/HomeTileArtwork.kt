@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,18 +43,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
 import com.example.cards.PlayingCardView
 import com.example.cards.Rank
 import com.example.cards.Suit
+import com.example.common.AppSettingsStore
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
 private val TileSlateBackground = Color(0xFF111A2B)
+
+private fun tileFeltBackground(felt: CardTableFelt): Color {
+    return if (felt == CardTableFelt.DEFAULT) TileSlateBackground else felt.darkBoardColor
+}
 
 private fun centeredTileTextStyle(
     fontSize: TextUnit,
@@ -78,10 +86,17 @@ fun GameTileArtwork(
     entry: GameMenuEntry,
     modifier: Modifier = Modifier
 ) {
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val tileBackground = when (entry.destination) {
+        GameDestination.SOLITAIRE -> tileFeltBackground(appSettings.solitaireTableFelt)
+        GameDestination.FREECELL -> tileFeltBackground(appSettings.freecellTableFelt)
+        GameDestination.SPIDER_SOLITAIRE -> tileFeltBackground(appSettings.spiderTableFelt)
+        else -> TileSlateBackground
+    }
     CompositionLocalProvider(LocalIsDarkTheme provides true) {
         BoxWithConstraints(
             modifier = modifier
-                .background(TileSlateBackground)
+                .background(tileBackground)
                 .semantics { contentDescription = "${entry.title} preview" },
             contentAlignment = Alignment.Center
         ) {
@@ -90,9 +105,17 @@ fun GameTileArtwork(
 
             when (entry.destination) {
                 GameDestination.MINESWEEPER -> MinesweeperTilePreview(tileH = tileH)
-                GameDestination.SOLITAIRE -> SolitaireTilePreview(tileW = tileW, tileH = tileH)
+                GameDestination.SOLITAIRE -> SolitaireTilePreview(
+                    tileW = tileW,
+                    tileH = tileH,
+                    cardBackTheme = appSettings.solitaireCardBackTheme
+                )
                 GameDestination.FREECELL -> FreeCellTilePreview(tileH = tileH)
-                GameDestination.SPIDER_SOLITAIRE -> SpiderTilePreview(tileW = tileW, tileH = tileH)
+                GameDestination.SPIDER_SOLITAIRE -> SpiderTilePreview(
+                    tileW = tileW,
+                    tileH = tileH,
+                    cardBackTheme = appSettings.spiderCardBackTheme
+                )
                 GameDestination.SUDOKU -> SudokuTilePreview(tileH = tileH)
                 GameDestination.WORD_GUESS -> WordGuessTilePreview(tileH = tileH)
                 GameDestination.WORD_CONNECT -> WordConnectTilePreview(tileW = tileW, tileH = tileH)
@@ -103,7 +126,11 @@ fun GameTileArtwork(
 }
 
 @Composable
-private fun SolitaireTilePreview(tileW: Dp, tileH: Dp) {
+private fun SolitaireTilePreview(
+    tileW: Dp,
+    tileH: Dp,
+    cardBackTheme: CardBackTheme = CardBackTheme.BLUE
+) {
     val cardH = tileH * 0.62f
     val cardW = cardH * 0.70f
     val corner = (cardW * 0.10f).coerceIn(2.dp, 5.dp)
@@ -127,7 +154,7 @@ private fun SolitaireTilePreview(tileW: Dp, tileH: Dp) {
         )
         PlayingCardView(
             card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
-            cardBackTheme = CardBackTheme.BLUE,
+            cardBackTheme = cardBackTheme,
             cornerRadius = corner,
             cardWidth = cardW,
             cardHeight = cardH
@@ -185,7 +212,11 @@ private fun FreeCellTilePreview(tileH: Dp) {
 }
 
 @Composable
-private fun SpiderTilePreview(tileW: Dp, tileH: Dp) {
+private fun SpiderTilePreview(
+    tileW: Dp,
+    tileH: Dp,
+    cardBackTheme: CardBackTheme = CardBackTheme.PURPLE
+) {
     val cardH = tileH * 0.43f
     val cardW = cardH * 0.70f
     val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
@@ -197,7 +228,7 @@ private fun SpiderTilePreview(tileW: Dp, tileH: Dp) {
     ) {
         PlayingCardView(
             card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
-            cardBackTheme = CardBackTheme.PURPLE,
+            cardBackTheme = cardBackTheme,
             cornerRadius = corner,
             cardWidth = cardW,
             cardHeight = cardH

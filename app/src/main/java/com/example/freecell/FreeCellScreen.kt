@@ -14,15 +14,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -64,10 +67,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.AnimatedBoardCard
+import com.example.cards.CardTableFelt
 import com.example.cards.BoardCardPlacement
 import com.example.cards.EmptyCardSlot
 import com.example.cards.TableauScrollIndicator
 import com.example.cards.computeTableauCascadeOffsets
+import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
@@ -119,24 +124,37 @@ fun FreeCellScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardBackground = rememberCardBoardBackground(
+        felt = appSettings.freecellTableFelt,
+        isOledMode = uiState.isOledMode,
+        defaultBackground = colors.screenBackground
+    )
+    val isCustomFelt = appSettings.freecellTableFelt != CardTableFelt.DEFAULT
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = colors.screenBackground,
+        containerColor = boardBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.screenBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .displayCutoutPadding()
+                .background(boardBackground)
         ) {
-            ArcadeGameHUD(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.hudBackground)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+            ) {
+                ArcadeGameHUD(
                 title = "FreeCell",
                 leftCounterValue = game.moves,
                 leftCounterTag = "freecell_moves_counter",
@@ -201,6 +219,7 @@ fun FreeCellScreen(
                     }
                 }
             }
+            }
 
             FreeCellPlayfield(
                 game = game,
@@ -211,9 +230,14 @@ fun FreeCellScreen(
                 onFreeCellClick = viewModel::onFreeCellClick,
                 onFoundationClick = viewModel::onFoundationClick,
                 onTableauCardClick = viewModel::onTableauCardClick,
+                boardBackground = boardBackground,
+                isDarkFelt = isCustomFelt,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
             )
         }
     }
@@ -243,6 +267,12 @@ fun FreeCellScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            singleTapAutoMove = appSettings.singleTapAutoMove,
+            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            tableFelt = appSettings.freecellTableFelt,
+            onSelectTableFelt = {
+                AppSettingsStore.setTableFelt(context, GameDestination.FREECELL, it)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -322,6 +352,8 @@ private fun FreeCellPlayfield(
     onFreeCellClick: (Int) -> Unit,
     onFoundationClick: (Int) -> Unit,
     onTableauCardClick: (Int, Int) -> Unit,
+    boardBackground: Color = Color.Unspecified,
+    isDarkFelt: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
@@ -429,6 +461,7 @@ private fun FreeCellPlayfield(
                             EmptyCardSlot(
                                 label = "",
                                 isOledMode = isOledMode,
+                                onDarkFelt = isDarkFelt,
                                 onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -438,12 +471,13 @@ private fun FreeCellPlayfield(
             }
 
             // Layer 1b: Pinned top row backdrop & empty slots masking scrolled tableau cards underneath
+            val effectiveBoardBg = if (boardBackground != Color.Unspecified) boardBackground else colors.screenBackground
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(tableauTopY)
                     .zIndex(45f)
-                    .background(colors.screenBackground)
+                    .background(effectiveBoardBg)
                     .pointerInput(Unit) {
                         detectTapGestures {}
                     }
@@ -459,6 +493,7 @@ private fun FreeCellPlayfield(
                         EmptyCardSlot(
                             label = "FC",
                             isOledMode = isOledMode,
+                            onDarkFelt = isDarkFelt,
                             onClick = remember(i, onFreeCellClick) { { onFreeCellClick(i) } },
                             modifier = Modifier
                                 .width(cardWidth)
@@ -470,6 +505,7 @@ private fun FreeCellPlayfield(
                         EmptyCardSlot(
                             label = "A",
                             isOledMode = isOledMode,
+                            onDarkFelt = isDarkFelt,
                             onClick = remember(f, onFoundationClick) { { onFoundationClick(f) } },
                             modifier = Modifier
                                 .width(cardWidth)
@@ -589,6 +625,7 @@ private fun FreeCellPlayfield(
                 scrollState = tableauScrollState,
                 contentHeight = tableauContentHeight,
                 viewportHeight = tableauAvailableHeight,
+                onDarkFelt = isDarkFelt,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = tableauTopY)

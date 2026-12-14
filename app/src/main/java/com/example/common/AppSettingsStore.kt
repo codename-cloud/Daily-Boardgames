@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import com.example.BuildConfig
 import com.example.R
+import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import com.example.home.GameDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +79,12 @@ data class AppSettings(
     val hasSeenWelcomeTutorial: Boolean = false,
     val confirmRestartInProgress: Boolean = true,
     val compactHomeCards: Boolean = false,
+    val singleTapAutoMove: Boolean = false,
+    val solitaireCardBackTheme: CardBackTheme = CardBackTheme.BLUE,
+    val solitaireTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
+    val freecellTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
+    val spiderCardBackTheme: CardBackTheme = CardBackTheme.PURPLE,
+    val spiderTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -234,6 +242,20 @@ object AppSettingsStore {
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
             confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
             compactHomeCards = prefs.getBoolean("compact_home_cards", false),
+            singleTapAutoMove = prefs.getBoolean("single_tap_auto_move", false),
+            solitaireCardBackTheme = loadCardBackTheme(
+                key = "solitaire_card_back_theme",
+                fallbackKey = "card_back_theme",
+                default = CardBackTheme.BLUE
+            ),
+            solitaireTableFelt = loadCardTableFelt("solitaire_table_felt"),
+            freecellTableFelt = loadCardTableFelt("freecell_table_felt"),
+            spiderCardBackTheme = loadCardBackTheme(
+                key = "spider_card_back_theme",
+                fallbackKey = null,
+                default = CardBackTheme.PURPLE
+            ),
+            spiderTableFelt = loadCardTableFelt("spider_table_felt"),
             appLauncherIcon = try {
                 AppLauncherIcon.valueOf(
                     prefs.getString("app_launcher_icon", AppLauncherIcon.MEDALLION.name)
@@ -246,6 +268,30 @@ object AppSettingsStore {
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
         syncDailySweepStreakIfEarned()
+    }
+
+    private fun loadCardBackTheme(
+        key: String,
+        fallbackKey: String?,
+        default: CardBackTheme
+    ): CardBackTheme {
+        val raw = prefs.getString(key, null)
+            ?: fallbackKey?.let { prefs.getString(it, null) }
+            ?: default.name
+        return try {
+            CardBackTheme.valueOf(raw)
+        } catch (_: Exception) {
+            default
+        }
+    }
+
+    private fun loadCardTableFelt(key: String): CardTableFelt {
+        val raw = prefs.getString(key, CardTableFelt.DEFAULT.name) ?: CardTableFelt.DEFAULT.name
+        return try {
+            CardTableFelt.valueOf(raw)
+        } catch (_: Exception) {
+            CardTableFelt.DEFAULT
+        }
     }
 
     private fun tutorialPrefKey(game: GameDestination): String =
@@ -465,6 +511,46 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("sudoku_swap_actions", swap).apply()
         _settings.update { it.copy(sudokuSwapActions = swap) }
+    }
+
+    fun setSingleTapAutoMove(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("single_tap_auto_move", enabled).apply()
+        _settings.update { it.copy(singleTapAutoMove = enabled) }
+    }
+
+    fun setCardBackTheme(context: Context, game: GameDestination, theme: CardBackTheme) {
+        init(context)
+        when (game) {
+            GameDestination.SOLITAIRE -> {
+                prefs.edit().putString("solitaire_card_back_theme", theme.name).apply()
+                _settings.update { it.copy(solitaireCardBackTheme = theme) }
+            }
+            GameDestination.SPIDER_SOLITAIRE -> {
+                prefs.edit().putString("spider_card_back_theme", theme.name).apply()
+                _settings.update { it.copy(spiderCardBackTheme = theme) }
+            }
+            else -> Unit
+        }
+    }
+
+    fun setTableFelt(context: Context, game: GameDestination, felt: CardTableFelt) {
+        init(context)
+        when (game) {
+            GameDestination.SOLITAIRE -> {
+                prefs.edit().putString("solitaire_table_felt", felt.name).apply()
+                _settings.update { it.copy(solitaireTableFelt = felt) }
+            }
+            GameDestination.FREECELL -> {
+                prefs.edit().putString("freecell_table_felt", felt.name).apply()
+                _settings.update { it.copy(freecellTableFelt = felt) }
+            }
+            GameDestination.SPIDER_SOLITAIRE -> {
+                prefs.edit().putString("spider_table_felt", felt.name).apply()
+                _settings.update { it.copy(spiderTableFelt = felt) }
+            }
+            else -> Unit
+        }
     }
 
     fun setWordConnectHandedness(context: Context, handedness: Handedness) {

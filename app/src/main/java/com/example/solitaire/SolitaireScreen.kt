@@ -15,15 +15,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -67,11 +70,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.AnimatedBoardCard
+import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import com.example.cards.BoardCardPlacement
 import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
 import com.example.cards.TableauScrollIndicator
 import com.example.cards.computeTableauCascadeOffsets
+import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
@@ -125,24 +131,37 @@ fun SolitaireScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardBackground = rememberCardBoardBackground(
+        felt = appSettings.solitaireTableFelt,
+        isOledMode = uiState.isOledMode,
+        defaultBackground = colors.screenBackground
+    )
+    val isCustomFelt = appSettings.solitaireTableFelt != CardTableFelt.DEFAULT
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = colors.screenBackground,
+        containerColor = boardBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.screenBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .displayCutoutPadding()
+                .background(boardBackground)
         ) {
-            ArcadeGameHUD(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.hudBackground)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+            ) {
+                ArcadeGameHUD(
                 title = "Solitaire",
                 leftCounterValue = game.moves,
                 leftCounterTag = "solitaire_moves_counter",
@@ -227,6 +246,7 @@ fun SolitaireScreen(
                     }
                 }
             }
+            }
 
             SolitairePlayfield(
                 game = game,
@@ -239,9 +259,15 @@ fun SolitaireScreen(
                 onWasteClick = viewModel::onWasteClick,
                 onFoundationClick = viewModel::onFoundationClick,
                 onTableauCardClick = viewModel::onTableauCardClick,
+                cardBackTheme = appSettings.solitaireCardBackTheme,
+                boardBackground = boardBackground,
+                isDarkFelt = isCustomFelt,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
             )
         }
     }
@@ -271,6 +297,16 @@ fun SolitaireScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            singleTapAutoMove = appSettings.singleTapAutoMove,
+            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            cardBackTheme = appSettings.solitaireCardBackTheme,
+            onSelectCardBackTheme = {
+                AppSettingsStore.setCardBackTheme(context, GameDestination.SOLITAIRE, it)
+            },
+            tableFelt = appSettings.solitaireTableFelt,
+            onSelectTableFelt = {
+                AppSettingsStore.setTableFelt(context, GameDestination.SOLITAIRE, it)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -403,6 +439,9 @@ private fun SolitairePlayfield(
     onWasteClick: () -> Unit,
     onFoundationClick: (Int) -> Unit,
     onTableauCardClick: (Int, Int) -> Unit,
+    cardBackTheme: CardBackTheme = CardBackTheme.BLUE,
+    boardBackground: Color = Color.Unspecified,
+    isDarkFelt: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val prevRef = remember { PrevSolitaireStateRef() }
@@ -534,6 +573,7 @@ private fun SolitairePlayfield(
                             EmptyCardSlot(
                                 label = "K",
                                 isOledMode = isOledMode,
+                                onDarkFelt = isDarkFelt,
                                 onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -543,12 +583,13 @@ private fun SolitairePlayfield(
             }
 
             // Layer 1b: Pinned top row backdrop & empty slots masking scrolled tableau cards underneath
+            val effectiveBoardBg = if (boardBackground != Color.Unspecified) boardBackground else colors.screenBackground
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(tableauTopY)
                     .zIndex(45f)
-                    .background(colors.screenBackground)
+                    .background(effectiveBoardBg)
                     .pointerInput(Unit) {
                         detectTapGestures {}
                     }
@@ -569,6 +610,7 @@ private fun SolitairePlayfield(
                                 EmptyCardSlot(
                                     label = "↻",
                                     isOledMode = isOledMode,
+                                    onDarkFelt = isDarkFelt,
                                     onClick = onStockClick,
                                     modifier = Modifier
                                         .width(cardWidth)
@@ -584,6 +626,7 @@ private fun SolitairePlayfield(
                                     EmptyCardSlot(
                                         label = "",
                                         isOledMode = isOledMode,
+                                        onDarkFelt = isDarkFelt,
                                         modifier = Modifier
                                             .width(cardWidth)
                                             .align(Alignment.TopStart)
@@ -599,6 +642,7 @@ private fun SolitairePlayfield(
                                     EmptyCardSlot(
                                         label = "",
                                         isOledMode = isOledMode,
+                                        onDarkFelt = isDarkFelt,
                                         modifier = Modifier
                                             .width(cardWidth)
                                             .align(Alignment.TopEnd)
@@ -608,6 +652,7 @@ private fun SolitairePlayfield(
                                 EmptyCardSlot(
                                     label = "↻",
                                     isOledMode = isOledMode,
+                                    onDarkFelt = isDarkFelt,
                                     onClick = onStockClick,
                                     modifier = Modifier
                                         .width(cardWidth)
@@ -626,6 +671,7 @@ private fun SolitairePlayfield(
                                 EmptyCardSlot(
                                     label = "A",
                                     isOledMode = isOledMode,
+                                    onDarkFelt = isDarkFelt,
                                     onClick = remember(f, onFoundationClick) { { onFoundationClick(f) } },
                                     modifier = Modifier
                                         .width(cardWidth)
@@ -779,6 +825,7 @@ private fun SolitairePlayfield(
                         isOledMode = isOledMode,
                         cornerFont = cornerFont,
                         centerFont = centerFont,
+                        cardBackTheme = cardBackTheme,
                         tableauScrollPx = { tableauScrollState.value.toFloat() }
                     )
                 }
@@ -788,6 +835,7 @@ private fun SolitairePlayfield(
                 scrollState = tableauScrollState,
                 contentHeight = tableauContentHeight,
                 viewportHeight = tableauAvailableHeight,
+                onDarkFelt = isDarkFelt,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = tableauTopY)

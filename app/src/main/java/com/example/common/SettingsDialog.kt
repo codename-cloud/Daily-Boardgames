@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 
@@ -86,6 +88,12 @@ fun SettingsDialog(
     showCompactHomeCardsOption: Boolean = false,
     compactHomeCards: Boolean = false,
     onToggleCompactHomeCards: ((Boolean) -> Unit)? = null,
+    singleTapAutoMove: Boolean = false,
+    onToggleSingleTapAutoMove: ((Boolean) -> Unit)? = null,
+    cardBackTheme: CardBackTheme = CardBackTheme.BLUE,
+    onSelectCardBackTheme: ((CardBackTheme) -> Unit)? = null,
+    tableFelt: CardTableFelt = CardTableFelt.DEFAULT,
+    onSelectTableFelt: ((CardTableFelt) -> Unit)? = null,
     useCategorizedAppLanding: Boolean = false,
     showAppIconSelector: Boolean = false,
     selectedAppIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
@@ -275,6 +283,22 @@ fun SettingsDialog(
                                 hasPrevious = true
                             }
 
+                            if (onToggleSingleTapAutoMove != null) {
+                                if (hasPrevious) {
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                }
+                                SettingsSwitchRow(
+                                    title = "Single-Tap Auto-Move",
+                                    subtitle = "Instantly move cards to foundations or tableau with a single tap",
+                                    checked = singleTapAutoMove,
+                                    onCheckedChange = onToggleSingleTapAutoMove,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    switchTestTag = "single_tap_auto_move_switch"
+                                )
+                                hasPrevious = true
+                            }
+
                             if (showAppIconSelector && onSelectAppIcon != null) {
                                 if (hasPrevious) {
                                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
@@ -338,6 +362,50 @@ fun SettingsDialog(
                     if (gameOptionsContent != null) {
                         gameOptionsContent()
                         hasPreviousSection = true
+                    }
+
+                    if (onToggleSingleTapAutoMove != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = "Single-Tap Auto-Move",
+                            subtitle = "Instantly move cards to foundations or tableau with a single tap",
+                            checked = singleTapAutoMove,
+                            onCheckedChange = onToggleSingleTapAutoMove,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "single_tap_auto_move_switch"
+                        )
+                    }
+
+                    if (onSelectCardBackTheme != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        CardBackThemeSelectorSection(
+                            selectedTheme = cardBackTheme,
+                            onSelectTheme = onSelectCardBackTheme,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
+                    }
+
+                    if (onSelectTableFelt != null) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        }
+                        hasPreviousSection = true
+                        CardTableFeltSelectorSection(
+                            selectedFelt = tableFelt,
+                            onSelectFelt = onSelectTableFelt,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
                     }
 
                     if (showThemeSection) {

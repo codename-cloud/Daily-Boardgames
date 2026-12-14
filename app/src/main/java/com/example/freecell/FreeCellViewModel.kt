@@ -199,6 +199,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         val state = _uiState.value
         if (state.status == GameStatus.WON) return
         val sel = state.selection
+        val singleTap = AppSettingsStore.settings.value.singleTapAutoMove
+        if (singleTap && sel == null && state.game.freeCells.getOrNull(cellIdx) != null) {
+            val potentialSel = FreeCellSelection.FreeCell(cellIdx)
+            val smart = FreeCellEngine.smartMove(state.game, potentialSel)
+            if (smart != null) {
+                applyMove(smart)
+                return
+            }
+        }
 
         if (sel != null) {
             if (sel is FreeCellSelection.FreeCell && sel.index == cellIdx) {
@@ -269,6 +278,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         if (state.status == GameStatus.WON) return
         val pile = state.game.tableau.getOrNull(col) ?: return
         val sel = state.selection
+        val singleTap = AppSettingsStore.settings.value.singleTapAutoMove
+        if (singleTap && sel == null && cardIndex in pile.indices && FreeCellEngine.isOrderedRun(pile, cardIndex)) {
+            val potentialSel = FreeCellSelection.Tableau(col, cardIndex)
+            val smart = FreeCellEngine.smartMove(state.game, potentialSel)
+            if (smart != null) {
+                applyMove(smart)
+                return
+            }
+        }
 
         if (sel != null) {
             if (sel is FreeCellSelection.Tableau && sel.col == col && sel.cardIndex == cardIndex) {

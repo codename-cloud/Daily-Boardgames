@@ -256,6 +256,17 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         val pile = state.game.tableau.getOrNull(col) ?: return
 
         val sel = state.selection
+        val tappedCard = pile.getOrNull(cardIndex)
+        val singleTap = AppSettingsStore.settings.value.singleTapAutoMove
+        if (singleTap && sel == null && tappedCard != null && tappedCard.isFaceUp) {
+            val potentialSel = SolitaireSelection.Tableau(col, cardIndex)
+            val smart = SolitaireEngine.smartMove(state.game, potentialSel)
+            if (smart != null) {
+                applyMove(smart, isCardPlace = true)
+                return
+            }
+        }
+
         if (sel != null) {
             // Tapping the same selected card triggers smart auto-move
             if (sel is SolitaireSelection.Tableau && sel.col == col && sel.cardIndex == cardIndex) {
@@ -281,7 +292,6 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         // Otherwise select the tapped face-up card (or stack starting at cardIndex)
-        val tappedCard = pile.getOrNull(cardIndex)
         if (tappedCard != null && tappedCard.isFaceUp) {
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
             _uiState.update { it.copy(selection = SolitaireSelection.Tableau(col, cardIndex)) }

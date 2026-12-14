@@ -19,16 +19,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -75,12 +78,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.AnimatedBoardCard
 import com.example.cards.BoardCardPlacement
 import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import com.example.cards.EmptyCardSlot
 import com.example.cards.PlayingCard
 import com.example.cards.PlayingCardView
 import com.example.cards.Rank
 import com.example.cards.TableauScrollIndicator
 import com.example.cards.computeTableauCascadeOffsets
+import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
@@ -135,24 +140,37 @@ fun SpiderScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardBackground = rememberCardBoardBackground(
+        felt = appSettings.spiderTableFelt,
+        isOledMode = uiState.isOledMode,
+        defaultBackground = colors.screenBackground
+    )
+    val isCustomFelt = appSettings.spiderTableFelt != CardTableFelt.DEFAULT
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = colors.screenBackground,
+        containerColor = boardBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.screenBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .displayCutoutPadding()
+                .background(boardBackground)
         ) {
-            ArcadeGameHUD(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.hudBackground)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+            ) {
+                ArcadeGameHUD(
                 title = "Spider Solitaire",
                 leftCounterValue = game.moves,
                 leftCounterTag = "spider_moves_counter",
@@ -217,11 +235,15 @@ fun SpiderScreen(
                     }
                 }
             }
+            }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
             ) {
                 SpiderPlayfield(
                     game = game,
@@ -233,6 +255,9 @@ fun SpiderScreen(
                     isLandscape = isLandscape,
                     onStockClick = viewModel::onStockClick,
                     onTableauCardClick = viewModel::onTableauCardClick,
+                    cardBackTheme = appSettings.spiderCardBackTheme,
+                    boardBackground = boardBackground,
+                    isDarkFelt = isCustomFelt,
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -289,6 +314,16 @@ fun SpiderScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            singleTapAutoMove = appSettings.singleTapAutoMove,
+            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            cardBackTheme = appSettings.spiderCardBackTheme,
+            onSelectCardBackTheme = {
+                AppSettingsStore.setCardBackTheme(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
+            tableFelt = appSettings.spiderTableFelt,
+            onSelectTableFelt = {
+                AppSettingsStore.setTableFelt(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -408,6 +443,9 @@ private fun SpiderPlayfield(
     isLandscape: Boolean,
     onStockClick: () -> Unit,
     onTableauCardClick: (Int, Int) -> Unit,
+    cardBackTheme: CardBackTheme = CardBackTheme.PURPLE,
+    boardBackground: Color = Color.Unspecified,
+    isDarkFelt: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val prevRef = remember { PrevSpiderStateRef() }
@@ -532,6 +570,7 @@ private fun SpiderPlayfield(
                                 label = "",
                                 isHighlighted = highlightEmptyColumns && isEmptyCol,
                                 isOledMode = isOledMode,
+                                onDarkFelt = isDarkFelt,
                                 cornerRadius = 4.dp,
                                 onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
                                 modifier = Modifier.fillMaxWidth()
@@ -542,12 +581,13 @@ private fun SpiderPlayfield(
             }
 
             // Layer 1b: Pinned top row (8 completed suit piles + spacer + stock) masking scrolled cards underneath
+            val effectiveBoardBg = if (boardBackground != Color.Unspecified) boardBackground else colors.screenBackground
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(tableauTopY)
                     .zIndex(45f)
-                    .background(colors.screenBackground)
+                    .background(effectiveBoardBg)
                     .pointerInput(Unit) {
                         detectTapGestures {}
                     }
@@ -579,6 +619,7 @@ private fun SpiderPlayfield(
                                 EmptyCardSlot(
                                     label = "K",
                                     isOledMode = isOledMode,
+                                    onDarkFelt = isDarkFelt,
                                     cornerRadius = 4.dp,
                                     modifier = Modifier
                                         .width(cardWidth)
@@ -599,6 +640,7 @@ private fun SpiderPlayfield(
                                 EmptyCardSlot(
                                     label = "✓",
                                     isOledMode = isOledMode,
+                                    onDarkFelt = isDarkFelt,
                                     cornerRadius = 4.dp,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -606,7 +648,7 @@ private fun SpiderPlayfield(
                                 PlayingCardView(
                                     card = game.stock.last().card,
                                     isOledMode = isOledMode,
-                                    cardBackTheme = CardBackTheme.PURPLE,
+                                    cardBackTheme = cardBackTheme,
                                     cornerRadius = 4.dp,
                                     cardWidth = cardWidth,
                                     cardHeight = cardHeight,
@@ -706,7 +748,7 @@ private fun SpiderPlayfield(
                         isOledMode = isOledMode,
                         cornerFont = cornerFont,
                         centerFont = centerFont,
-                        cardBackTheme = CardBackTheme.PURPLE,
+                        cardBackTheme = cardBackTheme,
                         tableauScrollPx = { tableauScrollState.value.toFloat() }
                     )
                 }
@@ -716,6 +758,7 @@ private fun SpiderPlayfield(
                 scrollState = tableauScrollState,
                 contentHeight = tableauContentHeight,
                 viewportHeight = tableauAvailableHeight,
+                onDarkFelt = isDarkFelt,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = tableauTopY)

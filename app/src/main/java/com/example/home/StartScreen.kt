@@ -833,6 +833,8 @@ fun StartScreen(
             showCompactHomeCardsOption = true,
             compactHomeCards = settings.compactHomeCards,
             onToggleCompactHomeCards = { AppSettingsStore.setCompactHomeCards(context, it) },
+            singleTapAutoMove = settings.singleTapAutoMove,
+            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
             useCategorizedAppLanding = true,
             showAppIconSelector = true,
             selectedAppIcon = settings.appLauncherIcon,

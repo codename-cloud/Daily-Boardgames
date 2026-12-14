@@ -16,6 +16,8 @@ import com.example.spider.SpiderStatsRepository
 import com.example.spider.SpiderSuitMode
 import com.example.wordguess.WordGuessMode
 import com.example.wordguess.WordGuessStatsRepository
+import com.example.cards.CardBackTheme
+import com.example.cards.CardTableFelt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -566,6 +568,63 @@ class PerGameDailyStreakTest {
         assertTrue(reloaded.sudokuSwapActions)
         assertEquals(Handedness.LEFT_HANDED, reloaded.wordConnectHandedness)
         assertTrue(reloaded.compactHomeCards)
+    }
+
+    @Test
+    fun testCardBackThemeAndSingleTapAndOrderPersistence() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        val initial = AppSettingsStore.settings.value
+        assertEquals(CardBackTheme.BLUE, initial.solitaireCardBackTheme)
+        assertEquals(CardBackTheme.PURPLE, initial.spiderCardBackTheme)
+        assertEquals(CardTableFelt.DEFAULT, initial.solitaireTableFelt)
+        assertEquals(CardTableFelt.DEFAULT, initial.freecellTableFelt)
+        assertEquals(CardTableFelt.DEFAULT, initial.spiderTableFelt)
+        assertFalse(initial.singleTapAutoMove)
+
+        // Set per-game card back themes (Solitaire, Spider) and table felts (all 3) independently + single tap auto-move
+        AppSettingsStore.setCardBackTheme(fakeContext, GameDestination.SOLITAIRE, CardBackTheme.EMERALD)
+        AppSettingsStore.setTableFelt(fakeContext, GameDestination.SOLITAIRE, CardTableFelt.EMERALD)
+        AppSettingsStore.setTableFelt(fakeContext, GameDestination.FREECELL, CardTableFelt.NAVY)
+        AppSettingsStore.setCardBackTheme(fakeContext, GameDestination.SPIDER_SOLITAIRE, CardBackTheme.GOLD)
+        AppSettingsStore.setTableFelt(fakeContext, GameDestination.SPIDER_SOLITAIRE, CardTableFelt.BURGUNDY)
+        AppSettingsStore.setSingleTapAutoMove(fakeContext, true)
+
+        val updated = AppSettingsStore.settings.value
+        assertEquals(CardBackTheme.EMERALD, updated.solitaireCardBackTheme)
+        assertEquals(CardTableFelt.EMERALD, updated.solitaireTableFelt)
+        assertEquals(CardTableFelt.NAVY, updated.freecellTableFelt)
+        assertEquals(CardBackTheme.GOLD, updated.spiderCardBackTheme)
+        assertEquals(CardTableFelt.BURGUNDY, updated.spiderTableFelt)
+        assertTrue(updated.singleTapAutoMove)
+
+        // Test home screen order move (move Solitaire down by 1)
+        val initialOrder = updated.gameOrder
+        val solitaireIdx = initialOrder.indexOf(GameDestination.SOLITAIRE)
+        assertTrue(solitaireIdx >= 0)
+        AppSettingsStore.moveGameOrder(fakeContext, GameDestination.SOLITAIRE, 1)
+        val newOrder = AppSettingsStore.settings.value.gameOrder
+        assertEquals(solitaireIdx + 1, newOrder.indexOf(GameDestination.SOLITAIRE))
+
+        // Test daily wins toggle (exclude Nonogram from daily wins)
+        assertTrue(GameDestination.NONOGRAM in AppSettingsStore.settings.value.dailyWinsGames)
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, false)
+        assertFalse(GameDestination.NONOGRAM in AppSettingsStore.settings.value.dailyWinsGames)
+
+        // App restart simulation
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        val reloaded = AppSettingsStore.settings.value
+
+        assertEquals(CardBackTheme.EMERALD, reloaded.solitaireCardBackTheme)
+        assertEquals(CardTableFelt.EMERALD, reloaded.solitaireTableFelt)
+        assertEquals(CardTableFelt.NAVY, reloaded.freecellTableFelt)
+        assertEquals(CardBackTheme.GOLD, reloaded.spiderCardBackTheme)
+        assertEquals(CardTableFelt.BURGUNDY, reloaded.spiderTableFelt)
+        assertTrue(reloaded.singleTapAutoMove)
+        assertEquals(solitaireIdx + 1, reloaded.gameOrder.indexOf(GameDestination.SOLITAIRE))
+        assertFalse(GameDestination.NONOGRAM in reloaded.dailyWinsGames)
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

@@ -300,12 +300,13 @@ fun TableauScrollIndicator(
     scrollState: ScrollState,
     contentHeight: Dp,
     viewportHeight: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDarkFelt: Boolean = false
 ) {
     if (scrollState.maxValue <= 0 || contentHeight <= viewportHeight) return
     val isDark = LocalIsDarkTheme.current
-    val thumbColor = if (isDark) {
-        Color.White.copy(alpha = 0.32f)
+    val thumbColor = if (isDark || onDarkFelt) {
+        Color.White.copy(alpha = 0.34f)
     } else {
         Color(0xFF0F172A).copy(alpha = 0.28f)
     }

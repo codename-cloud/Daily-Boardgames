@@ -314,8 +314,10 @@ fun SpiderScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
-            singleTapAutoMove = appSettings.singleTapAutoMove,
-            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            singleTapAutoMove = appSettings.spiderSingleTapAutoMove,
+            onToggleSingleTapAutoMove = {
+                AppSettingsStore.setSingleTapAutoMove(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
             cardBackTheme = appSettings.spiderCardBackTheme,
             onSelectCardBackTheme = {
                 AppSettingsStore.setCardBackTheme(context, GameDestination.SPIDER_SOLITAIRE, it)

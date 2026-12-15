@@ -79,7 +79,9 @@ data class AppSettings(
     val hasSeenWelcomeTutorial: Boolean = false,
     val confirmRestartInProgress: Boolean = true,
     val compactHomeCards: Boolean = false,
-    val singleTapAutoMove: Boolean = false,
+    val solitaireSingleTapAutoMove: Boolean = false,
+    val freecellSingleTapAutoMove: Boolean = false,
+    val spiderSingleTapAutoMove: Boolean = false,
     val solitaireCardBackTheme: CardBackTheme = CardBackTheme.BLUE,
     val solitaireTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     val freecellTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
@@ -242,7 +244,18 @@ object AppSettingsStore {
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
             confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
             compactHomeCards = prefs.getBoolean("compact_home_cards", false),
-            singleTapAutoMove = prefs.getBoolean("single_tap_auto_move", false),
+            solitaireSingleTapAutoMove = prefs.getBoolean(
+                "solitaire_single_tap_auto_move",
+                prefs.getBoolean("single_tap_auto_move", false)
+            ),
+            freecellSingleTapAutoMove = prefs.getBoolean(
+                "freecell_single_tap_auto_move",
+                prefs.getBoolean("single_tap_auto_move", false)
+            ),
+            spiderSingleTapAutoMove = prefs.getBoolean(
+                "spider_single_tap_auto_move",
+                prefs.getBoolean("single_tap_auto_move", false)
+            ),
             solitaireCardBackTheme = loadCardBackTheme(
                 key = "solitaire_card_back_theme",
                 fallbackKey = "card_back_theme",
@@ -513,10 +526,23 @@ object AppSettingsStore {
         _settings.update { it.copy(sudokuSwapActions = swap) }
     }
 
-    fun setSingleTapAutoMove(context: Context, enabled: Boolean) {
+    fun setSingleTapAutoMove(context: Context, game: GameDestination, enabled: Boolean) {
         init(context)
-        prefs.edit().putBoolean("single_tap_auto_move", enabled).apply()
-        _settings.update { it.copy(singleTapAutoMove = enabled) }
+        when (game) {
+            GameDestination.SOLITAIRE -> {
+                prefs.edit().putBoolean("solitaire_single_tap_auto_move", enabled).apply()
+                _settings.update { it.copy(solitaireSingleTapAutoMove = enabled) }
+            }
+            GameDestination.FREECELL -> {
+                prefs.edit().putBoolean("freecell_single_tap_auto_move", enabled).apply()
+                _settings.update { it.copy(freecellSingleTapAutoMove = enabled) }
+            }
+            GameDestination.SPIDER_SOLITAIRE -> {
+                prefs.edit().putBoolean("spider_single_tap_auto_move", enabled).apply()
+                _settings.update { it.copy(spiderSingleTapAutoMove = enabled) }
+            }
+            else -> Unit
+        }
     }
 
     fun setCardBackTheme(context: Context, game: GameDestination, theme: CardBackTheme) {

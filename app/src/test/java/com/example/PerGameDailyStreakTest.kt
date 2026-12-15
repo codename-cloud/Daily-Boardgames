@@ -581,15 +581,18 @@ class PerGameDailyStreakTest {
         assertEquals(CardTableFelt.DEFAULT, initial.solitaireTableFelt)
         assertEquals(CardTableFelt.DEFAULT, initial.freecellTableFelt)
         assertEquals(CardTableFelt.DEFAULT, initial.spiderTableFelt)
-        assertFalse(initial.singleTapAutoMove)
+        assertFalse(initial.solitaireSingleTapAutoMove)
+        assertFalse(initial.freecellSingleTapAutoMove)
+        assertFalse(initial.spiderSingleTapAutoMove)
 
-        // Set per-game card back themes (Solitaire, Spider) and table felts (all 3) independently + single tap auto-move
+        // Set per-game card back themes (Solitaire, Spider), table felts (all 3), and single-tap auto-move independently
         AppSettingsStore.setCardBackTheme(fakeContext, GameDestination.SOLITAIRE, CardBackTheme.EMERALD)
         AppSettingsStore.setTableFelt(fakeContext, GameDestination.SOLITAIRE, CardTableFelt.EMERALD)
         AppSettingsStore.setTableFelt(fakeContext, GameDestination.FREECELL, CardTableFelt.NAVY)
         AppSettingsStore.setCardBackTheme(fakeContext, GameDestination.SPIDER_SOLITAIRE, CardBackTheme.GOLD)
         AppSettingsStore.setTableFelt(fakeContext, GameDestination.SPIDER_SOLITAIRE, CardTableFelt.BURGUNDY)
-        AppSettingsStore.setSingleTapAutoMove(fakeContext, true)
+        AppSettingsStore.setSingleTapAutoMove(fakeContext, GameDestination.SOLITAIRE, true)
+        AppSettingsStore.setSingleTapAutoMove(fakeContext, GameDestination.SPIDER_SOLITAIRE, true)
 
         val updated = AppSettingsStore.settings.value
         assertEquals(CardBackTheme.EMERALD, updated.solitaireCardBackTheme)
@@ -597,7 +600,9 @@ class PerGameDailyStreakTest {
         assertEquals(CardTableFelt.NAVY, updated.freecellTableFelt)
         assertEquals(CardBackTheme.GOLD, updated.spiderCardBackTheme)
         assertEquals(CardTableFelt.BURGUNDY, updated.spiderTableFelt)
-        assertTrue(updated.singleTapAutoMove)
+        assertTrue(updated.solitaireSingleTapAutoMove)
+        assertFalse(updated.freecellSingleTapAutoMove)
+        assertTrue(updated.spiderSingleTapAutoMove)
 
         // Test home screen order move (move Solitaire down by 1)
         val initialOrder = updated.gameOrder
@@ -622,7 +627,9 @@ class PerGameDailyStreakTest {
         assertEquals(CardTableFelt.NAVY, reloaded.freecellTableFelt)
         assertEquals(CardBackTheme.GOLD, reloaded.spiderCardBackTheme)
         assertEquals(CardTableFelt.BURGUNDY, reloaded.spiderTableFelt)
-        assertTrue(reloaded.singleTapAutoMove)
+        assertTrue(reloaded.solitaireSingleTapAutoMove)
+        assertFalse(reloaded.freecellSingleTapAutoMove)
+        assertTrue(reloaded.spiderSingleTapAutoMove)
         assertEquals(solitaireIdx + 1, reloaded.gameOrder.indexOf(GameDestination.SOLITAIRE))
         assertFalse(GameDestination.NONOGRAM in reloaded.dailyWinsGames)
     }

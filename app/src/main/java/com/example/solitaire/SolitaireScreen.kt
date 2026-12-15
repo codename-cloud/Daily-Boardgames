@@ -297,8 +297,10 @@ fun SolitaireScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
-            singleTapAutoMove = appSettings.singleTapAutoMove,
-            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            singleTapAutoMove = appSettings.solitaireSingleTapAutoMove,
+            onToggleSingleTapAutoMove = {
+                AppSettingsStore.setSingleTapAutoMove(context, GameDestination.SOLITAIRE, it)
+            },
             cardBackTheme = appSettings.solitaireCardBackTheme,
             onSelectCardBackTheme = {
                 AppSettingsStore.setCardBackTheme(context, GameDestination.SOLITAIRE, it)

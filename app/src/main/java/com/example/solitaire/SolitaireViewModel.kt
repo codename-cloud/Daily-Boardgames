@@ -257,7 +257,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
         val sel = state.selection
         val tappedCard = pile.getOrNull(cardIndex)
-        val singleTap = AppSettingsStore.settings.value.singleTapAutoMove
+        val singleTap = AppSettingsStore.settings.value.solitaireSingleTapAutoMove
         if (singleTap && sel == null && tappedCard != null && tappedCard.isFaceUp) {
             val potentialSel = SolitaireSelection.Tableau(col, cardIndex)
             val smart = SolitaireEngine.smartMove(state.game, potentialSel)

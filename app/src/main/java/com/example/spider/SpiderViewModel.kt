@@ -213,7 +213,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         val pile = state.game.tableau.getOrNull(col) ?: return
 
         val sel = state.selection
-        val singleTap = AppSettingsStore.settings.value.singleTapAutoMove
+        val singleTap = AppSettingsStore.settings.value.spiderSingleTapAutoMove
         if (singleTap && sel == null && pile.isNotEmpty() && SpiderEngine.isValidMovableRun(pile, cardIndex)) {
             val potentialSel = SpiderSelection(col, cardIndex)
             val smart = SpiderEngine.smartMove(state.game, potentialSel)

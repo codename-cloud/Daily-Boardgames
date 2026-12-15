@@ -36,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -62,6 +64,7 @@ import com.example.minesweeper.model.Cell
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 @Composable
 fun MinesweeperBoard(
@@ -94,25 +97,29 @@ fun MinesweeperBoard(
             .testTag("minesweeper_board"),
         contentAlignment = Alignment.Center
     ) {
-        val totalWidth = maxWidth
-        val totalHeight = maxHeight
+        val totalWidthPx = constraints.maxWidth
+        val totalHeightPx = constraints.maxHeight
+        if (totalWidthPx <= 0 || totalHeightPx <= 0) return@BoxWithConstraints
 
-        // Cells are always true squares, dynamically sized to fit available screen space
-        val baseCellSide = minOf(totalWidth / cols, totalHeight / rows)
+        // Cells are exact integer-pixel squares so cols * side and rows * side match the board perimeter with 0px drift
+        val baseCellPx = minOf(totalWidthPx / cols, totalHeightPx / rows).coerceAtLeast(1)
         val effectiveZoom = zoomScale.coerceIn(1f, 2.5f)
-        val zoomedCellSide = baseCellSide * effectiveZoom
+        val zoomedCellPx = (baseCellPx * effectiveZoom).roundToInt().coerceAtLeast(1)
 
-        val totalGridWidth = zoomedCellSide * cols
-        val totalGridHeight = zoomedCellSide * rows
-        val viewportWidth = minOf(totalGridWidth, totalWidth)
-        val viewportHeight = minOf(totalGridHeight, totalHeight)
+        val totalGridWidthPx = zoomedCellPx * cols
+        val totalGridHeightPx = zoomedCellPx * rows
+        val viewportWidthPx = minOf(totalGridWidthPx, totalWidthPx)
+        val viewportHeightPx = minOf(totalGridHeightPx, totalHeightPx)
 
-        val totalGridWidthPx = with(density) { totalGridWidth.toPx() }
-        val totalGridHeightPx = with(density) { totalGridHeight.toPx() }
-        val vpWidthPx = with(density) { viewportWidth.toPx() }
-        val vpHeightPx = with(density) { viewportHeight.toPx() }
-        val maxScrollX = (totalGridWidthPx - vpWidthPx).coerceAtLeast(0f)
-        val maxScrollY = (totalGridHeightPx - vpHeightPx).coerceAtLeast(0f)
+        val zoomedCellSide = with(density) { zoomedCellPx.toDp() }
+        val totalGridWidth = with(density) { totalGridWidthPx.toDp() }
+        val totalGridHeight = with(density) { totalGridHeightPx.toDp() }
+        val viewportWidth = with(density) { viewportWidthPx.toDp() }
+        val viewportHeight = with(density) { viewportHeightPx.toDp() }
+        val gridLineStrokePx = with(density) { 1.dp.toPx() }.roundToInt().coerceAtLeast(1).toFloat()
+
+        val maxScrollX = (totalGridWidthPx - viewportWidthPx).coerceAtLeast(0).toFloat()
+        val maxScrollY = (totalGridHeightPx - viewportHeightPx).coerceAtLeast(0).toFloat()
 
         val latestMaxScrollX by rememberUpdatedState(maxScrollX)
         val latestMaxScrollY by rememberUpdatedState(maxScrollY)
@@ -134,13 +141,18 @@ fun MinesweeperBoard(
             modifier = Modifier
                 .size(width = viewportWidth, height = viewportHeight)
                 .clipToBounds()
-                .border(0.5.dp, gridBorderColor)
-                .background(if (effectiveOled) Color.Black else if (isDark) Color(0xFF0F172A) else Color(0xFF94A3B8))
-                .pointerInput(rows, cols, baseCellSide, viewportWidth, viewportHeight) {
+                .drawWithContent {
+                    drawContent()
+                    val halfStroke = gridLineStrokePx / 2f
+                    drawRect(
+                        color = gridBorderColor,
+                        topLeft = Offset(halfStroke, halfStroke),
+                        size = Size(size.width - gridLineStrokePx, size.height - gridLineStrokePx),
+                        style = Stroke(width = gridLineStrokePx)
+                    )
+                }
+                .pointerInput(rows, cols, baseCellPx) {
                     val touchSlop = viewConfiguration.touchSlop
-                    val baseCellPx = with(density) { baseCellSide.toPx() }
-                    val vpW = this.size.width.toFloat()
-                    val vpH = this.size.height.toFloat()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         val downPos = down.position
@@ -166,8 +178,11 @@ fun MinesweeperBoard(
                                 val oldZoom = latestZoomScale.coerceIn(1f, 2.5f)
                                 val newZoom = (oldZoom * zoomChange).coerceIn(1f, 2.5f)
                                 val scaleRatio = if (oldZoom > 0f) newZoom / oldZoom else 1f
-                                val newGridW = baseCellPx * newZoom * cols
-                                val newGridH = baseCellPx * newZoom * rows
+                                val newCellPx = (baseCellPx * newZoom).roundToInt().coerceAtLeast(1)
+                                val newGridW = (newCellPx * cols).toFloat()
+                                val newGridH = (newCellPx * rows).toFloat()
+                                val vpW = this@pointerInput.size.width.toFloat()
+                                val vpH = this@pointerInput.size.height.toFloat()
                                 val maxSX = (newGridW - vpW).coerceAtLeast(0f)
                                 val maxSY = (newGridH - vpH).coerceAtLeast(0f)
 
@@ -210,7 +225,7 @@ fun MinesweeperBoard(
                 },
             contentAlignment = Alignment.TopStart
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .wrapContentWidth(Alignment.Start, unbounded = true)
                     .wrapContentHeight(Alignment.Top, unbounded = true)
@@ -220,19 +235,42 @@ fun MinesweeperBoard(
                         translationY = -scrollY
                     }
             ) {
-                for (r in 0 until rows) {
-                    Row {
-                        for (c in 0 until cols) {
-                            val cell = board[r][c]
-                            CellView(
-                                cell = cell,
-                                side = zoomedCellSide,
-                                gridBorderColor = gridBorderColor,
-                                isOledMode = isOledMode,
-                                onClick = { onCellClick(r, c) },
-                                onLongClick = { onCellLongClick(r, c) }
-                            )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    for (r in 0 until rows) {
+                        Row {
+                            for (c in 0 until cols) {
+                                val cell = board[r][c]
+                                CellView(
+                                    cell = cell,
+                                    side = zoomedCellSide,
+                                    isOledMode = isOledMode,
+                                    onClick = { onCellClick(r, c) },
+                                    onLongClick = { onCellLongClick(r, c) }
+                                )
+                            }
                         }
+                    }
+                }
+
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val stepPx = zoomedCellPx.toFloat()
+                    for (c in 1 until cols) {
+                        val x = c * stepPx
+                        drawLine(
+                            color = gridBorderColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x, size.height),
+                            strokeWidth = gridLineStrokePx
+                        )
+                    }
+                    for (r in 1 until rows) {
+                        val y = r * stepPx
+                        drawLine(
+                            color = gridBorderColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = gridLineStrokePx
+                        )
                     }
                 }
             }
@@ -278,7 +316,6 @@ fun MinesweeperBoard(
 fun CellView(
     cell: Cell,
     side: Dp,
-    gridBorderColor: Color,
     isOledMode: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit
@@ -301,7 +338,6 @@ fun CellView(
             .size(side)
             .testTag("cell_${cell.row}_${cell.col}")
             .background(backgroundColor)
-            .border(0.5.dp, gridBorderColor)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick

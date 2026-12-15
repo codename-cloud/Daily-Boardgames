@@ -267,8 +267,10 @@ fun FreeCellScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
-            singleTapAutoMove = appSettings.singleTapAutoMove,
-            onToggleSingleTapAutoMove = { AppSettingsStore.setSingleTapAutoMove(context, it) },
+            singleTapAutoMove = appSettings.freecellSingleTapAutoMove,
+            onToggleSingleTapAutoMove = {
+                AppSettingsStore.setSingleTapAutoMove(context, GameDestination.FREECELL, it)
+            },
             tableFelt = appSettings.freecellTableFelt,
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.FREECELL, it)

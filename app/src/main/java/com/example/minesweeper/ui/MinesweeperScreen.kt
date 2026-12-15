@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -48,6 +52,7 @@ import com.example.common.DailyStreakDialog
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
+import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
@@ -120,18 +125,14 @@ fun MinesweeperScreen(
         }
     }
 
-    // Outer screen background: Pure #000000 in OLED mode, slate in dark mode, light slate in light mode
-    val screenBackgroundColor = when {
-        effectiveOled -> Color.Black
-        isDark -> Color(0xFF0F172A)
-        else -> Color(0xFFE2E8F0)
-    }
+    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = screenBackgroundColor,
+        containerColor = colors.screenBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { innerPadding ->
+    ) { _ ->
         var boardZoomScale by rememberSaveable(uiState.difficulty.type) { mutableFloatStateOf(1f) }
         val nextZoomScale = when {
             boardZoomScale < 1.25f -> 1.5f
@@ -142,39 +143,51 @@ fun MinesweeperScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(screenBackgroundColor)
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .background(colors.screenBackground)
         ) {
-            // Adaptive Game HUD (compact single-row in landscape, clean 3-row in portrait)
-            GameHUD(
-                status = uiState.status,
-                remainingMines = uiState.remainingMines,
-                timerSeconds = uiState.timerSeconds,
-                currentDifficulty = uiState.difficulty,
-                interactionMode = uiState.interactionMode,
-                isSoundEnabled = uiState.isSoundEnabled,
-                isOledMode = uiState.isOledMode,
-                zoomScale = boardZoomScale,
-                onCycleZoom = { boardZoomScale = nextZoomScale },
-                onResetClick = { viewModel.startNewGame() },
-                onSelectDifficulty = { viewModel.setDifficulty(it) },
-                onToggleExpertOrientation = { viewModel.toggleOrientation() },
-                onToggleInteractionMode = { viewModel.toggleInteractionMode() },
-                onToggleSound = { viewModel.toggleSound() },
-                onToggleOledMode = { viewModel.toggleOledMode() },
-                onOpenHapticSettings = { viewModel.showHapticSettingsDialog(true) },
-                onOpenStats = { viewModel.showStatsDialog(true) },
-                onBackToHome = onBackToHome
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.hudBackground)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+            ) {
+                // Adaptive Game HUD (compact single-row in landscape, clean 3-row in portrait)
+                GameHUD(
+                    status = uiState.status,
+                    remainingMines = uiState.remainingMines,
+                    timerSeconds = uiState.timerSeconds,
+                    currentDifficulty = uiState.difficulty,
+                    interactionMode = uiState.interactionMode,
+                    isSoundEnabled = uiState.isSoundEnabled,
+                    isOledMode = uiState.isOledMode,
+                    zoomScale = boardZoomScale,
+                    onCycleZoom = { boardZoomScale = nextZoomScale },
+                    onResetClick = { viewModel.startNewGame() },
+                    onSelectDifficulty = { viewModel.setDifficulty(it) },
+                    onToggleExpertOrientation = { viewModel.toggleOrientation() },
+                    onToggleInteractionMode = { viewModel.toggleInteractionMode() },
+                    onToggleSound = { viewModel.toggleSound() },
+                    onToggleOledMode = { viewModel.toggleOledMode() },
+                    onOpenHapticSettings = { viewModel.showHapticSettingsDialog(true) },
+                    onOpenStats = { viewModel.showStatsDialog(true) },
+                    onBackToHome = onBackToHome
+                )
+            }
 
             // Board occupies all remaining vertical & horizontal space; board colors are strictly preserved
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = if (isLandscape) 14.dp else 10.dp)
-                    .padding(top = 2.dp, bottom = if (isLandscape) 6.dp else 12.dp),
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
+                    .padding(
+                        horizontal = if (isLandscape) 14.dp else 12.dp,
+                        vertical = if (isLandscape) 8.dp else 12.dp
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 MinesweeperBoard(

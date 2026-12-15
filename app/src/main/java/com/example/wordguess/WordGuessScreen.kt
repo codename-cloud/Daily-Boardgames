@@ -21,17 +21,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -144,6 +147,7 @@ fun WordGuessScreen(
     val isDark = LocalIsDarkTheme.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     val modeLabel = if (uiState.game.isHardMode) "5 Letters • Hard Mode" else "5 Letters • Standard"
     val activeGuessDisplay = if (uiState.game.isWon || uiState.game.isLost) {
@@ -186,11 +190,16 @@ fun WordGuessScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.screenBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .displayCutoutPadding()
         ) {
-            ArcadeGameHUD(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.hudBackground)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+            ) {
+                ArcadeGameHUD(
                 title = "Word Guess",
                 leftCounterValue = uiState.game.guessesRemaining,
                 leftCounterTag = "wordguess_remaining_counter",
@@ -243,11 +252,15 @@ fun WordGuessScreen(
                     )
                 }
             }
+            }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .windowInsetsPadding(
+                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
             ) {
                 if (isLandscape) {
                     Row(

@@ -215,7 +215,6 @@ fun StartScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.hudBackground)
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Row(

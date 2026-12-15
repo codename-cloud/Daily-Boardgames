@@ -78,8 +78,10 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -96,6 +98,7 @@ fun FreeCellScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
+    var showReplayConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         AppSettingsStore.init(context)
@@ -135,6 +138,13 @@ fun FreeCellScreen(
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val handleReplayClick = {
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            showReplayConfirmDialog = true
+        } else {
+            viewModel.restartCurrentDeal()
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -178,7 +188,7 @@ fun FreeCellScreen(
                         label = "Replay",
                         selected = false,
                         isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.restartCurrentDeal() },
+                        onClick = handleReplayClick,
                         testTag = "freecell_replay_button"
                     )
                 }
@@ -213,7 +223,7 @@ fun FreeCellScreen(
                             label = "Replay",
                             selected = false,
                             isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.restartCurrentDeal() },
+                            onClick = handleReplayClick,
                             testTag = "freecell_replay_button"
                         )
                     }
@@ -261,6 +271,21 @@ fun FreeCellScreen(
                 onBackToHome()
             },
             onDismiss = { viewModel.dismissVictoryDialog() }
+        )
+    }
+
+    if (showReplayConfirmDialog) {
+        RestartConfirmationDialog(
+            gameTitle = "FreeCell",
+            isOledMode = uiState.isOledMode,
+            onConfirm = {
+                showReplayConfirmDialog = false
+                viewModel.restartCurrentDeal()
+            },
+            onDismiss = { showReplayConfirmDialog = false },
+            title = "Replay Current Deal?",
+            message = "Your current progress on this deal will be lost.",
+            confirmLabel = "Replay"
         )
     }
 

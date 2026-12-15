@@ -356,7 +356,10 @@ fun RestartConfirmationDialog(
     gameTitle: String,
     isOledMode: Boolean,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = "Restart $gameTitle?",
+    message: String = "Your current board progress will be lost.",
+    confirmLabel: String = "Restart"
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     AlertDialog(
@@ -364,7 +367,7 @@ fun RestartConfirmationDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Restart $gameTitle?",
+                text = title,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
                 color = colors.primaryText
@@ -372,7 +375,7 @@ fun RestartConfirmationDialog(
         },
         text = {
             Text(
-                text = "Your current board progress will be lost.",
+                text = message,
                 fontSize = 14.sp,
                 color = colors.secondaryText,
                 modifier = Modifier.testTag("confirm_restart_dialog")
@@ -395,7 +398,7 @@ fun RestartConfirmationDialog(
                 ),
                 modifier = Modifier.testTag("confirm_restart_accept_button")
             ) {
-                Text("Restart", fontWeight = FontWeight.Bold)
+                Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         }
     )

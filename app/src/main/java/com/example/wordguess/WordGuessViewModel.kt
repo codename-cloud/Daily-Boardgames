@@ -35,6 +35,7 @@ data class WordGuessUiState(
     val shakeRowIndex: Int = -1,
     val shakeTrigger: Int = 0,
     val revealRowIndex: Int = -1,
+    val revealMaxRowIndex: Int = -1,
     val revealTrigger: Int = 0,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
@@ -50,6 +51,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     private var timerJob: Job? = null
     private var feedbackJob: Job? = null
+    private var roundAdvanceJob: Job? = null
     private var endDialogJob: Job? = null
     private var currentGameRecorded = false
 
@@ -90,12 +92,14 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
             if (restored != null) {
                 timerJob?.cancel()
                 feedbackJob?.cancel()
+                roundAdvanceJob?.cancel()
                 endDialogJob?.cancel()
                 currentGameRecorded = false
 
                 val hasProgress = restored.guessesUsed > 0 ||
                     restored.currentInput.isNotEmpty() ||
-                    saved.timerSeconds > 0
+                    saved.timerSeconds > 0 ||
+                    (restored.isHurdleMode && restored.hurdleRound > 1)
                 _uiState.update {
                     it.copy(
                         game = restored,
@@ -106,6 +110,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         feedbackMessage = null,
                         shakeRowIndex = -1,
                         revealRowIndex = -1,
+                        revealMaxRowIndex = -1,
                         showVictoryDialog = false,
                         showLossDialog = false,
                         statsByMode = statsRepository.getAllStats()
@@ -115,11 +120,14 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
 
-        startNewGame(isHardMode = statsRepository.isHardModePreferred())
+        startNewGame(mode = statsRepository.getPreferredMode())
     }
 
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.game.isHurdleRoundCleared && !state.isPaused && roundAdvanceJob?.isActive != true) {
+            scheduleRoundAdvance()
+        }
         if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isGameOver && timerJob?.isActive != true) {
             startTimer()
         }
@@ -127,7 +135,23 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onScreenPaused() {
         timerJob?.cancel()
+        commitPendingRoundAdvanceIfNeeded()
         persistCurrentBoardState()
+    }
+
+    private fun commitPendingRoundAdvanceIfNeeded() {
+        val state = _uiState.value
+        if (state.game.isHurdleRoundCleared) {
+            roundAdvanceJob?.cancel()
+            val advanced = WordGuessEngine.advanceHurdleRound(state.game)
+            _uiState.update {
+                it.copy(
+                    game = advanced,
+                    revealRowIndex = -1,
+                    revealMaxRowIndex = -1
+                )
+            }
+        }
     }
 
     private fun persistCurrentBoardState() {
@@ -136,7 +160,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val hasProgress = state.status == GameStatus.RUNNING ||
             state.game.guessesUsed > 0 ||
             state.game.currentInput.isNotEmpty() ||
-            state.timerSeconds > 0
+            state.timerSeconds > 0 ||
+            (state.game.isHurdleMode && state.game.hurdleRound > 1)
         if (!hasProgress) return
 
         val submittedGuesses = state.game.rows
@@ -150,15 +175,20 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 submittedGuesses = submittedGuesses,
                 currentInput = state.game.currentInput,
                 isHardMode = state.game.isHardMode,
-                timerSeconds = state.timerSeconds
+                timerSeconds = state.timerSeconds,
+                isHurdleMode = state.game.isHurdleMode,
+                hurdleRound = state.game.hurdleRound,
+                hurdleTargetWords = state.game.hurdleTargetWords,
+                hurdleSolvedAnswers = state.game.hurdleSolvedAnswers,
+                pendingHurdleAdvance = state.game.isHurdleRoundCleared
             )
         )
     }
 
-    fun startNewGame(isHardMode: Boolean = statsRepository.isHardModePreferred()) {
+    fun startNewGame(mode: WordGuessMode = statsRepository.getPreferredMode()) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
-                mode = WordGuessMode.fromHardMode(_uiState.value.game.isHardMode),
+                mode = _uiState.value.game.activeMode,
                 won = false,
                 guessesUsed = _uiState.value.game.guessesUsed,
                 timeSeconds = _uiState.value.timerSeconds
@@ -166,11 +196,16 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         }
         timerJob?.cancel()
         feedbackJob?.cancel()
+        roundAdvanceJob?.cancel()
         endDialogJob?.cancel()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
 
-        val nextGame = WordGuessEngine.newGame(isHardMode = isHardMode)
+        val nextGame = if (mode.isHurdleMode) {
+            WordGuessEngine.newHurdleGame()
+        } else {
+            WordGuessEngine.newGame(isHardMode = mode.isHardMode)
+        }
         _uiState.update {
             it.copy(
                 game = nextGame,
@@ -181,6 +216,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 feedbackMessage = null,
                 shakeRowIndex = -1,
                 revealRowIndex = -1,
+                revealMaxRowIndex = -1,
                 showVictoryDialog = false,
                 showLossDialog = false,
                 statsByMode = statsRepository.getAllStats()
@@ -193,9 +229,13 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         if (state.status != GameStatus.RUNNING || state.game.isGameOver) return
         if (state.isPaused) {
             _uiState.update { it.copy(isPaused = false) }
+            if (_uiState.value.game.isHurdleRoundCleared) {
+                scheduleRoundAdvance()
+            }
             startTimer()
         } else {
             timerJob?.cancel()
+            commitPendingRoundAdvanceIfNeeded()
             _uiState.update { it.copy(isPaused = true) }
             persistCurrentBoardState()
         }
@@ -205,13 +245,16 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val state = _uiState.value
         if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isGameOver) {
             _uiState.update { it.copy(isPaused = false) }
+            if (_uiState.value.game.isHurdleRoundCleared) {
+                scheduleRoundAdvance()
+            }
             startTimer()
         }
     }
 
     fun onLetterClick(letter: Char) {
         val state = _uiState.value
-        if (state.isPaused || state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver || state.game.isHurdleRoundCleared) return
         val next = WordGuessEngine.appendLetter(state.game, letter)
         if (next === state.game) return
 
@@ -233,7 +276,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onBackspaceClick() {
         val state = _uiState.value
-        if (state.isPaused || state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver || state.game.isHurdleRoundCleared) return
         val next = WordGuessEngine.deleteLetter(state.game)
         if (next === state.game) return
 
@@ -249,7 +292,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onEnterClick() {
         val state = _uiState.value
-        if (state.isPaused || state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver || state.game.isHurdleRoundCleared) return
 
         val submittedRowIdx = state.game.currentRowIndex
         when (val result = WordGuessEngine.submitGuess(state.game)) {
@@ -275,13 +318,27 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
-                if (nextGame.isWon) {
+                if (nextGame.isHurdleRoundCleared) {
+                    triggerFeedback("Round ${nextGame.hurdleRound} Cleared!", durationMs = 1200L)
+                    _uiState.update {
+                        it.copy(
+                            game = nextGame,
+                            status = GameStatus.RUNNING,
+                            revealRowIndex = submittedRowIdx,
+                            revealMaxRowIndex = -1,
+                            revealTrigger = it.revealTrigger + 1
+                        )
+                    }
+                    persistCurrentBoardState()
+                    scheduleRoundAdvance()
+                } else if (nextGame.isWon) {
                     timerJob?.cancel()
+                    roundAdvanceJob?.cancel()
                     currentGameRecorded = true
                     statsRepository.clearInProgressGame()
                     val time = _uiState.value.timerSeconds
                     val updatedStats = statsRepository.recordGameFinished(
-                        mode = WordGuessMode.fromHardMode(nextGame.isHardMode),
+                        mode = nextGame.activeMode,
                         won = true,
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = time
@@ -292,7 +349,11 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         GameDestination.WORD_GUESS
                     )
                     val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
-                    val compliment = WordGuessEngine.winCompliment(nextGame.guessesUsed)
+                    val compliment = if (nextGame.isHurdleMode) {
+                        "Hurdle Cleared!"
+                    } else {
+                        WordGuessEngine.winCompliment(nextGame.guessesUsed)
+                    }
 
                     if (state.isSoundEnabled) soundManager.playVictory(viewModelScope)
                     triggerFeedback(compliment, durationMs = 2400L)
@@ -306,6 +367,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             isNewBestTime = isNewBest,
                             dailyStreak = streak,
                             revealRowIndex = submittedRowIdx,
+                            revealMaxRowIndex = -1,
                             revealTrigger = it.revealTrigger + 1
                         )
                     }
@@ -322,10 +384,11 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 } else if (nextGame.isLost) {
                     timerJob?.cancel()
+                    roundAdvanceJob?.cancel()
                     currentGameRecorded = true
                     statsRepository.clearInProgressGame()
                     statsRepository.recordGameFinished(
-                        mode = WordGuessMode.fromHardMode(nextGame.isHardMode),
+                        mode = nextGame.activeMode,
                         won = false,
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = _uiState.value.timerSeconds
@@ -341,6 +404,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             isPaused = false,
                             statsByMode = statsRepository.getAllStats(),
                             revealRowIndex = submittedRowIdx,
+                            revealMaxRowIndex = -1,
                             revealTrigger = it.revealTrigger + 1
                         )
                     }
@@ -356,6 +420,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             game = nextGame,
                             status = GameStatus.RUNNING,
                             revealRowIndex = submittedRowIdx,
+                            revealMaxRowIndex = -1,
                             revealTrigger = it.revealTrigger + 1,
                             feedbackMessage = null
                         )
@@ -366,17 +431,64 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun setHardMode(enabled: Boolean) {
-        statsRepository.setHardModePreferred(enabled)
+    private fun scheduleRoundAdvance() {
+        roundAdvanceJob?.cancel()
+        roundAdvanceJob = viewModelScope.launch {
+            delay(1100L)
+            advanceToNextHurdleRound()
+        }
+    }
+
+    private fun advanceToNextHurdleRound() {
         val current = _uiState.value
-        if (current.game.guessesUsed == 0 && !current.game.isGameOver) {
+        if (!current.game.isHurdleRoundCleared || current.isPaused) return
+        val advanced = WordGuessEngine.advanceHurdleRound(current.game)
+        val nextMaxRevealRow = if (advanced.hurdleRound == WordGuessEngine.HURDLE_ROUNDS) {
+            WordGuessEngine.HURDLE_ROUNDS - 2
+        } else {
+            0
+        }
+        val banner = if (advanced.hurdleRound == WordGuessEngine.HURDLE_ROUNDS) {
+            "Finale! 4 answers loaded • 2 tries left"
+        } else {
+            "Round ${advanced.hurdleRound}/5 • Carryover applied"
+        }
+        if (current.isSoundEnabled) soundManager.playCardSlide()
+        triggerFeedback(banner, durationMs = 2000L)
+        _uiState.update {
+            it.copy(
+                game = advanced,
+                status = GameStatus.RUNNING,
+                revealRowIndex = -1,
+                revealMaxRowIndex = nextMaxRevealRow,
+                revealTrigger = it.revealTrigger + 1
+            )
+        }
+        persistCurrentBoardState()
+    }
+
+    fun setMode(mode: WordGuessMode) {
+        statsRepository.setPreferredMode(mode)
+        val current = _uiState.value
+        val currentMode = current.game.activeMode
+        if (currentMode == mode) return
+
+        val canSwitchInPlace = !current.game.isGameOver &&
+            !current.game.isHurdleMode &&
+            !mode.isHurdleMode &&
+            current.game.guessesUsed == 0
+        if (canSwitchInPlace) {
             _uiState.update {
-                it.copy(game = it.game.copy(isHardMode = enabled))
+                it.copy(game = it.game.copy(isHardMode = mode.isHardMode))
             }
             persistCurrentBoardState()
         } else {
-            startNewGame(isHardMode = enabled)
+            startNewGame(mode = mode)
         }
+    }
+
+    fun setHardMode(enabled: Boolean) {
+        setMode(WordGuessMode.fromHardMode(enabled))
     }
 
     fun showSettingsDialog(show: Boolean) {
@@ -431,9 +543,11 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun onCleared() {
         super.onCleared()
+        commitPendingRoundAdvanceIfNeeded()
         persistCurrentBoardState()
         timerJob?.cancel()
         feedbackJob?.cancel()
+        roundAdvanceJob?.cancel()
         endDialogJob?.cancel()
         soundManager.release()
     }

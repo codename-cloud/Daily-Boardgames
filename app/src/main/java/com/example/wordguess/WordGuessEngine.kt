@@ -1,11 +1,19 @@
 package com.example.wordguess
 
-enum class WordGuessMode(val isHardMode: Boolean, val label: String) {
-    STANDARD(false, "Standard"),
-    HARD(true, "Hard");
+enum class WordGuessMode(
+    val isHardMode: Boolean,
+    val isHurdleMode: Boolean,
+    val label: String
+) {
+    STANDARD(isHardMode = false, isHurdleMode = false, label = "Standard"),
+    HARD(isHardMode = true, isHurdleMode = false, label = "Hard"),
+    HURDLE(isHardMode = false, isHurdleMode = true, label = "Hurdle");
 
     companion object {
         fun fromHardMode(isHardMode: Boolean): WordGuessMode = if (isHardMode) HARD else STANDARD
+
+        fun fromStorageKey(name: String?): WordGuessMode? =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
     }
 }
 
@@ -42,10 +50,21 @@ data class WordGuessGameState(
     val currentRowIndex: Int = 0,
     val currentInput: String = "",
     val isHardMode: Boolean = false,
+    val isHurdleMode: Boolean = false,
+    val hurdleRound: Int = 1,
+    val hurdleTargetWords: List<String> = emptyList(),
+    val hurdleSolvedAnswers: List<String> = emptyList(),
+    val isHurdleRoundCleared: Boolean = false,
     val isWon: Boolean = false,
     val isLost: Boolean = false,
     val keyboardStates: Map<Char, LetterEvaluation> = emptyMap()
 ) {
+    val activeMode: WordGuessMode
+        get() = when {
+            isHurdleMode -> WordGuessMode.HURDLE
+            isHardMode -> WordGuessMode.HARD
+            else -> WordGuessMode.STANDARD
+        }
     val isGameOver: Boolean get() = isWon || isLost
     val guessesUsed: Int get() = rows.count { it.isSubmitted }
     val guessesRemaining: Int get() = (WordGuessEngine.MAX_GUESSES - guessesUsed).coerceAtLeast(0)
@@ -61,12 +80,22 @@ data class WordGuessSavedGame(
     val submittedGuesses: List<String>,
     val currentInput: String,
     val isHardMode: Boolean,
-    val timerSeconds: Int
+    val timerSeconds: Int,
+    val isHurdleMode: Boolean = false,
+    val hurdleRound: Int = 1,
+    val hurdleTargetWords: List<String> = emptyList(),
+    val hurdleSolvedAnswers: List<String> = emptyList(),
+    val pendingHurdleAdvance: Boolean = false
 )
 
 object WordGuessEngine {
     const val WORD_LENGTH = 5
     const val MAX_GUESSES = 6
+    const val HURDLE_ROUNDS = 5
+
+    fun pickHurdleTargets(): List<String> {
+        return WordGuessDictionary.ANSWERS.shuffled().take(HURDLE_ROUNDS)
+    }
 
     fun newGame(
         isHardMode: Boolean = false,
@@ -77,7 +106,117 @@ object WordGuessEngine {
             rows = List(MAX_GUESSES) { WordGuessRow() },
             currentRowIndex = 0,
             currentInput = "",
-            isHardMode = isHardMode
+            isHardMode = isHardMode,
+            isHurdleMode = false
+        )
+    }
+
+    fun newHurdleGame(
+        targetWords: List<String> = pickHurdleTargets()
+    ): WordGuessGameState {
+        val normalizedTargets = normalizeHurdleTargets(targetWords)
+        return WordGuessGameState(
+            targetWord = normalizedTargets.first(),
+            rows = List(MAX_GUESSES) { WordGuessRow() },
+            currentRowIndex = 0,
+            currentInput = "",
+            isHardMode = false,
+            isHurdleMode = true,
+            hurdleRound = 1,
+            hurdleTargetWords = normalizedTargets,
+            hurdleSolvedAnswers = emptyList(),
+            isHurdleRoundCleared = false
+        )
+    }
+
+    private fun normalizeHurdleTargets(rawTargets: List<String>): List<String> {
+        val cleaned = rawTargets
+            .map { it.trim().uppercase() }
+            .filter { it.length == WORD_LENGTH && it.all { ch -> ch in 'A'..'Z' } }
+            .distinct()
+            .toMutableList()
+        while (cleaned.size < HURDLE_ROUNDS) {
+            val candidate = WordGuessDictionary.randomAnswer()
+            if (candidate !in cleaned) {
+                cleaned.add(candidate)
+            }
+        }
+        return cleaned.take(HURDLE_ROUNDS)
+    }
+
+    fun carryOverGuessesForRound(round: Int, solvedAnswers: List<String>): List<String> {
+        return when {
+            round <= 1 -> emptyList()
+            round >= HURDLE_ROUNDS -> solvedAnswers.take(HURDLE_ROUNDS - 1)
+            else -> listOfNotNull(solvedAnswers.getOrNull(round - 2))
+        }
+    }
+
+    fun advanceHurdleRound(state: WordGuessGameState): WordGuessGameState {
+        if (!state.isHurdleMode || !state.isHurdleRoundCleared || state.hurdleRound >= HURDLE_ROUNDS) {
+            return state
+        }
+        val nextRound = state.hurdleRound + 1
+        val targets = if (state.hurdleTargetWords.size == HURDLE_ROUNDS) {
+            state.hurdleTargetWords
+        } else {
+            normalizeHurdleTargets(state.hurdleTargetWords)
+        }
+        val nextTarget = targets[nextRound - 1]
+        val carryOver = carryOverGuessesForRound(nextRound, state.hurdleSolvedAnswers)
+        return buildPrefilledRoundState(
+            targetWord = nextTarget,
+            hurdleRound = nextRound,
+            hurdleTargetWords = targets,
+            hurdleSolvedAnswers = state.hurdleSolvedAnswers,
+            prefilledGuesses = carryOver
+        )
+    }
+
+    private fun buildPrefilledRoundState(
+        targetWord: String,
+        hurdleRound: Int,
+        hurdleTargetWords: List<String>,
+        hurdleSolvedAnswers: List<String>,
+        prefilledGuesses: List<String>
+    ): WordGuessGameState {
+        val rows = MutableList(MAX_GUESSES) { WordGuessRow() }
+        val keyboard = mutableMapOf<Char, LetterEvaluation>()
+
+        val capped = prefilledGuesses.take(MAX_GUESSES - 1)
+        capped.forEachIndexed { idx, rawGuess ->
+            val guess = rawGuess.trim().uppercase()
+            val evals = evaluateGuess(guess, targetWord)
+            rows[idx] = WordGuessRow(
+                tiles = guess.indices.map { col ->
+                    WordGuessTile(letter = guess[col], evaluation = evals[col])
+                },
+                isSubmitted = true
+            )
+            for (i in 0 until WORD_LENGTH) {
+                val ch = guess[i]
+                val eval = evals[i]
+                val existing = keyboard[ch] ?: LetterEvaluation.EMPTY
+                if (eval.priority > existing.priority) {
+                    keyboard[ch] = eval
+                }
+            }
+        }
+
+        return WordGuessGameState(
+            targetWord = targetWord,
+            rows = rows,
+            currentRowIndex = capped.size,
+            currentInput = "",
+            isHardMode = false,
+            isHurdleMode = true,
+            hurdleRound = hurdleRound,
+            hurdleTargetWords = hurdleTargetWords,
+            hurdleSolvedAnswers = hurdleSolvedAnswers,
+            isHurdleRoundCleared = false,
+            isWon = false,
+            isLost = false,
+            keyboardStates = keyboard
         )
     }
 
@@ -87,6 +226,64 @@ object WordGuessEngine {
     ): WordGuessGameState? {
         val target = saved.targetWord.trim().uppercase()
         if (target.length != WORD_LENGTH || !target.all { it in 'A'..'Z' }) return null
+
+        if (saved.isHurdleMode) {
+            if (saved.hurdleTargetWords.size != HURDLE_ROUNDS) return null
+            val targets = saved.hurdleTargetWords.map { it.trim().uppercase() }
+            if (targets.any { it.length != WORD_LENGTH || !it.all { ch -> ch in 'A'..'Z' } }) return null
+            val round = saved.hurdleRound.coerceIn(1, HURDLE_ROUNDS)
+            if (targets[round - 1] != target) return null
+
+            val solved = saved.hurdleSolvedAnswers.map { it.trim().uppercase() }
+            if (solved.any { it.length != WORD_LENGTH || !it.all { ch -> ch in 'A'..'Z' } }) return null
+            if (saved.pendingHurdleAdvance) {
+                if (round >= HURDLE_ROUNDS || solved.size < round) return null
+                val clearedState = WordGuessGameState(
+                    targetWord = target,
+                    isHurdleMode = true,
+                    hurdleRound = round,
+                    hurdleTargetWords = targets,
+                    hurdleSolvedAnswers = solved,
+                    isHurdleRoundCleared = true
+                )
+                return advanceHurdleRound(clearedState)
+            }
+            if (solved.size != round - 1) return null
+
+            var state = WordGuessGameState(
+                targetWord = target,
+                rows = List(MAX_GUESSES) { WordGuessRow() },
+                currentRowIndex = 0,
+                currentInput = "",
+                isHardMode = false,
+                isHurdleMode = true,
+                hurdleRound = round,
+                hurdleTargetWords = targets,
+                hurdleSolvedAnswers = solved
+            )
+            for (rawGuess in saved.submittedGuesses.take(MAX_GUESSES)) {
+                val guess = rawGuess.trim().uppercase()
+                if (guess.length != WORD_LENGTH || !guess.all { it in 'A'..'Z' }) return null
+                for (ch in guess) {
+                    state = appendLetter(state, ch)
+                }
+                when (val result = submitGuess(state = state, validWords = validWords + guess)) {
+                    is WordGuessSubmitResult.Success -> {
+                        state = result.nextState
+                        if (state.isGameOver) return null
+                        if (state.isHurdleRoundCleared) {
+                            return if (round < HURDLE_ROUNDS) advanceHurdleRound(state) else null
+                        }
+                    }
+                    is WordGuessSubmitResult.Invalid -> return null
+                }
+            }
+            val pendingInput = saved.currentInput.trim().uppercase().take(WORD_LENGTH)
+            for (ch in pendingInput) {
+                state = appendLetter(state, ch)
+            }
+            return if (state.isGameOver) null else state
+        }
 
         var state = newGame(isHardMode = saved.isHardMode, targetWord = target)
         for (rawGuess in saved.submittedGuesses.take(MAX_GUESSES)) {
@@ -149,7 +346,7 @@ object WordGuessEngine {
     }
 
     fun appendLetter(state: WordGuessGameState, letter: Char): WordGuessGameState {
-        if (state.isGameOver) return state
+        if (state.isGameOver || state.isHurdleRoundCleared) return state
         val upper = letter.uppercaseChar()
         if (upper !in 'A'..'Z') return state
         if (state.currentInput.length >= WORD_LENGTH) return state
@@ -162,7 +359,7 @@ object WordGuessEngine {
     }
 
     fun deleteLetter(state: WordGuessGameState): WordGuessGameState {
-        if (state.isGameOver) return state
+        if (state.isGameOver || state.isHurdleRoundCleared) return state
         if (state.currentInput.isEmpty()) return state
 
         val nextInput = state.currentInput.dropLast(1)
@@ -220,7 +417,7 @@ object WordGuessEngine {
         state: WordGuessGameState,
         validWords: Set<String> = WordGuessDictionary.ALL_VALID_GUESSES
     ): WordGuessSubmitResult {
-        if (state.isGameOver) {
+        if (state.isGameOver || state.isHurdleRoundCleared) {
             return WordGuessSubmitResult.Invalid("Game is already finished")
         }
         val guess = state.currentInput.uppercase()
@@ -259,15 +456,25 @@ object WordGuessEngine {
             }
         }
 
-        val won = evaluations.all { it == LetterEvaluation.CORRECT }
+        val solvedWord = evaluations.all { it == LetterEvaluation.CORRECT }
         val nextRow = state.currentRowIndex + 1
-        val lost = !won && nextRow >= MAX_GUESSES
+        val lost = !solvedWord && nextRow >= MAX_GUESSES
+
+        val isHurdleRoundCleared = solvedWord && state.isHurdleMode && state.hurdleRound < HURDLE_ROUNDS
+        val won = solvedWord && (!state.isHurdleMode || state.hurdleRound >= HURDLE_ROUNDS)
+        val updatedSolvedAnswers = if (solvedWord && state.isHurdleMode) {
+            state.hurdleSolvedAnswers + state.targetWord
+        } else {
+            state.hurdleSolvedAnswers
+        }
 
         return WordGuessSubmitResult.Success(
             state.copy(
                 rows = updatedRows,
-                currentRowIndex = if (won || lost) state.currentRowIndex else nextRow,
+                currentRowIndex = if (solvedWord || lost) state.currentRowIndex else nextRow,
                 currentInput = "",
+                hurdleSolvedAnswers = updatedSolvedAnswers,
+                isHurdleRoundCleared = isHurdleRoundCleared,
                 isWon = won,
                 isLost = lost,
                 keyboardStates = updatedKeyboard

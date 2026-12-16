@@ -151,11 +151,27 @@ fun WordGuessScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-    val modeLabel = if (uiState.game.isHardMode) "5 Letters • Hard Mode" else "5 Letters • Standard"
-    val activeGuessDisplay = if (uiState.game.isWon || uiState.game.isLost) {
-        "Guess ${uiState.game.guessesUsed}/${WordGuessEngine.MAX_GUESSES}"
-    } else {
-        "Guess ${uiState.game.currentRowIndex + 1}/${WordGuessEngine.MAX_GUESSES}"
+    val activeMode = uiState.game.activeMode
+    val modeLabel = when {
+        uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
+        uiState.game.isHardMode -> "5 Letters • Hard Mode"
+        else -> "5 Letters • Standard"
+    }
+    val activeGuessDisplay = when {
+        uiState.game.isHurdleMode && uiState.game.hurdleRound == WordGuessEngine.HURDLE_ROUNDS -> {
+            val prefilled = WordGuessEngine.HURDLE_ROUNDS - 1
+            val finaleTotal = WordGuessEngine.MAX_GUESSES - prefilled
+            val finaleTry = if (uiState.game.isWon || uiState.game.isLost) {
+                (uiState.game.guessesUsed - prefilled).coerceIn(1, finaleTotal)
+            } else {
+                (uiState.game.currentRowIndex - prefilled + 1).coerceIn(1, finaleTotal)
+            }
+            "Try $finaleTry/$finaleTotal"
+        }
+        uiState.game.isWon || uiState.game.isLost || uiState.game.isHurdleRoundCleared ->
+            "Guess ${uiState.game.guessesUsed}/${WordGuessEngine.MAX_GUESSES}"
+        else ->
+            "Guess ${uiState.game.currentRowIndex + 1}/${WordGuessEngine.MAX_GUESSES}"
     }
 
     Scaffold(
@@ -216,8 +232,16 @@ fun WordGuessScreen(
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
                     Text(
-                        text = if (uiState.game.isHardMode) "Hard" else "Standard",
-                        color = if (uiState.game.isHardMode) Color(0xFFF43F5E) else colors.secondaryText,
+                        text = when {
+                            uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/5"
+                            uiState.game.isHardMode -> "Hard"
+                            else -> "Standard"
+                        },
+                        color = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
+                            Color(0xFFF43F5E)
+                        } else {
+                            colors.secondaryText
+                        },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(end = 6.dp)
@@ -240,11 +264,26 @@ fun WordGuessScreen(
                 ) {
                     Text(
                         text = modeLabel,
-                        color = if (uiState.game.isHardMode) Color(0xFFF43F5E) else colors.secondaryText,
+                        color = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
+                            Color(0xFFF43F5E)
+                        } else {
+                            colors.secondaryText
+                        },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.testTag("wordguess_mode_label")
                     )
+
+                    if (uiState.game.isHurdleMode) {
+                        HurdleRoundProgressPills(
+                            currentRound = uiState.game.hurdleRound,
+                            isRoundCleared = uiState.game.isHurdleRoundCleared,
+                            isWon = uiState.game.isWon,
+                            isLost = uiState.game.isLost,
+                            inactiveColor = colors.pillInactiveBg,
+                            modifier = Modifier.testTag("wordguess_hurdle_progress")
+                        )
+                    }
 
                     Text(
                         text = activeGuessDisplay,
@@ -286,6 +325,7 @@ fun WordGuessScreen(
                                 shakeRowIndex = uiState.shakeRowIndex,
                                 shakeTrigger = uiState.shakeTrigger,
                                 revealRowIndex = uiState.revealRowIndex,
+                                revealMaxRowIndex = uiState.revealMaxRowIndex,
                                 revealTrigger = uiState.revealTrigger,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode
@@ -328,6 +368,7 @@ fun WordGuessScreen(
                                 shakeRowIndex = uiState.shakeRowIndex,
                                 shakeTrigger = uiState.shakeTrigger,
                                 revealRowIndex = uiState.revealRowIndex,
+                                revealMaxRowIndex = uiState.revealMaxRowIndex,
                                 revealTrigger = uiState.revealTrigger,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode
@@ -380,7 +421,11 @@ fun WordGuessScreen(
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
                         gameTitle = "Word Guess",
-                        subtitle = if (uiState.game.isHardMode) "Hard Mode" else "Standard",
+                        subtitle = when {
+                            uiState.game.isHurdleMode -> "Hurdle • Round ${uiState.game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
+                            uiState.game.isHardMode -> "Hard Mode"
+                            else -> "Standard"
+                        },
                         timerSeconds = uiState.timerSeconds,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
@@ -403,9 +448,21 @@ fun WordGuessScreen(
     } else if (uiState.showVictoryDialog) {
         val guesses = uiState.game.guessesUsed
         val guessWord = if (guesses == 1) "guess" else "guesses"
+        val title = if (uiState.game.isHurdleMode) {
+            "Hurdle Cleared!"
+        } else {
+            WordGuessEngine.winCompliment(guesses)
+        }
+        val subtitle = if (uiState.game.isHurdleMode) {
+            val finalTries = (guesses - (WordGuessEngine.HURDLE_ROUNDS - 1)).coerceIn(1, 2)
+            val tryWord = if (finalTries == 1) "try" else "tries"
+            "All 5 words solved in ${uiState.timerSeconds}s! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+        } else {
+            "You solved ${uiState.game.targetWord} in $guesses $guessWord (${uiState.timerSeconds}s)."
+        }
         ArcadeVictoryDialog(
-            title = WordGuessEngine.winCompliment(guesses),
-            subtitle = "You solved ${uiState.game.targetWord} in $guesses $guessWord (${uiState.timerSeconds}s).",
+            title = title,
+            subtitle = subtitle,
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
@@ -420,6 +477,8 @@ fun WordGuessScreen(
     if (uiState.showLossDialog) {
         WordGuessLossDialog(
             targetWord = uiState.game.targetWord,
+            hurdleRound = if (uiState.game.isHurdleMode) uiState.game.hurdleRound else null,
+            solvedWords = uiState.game.hurdleSolvedAnswers,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -448,30 +507,40 @@ fun WordGuessScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = "Hard Mode",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Must use revealed green and yellow hints in subsequent guesses",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
+                        Text(
+                            text = "Game Mode",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            WordGuessMode.entries.forEach { mode ->
+                                ArcadePillButton(
+                                    label = mode.label,
+                                    selected = activeMode == mode,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = Color(0xFFE11D48),
+                                    onClick = { viewModel.setMode(mode) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "wordguess_mode_${mode.name.lowercase()}"
+                                )
+                            }
                         }
-                        Switch(
-                            checked = uiState.game.isHardMode,
-                            onCheckedChange = { enabled -> viewModel.setHardMode(enabled) },
-                            modifier = Modifier.testTag("wordguess_hard_mode_switch")
+                        Text(
+                            text = when (activeMode) {
+                                WordGuessMode.STANDARD -> "Classic 5-letter word with up to 6 guesses."
+                                WordGuessMode.HARD -> "Must reuse revealed green and yellow hints in later guesses."
+                                WordGuessMode.HURDLE -> "5-round gauntlet: solved words carry over to open the next round, leaving 2 tries on Round 5."
+                            },
+                            fontSize = 12.sp,
+                            color = colors.secondaryText
                         )
                     }
 
@@ -513,7 +582,6 @@ fun WordGuessScreen(
     }
 
     if (uiState.showStatsDialog) {
-        val activeMode = WordGuessMode.fromHardMode(uiState.game.isHardMode)
         WordGuessStatsDialog(
             stats = uiState.statsByMode,
             activeMode = activeMode,
@@ -537,12 +605,45 @@ fun WordGuessScreen(
 }
 
 @Composable
+private fun HurdleRoundProgressPills(
+    currentRound: Int,
+    isRoundCleared: Boolean,
+    isWon: Boolean,
+    isLost: Boolean,
+    inactiveColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        for (round in 1..WordGuessEngine.HURDLE_ROUNDS) {
+            val pillColor = when {
+                round < currentRound -> CorrectTileColor
+                round == currentRound && (isRoundCleared || isWon) -> CorrectTileColor
+                round == currentRound && isLost -> Color(0xFFEF4444)
+                round == currentRound -> Color(0xFFE11D48)
+                else -> inactiveColor
+            }
+            Box(
+                modifier = Modifier
+                    .size(width = 14.dp, height = 6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(pillColor)
+            )
+        }
+    }
+}
+
+@Composable
 private fun WordGuessBoard(
     rows: List<WordGuessRow>,
     currentRowIndex: Int,
     shakeRowIndex: Int,
     shakeTrigger: Int,
     revealRowIndex: Int,
+    revealMaxRowIndex: Int,
     revealTrigger: Int,
     isDark: Boolean,
     isOledMode: Boolean
@@ -570,7 +671,7 @@ private fun WordGuessBoard(
                     gap = gap,
                     isShaking = r == shakeRowIndex && shakeTrigger > 0,
                     shakeTrigger = shakeTrigger,
-                    isRevealing = r == revealRowIndex && revealTrigger > 0,
+                    isRevealing = (r == revealRowIndex || r <= revealMaxRowIndex) && revealTrigger > 0,
                     revealTrigger = revealTrigger,
                     isDark = isDark,
                     isOledMode = isOledMode
@@ -983,6 +1084,8 @@ private fun ActionKey(
 @Composable
 private fun WordGuessLossDialog(
     targetWord: String,
+    hurdleRound: Int?,
+    solvedWords: List<String>,
     isOledMode: Boolean,
     onPlayAgain: () -> Unit,
     onBackToHome: () -> Unit,
@@ -995,7 +1098,11 @@ private fun WordGuessLossDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Out of Guesses",
+                text = if (hurdleRound != null) {
+                    "Hurdle Failed (Round $hurdleRound/${WordGuessEngine.HURDLE_ROUNDS})"
+                } else {
+                    "Out of Guesses"
+                },
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
@@ -1039,6 +1146,15 @@ private fun WordGuessLossDialog(
                             )
                         }
                     }
+                }
+                if (solvedWords.isNotEmpty()) {
+                    Text(
+                        text = "Solved: ${solvedWords.joinToString(" → ")}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 11.5.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         },

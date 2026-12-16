@@ -106,6 +106,7 @@ enum class TutorialVisualType {
     WORD_GUESS_GREEN,
     WORD_GUESS_YELLOW,
     WORD_GUESS_KEYBOARD,
+    WORD_GUESS_HURDLE,
     WC_WHEEL,
     WC_CROSSWORD,
     WC_BONUS,
@@ -250,9 +251,14 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             visualType = TutorialVisualType.WORD_GUESS_YELLOW
         ),
         TutorialStep(
-            title = "Track Hints & Hard Mode",
-            description = "The keyboard remembers every clue you've discovered. Want an extra challenge? Turn on Hard Mode in Game Settings.",
+            title = "Track Hints & Game Modes",
+            description = "The keyboard remembers every clue you've discovered. Switch between Standard, Hard, or Hurdle mode anytime in Game Settings.",
             visualType = TutorialVisualType.WORD_GUESS_KEYBOARD
+        ),
+        TutorialStep(
+            title = "Hurdle Mode (5 Rounds)",
+            description = "Solve 5 words in a row! Each solved word carries over as the opening guess for the next round—then Round 5 pre-fills all 4 prior answers, leaving just 2 tries for the finale.",
+            visualType = TutorialVisualType.WORD_GUESS_HURDLE
         )
     )
 
@@ -1051,6 +1057,89 @@ private fun TutorialIllustration(
                 }
             }
             ArcadePillButton(label = "Hard Mode", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+        }
+
+        TutorialVisualType.WORD_GUESS_HURDLE -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val effectiveOled = isDark && isOledMode
+            val emptyBg = when {
+                effectiveOled -> Color(0xFF0A0A0A)
+                isDark -> Color(0xFF0F172A)
+                else -> Color(0xFFF8FAFC)
+            }
+            val emptyBorder = when {
+                effectiveOled -> Color(0xFF27272A)
+                isDark -> Color(0xFF334155)
+                else -> Color(0xFFCBD5E1)
+            }
+            val absentBg = when {
+                effectiveOled -> Color(0xFF1F242D)
+                isDark -> Color(0xFF334155)
+                else -> Color(0xFF64748B)
+            }
+            val correctBg = Color(0xFF16A34A)
+            val presentBg = Color(0xFFCA8A04)
+            val secondaryTextColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    for (r in 1..5) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 14.dp, height = 6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (r < 5) correctBg else accent)
+                        )
+                    }
+                }
+                Text(
+                    text = "Round 5/5 • 2 tries left",
+                    color = secondaryTextColor,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                )
+            }
+
+            val carryoverRows = listOf(
+                listOf(absentBg, presentBg, absentBg, absentBg, absentBg),
+                listOf(correctBg, absentBg, absentBg, presentBg, absentBg),
+                listOf(absentBg, absentBg, correctBg, absentBg, presentBg),
+                listOf(correctBg, absentBg, correctBg, correctBg, absentBg)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                carryoverRows.forEach { rowColors ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        rowColors.forEach { bg ->
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(bg)
+                            )
+                        }
+                    }
+                }
+                repeat(2) { idx ->
+                    val border = if (idx == 0) accent.copy(alpha = 0.85f) else emptyBorder
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(5) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(emptyBg)
+                                    .border(1.2.dp, border, RoundedCornerShape(4.dp))
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         TutorialVisualType.WC_WHEEL -> Column(

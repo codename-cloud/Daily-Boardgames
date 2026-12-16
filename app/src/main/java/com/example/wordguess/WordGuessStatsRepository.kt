@@ -23,12 +23,29 @@ class WordGuessStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val KEY_PREFERRED_MODE = "preferred_mode"
     }
 
     fun isHardModePreferred(): Boolean = prefs.getBoolean("hard_mode", false)
 
     fun setHardModePreferred(enabled: Boolean) {
-        prefs.edit().putBoolean("hard_mode", enabled).apply()
+        prefs.edit()
+            .putBoolean("hard_mode", enabled)
+            .putString(KEY_PREFERRED_MODE, WordGuessMode.fromHardMode(enabled).name)
+            .apply()
+    }
+
+    fun getPreferredMode(): WordGuessMode {
+        val stored = prefs.getString(KEY_PREFERRED_MODE, null)
+        return WordGuessMode.fromStorageKey(stored)
+            ?: WordGuessMode.fromHardMode(isHardModePreferred())
+    }
+
+    fun setPreferredMode(mode: WordGuessMode) {
+        prefs.edit()
+            .putString(KEY_PREFERRED_MODE, mode.name)
+            .putBoolean("hard_mode", mode == WordGuessMode.HARD)
+            .apply()
     }
 
     fun getStats(mode: WordGuessMode = WordGuessMode.STANDARD): WordGuessStats {
@@ -100,6 +117,11 @@ class WordGuessStatsRepository(context: Context) {
             put("currentInput", saved.currentInput)
             put("isHardMode", saved.isHardMode)
             put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("isHurdleMode", saved.isHurdleMode)
+            put("hurdleRound", saved.hurdleRound)
+            put("hurdleTargetWords", JSONArray(saved.hurdleTargetWords))
+            put("hurdleSolvedAnswers", JSONArray(saved.hurdleSolvedAnswers))
+            put("pendingHurdleAdvance", saved.pendingHurdleAdvance)
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -117,12 +139,33 @@ class WordGuessStatsRepository(context: Context) {
                     }
                 }
             }
+            val hurdleTargetsArr = obj.optJSONArray("hurdleTargetWords")
+            val hurdleTargets = buildList {
+                if (hurdleTargetsArr != null) {
+                    for (i in 0 until hurdleTargetsArr.length()) {
+                        add(hurdleTargetsArr.getString(i))
+                    }
+                }
+            }
+            val hurdleSolvedArr = obj.optJSONArray("hurdleSolvedAnswers")
+            val hurdleSolved = buildList {
+                if (hurdleSolvedArr != null) {
+                    for (i in 0 until hurdleSolvedArr.length()) {
+                        add(hurdleSolvedArr.getString(i))
+                    }
+                }
+            }
             WordGuessSavedGame(
                 targetWord = targetWord,
                 submittedGuesses = guesses,
                 currentInput = obj.optString("currentInput", ""),
                 isHardMode = obj.optBoolean("isHardMode", false),
-                timerSeconds = obj.optInt("timerSeconds", 0)
+                timerSeconds = obj.optInt("timerSeconds", 0),
+                isHurdleMode = obj.optBoolean("isHurdleMode", false),
+                hurdleRound = obj.optInt("hurdleRound", 1),
+                hurdleTargetWords = hurdleTargets,
+                hurdleSolvedAnswers = hurdleSolved,
+                pendingHurdleAdvance = obj.optBoolean("pendingHurdleAdvance", false)
             )
         } catch (_: Exception) {
             null

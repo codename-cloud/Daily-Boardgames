@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -215,27 +216,38 @@ fun SolitaireScreen(
                         onClick = handleReplayClick,
                         testTag = "solitaire_replay_button"
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = game.drawMode.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .testTag("solitaire_draw_mode_label")
-                    )
-
+                },
+                subRowLeftContent = { isCondensed ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = game.drawMode.label,
+                            color = colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .testTag("solitaire_draw_mode_label")
+                        )
+                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Auto",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "solitaire_autocomplete_button"
+                            )
+                        }
+                    }
+                },
+                subRowRightContent = { isCondensed ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
                                 label = "Auto",
                                 selected = true,
@@ -262,7 +274,7 @@ fun SolitaireScreen(
                         )
                     }
                 }
-            }
+            )
             }
 
             Box(

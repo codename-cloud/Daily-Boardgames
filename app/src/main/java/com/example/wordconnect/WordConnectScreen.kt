@@ -98,6 +98,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -258,32 +259,29 @@ fun WordConnectScreen(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                },
+                subRowLeftContent = { _ ->
                     Text(
                         text = puzzleMetaLabel,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("wordconnect_puzzle_label")
                     )
-
+                },
+                subRowRightContent = { _ ->
                     Text(
                         text = uiState.difficulty.label,
                         color = WordConnectAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                         modifier = Modifier.testTag("wordconnect_difficulty_label")
                     )
                 }
-            }
+            )
             }
 
             Box(

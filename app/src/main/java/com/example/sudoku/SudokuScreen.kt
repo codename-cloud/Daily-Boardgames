@@ -67,6 +67,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -184,33 +185,30 @@ fun SudokuScreen(
                         fontFamily = JetBrainsMonoFontFamily,
                         modifier = Modifier.testTag("sudoku_mistakes_text")
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                },
+                subRowLeftContent = { _ ->
                     Text(
                         text = "Difficulty: ${uiState.difficulty.label}",
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("sudoku_difficulty_label")
                     )
-
+                },
+                subRowRightContent = { _ ->
                     Text(
                         text = "Mistakes: ${uiState.mistakes}/3",
                         color = if (uiState.mistakes > 0) Color(0xFFF87171) else colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFontFamily,
+                        maxLines = 1,
                         modifier = Modifier.testTag("sudoku_mistakes_text")
                     )
                 }
-            }
+            )
             }
 
             Box(

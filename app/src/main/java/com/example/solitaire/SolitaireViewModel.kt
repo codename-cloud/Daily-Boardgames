@@ -236,6 +236,15 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         if (state.game.waste.isEmpty()) return
 
+        val singleTap = AppSettingsStore.settings.value.solitaireSingleTapAutoMove
+        if (singleTap) {
+            val smart = SolitaireEngine.smartMove(state.game, SolitaireSelection.Waste)
+            if (smart != null) {
+                applyMove(smart, isCardPlace = true)
+                return
+            }
+        }
+
         if (state.selection == SolitaireSelection.Waste) {
             // Second tap auto-moves waste card
             val moved = SolitaireEngine.smartMove(state.game, SolitaireSelection.Waste)

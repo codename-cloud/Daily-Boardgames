@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -258,28 +259,47 @@ fun WordGuessScreen(
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFontFamily
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = modeLabel,
-                        color = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                            Color(0xFFF43F5E)
-                        } else {
-                            colors.secondaryText
-                        },
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.testTag("wordguess_mode_label")
-                    )
-
-                    if (uiState.game.isHurdleMode) {
+                },
+                subRowLeftContent = { isCondensed ->
+                    val modeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
+                        Color(0xFFF43F5E)
+                    } else {
+                        colors.secondaryText
+                    }
+                    if (isCondensed && uiState.game.isHurdleMode) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = modeLabel,
+                                color = modeColor,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.testTag("wordguess_mode_label")
+                            )
+                            HurdleRoundProgressPills(
+                                currentRound = uiState.game.hurdleRound,
+                                isRoundCleared = uiState.game.isHurdleRoundCleared,
+                                isWon = uiState.game.isWon,
+                                isLost = uiState.game.isLost,
+                                inactiveColor = colors.pillInactiveBg,
+                                modifier = Modifier.testTag("wordguess_hurdle_progress")
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = modeLabel,
+                            color = modeColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("wordguess_mode_label")
+                        )
+                    }
+                },
+                subRowCenterContent = if (uiState.game.isHurdleMode) {
+                    {
                         HurdleRoundProgressPills(
                             currentRound = uiState.game.hurdleRound,
                             isRoundCleared = uiState.game.isHurdleRoundCleared,
@@ -289,17 +309,21 @@ fun WordGuessScreen(
                             modifier = Modifier.testTag("wordguess_hurdle_progress")
                         )
                     }
-
+                } else {
+                    null
+                },
+                subRowRightContent = { _ ->
                     Text(
                         text = activeGuessDisplay,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFontFamily,
+                        maxLines = 1,
                         modifier = Modifier.testTag("wordguess_guess_label")
                     )
                 }
-            }
+            )
             }
 
             Box(

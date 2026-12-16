@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -133,6 +134,9 @@ fun ArcadeGameHUD(
     showTimer: Boolean = true,
     showLeftCounter: Boolean = true,
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
+    subRowLeftContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
+    subRowCenterContent: (@Composable BoxScope.() -> Unit)? = null,
+    subRowRightContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
@@ -354,39 +358,134 @@ fun ArcadeGameHUD(
                 }
             }
 
-            // Signature Minesweeper LED counters + Smiley reset button
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-            ) {
-                if (showLeftCounter) {
-                    DigitalCounter(
-                        value = leftCounterValue,
-                        testTag = leftCounterTag,
-                        modifier = Modifier.align(Alignment.CenterStart)
+            val hasCountersRow = showLeftCounter || showTimer
+            val hasStructuredSubRow =
+                subRowLeftContent != null || subRowCenterContent != null || subRowRightContent != null
+            if (hasCountersRow) {
+                // Signature Minesweeper LED counters + GameResetButton
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    if (showLeftCounter) {
+                        DigitalCounter(
+                            value = leftCounterValue,
+                            testTag = leftCounterTag,
+                            modifier = Modifier.align(Alignment.CenterStart)
+                        )
+                    }
+
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction,
+                        modifier = Modifier.align(Alignment.Center)
                     )
+
+                    if (showTimer) {
+                        DigitalCounter(
+                            value = timerSeconds,
+                            testTag = "counter_timer",
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        )
+                    }
                 }
 
-                GameResetButton(
-                    status = status,
-                    isOledMode = isOledMode,
-                    onClick = handleResetAction,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-
-                if (showTimer) {
-                    DigitalCounter(
-                        value = timerSeconds,
-                        testTag = "counter_timer",
-                        modifier = Modifier.align(Alignment.CenterEnd)
+                if (hasStructuredSubRow) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterStart),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            subRowLeftContent?.invoke(this, false)
+                        }
+                        if (subRowCenterContent != null) {
+                            Box(modifier = Modifier.align(Alignment.Center)) {
+                                subRowCenterContent()
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            subRowRightContent?.invoke(this, false)
+                        }
+                    }
+                } else if (subRowContent != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    subRowContent()
+                }
+            } else if (hasStructuredSubRow) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        subRowLeftContent?.invoke(this, true)
+                    }
+                    Box(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        GameResetButton(
+                            status = status,
+                            isOledMode = isOledMode,
+                            onClick = handleResetAction
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        subRowRightContent?.invoke(this, true)
+                    }
+                }
+            } else if (subRowContent != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.Center)
+                    ) {
+                        subRowContent()
+                    }
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
-            }
-
-            if (subRowContent != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                subRowContent()
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction
+                    )
+                }
             }
         }
     }

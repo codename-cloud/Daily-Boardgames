@@ -2,7 +2,20 @@ package com.example
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.example.cards.PlayingCard
+import com.example.cards.Rank
+import com.example.cards.Suit
+import com.example.common.AppSettingsStore
+import com.example.home.GameDestination
+import com.example.solitaire.SolitaireGameState
+import com.example.solitaire.SolitaireSavedGame
+import com.example.solitaire.SolitaireSelection
+import com.example.solitaire.SolitaireStatsRepository
+import com.example.solitaire.SolitaireViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,10 +25,88 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ExampleRobolectricTest {
 
+    @Before
+    fun setUp() {
+        AppSettingsStore.resetForTesting()
+    }
+
     @Test
     fun testAppName() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val appName = app.getString(R.string.app_name)
         assertEquals("Daily Boardgames", appName)
+    }
+
+    private fun fullDeckSolitaireState(
+        waste: List<PlayingCard>,
+        foundations: List<List<PlayingCard>> = List(4) { emptyList() },
+        tableau: List<List<PlayingCard>> = List(7) { emptyList() },
+        moves: Int = 1
+    ): SolitaireGameState {
+        val used = (waste + foundations.flatten() + tableau.flatten()).map { it.id }.toSet()
+        val remainingStock = Suit.entries.flatMap { suit ->
+            Rank.entries.map { rank -> PlayingCard(suit, rank, isFaceUp = false) }
+        }.filterNot { it.id in used }
+        return SolitaireGameState(
+            stock = remainingStock,
+            waste = waste,
+            foundations = foundations,
+            tableau = tableau,
+            moves = moves
+        )
+    }
+
+    @Test
+    fun testSolitaireWasteSingleTapAutoMove() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        AppSettingsStore.init(app)
+        AppSettingsStore.setSingleTapAutoMove(app, GameDestination.SOLITAIRE, true)
+
+        val aceOfSpades = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = true)
+        val unplayableQueen = PlayingCard(Suit.HEARTS, Rank.QUEEN, isFaceUp = true)
+        val state = fullDeckSolitaireState(
+            waste = listOf(unplayableQueen, aceOfSpades),
+            tableau = List(7) { col ->
+                if (col == 0) listOf(PlayingCard(Suit.CLUBS, Rank.FIVE, isFaceUp = true)) else emptyList()
+            },
+            moves = 1
+        )
+        SolitaireStatsRepository(app).saveInProgressGame(
+            SolitaireSavedGame(game = state, initialDeal = state, timerSeconds = 5)
+        )
+
+        val vm = SolitaireViewModel(app)
+        // Single tap on Ace of Spades in waste auto-moves it directly to foundation
+        vm.onWasteClick()
+        assertEquals(1, vm.uiState.value.game.foundations[0].size)
+        assertEquals(aceOfSpades, vm.uiState.value.game.foundations[0].last())
+        assertEquals(listOf(unplayableQueen), vm.uiState.value.game.waste)
+        assertNull(vm.uiState.value.selection)
+
+        // Single tap on Queen of Hearts when no valid target exists falls back to selecting waste
+        vm.onWasteClick()
+        assertEquals(SolitaireSelection.Waste, vm.uiState.value.selection)
+
+        // Disable single-tap auto-move and verify first tap selects instead of moving
+        AppSettingsStore.setSingleTapAutoMove(app, GameDestination.SOLITAIRE, false)
+        val twoOfSpades = PlayingCard(Suit.SPADES, Rank.TWO, isFaceUp = true)
+        val state2 = fullDeckSolitaireState(
+            waste = listOf(twoOfSpades),
+            foundations = listOf(listOf(aceOfSpades), emptyList(), emptyList(), emptyList()),
+            moves = 2
+        )
+        SolitaireStatsRepository(app).saveInProgressGame(
+            SolitaireSavedGame(game = state2, initialDeal = state2, timerSeconds = 5)
+        )
+        val vm2 = SolitaireViewModel(app)
+        vm2.onWasteClick()
+        assertTrue(vm2.uiState.value.game.waste.isNotEmpty())
+        assertEquals(SolitaireSelection.Waste, vm2.uiState.value.selection)
+
+        // Second tap completes the smart move
+        vm2.onWasteClick()
+        assertTrue(vm2.uiState.value.game.waste.isEmpty())
+        assertEquals(2, vm2.uiState.value.game.foundations[0].size)
+        assertNull(vm2.uiState.value.selection)
     }
 }

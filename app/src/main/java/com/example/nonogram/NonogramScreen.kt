@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -193,23 +194,19 @@ fun NonogramScreen(
                             modifier = Modifier.testTag("nonogram_mistakes_text")
                         )
                     }
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                },
+                subRowLeftContent = { _ ->
                     Text(
                         text = "Board: ${uiState.difficulty.label}",
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("nonogram_difficulty_label")
                     )
-
+                },
+                subRowRightContent = { _ ->
                     Text(
                         text = if (uiState.checkMistakes) {
                             "Mistakes: ${uiState.mistakes}/3"
@@ -224,10 +221,11 @@ fun NonogramScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFontFamily,
+                        maxLines = 1,
                         modifier = Modifier.testTag("nonogram_mistakes_text")
                     )
                 }
-            }
+            )
             }
 
             Box(

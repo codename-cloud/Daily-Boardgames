@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -214,25 +215,21 @@ fun SpiderScreen(
                         onClick = handleReplayClick,
                         testTag = "spider_replay_button"
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                },
+                subRowLeftContent = { _ ->
                     Text(
                         text = "${game.suitMode.label} • ${game.completedSuits.size}/8",
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .testTag("spider_mode_label")
                     )
-
+                },
+                subRowRightContent = { _ ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         ArcadePillButton(
                             label = "Undo",
@@ -251,7 +248,7 @@ fun SpiderScreen(
                         )
                     }
                 }
-            }
+            )
             }
 
             Box(

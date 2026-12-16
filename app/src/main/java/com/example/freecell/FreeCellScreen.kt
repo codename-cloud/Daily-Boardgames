@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -198,25 +199,21 @@ fun FreeCellScreen(
                         onClick = handleReplayClick,
                         testTag = "freecell_replay_button"
                     )
-                }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                },
+                subRowLeftContent = { _ ->
                     Text(
                         text = if (uiState.isAutoFoundationEnabled) "Auto-Move: ON" else "Auto-Move: OFF",
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .testTag("freecell_auto_status")
                     )
-
+                },
+                subRowRightContent = { _ ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         ArcadePillButton(
                             label = "Undo",
@@ -235,7 +232,7 @@ fun FreeCellScreen(
                         )
                     }
                 }
-            }
+            )
             }
 
             Box(

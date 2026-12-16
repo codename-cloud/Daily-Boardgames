@@ -63,7 +63,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.minesweeper.model.Cell
 import com.example.ui.theme.LocalIsDarkTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -187,96 +190,121 @@ fun MinesweeperBoard(
                 }
                 .pointerInput(rows, cols, baseCellPx) {
                     val touchSlop = viewConfiguration.touchSlop
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        val downPos = down.position
-                        val downTimeMs = System.currentTimeMillis()
-                        var panActive = false
-                        var pinchActive = false
+                    val holdThresholdMs = viewConfiguration.longPressTimeoutMillis.coerceAtLeast(350L)
+                    coroutineScope {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val downPos = down.position
+                            var panActive = false
+                            var pinchActive = false
+                            var didActivateHoldHighlight = false
 
-                        if (latestHighlightNeighbors) {
-                            val cellSidePx = latestZoomedCellPx.coerceAtLeast(1)
-                            val hitCol = ((downPos.x + scrollX) / cellSidePx).toInt()
-                            val hitRow = ((downPos.y + scrollY) / cellSidePx).toInt()
-                            val touchedCell = latestBoard.getOrNull(hitRow)?.getOrNull(hitCol)
-                            if (touchedCell != null && touchedCell.isRevealed && touchedCell.adjacentMines > 0) {
-                                pressedHighlightCell = hitRow to hitCol
-                            }
-                        }
-
-                        while (true) {
-                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                            val pressed = event.changes.filter { it.pressed }
-                            if (pressed.isEmpty()) {
-                                val activeHighlight = pressedHighlightCell
-                                if (activeHighlight != null &&
-                                    !panActive &&
-                                    !pinchActive &&
-                                    System.currentTimeMillis() - downTimeMs >= 200L
-                                ) {
-                                    suppressNextRevealTap = activeHighlight
+                            val candidateHighlightCoord = if (latestHighlightNeighbors) {
+                                val cellSidePx = latestZoomedCellPx.coerceAtLeast(1)
+                                val hitCol = ((downPos.x + scrollX) / cellSidePx).toInt()
+                                val hitRow = ((downPos.y + scrollY) / cellSidePx).toInt()
+                                val touchedCell = latestBoard.getOrNull(hitRow)?.getOrNull(hitCol)
+                                if (touchedCell != null && touchedCell.isRevealed && touchedCell.adjacentMines > 0) {
+                                    hitRow to hitCol
+                                } else {
+                                    null
                                 }
-                                pressedHighlightCell = null
-                                if (pinchActive || panActive) {
+                            } else {
+                                null
+                            }
+
+                            var highlightJob: Job? = if (candidateHighlightCoord != null) {
+                                launch {
+                                    delay(holdThresholdMs)
+                                    if (latestHighlightNeighbors) {
+                                        didActivateHoldHighlight = true
+                                        pressedHighlightCell = candidateHighlightCoord
+                                    }
+                                }
+                            } else {
+                                null
+                            }
+
+                            while (true) {
+                                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) {
+                                    highlightJob?.cancel()
+                                    highlightJob = null
+                                    val activeHighlight = pressedHighlightCell
+                                    if (didActivateHoldHighlight &&
+                                        activeHighlight != null &&
+                                        !panActive &&
+                                        !pinchActive
+                                    ) {
+                                        suppressNextRevealTap = activeHighlight
+                                    }
+                                    pressedHighlightCell = null
+                                    if (pinchActive || panActive) {
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                    break
+                                }
+
+                                if (pressed.size >= 2) {
+                                    pinchActive = true
+                                    highlightJob?.cancel()
+                                    highlightJob = null
+                                    pressedHighlightCell = null
+                                    val zoomChange = event.calculateZoom()
+                                    val panDelta = event.calculatePan()
+                                    val centroid = event.calculateCentroid(useCurrent = false)
+
+                                    val oldZoom = latestZoomScale.coerceIn(1f, 2.5f)
+                                    val newZoom = (oldZoom * zoomChange).coerceIn(1f, 2.5f)
+                                    val scaleRatio = if (oldZoom > 0f) newZoom / oldZoom else 1f
+                                    val newCellPx = (baseCellPx * newZoom).roundToInt().coerceAtLeast(1)
+                                    val newGridW = (newCellPx * cols).toFloat()
+                                    val newGridH = (newCellPx * rows).toFloat()
+                                    val vpW = this@pointerInput.size.width.toFloat()
+                                    val vpH = this@pointerInput.size.height.toFloat()
+                                    val maxSX = (newGridW - vpW).coerceAtLeast(0f)
+                                    val maxSY = (newGridH - vpH).coerceAtLeast(0f)
+
+                                    if (newZoom <= 1.001f) {
+                                        scrollX = 0f
+                                        scrollY = 0f
+                                    } else {
+                                        val focusX = scrollX + centroid.x
+                                        val focusY = scrollY + centroid.y
+                                        scrollX = (focusX * scaleRatio - centroid.x - panDelta.x).coerceIn(0f, maxSX)
+                                        scrollY = (focusY * scaleRatio - centroid.y - panDelta.y).coerceIn(0f, maxSY)
+                                    }
+                                    if (abs(newZoom - oldZoom) > 0.0005f) {
+                                        latestOnZoomScaleChange(newZoom)
+                                    }
+                                    event.changes.forEach { it.consume() }
+                                    continue
+                                }
+
+                                val primary = pressed.firstOrNull { it.id == down.id } ?: pressed.first()
+                                val dist = hypot(
+                                    (primary.position.x - downPos.x).toDouble(),
+                                    (primary.position.y - downPos.y).toDouble()
+                                ).toFloat()
+                                if (dist > touchSlop) {
+                                    highlightJob?.cancel()
+                                    highlightJob = null
+                                    pressedHighlightCell = null
+                                }
+                                if (!pinchActive && (latestMaxScrollX > 0f || latestMaxScrollY > 0f)) {
+                                    if (!panActive && dist > touchSlop) {
+                                        panActive = true
+                                    }
+                                    if (panActive) {
+                                        val delta = primary.positionChange()
+                                        scrollX = (scrollX - delta.x).coerceIn(0f, latestMaxScrollX)
+                                        scrollY = (scrollY - delta.y).coerceIn(0f, latestMaxScrollY)
+                                        primary.consume()
+                                    }
+                                } else if (pinchActive) {
                                     event.changes.forEach { it.consume() }
                                 }
-                                break
-                            }
-
-                            if (pressed.size >= 2) {
-                                pinchActive = true
-                                pressedHighlightCell = null
-                                val zoomChange = event.calculateZoom()
-                                val panDelta = event.calculatePan()
-                                val centroid = event.calculateCentroid(useCurrent = false)
-
-                                val oldZoom = latestZoomScale.coerceIn(1f, 2.5f)
-                                val newZoom = (oldZoom * zoomChange).coerceIn(1f, 2.5f)
-                                val scaleRatio = if (oldZoom > 0f) newZoom / oldZoom else 1f
-                                val newCellPx = (baseCellPx * newZoom).roundToInt().coerceAtLeast(1)
-                                val newGridW = (newCellPx * cols).toFloat()
-                                val newGridH = (newCellPx * rows).toFloat()
-                                val vpW = this@pointerInput.size.width.toFloat()
-                                val vpH = this@pointerInput.size.height.toFloat()
-                                val maxSX = (newGridW - vpW).coerceAtLeast(0f)
-                                val maxSY = (newGridH - vpH).coerceAtLeast(0f)
-
-                                if (newZoom <= 1.001f) {
-                                    scrollX = 0f
-                                    scrollY = 0f
-                                } else {
-                                    val focusX = scrollX + centroid.x
-                                    val focusY = scrollY + centroid.y
-                                    scrollX = (focusX * scaleRatio - centroid.x - panDelta.x).coerceIn(0f, maxSX)
-                                    scrollY = (focusY * scaleRatio - centroid.y - panDelta.y).coerceIn(0f, maxSY)
-                                }
-                                if (abs(newZoom - oldZoom) > 0.0005f) {
-                                    latestOnZoomScaleChange(newZoom)
-                                }
-                                event.changes.forEach { it.consume() }
-                                continue
-                            }
-
-                            val primary = pressed.firstOrNull { it.id == down.id } ?: pressed.first()
-                            val dist = hypot(
-                                (primary.position.x - downPos.x).toDouble(),
-                                (primary.position.y - downPos.y).toDouble()
-                            ).toFloat()
-                            if (dist > touchSlop) {
-                                pressedHighlightCell = null
-                            }
-                            if (!pinchActive && (latestMaxScrollX > 0f || latestMaxScrollY > 0f)) {
-                                if (!panActive && dist > touchSlop) {
-                                    panActive = true
-                                }
-                                if (panActive) {
-                                    val delta = primary.positionChange()
-                                    scrollX = (scrollX - delta.x).coerceIn(0f, latestMaxScrollX)
-                                    scrollY = (scrollY - delta.y).coerceIn(0f, latestMaxScrollY)
-                                    primary.consume()
-                                }
-                            } else if (pinchActive) {
-                                event.changes.forEach { it.consume() }
                             }
                         }
                     }

@@ -1,9 +1,5 @@
 package com.example.minesweeper.logic
 
-import com.example.minesweeper.model.Cell
-import com.example.minesweeper.model.Difficulty
-import kotlin.random.Random
-
 /**
  * Validates whether a Minesweeper board can be 100% solved purely through logic
  * (no guessing required) starting from the initial opened cell.
@@ -14,6 +10,14 @@ class GuessFreeSolver(
     private val totalMines: Int,
     private val mineGrid: Array<BooleanArray>
 ) {
+    data class SolveReport(
+        val isSolved: Boolean,
+        val revealedSafeCount: Int,
+        val totalSafeCells: Int,
+        val frontierUnrevealed: List<Pair<Int, Int>>,
+        val nonFrontierUnrevealed: List<Pair<Int, Int>>
+    )
+
     // 0 = UNREVEALED, 1 = REVEALED, 2 = FLAGGED_MINE
     private val state = Array(rows) { IntArray(cols) }
     private val adjacentMines = Array(rows) { IntArray(cols) }
@@ -43,12 +47,28 @@ class GuessFreeSolver(
      * Checks if all safe cells can be logically deduced and revealed.
      */
     fun isSolvable(startRow: Int, startCol: Int): Boolean {
-        if (mineGrid[startRow][startCol]) return false
+        return solveReport(startRow, startCol).isSolved
+    }
+
+    fun solveReport(startRow: Int, startCol: Int): SolveReport {
+        val totalSafeCells = (rows * cols) - totalMines
+        if (mineGrid[startRow][startCol]) {
+            return SolveReport(
+                isSolved = false,
+                revealedSafeCount = 0,
+                totalSafeCells = totalSafeCells,
+                frontierUnrevealed = emptyList(),
+                nonFrontierUnrevealed = emptyList()
+            )
+        }
+
+        // Reset state in case solveReport is called
+        for (r in 0 until rows) {
+            state[r].fill(0)
+        }
 
         // First click opening
         revealCell(startRow, startCol)
-
-        val totalSafeCells = (rows * cols) - totalMines
         var revealedSafeCount = countRevealed()
 
         var progress = true
@@ -86,15 +106,19 @@ class GuessFreeSolver(
                     // Rule 1: Remaining unrevealed neighbors must all be mines
                     if (unrevealed.size == remainingMinesNeeded) {
                         for ((ur, uc) in unrevealed) {
-                            state[ur][uc] = 2
-                            progress = true
+                            if (state[ur][uc] == 0) {
+                                state[ur][uc] = 2
+                                progress = true
+                            }
                         }
                     }
                     // Rule 2: All required mines are flagged; all other neighbors are safe
                     else if (remainingMinesNeeded == 0) {
                         for ((ur, uc) in unrevealed) {
-                            revealCell(ur, uc)
-                            progress = true
+                            if (state[ur][uc] == 0) {
+                                revealCell(ur, uc)
+                                progress = true
+                            }
                         }
                     }
                 }
@@ -105,7 +129,7 @@ class GuessFreeSolver(
                 continue
             }
 
-            // Step 2: Set/subset reduction between frontier cells
+            // Step 2: Generalized pairwise overlap/subset reduction between frontier clues
             val frontier = mutableListOf<Triple<Int, Int, Int>>()
             val frontierNeighbors = mutableMapOf<Pair<Int, Int>, Set<Pair<Int, Int>>>()
 
@@ -140,31 +164,38 @@ class GuessFreeSolver(
                 val (r1, c1, rem1) = frontier[i]
                 val set1 = frontierNeighbors[r1 to c1] ?: continue
 
-                for (j in 0 until frontier.size) {
-                    if (i == j) continue
+                for (j in i + 1 until frontier.size) {
                     val (r2, c2, rem2) = frontier[j]
                     val set2 = frontierNeighbors[r2 to c2] ?: continue
+                    if (set1.none { it in set2 }) continue
 
-                    // If set1 is a subset of set2
-                    if (set2.containsAll(set1) && set2.size > set1.size) {
-                        val diff = set2 - set1
-                        val remDiff = rem2 - rem1
+                    val only2 = set2 - set1
+                    val only1 = set1 - set2
 
-                        if (remDiff == 0) {
-                            // All cells in diff are guaranteed safe
-                            for ((dr, dc) in diff) {
-                                if (state[dr][dc] == 0) {
-                                    revealCell(dr, dc)
-                                    progress = true
-                                }
+                    if (only2.isNotEmpty() && rem2 - rem1 == only2.size) {
+                        for ((mr, mc) in only2) {
+                            if (state[mr][mc] == 0) {
+                                state[mr][mc] = 2
+                                progress = true
                             }
-                        } else if (remDiff == diff.size) {
-                            // All cells in diff are guaranteed mines
-                            for ((dr, dc) in diff) {
-                                if (state[dr][dc] == 0) {
-                                    state[dr][dc] = 2
-                                    progress = true
-                                }
+                        }
+                        for ((sr, sc) in only1) {
+                            if (state[sr][sc] == 0) {
+                                revealCell(sr, sc)
+                                progress = true
+                            }
+                        }
+                    } else if (only1.isNotEmpty() && rem1 - rem2 == only1.size) {
+                        for ((mr, mc) in only1) {
+                            if (state[mr][mc] == 0) {
+                                state[mr][mc] = 2
+                                progress = true
+                            }
+                        }
+                        for ((sr, sc) in only2) {
+                            if (state[sr][sc] == 0) {
+                                revealCell(sr, sc)
+                                progress = true
                             }
                         }
                     }
@@ -177,7 +208,7 @@ class GuessFreeSolver(
                 continue
             }
 
-            // Step 3: Global remaining mine count deduction
+            // Step 3: Exact small-component coupled constraint solver (Tank)
             var totalFlagged = 0
             val allUnrevealed = mutableListOf<Pair<Int, Int>>()
             for (r in 0 until rows) {
@@ -188,8 +219,22 @@ class GuessFreeSolver(
                     }
                 }
             }
-
             val remainingMinesTotal = totalMines - totalFlagged
+
+            if (frontier.isNotEmpty()) {
+                progress = solveFrontierComponents(
+                    frontier = frontier,
+                    frontierNeighbors = frontierNeighbors,
+                    remainingMinesTotal = remainingMinesTotal,
+                    totalUnrevealedCount = allUnrevealed.size
+                )
+                if (progress) {
+                    revealedSafeCount = countRevealed()
+                    continue
+                }
+            }
+
+            // Step 4: Global remaining mine count deduction
             if (remainingMinesTotal == 0 && allUnrevealed.isNotEmpty()) {
                 for ((ur, uc) in allUnrevealed) {
                     revealCell(ur, uc)
@@ -207,7 +252,176 @@ class GuessFreeSolver(
             }
         }
 
-        return revealedSafeCount == totalSafeCells
+        val frontierCells = mutableSetOf<Pair<Int, Int>>()
+        val nonFrontierCells = mutableListOf<Pair<Int, Int>>()
+        if (revealedSafeCount < totalSafeCells) {
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    if (state[r][c] != 0) continue
+                    var touchesRevealed = false
+                    for (dr in -1..1) {
+                        for (dc in -1..1) {
+                            if (dr == 0 && dc == 0) continue
+                            val nr = r + dr
+                            val nc = c + dc
+                            if (nr in 0 until rows && nc in 0 until cols && state[nr][nc] == 1) {
+                                touchesRevealed = true
+                                break
+                            }
+                        }
+                        if (touchesRevealed) break
+                    }
+                    if (touchesRevealed) {
+                        frontierCells.add(r to c)
+                    } else {
+                        nonFrontierCells.add(r to c)
+                    }
+                }
+            }
+        }
+
+        return SolveReport(
+            isSolved = revealedSafeCount == totalSafeCells,
+            revealedSafeCount = revealedSafeCount,
+            totalSafeCells = totalSafeCells,
+            frontierUnrevealed = frontierCells.toList(),
+            nonFrontierUnrevealed = nonFrontierCells
+        )
+    }
+
+    private fun solveFrontierComponents(
+        frontier: List<Triple<Int, Int, Int>>,
+        frontierNeighbors: Map<Pair<Int, Int>, Set<Pair<Int, Int>>>,
+        remainingMinesTotal: Int,
+        totalUnrevealedCount: Int
+    ): Boolean {
+        val varToClues = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
+        frontier.forEachIndexed { clueIdx, (r, c, _) ->
+            val neighbors = frontierNeighbors[r to c].orEmpty()
+            for (cell in neighbors) {
+                varToClues.getOrPut(cell) { mutableListOf() }.add(clueIdx)
+            }
+        }
+
+        val visitedVars = mutableSetOf<Pair<Int, Int>>()
+        var deducedAny = false
+
+        for (startVar in varToClues.keys) {
+            if (!visitedVars.add(startVar)) continue
+
+            val compVars = mutableListOf<Pair<Int, Int>>()
+            val compClues = mutableSetOf<Int>()
+            val queue = ArrayDeque<Pair<Int, Int>>()
+            queue.add(startVar)
+
+            while (queue.isNotEmpty()) {
+                val cell = queue.removeFirst()
+                compVars.add(cell)
+                for (clueIdx in varToClues[cell].orEmpty()) {
+                    if (compClues.add(clueIdx)) {
+                        val (cr, cc, _) = frontier[clueIdx]
+                        for (n in frontierNeighbors[cr to cc].orEmpty()) {
+                            if (visitedVars.add(n)) {
+                                queue.add(n)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (compVars.size > 16 || compVars.isEmpty()) continue
+
+            val varIndex = compVars.withIndex().associate { (idx, cell) -> cell to idx }
+            val clueConstraints = compClues.map { clueIdx ->
+                val (cr, cc, rem) = frontier[clueIdx]
+                val indices = frontierNeighbors[cr to cc]!!.map { varIndex.getValue(it) }.toIntArray()
+                indices to rem
+            }
+
+            // Order variables by degree (most constrained first) for fast pruning
+            val orderedVars = (compVars.indices).sortedByDescending { idx ->
+                clueConstraints.count { (indices, _) -> idx in indices }
+            }.toIntArray()
+
+            val n = compVars.size
+            val assign = IntArray(n) { -1 }
+            val canBeSafe = BooleanArray(n)
+            val canBeMine = BooleanArray(n)
+            var solutionsFound = 0
+            var aborted = false
+            var nodesVisited = 0
+            val maxNodes = 4096
+            val coversAllUnrevealed = n == totalUnrevealedCount
+            val outsideCount = totalUnrevealedCount - n
+
+            fun constraintsPartialOk(): Boolean {
+                for ((indices, target) in clueConstraints) {
+                    var mines = 0
+                    var unknowns = 0
+                    for (idx in indices) {
+                        when (assign[idx]) {
+                            1 -> mines++
+                            -1 -> unknowns++
+                        }
+                    }
+                    if (mines > target || mines + unknowns < target) return false
+                }
+                return true
+            }
+
+            fun backtrack(depth: Int, minesSoFar: Int) {
+                if (aborted) return
+                nodesVisited++
+                if (nodesVisited > maxNodes) {
+                    aborted = true
+                    return
+                }
+                if (minesSoFar > remainingMinesTotal) return
+                val remainingVars = n - depth
+                if (coversAllUnrevealed && minesSoFar + remainingVars < remainingMinesTotal) return
+                if (!coversAllUnrevealed && minesSoFar + remainingVars + outsideCount < remainingMinesTotal) return
+
+                if (depth == n) {
+                    if (constraintsPartialOk()) {
+                        solutionsFound++
+                        for (i in 0 until n) {
+                            if (assign[i] == 1) canBeMine[i] = true else canBeSafe[i] = true
+                        }
+                    }
+                    return
+                }
+
+                val varIdx = orderedVars[depth]
+                // Try 0 (safe) and 1 (mine)
+                assign[varIdx] = 0
+                if (constraintsPartialOk()) {
+                    backtrack(depth + 1, minesSoFar)
+                }
+                assign[varIdx] = 1
+                if (constraintsPartialOk()) {
+                    backtrack(depth + 1, minesSoFar + 1)
+                }
+                assign[varIdx] = -1
+            }
+
+            backtrack(0, 0)
+            if (aborted || solutionsFound == 0) continue
+
+            for (i in 0 until n) {
+                val (vr, vc) = compVars[i]
+                if (state[vr][vc] != 0) continue
+                if (canBeMine[i] && !canBeSafe[i]) {
+                    state[vr][vc] = 2
+                    deducedAny = true
+                } else if (canBeSafe[i] && !canBeMine[i]) {
+                    revealCell(vr, vc)
+                    deducedAny = true
+                }
+            }
+            if (deducedAny) return true
+        }
+
+        return deducedAny
     }
 
     private fun revealCell(r: Int, c: Int) {

@@ -14,7 +14,8 @@ object GuessFreeBoardGenerator {
         safeRow: Int,
         safeCol: Int,
         difficulty: Difficulty,
-        existingBoard: List<List<Cell>>? = null
+        existingBoard: List<List<Cell>>? = null,
+        random: Random = Random.Default
     ): List<List<Cell>> {
         val rows = difficulty.rows
         val cols = difficulty.cols
@@ -41,30 +42,123 @@ object GuessFreeBoardGenerator {
             }
         }
 
-        val random = Random(System.currentTimeMillis())
-        var bestMineGrid: Array<BooleanArray>? = null
-        val maxAttempts = 150
-
-        for (attempt in 0 until maxAttempts) {
-            val candidateMines = Array(rows) { BooleanArray(cols) }
+        fun randomCandidateGrid(): Array<BooleanArray> {
+            val grid = Array(rows) { BooleanArray(cols) }
             availableCandidates.shuffle(random)
-
             for (i in 0 until totalMines) {
                 val (r, c) = availableCandidates[i]
-                candidateMines[r][c] = true
+                grid[r][c] = true
             }
+            return grid
+        }
 
-            bestMineGrid = candidateMines
+        fun cloneGrid(src: Array<BooleanArray>): Array<BooleanArray> =
+            Array(rows) { r -> src[r].clone() }
 
-            // Verify with GuessFreeSolver
-            val solver = GuessFreeSolver(rows, cols, totalMines, candidateMines)
-            if (solver.isSolvable(safeRow, safeCol)) {
+        var globalBestGrid: Array<BooleanArray>? = null
+        var globalBestReport: GuessFreeSolver.SolveReport? = null
+
+        // Phase 1: Fast random sampling (immediately succeeds for Beginner and most Intermediate boards)
+        val initialRandomSamples = if (totalMines <= 40) 60 else 25
+        for (attempt in 0 until initialRandomSamples) {
+            val candidateMines = randomCandidateGrid()
+            val report = GuessFreeSolver(rows, cols, totalMines, candidateMines)
+                .solveReport(safeRow, safeCol)
+            if (report.isSolved) {
                 return buildBoard(candidateMines, rows, cols, existingBoard)
+            }
+            if (globalBestReport == null || report.revealedSafeCount > globalBestReport.revealedSafeCount) {
+                globalBestGrid = candidateMines
+                globalBestReport = report
             }
         }
 
-        // If random trial reaches max attempts, return best candidate ensuring safe opening
-        return buildBoard(bestMineGrid ?: Array(rows) { BooleanArray(cols) }, rows, cols, existingBoard)
+        // Phase 2: Iterative frontier mine-swap repair until 100% logically solvable
+        val maxRestartRounds = 12
+        val maxSwapsPerRound = 240
+        var activeGrid = cloneGrid(globalBestGrid ?: randomCandidateGrid())
+        var activeReport = globalBestReport
+            ?: GuessFreeSolver(rows, cols, totalMines, activeGrid).solveReport(safeRow, safeCol)
+
+        for (round in 0 until maxRestartRounds) {
+            if (round > 0) {
+                // Start from a fresh random seed every alternate round, or perturb the global best
+                activeGrid = if (round % 2 == 1 || globalBestGrid == null) {
+                    randomCandidateGrid()
+                } else {
+                    cloneGrid(globalBestGrid!!)
+                }
+                activeReport = GuessFreeSolver(rows, cols, totalMines, activeGrid)
+                    .solveReport(safeRow, safeCol)
+                if (activeReport.isSolved) {
+                    return buildBoard(activeGrid, rows, cols, existingBoard)
+                }
+            }
+
+            var stagnantSwaps = 0
+            for (step in 0 until maxSwapsPerRound) {
+                val frontierMines = activeReport.frontierUnrevealed.filter { (r, c) -> activeGrid[r][c] }
+                val frontierSafe = activeReport.frontierUnrevealed.filter { (r, c) -> !activeGrid[r][c] }
+                val farMines = activeReport.nonFrontierUnrevealed.filter { (r, c) ->
+                    !excludedPositions.contains(r to c) && activeGrid[r][c]
+                }
+                val farSafe = activeReport.nonFrontierUnrevealed.filter { (r, c) ->
+                    !excludedPositions.contains(r to c) && !activeGrid[r][c]
+                }
+
+                // Prefer relocating a mine at the stuck frontier to break the ambiguity
+                val mineSourcePool = when {
+                    frontierMines.isNotEmpty() && (farMines.isEmpty() || random.nextInt(100) < 85) -> frontierMines
+                    farMines.isNotEmpty() -> farMines
+                    else -> emptyList()
+                }
+                val safeTargetPool = when {
+                    frontierSafe.isNotEmpty() && farSafe.isNotEmpty() -> {
+                        if (random.nextBoolean()) frontierSafe else farSafe
+                    }
+                    frontierSafe.isNotEmpty() -> frontierSafe
+                    farSafe.isNotEmpty() -> farSafe
+                    else -> emptyList()
+                }
+
+                if (mineSourcePool.isEmpty() || safeTargetPool.isEmpty()) break
+
+                val (mr, mc) = mineSourcePool[random.nextInt(mineSourcePool.size)]
+                val (sr, sc) = safeTargetPool[random.nextInt(safeTargetPool.size)]
+
+                activeGrid[mr][mc] = false
+                activeGrid[sr][sc] = true
+
+                val nextReport = GuessFreeSolver(rows, cols, totalMines, activeGrid)
+                    .solveReport(safeRow, safeCol)
+
+                if (nextReport.isSolved) {
+                    return buildBoard(activeGrid, rows, cols, existingBoard)
+                }
+
+                if (nextReport.revealedSafeCount > activeReport.revealedSafeCount) {
+                    activeReport = nextReport
+                    stagnantSwaps = 0
+                    if (nextReport.revealedSafeCount > (globalBestReport?.revealedSafeCount ?: -1)) {
+                        globalBestGrid = cloneGrid(activeGrid)
+                        globalBestReport = nextReport
+                    }
+                } else if (nextReport.revealedSafeCount == activeReport.revealedSafeCount && stagnantSwaps < 25) {
+                    // Allow occasional flat sideways moves to escape plateaus
+                    activeReport = nextReport
+                    stagnantSwaps++
+                } else {
+                    // Revert swap
+                    activeGrid[mr][mc] = true
+                    activeGrid[sr][sc] = false
+                    stagnantSwaps++
+                    if (stagnantSwaps >= 55) break
+                }
+            }
+        }
+
+        // Fallback to the highest-progress board seen (should not be reached under normal play)
+        return buildBoard(globalBestGrid ?: randomCandidateGrid(), rows, cols, existingBoard)
     }
 
     private fun buildBoard(

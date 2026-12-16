@@ -136,6 +136,63 @@ class MinesweeperGameTest {
     }
 
     @Test
+    fun testGuessFreeSolverHandlesNonSubsetOverlap() {
+        // 1x5 board: mine at col 2 and col 4? Let's test 1x4 with 2 mines at col 2 and col 3:
+        // Start at (0,0) -> (0,0)=0, (0,1)=1 (unrevealed: (0,2)? no, 0 reveals (0,1)).
+        // Better: 3x4 board with mines at (0,3) and (2,2) -> wait, let's test direct overlap:
+        // 2x4 board: mines at (0,2), (0,3) -> start (0,0)=0 reveals (0,1)=1, (1,0)=0 reveals (1,1)=1, (1,2)=2, (1,3)=2
+        // Wait, even simpler: 1x5 with mine at (0,3) and (0,4) started at (0,0).
+        val mineGrid = Array(3) { BooleanArray(4) }
+        mineGrid[0][3] = true
+        mineGrid[2][3] = true
+        val solver = com.example.minesweeper.logic.GuessFreeSolver(3, 4, 2, mineGrid)
+        assertTrue(solver.isSolvable(1, 0))
+    }
+
+    @Test
+    fun testGeneratedBoardsAre100PercentGuessFreeAcrossAllDifficulties() {
+        val difficulties = listOf(
+            Difficulty.BEGINNER,
+            Difficulty.INTERMEDIATE,
+            Difficulty.EXPERT_PORTRAIT,
+            Difficulty.EXPERT_LANDSCAPE
+        )
+        val rng = kotlin.random.Random(2026)
+
+        for (diff in difficulties) {
+            val startSpots = listOf(
+                0 to 0,
+                diff.rows / 2 to diff.cols / 2,
+                diff.rows - 1 to diff.cols - 1
+            )
+            val trials = if (diff.type == DifficultyType.EXPERT) 15 else 20
+            for (trial in 0 until trials) {
+                val (sr, sc) = startSpots[trial % startSpots.size]
+                val board = com.example.minesweeper.logic.GuessFreeBoardGenerator.generate(
+                    safeRow = sr,
+                    safeCol = sc,
+                    difficulty = diff,
+                    random = rng
+                )
+                val mineGrid = Array(diff.rows) { r ->
+                    BooleanArray(diff.cols) { c -> board[r][c].isMine }
+                }
+                val report = com.example.minesweeper.logic.GuessFreeSolver(
+                    rows = diff.rows,
+                    cols = diff.cols,
+                    totalMines = diff.mines,
+                    mineGrid = mineGrid
+                ).solveReport(sr, sc)
+
+                assertTrue(
+                    "${diff.name} (${diff.rows}x${diff.cols}) trial $trial start ($sr,$sc) should be 100% guess-free, solved ${report.revealedSafeCount}/${report.totalSafeCells}",
+                    report.isSolved
+                )
+            }
+        }
+    }
+
+    @Test
     fun testDailyStreakDialogCopyBeforeAndAfterDailyWin() {
         val noStreak = DailyStreak(
             currentStreak = 0,

@@ -160,7 +160,7 @@ class BoardgamesEngineTest {
 
     @Test
     fun testSudokuGeneratorProducesUniqueValidPuzzles() {
-        for (diff in listOf(SudokuDifficulty.EASY, SudokuDifficulty.MEDIUM, SudokuDifficulty.HARD)) {
+        for (diff in SudokuDifficulty.entries) {
             val board = SudokuGenerator.generatePuzzle(diff, seed = 99L)
             assertEquals(9, board.size)
             assertTrue(board.all { it.size == 9 })

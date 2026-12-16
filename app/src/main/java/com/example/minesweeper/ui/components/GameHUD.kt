@@ -55,9 +55,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.DigitalCounter
+import com.example.common.GameResetButton
 import com.example.common.GameStatus
 import com.example.common.RestartConfirmationDialog
-import com.example.common.SmileyButton
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
 import com.example.minesweeper.model.InteractionMode
@@ -86,6 +86,7 @@ fun GameHUD(
     onTogglePause: (() -> Unit)? = null,
     zoomScale: Float = 1f,
     onCycleZoom: (() -> Unit)? = null,
+    showTimer: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -187,14 +188,17 @@ fun GameHUD(
                     value = remainingMines,
                     testTag = "counter_mines"
                 )
-                SmileyButton(
+                GameResetButton(
                     status = status,
+                    isOledMode = isOledMode,
                     onClick = handleResetAction
                 )
-                DigitalCounter(
-                    value = timerSeconds,
-                    testTag = "counter_timer"
-                )
+                if (showTimer) {
+                    DigitalCounter(
+                        value = timerSeconds,
+                        testTag = "counter_timer"
+                    )
+                }
             }
 
             // Right: Zoom pill + Current difficulty indicator
@@ -313,27 +317,31 @@ fun GameHUD(
             }
 
             // Middle Row: Digital Mines Counter, Smiley Reset, Digital Timer
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 DigitalCounter(
                     value = remainingMines,
-                    testTag = "counter_mines"
+                    testTag = "counter_mines",
+                    modifier = Modifier.align(Alignment.CenterStart)
                 )
 
-                SmileyButton(
+                GameResetButton(
                     status = status,
-                    onClick = handleResetAction
+                    isOledMode = isOledMode,
+                    onClick = handleResetAction,
+                    modifier = Modifier.align(Alignment.Center)
                 )
 
-                DigitalCounter(
-                    value = timerSeconds,
-                    testTag = "counter_timer"
-                )
+                if (showTimer) {
+                    DigitalCounter(
+                        value = timerSeconds,
+                        testTag = "counter_timer",
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
+                }
             }
 
             // Sub Row: Active Difficulty, Zoom Chip & Dig/Flag Mode Toggle

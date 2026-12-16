@@ -98,6 +98,11 @@ fun SettingsDialog(
     showAppIconSelector: Boolean = false,
     selectedAppIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
     onSelectAppIcon: ((AppLauncherIcon) -> Unit)? = null,
+    isTimerEnabled: Boolean? = null,
+    onToggleTimer: ((Boolean) -> Unit)? = null,
+    isLeftCounterEnabled: Boolean? = null,
+    onToggleLeftCounter: ((Boolean) -> Unit)? = null,
+    leftCounterSettingTitle: String = "Show Counter",
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -362,6 +367,37 @@ fun SettingsDialog(
                     if (gameOptionsContent != null) {
                         gameOptionsContent()
                         hasPreviousSection = true
+                    }
+
+                    val hasTimerToggle = isTimerEnabled != null && onToggleTimer != null
+                    val hasLeftCounterToggle = isLeftCounterEnabled != null && onToggleLeftCounter != null
+                    if (hasTimerToggle || hasLeftCounterToggle) {
+                        if (hasPreviousSection) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        hasPreviousSection = true
+                        if (isTimerEnabled != null && onToggleTimer != null) {
+                            SettingsSwitchRow(
+                                title = "Show Timer",
+                                subtitle = null,
+                                checked = isTimerEnabled,
+                                onCheckedChange = onToggleTimer,
+                                titleColor = titleColor,
+                                subTextColor = subTextColor,
+                                switchTestTag = "game_timer_switch"
+                            )
+                        }
+                        if (isLeftCounterEnabled != null && onToggleLeftCounter != null) {
+                            SettingsSwitchRow(
+                                title = leftCounterSettingTitle,
+                                subtitle = null,
+                                checked = isLeftCounterEnabled,
+                                onCheckedChange = onToggleLeftCounter,
+                                titleColor = titleColor,
+                                subTextColor = subTextColor,
+                                switchTestTag = "game_left_counter_switch"
+                            )
+                        }
                     }
 
                     if (onToggleSingleTapAutoMove != null) {

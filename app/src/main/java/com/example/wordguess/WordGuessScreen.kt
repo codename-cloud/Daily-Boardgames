@@ -145,6 +145,9 @@ fun WordGuessScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_GUESS)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_GUESS)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val isDark = LocalIsDarkTheme.current
     val configuration = LocalConfiguration.current
@@ -225,6 +228,8 @@ fun WordGuessScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -427,6 +432,7 @@ fun WordGuessScreen(
                             else -> "Standard"
                         },
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome
@@ -456,14 +462,22 @@ fun WordGuessScreen(
         val subtitle = if (uiState.game.isHurdleMode) {
             val finalTries = (guesses - (WordGuessEngine.HURDLE_ROUNDS - 1)).coerceIn(1, 2)
             val tryWord = if (finalTries == 1) "try" else "tries"
-            "All 5 words solved in ${uiState.timerSeconds}s! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+            if (showTimer) {
+                "All 5 words solved in ${uiState.timerSeconds}s! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+            } else {
+                "All 5 words solved! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+            }
         } else {
-            "You solved ${uiState.game.targetWord} in $guesses $guessWord (${uiState.timerSeconds}s)."
+            if (showTimer) {
+                "You solved ${uiState.game.targetWord} in $guesses $guessWord (${uiState.timerSeconds}s)."
+            } else {
+                "You solved ${uiState.game.targetWord} in $guesses $guessWord."
+            }
         }
         ArcadeVictoryDialog(
             title = title,
             subtitle = subtitle,
-            isNewBest = uiState.isNewBestTime,
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -497,6 +511,13 @@ fun WordGuessScreen(
             showSoundAndHapticsSection = false,
             showFlagHapticsSection = false,
             showAppUpdatesOption = false,
+            isTimerEnabled = showTimer,
+            onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.WORD_GUESS, it) },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_GUESS, it)
+            },
+            leftCounterSettingTitle = "Show Guesses Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

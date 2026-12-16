@@ -145,6 +145,8 @@ fun SpiderScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.SPIDER_SOLITAIRE)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SPIDER_SOLITAIRE)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val boardBackground = rememberCardBoardBackground(
         felt = appSettings.spiderTableFelt,
@@ -189,6 +191,8 @@ fun SpiderScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -279,6 +283,7 @@ fun SpiderScreen(
                         gameTitle = "Spider Solitaire",
                         subtitle = game.suitMode.label,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome
@@ -323,8 +328,12 @@ fun SpiderScreen(
     } else if (uiState.showVictoryDialog) {
         ArcadeVictoryDialog(
             title = "Spider Cleared!",
-            subtitle = "Completed all 8 runs in ${uiState.timerSeconds}s (${game.moves} moves)!",
-            isNewBest = uiState.isNewBestTime,
+            subtitle = if (showTimer) {
+                "Completed all 8 runs in ${uiState.timerSeconds}s (${game.moves} moves)!"
+            } else {
+                "Completed all 8 runs in ${game.moves} moves!"
+            },
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -365,6 +374,15 @@ fun SpiderScreen(
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.SPIDER_SOLITAIRE, it)
             },
+            isTimerEnabled = showTimer,
+            onToggleTimer = {
+                AppSettingsStore.setTimerEnabled(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
+            leftCounterSettingTitle = "Show Moves Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

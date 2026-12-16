@@ -40,6 +40,7 @@ fun GameOverDialog(
     difficulty: Difficulty,
     isNewBestTime: Boolean,
     isOledMode: Boolean = false,
+    showTimer: Boolean = true,
     onPlayAgain: () -> Unit,
     onBackToHome: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -91,13 +92,17 @@ fun GameOverDialog(
             ) {
                 if (isWon) {
                     Text(
-                        text = "You cleared the ${difficulty.name} board in $timerSeconds seconds.",
+                        text = if (showTimer) {
+                            "You cleared the ${difficulty.name} board in $timerSeconds seconds."
+                        } else {
+                            "You cleared the ${difficulty.name} board!"
+                        },
                         fontSize = 15.sp,
                         color = colors.secondaryText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (isNewBestTime) {
+                    if (isNewBestTime && showTimer) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "NEW BEST TIME!",

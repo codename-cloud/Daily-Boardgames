@@ -141,7 +141,7 @@ internal fun AppSettingsFolderCard(
 @Composable
 internal fun SettingsSwitchRow(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     titleColor: Color,
@@ -167,11 +167,13 @@ internal fun SettingsSwitchRow(
                 fontSize = 15.sp,
                 color = if (enabled) titleColor else titleColor.copy(alpha = 0.5f)
             )
-            Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = if (enabled) subTextColor else subTextColor.copy(alpha = 0.6f)
-            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = if (enabled) subTextColor else subTextColor.copy(alpha = 0.6f)
+                )
+            }
         }
         Switch(
             checked = checked,

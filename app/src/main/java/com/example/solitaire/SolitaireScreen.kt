@@ -136,6 +136,8 @@ fun SolitaireScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.SOLITAIRE)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SOLITAIRE)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val boardBackground = rememberCardBoardBackground(
         felt = appSettings.solitaireTableFelt,
@@ -180,6 +182,8 @@ fun SolitaireScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -292,6 +296,7 @@ fun SolitaireScreen(
                         gameTitle = "Solitaire",
                         subtitle = game.drawMode.label,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
@@ -314,8 +319,12 @@ fun SolitaireScreen(
     } else if (uiState.showVictoryDialog) {
         ArcadeVictoryDialog(
             title = "Solitaire Cleared!",
-            subtitle = "Completed in ${uiState.timerSeconds}s with ${game.moves} moves!",
-            isNewBest = uiState.isNewBestTime,
+            subtitle = if (showTimer) {
+                "Completed in ${uiState.timerSeconds}s with ${game.moves} moves!"
+            } else {
+                "Completed in ${game.moves} moves!"
+            },
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -356,6 +365,15 @@ fun SolitaireScreen(
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.SOLITAIRE, it)
             },
+            isTimerEnabled = showTimer,
+            onToggleTimer = {
+                AppSettingsStore.setTimerEnabled(context, GameDestination.SOLITAIRE, it)
+            },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SOLITAIRE, it)
+            },
+            leftCounterSettingTitle = "Show Moves Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

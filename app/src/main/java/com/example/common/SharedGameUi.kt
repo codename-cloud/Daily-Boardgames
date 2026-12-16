@@ -130,6 +130,8 @@ fun ArcadeGameHUD(
     modifier: Modifier = Modifier,
     isPaused: Boolean = false,
     onTogglePause: (() -> Unit)? = null,
+    showTimer: Boolean = true,
+    showLeftCounter: Boolean = true,
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
@@ -235,20 +237,25 @@ fun ArcadeGameHUD(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(horizontal = 6.dp)
             ) {
-                DigitalCounter(
-                    value = leftCounterValue,
-                    testTag = leftCounterTag
-                )
+                if (showLeftCounter) {
+                    DigitalCounter(
+                        value = leftCounterValue,
+                        testTag = leftCounterTag
+                    )
+                }
 
-                SmileyButton(
+                GameResetButton(
                     status = status,
+                    isOledMode = isOledMode,
                     onClick = handleResetAction
                 )
 
-                DigitalCounter(
-                    value = timerSeconds,
-                    testTag = "counter_timer"
-                )
+                if (showTimer) {
+                    DigitalCounter(
+                        value = timerSeconds,
+                        testTag = "counter_timer"
+                    )
+                }
             }
 
             if (landscapeActionsContent != null) {
@@ -348,27 +355,33 @@ fun ArcadeGameHUD(
             }
 
             // Signature Minesweeper LED counters + Smiley reset button
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                DigitalCounter(
-                    value = leftCounterValue,
-                    testTag = leftCounterTag
-                )
+                if (showLeftCounter) {
+                    DigitalCounter(
+                        value = leftCounterValue,
+                        testTag = leftCounterTag,
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    )
+                }
 
-                SmileyButton(
+                GameResetButton(
                     status = status,
-                    onClick = handleResetAction
+                    isOledMode = isOledMode,
+                    onClick = handleResetAction,
+                    modifier = Modifier.align(Alignment.Center)
                 )
 
-                DigitalCounter(
-                    value = timerSeconds,
-                    testTag = "counter_timer"
-                )
+                if (showTimer) {
+                    DigitalCounter(
+                        value = timerSeconds,
+                        testTag = "counter_timer",
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
+                }
             }
 
             if (subRowContent != null) {
@@ -639,6 +652,7 @@ fun GamePausedOverlay(
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    showTimer: Boolean = true,
     onBackToHome: (() -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
@@ -696,17 +710,20 @@ fun GamePausedOverlay(
                     textAlign = TextAlign.Center
                 )
 
-                val infoLine = if (!subtitle.isNullOrBlank()) {
-                    "$subtitle • ${timerSeconds}s"
-                } else {
-                    "Elapsed Time: ${timerSeconds}s"
+                val infoLine = when {
+                    !subtitle.isNullOrBlank() && showTimer -> "$subtitle • ${timerSeconds}s"
+                    !subtitle.isNullOrBlank() -> subtitle
+                    showTimer -> "Elapsed Time: ${timerSeconds}s"
+                    else -> null
                 }
-                Text(
-                    text = infoLine,
-                    fontSize = 14.sp,
-                    color = colors.secondaryText,
-                    textAlign = TextAlign.Center
-                )
+                if (infoLine != null) {
+                    Text(
+                        text = infoLine,
+                        fontSize = 14.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 

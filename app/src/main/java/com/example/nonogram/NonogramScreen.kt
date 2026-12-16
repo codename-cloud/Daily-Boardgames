@@ -134,6 +134,9 @@ fun NonogramScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.NONOGRAM)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.NONOGRAM)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val isDark = LocalIsDarkTheme.current
     val accent = Color(0xFF10B981)
@@ -165,6 +168,8 @@ fun NonogramScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -485,6 +490,7 @@ fun NonogramScreen(
                         gameTitle = "Nonogram",
                         subtitle = uiState.difficulty.label,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
@@ -543,14 +549,17 @@ fun NonogramScreen(
                         )
                     }
                     Text(
-                        text = "Solved ${uiState.difficulty.label} in ${uiState.timerSeconds}s" +
-                            if (uiState.checkMistakes) " with ${uiState.mistakes} mistakes." else ".",
+                        text = (if (showTimer) {
+                            "Solved ${uiState.difficulty.label} in ${uiState.timerSeconds}s"
+                        } else {
+                            "Solved ${uiState.difficulty.label}"
+                        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} mistakes." else ".",
                         fontSize = 14.5.sp,
                         color = colors.secondaryText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (uiState.isNewBestTime) {
+                    if (showTimer && uiState.isNewBestTime) {
                         Text(
                             text = "🏆 NEW BEST TIME! 🏆",
                             color = Color(0xFF60A5FA),
@@ -596,6 +605,13 @@ fun NonogramScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            isTimerEnabled = showTimer,
+            onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.NONOGRAM, it) },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.NONOGRAM, it)
+            },
+            leftCounterSettingTitle = "Show Remaining Squares Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

@@ -129,6 +129,8 @@ fun FreeCellScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.FREECELL)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.FREECELL)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val boardBackground = rememberCardBoardBackground(
         felt = appSettings.freecellTableFelt,
@@ -173,6 +175,8 @@ fun FreeCellScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -262,6 +266,7 @@ fun FreeCellScreen(
                         gameTitle = "FreeCell",
                         subtitle = "Deal #${game.dealNumber}",
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
@@ -284,8 +289,12 @@ fun FreeCellScreen(
     } else if (uiState.showVictoryDialog) {
         ArcadeVictoryDialog(
             title = "FreeCell Cleared!",
-            subtitle = "Solved Deal #${game.dealNumber} in ${uiState.timerSeconds}s (${game.moves} moves).",
-            isNewBest = uiState.isNewBestTime,
+            subtitle = if (showTimer) {
+                "Solved Deal #${game.dealNumber} in ${uiState.timerSeconds}s (${game.moves} moves)."
+            } else {
+                "Solved Deal #${game.dealNumber} in ${game.moves} moves."
+            },
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -322,6 +331,15 @@ fun FreeCellScreen(
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.FREECELL, it)
             },
+            isTimerEnabled = showTimer,
+            onToggleTimer = {
+                AppSettingsStore.setTimerEnabled(context, GameDestination.FREECELL, it)
+            },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.FREECELL, it)
+            },
+            leftCounterSettingTitle = "Show Moves Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

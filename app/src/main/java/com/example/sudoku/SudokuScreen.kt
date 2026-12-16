@@ -128,6 +128,9 @@ fun SudokuScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.SUDOKU)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SUDOKU)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val isDark = LocalIsDarkTheme.current
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -158,6 +161,8 @@ fun SudokuScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -512,6 +517,7 @@ fun SudokuScreen(
                         gameTitle = "Sudoku",
                         subtitle = uiState.difficulty.label,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
@@ -534,8 +540,12 @@ fun SudokuScreen(
     } else if (uiState.showVictoryDialog) {
         ArcadeVictoryDialog(
             title = "Sudoku Solved!",
-            subtitle = "Completed ${uiState.difficulty.label} in ${uiState.timerSeconds}s with ${uiState.mistakes} mistakes.",
-            isNewBest = uiState.isNewBestTime,
+            subtitle = if (showTimer) {
+                "Completed ${uiState.difficulty.label} in ${uiState.timerSeconds}s with ${uiState.mistakes} mistakes."
+            } else {
+                "Completed ${uiState.difficulty.label} with ${uiState.mistakes} mistakes."
+            },
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
@@ -549,6 +559,13 @@ fun SudokuScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            isTimerEnabled = showTimer,
+            onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.SUDOKU, it) },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SUDOKU, it)
+            },
+            leftCounterSettingTitle = "Show Remaining Cells Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

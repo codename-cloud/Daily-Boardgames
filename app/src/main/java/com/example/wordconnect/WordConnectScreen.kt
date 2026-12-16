@@ -170,6 +170,9 @@ fun WordConnectScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_CONNECT)
+    val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_CONNECT)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
     val isDark = LocalIsDarkTheme.current
     val configuration = LocalConfiguration.current
@@ -232,6 +235,8 @@ fun WordConnectScreen(
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
                 isPaused = uiState.isPaused,
+                showTimer = showTimer,
+                showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.loadCurrentPuzzle() },
@@ -403,6 +408,7 @@ fun WordConnectScreen(
                         gameTitle = "Word Connect",
                         subtitle = puzzleMetaLabel,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome
@@ -425,8 +431,12 @@ fun WordConnectScreen(
         val wordCount = uiState.game.puzzle.targetWords.size
         ArcadeVictoryDialog(
             title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
-            subtitle = "You solved all $wordCount words in ${uiState.timerSeconds}s.",
-            isNewBest = uiState.isNewBestTime,
+            subtitle = if (showTimer) {
+                "You solved all $wordCount words in ${uiState.timerSeconds}s."
+            } else {
+                "You solved all $wordCount words!"
+            },
+            isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.loadCurrentPuzzle() },
             onBackToHome = {
@@ -454,6 +464,13 @@ fun WordConnectScreen(
             showSoundAndHapticsSection = false,
             showFlagHapticsSection = false,
             showAppUpdatesOption = false,
+            isTimerEnabled = showTimer,
+            onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.WORD_CONNECT, it) },
+            isLeftCounterEnabled = showLeftCounter,
+            onToggleLeftCounter = {
+                AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_CONNECT, it)
+            },
+            leftCounterSettingTitle = "Show Words Remaining Counter",
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true

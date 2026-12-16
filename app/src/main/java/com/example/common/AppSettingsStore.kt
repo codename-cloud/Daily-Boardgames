@@ -90,8 +90,14 @@ data class AppSettings(
     val minesweeperDimSatisfiedNumbers: Boolean = true,
     val minesweeperOverFlagWarning: Boolean = true,
     val minesweeperHighlightNeighbors: Boolean = true,
-    val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION
+    val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
+    val timerEnabledGames: Set<GameDestination> = GameDestination.entries.toSet(),
+    val leftCounterEnabledGames: Set<GameDestination> = GameDestination.entries.toSet()
 ) {
+    fun isTimerEnabled(game: GameDestination): Boolean = game in timerEnabledGames
+
+    fun isLeftCounterEnabled(game: GameDestination): Boolean =
+        game == GameDestination.MINESWEEPER || game in leftCounterEnabledGames
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
         ThemeMode.SYSTEM -> systemDark
         ThemeMode.LIGHT -> false
@@ -282,7 +288,14 @@ object AppSettingsStore {
                 )
             } catch (_: Exception) {
                 AppLauncherIcon.MEDALLION
-            }
+            },
+            timerEnabledGames = GameDestination.entries.filter { dest ->
+                prefs.getBoolean(timerEnabledPrefKey(dest), true)
+            }.toSet(),
+            leftCounterEnabledGames = GameDestination.entries.filter { dest ->
+                dest == GameDestination.MINESWEEPER ||
+                    prefs.getBoolean(leftCounterEnabledPrefKey(dest), true)
+            }.toSet()
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
@@ -318,6 +331,12 @@ object AppSettingsStore {
 
     private fun dailyWinsPrefKey(game: GameDestination): String =
         "daily_wins_include_${game.name.lowercase()}"
+
+    private fun timerEnabledPrefKey(game: GameDestination): String =
+        "timer_enabled_${game.name.lowercase()}"
+
+    private fun leftCounterEnabledPrefKey(game: GameDestination): String =
+        "left_counter_enabled_${game.name.lowercase()}"
 
     fun setGithubRepo(context: Context, repoInput: String): String {
         init(context)
@@ -607,6 +626,23 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("minesweeper_highlight_neighbors", enabled).apply()
         _settings.update { it.copy(minesweeperHighlightNeighbors = enabled) }
+    }
+
+    fun setTimerEnabled(context: Context, game: GameDestination, enabled: Boolean) {
+        init(context)
+        val current = _settings.value.timerEnabledGames
+        val updated = if (enabled) current + game else current - game
+        prefs.edit().putBoolean(timerEnabledPrefKey(game), enabled).apply()
+        _settings.update { it.copy(timerEnabledGames = updated) }
+    }
+
+    fun setLeftCounterEnabled(context: Context, game: GameDestination, enabled: Boolean) {
+        if (game == GameDestination.MINESWEEPER) return
+        init(context)
+        val current = _settings.value.leftCounterEnabledGames
+        val updated = if (enabled) current + game else current - game
+        prefs.edit().putBoolean(leftCounterEnabledPrefKey(game), enabled).apply()
+        _settings.update { it.copy(leftCounterEnabledGames = updated) }
     }
 
     fun getDailyStreak(game: GameDestination): DailyStreak {

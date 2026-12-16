@@ -108,6 +108,7 @@ fun MinesweeperScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val showTimer = appSettings.isTimerEnabled(GameDestination.MINESWEEPER)
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && uiState.isOledMode
 
@@ -167,6 +168,7 @@ fun MinesweeperScreen(
                     isSoundEnabled = uiState.isSoundEnabled,
                     isOledMode = uiState.isOledMode,
                     isPaused = uiState.isPaused,
+                    showTimer = showTimer,
                     onTogglePause = { viewModel.togglePause() },
                     zoomScale = boardZoomScale,
                     onCycleZoom = { boardZoomScale = nextZoomScale },
@@ -219,6 +221,7 @@ fun MinesweeperScreen(
                         gameTitle = "Minesweeper",
                         subtitle = uiState.difficulty.name,
                         timerSeconds = uiState.timerSeconds,
+                        showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
@@ -245,8 +248,12 @@ fun MinesweeperScreen(
         if (uiState.status == GameStatus.WON) {
             ArcadeVictoryDialog(
                 title = "Victory!",
-                subtitle = "You cleared the ${uiState.difficulty.name} board in ${uiState.timerSeconds}s.",
-                isNewBest = uiState.isNewBestTime,
+                subtitle = if (showTimer) {
+                    "You cleared the ${uiState.difficulty.name} board in ${uiState.timerSeconds}s."
+                } else {
+                    "You cleared the ${uiState.difficulty.name} board!"
+                },
+                isNewBest = showTimer && uiState.isNewBestTime,
                 isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false
@@ -267,6 +274,7 @@ fun MinesweeperScreen(
                 difficulty = uiState.difficulty,
                 isNewBestTime = uiState.isNewBestTime,
                 isOledMode = uiState.isOledMode,
+                showTimer = showTimer,
                 onPlayAgain = {
                     showGameOverDialog = false
                     viewModel.startNewGame()
@@ -295,6 +303,8 @@ fun MinesweeperScreen(
             onSelectHapticStrength = { viewModel.setHapticStrength(it) },
             onTestFlagHaptic = { viewModel.testFlagHaptic() },
             showFlagHapticsSection = true,
+            isTimerEnabled = showTimer,
+            onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.MINESWEEPER, it) },
             onOpenTutorial = {
                 viewModel.showHapticSettingsDialog(false)
                 showTutorialDialog = true

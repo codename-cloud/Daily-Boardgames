@@ -1,5 +1,6 @@
 package com.example.common
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,9 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
@@ -41,7 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +64,9 @@ import com.example.cards.PlayingCardView
 import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.home.GameDestination
+import com.example.minesweeper.model.InteractionMode
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
+import com.example.minesweeper.ui.components.MinesweeperModeTogglePill
 import com.example.nonogram.NonogramCrossIcon
 import com.example.nonogram.NonogramFillIcon
 import com.example.nonogram.NonogramSecondaryActionButton
@@ -515,9 +527,9 @@ private fun TutorialIllustration(
     when (visualType) {
         TutorialVisualType.MINE_UNCOVER -> MiniMinesGrid(
             cells = listOf(
-                listOf(" ", " ", " "),
-                listOf(" ", "1", "2"),
-                listOf(" ", "1", " ")
+                listOf(MiniMineCell.COVERED, MiniMineCell.NUMBER_1, MiniMineCell.REVEALED_EMPTY),
+                listOf(MiniMineCell.COVERED, MiniMineCell.NUMBER_2, MiniMineCell.REVEALED_EMPTY),
+                listOf(MiniMineCell.COVERED, MiniMineCell.NUMBER_1, MiniMineCell.REVEALED_EMPTY)
             ),
             highlightCenter = true,
             isOledMode = isOledMode,
@@ -526,10 +538,11 @@ private fun TutorialIllustration(
 
         TutorialVisualType.MINE_NUMBERS -> MiniMinesGrid(
             cells = listOf(
-                listOf("🚩", " ", " "),
-                listOf(" ", "1", " "),
-                listOf(" ", " ", " ")
+                listOf(MiniMineCell.FLAG, MiniMineCell.COVERED, MiniMineCell.COVERED),
+                listOf(MiniMineCell.COVERED, MiniMineCell.NUMBER_1, MiniMineCell.COVERED),
+                listOf(MiniMineCell.COVERED, MiniMineCell.COVERED, MiniMineCell.COVERED)
             ),
+            highlightCenter = true,
             highlightNeighbors = true,
             isOledMode = isOledMode,
             isDark = isDark
@@ -537,62 +550,70 @@ private fun TutorialIllustration(
 
         TutorialVisualType.MINE_FLAG -> Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            MinesweeperModeTogglePill(
+                currentMode = InteractionMode.FLAG,
+                isOledMode = isOledMode
+            )
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (isOledMode) Color(0xFF111827) else Color(0xFF1E293B))
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "⛏️ DIG",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                MiniMineTile(
+                    cell = MiniMineCell.COVERED,
+                    isOledMode = isOledMode,
+                    isDark = isDark,
+                    standalone = true
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFDC2626))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        MinesweeperFlagIcon(
-                            color = Color.White,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Text(
-                            text = "FLAG",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniMineTile(" ", isOledMode = isOledMode, isDark = isDark)
-                Text("→", color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterVertically))
-                MiniMineTile("🚩", isOledMode = isOledMode, isDark = isDark)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(16.dp)
+                )
+                MiniMineTile(
+                    cell = MiniMineCell.FLAG,
+                    isOledMode = isOledMode,
+                    isDark = isDark,
+                    standalone = true
+                )
             }
         }
 
-        TutorialVisualType.MINE_CHORD -> MiniMinesGrid(
-            cells = listOf(
-                listOf("🚩", "✨", " "),
-                listOf(" ", "2", "🚩"),
-                listOf("✨", "✨", " ")
-            ),
-            highlightCenter = true,
-            isOledMode = isOledMode,
-            isDark = isDark
-        )
+        TutorialVisualType.MINE_CHORD -> Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MiniMinesGrid(
+                cells = listOf(
+                    listOf(MiniMineCell.FLAG, MiniMineCell.COVERED, MiniMineCell.COVERED),
+                    listOf(MiniMineCell.COVERED, MiniMineCell.NUMBER_2, MiniMineCell.FLAG),
+                    listOf(MiniMineCell.COVERED, MiniMineCell.COVERED, MiniMineCell.COVERED)
+                ),
+                cellSize = 24.dp,
+                highlightCenter = true,
+                isOledMode = isOledMode,
+                isDark = isDark
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+            MiniMinesGrid(
+                cells = listOf(
+                    listOf(MiniMineCell.FLAG, MiniMineCell.NUMBER_2, MiniMineCell.NUMBER_1),
+                    listOf(MiniMineCell.NUMBER_1, MiniMineCell.NUMBER_2, MiniMineCell.FLAG),
+                    listOf(MiniMineCell.REVEALED_EMPTY, MiniMineCell.NUMBER_1, MiniMineCell.NUMBER_1)
+                ),
+                cellSize = 24.dp,
+                highlightCenter = true,
+                isOledMode = isOledMode,
+                isDark = isDark
+            )
+        }
 
         TutorialVisualType.SOL_FOUNDATIONS -> Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -607,14 +628,13 @@ private fun TutorialIllustration(
                 modifier = Modifier.width(42.dp)
             )
             EmptyCardSlot(
-                label = "♣",
+                label = "A",
                 isOledMode = isOledMode,
                 modifier = Modifier.width(42.dp)
             )
             EmptyCardSlot(
-                label = "♦",
+                label = "A",
                 isOledMode = isOledMode,
-                tint = Color(0xFFEF4444).copy(alpha = 0.7f),
                 modifier = Modifier.width(42.dp)
             )
         }
@@ -654,9 +674,15 @@ private fun TutorialIllustration(
         ) {
             PlayingCardView(
                 card = PlayingCard(Suit.SPADES, Rank.ACE, isFaceUp = false),
+                cardBackTheme = CardBackTheme.BLUE,
                 modifier = Modifier.width(44.dp)
             )
-            Text("→", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
             Box(modifier = Modifier.width(68.dp)) {
                 PlayingCardView(
                     card = PlayingCard(Suit.DIAMONDS, Rank.FOUR),
@@ -736,7 +762,12 @@ private fun TutorialIllustration(
                         .width(44.dp)
                 )
             }
-            Text("→", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
             PlayingCardView(
                 card = PlayingCard(Suit.HEARTS, Rank.TEN),
                 modifier = Modifier.width(44.dp)
@@ -782,7 +813,12 @@ private fun TutorialIllustration(
                         .width(42.dp)
                 )
             }
-            Text("→", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
             PlayingCardView(
                 card = PlayingCard(Suit.SPADES, Rank.EIGHT),
                 modifier = Modifier.width(42.dp)
@@ -798,7 +834,12 @@ private fun TutorialIllustration(
                 cardBackTheme = CardBackTheme.PURPLE,
                 modifier = Modifier.width(42.dp)
             )
-            Text("→", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PlayingCardView(card = PlayingCard(Suit.SPADES, Rank.NINE), modifier = Modifier.width(34.dp))
                 PlayingCardView(card = PlayingCard(Suit.SPADES, Rank.FOUR), modifier = Modifier.width(34.dp))
@@ -839,32 +880,37 @@ private fun TutorialIllustration(
             isDark = isDark
         )
 
-        TutorialVisualType.SUDOKU_NOTES -> Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (isOledMode) Color(0xFF0F172A) else if (isDark) Color(0xFF1E293B) else Color.White)
-                .border(1.5.dp, accent, RoundedCornerShape(6.dp))
-                .padding(4.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val notes = setOf(2, 4, 7)
-                for (r in 0 until 3) {
-                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                        for (c in 0 until 3) {
-                            val d = r * 3 + c + 1
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (d in notes) {
-                                    Text(
-                                        text = d.toString(),
-                                        color = if (isOledMode || isDark) Color(0xFF94A3B8) else Color(0xFF475569),
-                                        fontSize = 11.sp,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Medium
-                                    )
+        TutorialVisualType.SUDOKU_NOTES -> {
+            val cellBg = if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
+            val cellBorder = if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
+            val noteColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(cellBg)
+                    .border(2.dp, cellBorder, RoundedCornerShape(6.dp))
+                    .padding(4.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val notes = setOf(2, 4, 7)
+                    for (r in 0 until 3) {
+                        Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                            for (c in 0 until 3) {
+                                val d = r * 3 + c + 1
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (d in notes) {
+                                        Text(
+                                            text = d.toString(),
+                                            color = noteColor,
+                                            fontSize = 11.sp,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -877,17 +923,36 @@ private fun TutorialIllustration(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val effectiveOled = isDark && isOledMode
+            val keyBg = when {
+                effectiveOled -> Color(0xFF1D222B)
+                isDark -> Color(0xFF1E293B)
+                else -> Color.White
+            }
+            val keyBorder = when {
+                effectiveOled -> Color(0xFF334155)
+                isDark -> Color(0xFF475569)
+                else -> Color(0xFF94A3B8)
+            }
+            val keyTextColor = if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("1", "2", "3", "4").forEach { digit ->
                     Box(
                         modifier = Modifier
                             .size(width = 34.dp, height = 34.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (isOledMode) Color(0xFF1D222B) else Color(0xFF1E293B))
-                            .border(1.dp, Color(0xFF334155), RoundedCornerShape(6.dp)),
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(keyBg)
+                            .border(1.dp, keyBorder, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(digit, color = Color(0xFF60A5FA), fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(
+                            text = digit,
+                            color = keyTextColor,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
                     }
                 }
             }
@@ -899,18 +964,24 @@ private fun TutorialIllustration(
         }
 
         TutorialVisualType.WORD_GUESS_GRID -> MiniWordGuessRow(
-            letters = listOf('C' to null, 'R' to null, 'A' to null, 'N' to null, 'E' to null),
+            letters = listOf(
+                'C' to MiniWordGuessEval.TYPED,
+                'R' to MiniWordGuessEval.TYPED,
+                'A' to MiniWordGuessEval.TYPED,
+                'N' to MiniWordGuessEval.TYPED,
+                'E' to MiniWordGuessEval.TYPED
+            ),
             isOledMode = isOledMode,
             isDark = isDark
         )
 
         TutorialVisualType.WORD_GUESS_GREEN -> MiniWordGuessRow(
             letters = listOf(
-                'W' to Color(0xFF16A34A),
-                'E' to Color(0xFF64748B),
-                'A' to Color(0xFF64748B),
-                'R' to Color(0xFF64748B),
-                'Y' to Color(0xFF64748B)
+                'W' to MiniWordGuessEval.CORRECT,
+                'E' to MiniWordGuessEval.ABSENT,
+                'A' to MiniWordGuessEval.ABSENT,
+                'R' to MiniWordGuessEval.ABSENT,
+                'Y' to MiniWordGuessEval.ABSENT
             ),
             isOledMode = isOledMode,
             isDark = isDark
@@ -918,11 +989,11 @@ private fun TutorialIllustration(
 
         TutorialVisualType.WORD_GUESS_YELLOW -> MiniWordGuessRow(
             letters = listOf(
-                'P' to Color(0xFF64748B),
-                'I' to Color(0xFFCA8A04),
-                'L' to Color(0xFF64748B),
-                'L' to Color(0xFF64748B),
-                'S' to Color(0xFF64748B)
+                'P' to MiniWordGuessEval.ABSENT,
+                'I' to MiniWordGuessEval.PRESENT,
+                'L' to MiniWordGuessEval.ABSENT,
+                'L' to MiniWordGuessEval.ABSENT,
+                'S' to MiniWordGuessEval.ABSENT
             ),
             isOledMode = isOledMode,
             isDark = isDark
@@ -930,22 +1001,48 @@ private fun TutorialIllustration(
 
         TutorialVisualType.WORD_GUESS_KEYBOARD -> Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            val effectiveOled = isDark && isOledMode
+            val defaultKeyBg = when {
+                effectiveOled -> Color(0xFF272B36)
+                isDark -> Color(0xFF475569)
+                else -> Color(0xFFCBD5E1)
+            }
+            val absentKeyBg = when {
+                effectiveOled -> Color(0xFF13161C)
+                isDark -> Color(0xFF1E293B)
+                else -> Color(0xFF64748B)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf('Q' to null, 'W' to Color(0xFF16A34A), 'E' to Color(0xFF64748B), 'R' to Color(0xFFCA8A04), 'T' to null).forEach { (ch, color) ->
+                listOf(
+                    'Q' to MiniWordGuessEval.TYPED,
+                    'W' to MiniWordGuessEval.CORRECT,
+                    'E' to MiniWordGuessEval.ABSENT,
+                    'R' to MiniWordGuessEval.PRESENT,
+                    'T' to MiniWordGuessEval.TYPED
+                ).forEach { (ch, eval) ->
+                    val keyBg = when (eval) {
+                        MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
+                        MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                        MiniWordGuessEval.ABSENT -> absentKeyBg
+                        MiniWordGuessEval.TYPED -> defaultKeyBg
+                    }
+                    val textColor = when {
+                        eval != MiniWordGuessEval.TYPED -> Color.White
+                        isDark -> Color.White
+                        else -> Color(0xFF0F172A)
+                    }
                     Box(
                         modifier = Modifier
-                            .size(width = 28.dp, height = 30.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(
-                                color ?: if (isOledMode) Color(0xFF1F242D) else if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
-                            ),
+                            .size(width = 28.dp, height = 32.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(keyBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = ch.toString(),
-                            color = if (color != null || isDark || isOledMode) Color.White else Color(0xFF0F172A),
+                            color = textColor,
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
@@ -960,6 +1057,18 @@ private fun TutorialIllustration(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val effectiveOled = isDark && isOledMode
+            val wheelBg = when {
+                effectiveOled -> Color(0xFF0E131D)
+                isDark -> Color(0xFF1E293B).copy(alpha = 0.92f)
+                else -> Color.White.copy(alpha = 0.94f)
+            }
+            val wheelBorder = when {
+                effectiveOled -> Color(0xFF283548)
+                isDark -> Color(0xFF334155)
+                else -> Color(0xFFCBD5E1)
+            }
+
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -977,40 +1086,74 @@ private fun TutorialIllustration(
             }
             Box(
                 modifier = Modifier
-                    .size(84.dp)
+                    .size(98.dp)
                     .clip(CircleShape)
-                    .background(if (isOledMode) Color(0xFF111827) else if (isDark) Color(0xFF1E293B) else Color.White)
-                    .border(1.5.dp, Color(0xFF475569), CircleShape)
-                    .padding(8.dp),
+                    .background(wheelBg)
+                    .border(2.dp, wheelBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.size(66.dp)
-                ) {
-                    Text("S", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("T", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                        Text("R", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val top = Offset(size.width * 0.50f, size.height * 0.19f)
+                    val left = Offset(size.width * 0.19f, size.height * 0.50f)
+                    val bottom = Offset(size.width * 0.50f, size.height * 0.81f)
+                    val right = Offset(size.width * 0.81f, size.height * 0.50f)
+                    val path = Path().apply {
+                        moveTo(top.x, top.y)
+                        lineTo(left.x, left.y)
+                        lineTo(bottom.x, bottom.y)
+                        lineTo(right.x, right.y)
                     }
-                    Text("A", color = accent, fontFamily = OutfitFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    drawPath(
+                        path = path,
+                        color = accent.copy(alpha = 0.72f),
+                        style = Stroke(
+                            width = 4.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
                 }
+
+                val nodes = listOf(
+                    Alignment.TopCenter to "S",
+                    Alignment.CenterStart to "T",
+                    Alignment.BottomCenter to "A",
+                    Alignment.CenterEnd to "R"
+                )
+                nodes.forEach { (align, letter) ->
+                    Box(
+                        modifier = Modifier
+                            .align(align)
+                            .padding(5.dp)
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = letter,
+                            color = Color.White,
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF16A34A)),
+                        .background(Color(0xFF16A34A))
+                        .border(1.5.dp, Color.White.copy(alpha = 0.92f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
@@ -1041,12 +1184,31 @@ private fun TutorialIllustration(
         }
 
         TutorialVisualType.WC_BONUS -> Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ArcadePillButton(label = "📖 3 Bonus", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
-            Text("→", color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            ArcadePillButton(label = "💡 +1 Hint", selected = true, isOledMode = isOledMode, accentColor = Color(0xFFF59E0B), onClick = {})
+            TutorialWheelButtonPreview(
+                icon = Icons.Default.MenuBook,
+                label = "Bonus Words",
+                badgeText = "3",
+                accent = accent,
+                isDark = isDark,
+                isOledMode = isOledMode
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            TutorialWheelButtonPreview(
+                icon = Icons.Default.Lightbulb,
+                label = "Hint Earned",
+                badgeText = "+1",
+                accent = accent,
+                isDark = isDark,
+                isOledMode = isOledMode
+            )
         }
 
         TutorialVisualType.WC_HINTS -> Row(
@@ -1056,18 +1218,22 @@ private fun TutorialIllustration(
             TutorialWheelButtonPreview(
                 icon = Icons.Default.Shuffle,
                 label = "Shuffle",
+                accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
             )
             TutorialWheelButtonPreview(
                 icon = Icons.Default.Lightbulb,
                 label = "Hint",
+                badgeText = "2",
+                accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
             )
             TutorialWheelButtonPreview(
                 icon = Icons.Default.SkipNext,
                 label = "Skip",
+                accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
             )
@@ -1162,40 +1328,69 @@ private fun TutorialIllustration(
 private fun TutorialWheelButtonPreview(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
+    badgeText: String? = null,
+    accent: Color = Color(0xFF0284C7),
     isDark: Boolean,
     isOledMode: Boolean
 ) {
+    val effectiveOled = isDark && isOledMode
     val bg = when {
-        isOledMode -> Color(0xFF141821)
+        effectiveOled -> Color(0xFF141821)
         isDark -> Color(0xFF1E293B)
         else -> Color.White
     }
     val borderColor = when {
-        isOledMode -> Color(0xFF2D3748)
+        effectiveOled -> Color(0xFF2D3748)
         isDark -> Color(0xFF334155)
         else -> Color(0xFFCBD5E1)
     }
-    val iconTint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
-    val labelColor = if (isDark || isOledMode) Color(0xFFCBD5E1) else Color(0xFF475569)
+    val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
+    val labelColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(bg)
-                .border(1.5.dp, borderColor, CircleShape),
+            modifier = Modifier.size(54.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = iconTint,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .border(1.5.dp, borderColor, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            if (badgeText != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(accent)
+                        .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = Color.White,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
         Text(
             text = label,
@@ -1214,23 +1409,25 @@ private fun MiniCrosswordCell(
     isDark: Boolean,
     isOledMode: Boolean
 ) {
+    val effectiveOled = isDark && isOledMode
+    val tileBg = when {
+        filled -> accent
+        effectiveOled -> Color(0xFF141821)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White.copy(alpha = 0.92f)
+    }
+    val tileBorder = when {
+        filled -> accent
+        effectiveOled -> Color(0xFF334155)
+        isDark -> Color(0xFF475569)
+        else -> Color(0xFF94A3B8)
+    }
     Box(
         modifier = Modifier
             .size(28.dp)
             .clip(RoundedCornerShape(5.dp))
-            .background(
-                when {
-                    filled -> accent
-                    isOledMode -> Color(0xFF141821)
-                    isDark -> Color(0xFF1E293B)
-                    else -> Color.White
-                }
-            )
-            .border(
-                1.2.dp,
-                if (filled) accent else Color(0xFF64748B),
-                RoundedCornerShape(5.dp)
-            ),
+            .background(tileBg)
+            .border(1.25.dp, tileBorder, RoundedCornerShape(5.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (filled) {
@@ -1245,23 +1442,58 @@ private fun MiniCrosswordCell(
     }
 }
 
+private enum class MiniWordGuessEval {
+    TYPED,
+    CORRECT,
+    PRESENT,
+    ABSENT
+}
+
 @Composable
 private fun MiniWordGuessRow(
-    letters: List<Pair<Char, Color?>>,
+    letters: List<Pair<Char, MiniWordGuessEval>>,
     isOledMode: Boolean,
     isDark: Boolean
 ) {
+    val effectiveOled = isDark && isOledMode
+    val absentBg = when {
+        effectiveOled -> Color(0xFF1F242D)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFF64748B)
+    }
+    val emptyBg = when {
+        effectiveOled -> Color(0xFF0A0A0A)
+        isDark -> Color(0xFF0F172A)
+        else -> Color(0xFFF8FAFC)
+    }
+
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        letters.forEach { (ch, tileColor) ->
-            val bg = tileColor ?: if (isOledMode) Color(0xFF0A0A0A) else if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
-            val border = tileColor ?: if (isDark || isOledMode) Color(0xFF64748B) else Color(0xFF94A3B8)
-            val textColor = if (tileColor != null || isDark || isOledMode) Color.White else Color(0xFF0F172A)
+        letters.forEach { (ch, eval) ->
+            val bg = when (eval) {
+                MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
+                MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                MiniWordGuessEval.ABSENT -> absentBg
+                MiniWordGuessEval.TYPED -> emptyBg
+            }
+            val borderColor = when (eval) {
+                MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
+                MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                MiniWordGuessEval.ABSENT -> if (effectiveOled) Color(0xFF334155) else absentBg
+                MiniWordGuessEval.TYPED -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+            }
+            val borderWidth = if (eval == MiniWordGuessEval.TYPED) 2.dp else 1.5.dp
+            val textColor = when (eval) {
+                MiniWordGuessEval.CORRECT,
+                MiniWordGuessEval.PRESENT,
+                MiniWordGuessEval.ABSENT -> Color.White
+                MiniWordGuessEval.TYPED -> if (isDark) Color.White else Color(0xFF0F172A)
+            }
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(bg)
-                    .border(1.5.dp, border, RoundedCornerShape(6.dp)),
+                    .border(borderWidth, borderColor, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1276,22 +1508,41 @@ private fun MiniWordGuessRow(
     }
 }
 
+private enum class MiniMineCell {
+    COVERED,
+    REVEALED_EMPTY,
+    NUMBER_1,
+    NUMBER_2,
+    FLAG
+}
+
 @Composable
 private fun MiniMinesGrid(
-    cells: List<List<String>>,
+    cells: List<List<MiniMineCell>>,
+    cellSize: androidx.compose.ui.unit.Dp = 28.dp,
     highlightCenter: Boolean = false,
     highlightNeighbors: Boolean = false,
     isOledMode: Boolean,
     isDark: Boolean
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val effectiveOled = isDark && isOledMode
+    val outerBorderColor = when {
+        effectiveOled -> Color(0xFF475569)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFF94A3B8)
+    }
+    Column(
+        modifier = Modifier.border(1.5.dp, outerBorderColor, RectangleShape)
+    ) {
         cells.forEachIndexed { r, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                row.forEachIndexed { c, value ->
+            Row {
+                row.forEachIndexed { c, cell ->
                     val isCenter = r == 1 && c == 1
                     MiniMineTile(
-                        label = value,
-                        isHighlighted = (highlightCenter && isCenter) || (highlightNeighbors && !isCenter),
+                        cell = cell,
+                        cellSize = cellSize,
+                        isHighlightCenter = highlightCenter && isCenter,
+                        isHighlightedNeighbor = highlightNeighbors && !isCenter,
                         isOledMode = isOledMode,
                         isDark = isDark
                     )
@@ -1303,46 +1554,77 @@ private fun MiniMinesGrid(
 
 @Composable
 private fun MiniMineTile(
-    label: String,
-    isHighlighted: Boolean = false,
+    cell: MiniMineCell,
+    cellSize: androidx.compose.ui.unit.Dp = 28.dp,
+    isHighlightCenter: Boolean = false,
+    isHighlightedNeighbor: Boolean = false,
     isOledMode: Boolean,
-    isDark: Boolean
+    isDark: Boolean,
+    standalone: Boolean = false
 ) {
-    val isRevealed = label == "1" || label == "2"
-    val bg = when {
-        label == "✨" -> Color(0xFF16A34A).copy(alpha = 0.25f)
-        isRevealed -> if (isOledMode) Color(0xFF0A0E17) else if (isDark) Color(0xFF1B202B) else Color(0xFFF1F5F9)
-        isOledMode -> Color(0xFF1C2331)
-        isDark -> Color(0xFF2D3545)
-        else -> Color(0xFFD0D7DE)
+    val effectiveOled = isDark && isOledMode
+    val isRevealed = cell == MiniMineCell.REVEALED_EMPTY ||
+        cell == MiniMineCell.NUMBER_1 ||
+        cell == MiniMineCell.NUMBER_2
+    val baseBg = when {
+        isRevealed -> if (effectiveOled) Color(0xFF0A0E17) else if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+        else -> if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
     }
-    val textColor = when (label) {
-        "1" -> Color(0xFF4FC3F7)
-        "2" -> Color(0xFF4ADE80)
-        "✨" -> Color(0xFF4ADE80)
+    val bg = when {
+        isHighlightedNeighbor && cell == MiniMineCell.FLAG ->
+            if (isDark) Color(0xFF4B3726) else Color(0xFFFDE68A)
+        isHighlightedNeighbor && !isRevealed ->
+            if (isDark) Color(0xFF284878) else Color(0xFF93C5FD)
+        else -> baseBg
+    }
+    val gridBorderColor = when {
+        effectiveOled -> Color(0xFF2B384B)
+        isDark -> Color(0xFF1E293B)
+        else -> Color(0xFF94A3B8)
+    }
+    val outerBorderColor = when {
+        effectiveOled -> Color(0xFF475569)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFF94A3B8)
+    }
+    val borderColor = when {
+        isHighlightCenter -> Color(0xFF3B82F6).copy(alpha = 0.9f)
+        isHighlightedNeighbor -> Color(0xFF60A5FA).copy(alpha = if (isDark) 0.75f else 0.85f)
+        standalone -> outerBorderColor
+        else -> gridBorderColor
+    }
+    val borderWidth = when {
+        isHighlightCenter -> 1.5.dp
+        isHighlightedNeighbor -> 1.2.dp
+        standalone -> 1.5.dp
+        else -> 0.5.dp
+    }
+    val textColor = when (cell) {
+        MiniMineCell.NUMBER_1 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+        MiniMineCell.NUMBER_2 -> if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
         else -> Color.White
+    }
+    val label = when (cell) {
+        MiniMineCell.NUMBER_1 -> "1"
+        MiniMineCell.NUMBER_2 -> "2"
+        else -> ""
     }
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .size(cellSize)
             .background(bg)
-            .border(
-                width = if (isHighlighted) 1.5.dp else 1.dp,
-                color = if (isHighlighted) Color(0xFF60A5FA) else Color(0xFF334155),
-                shape = RoundedCornerShape(4.dp)
-            ),
+            .border(width = borderWidth, color = borderColor, shape = RectangleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (label == "🚩") {
-            MinesweeperFlagIcon(modifier = Modifier.size(17.dp))
-        } else {
+        if (cell == MiniMineCell.FLAG) {
+            MinesweeperFlagIcon(modifier = Modifier.size(cellSize * 0.62f))
+        } else if (label.isNotEmpty()) {
             Text(
                 text = label,
                 color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = JetBrainsMonoFontFamily
+                fontSize = (cellSize.value * 0.58f).sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold
             )
         }
     }
@@ -1356,41 +1638,42 @@ private fun MiniSudokuBox(
     isOledMode: Boolean,
     isDark: Boolean
 ) {
+    val thinLineColor = if (isDark) Color(0xFF475569) else Color(0xFF94A3B8)
+    val thickLineColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
+    val boardShape = RoundedCornerShape(6.dp)
+
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .border(1.5.dp, Color(0xFF64748B), RoundedCornerShape(6.dp))
+            .clip(boardShape)
+            .border(2.dp, thickLineColor, boardShape)
     ) {
         values.forEachIndexed { r, row ->
             Row {
                 row.forEachIndexed { c, value ->
                     val isSelected = selectedCoord == (r to c)
                     val bg = when {
-                        isSelected -> Color(0xFF1D4ED8).copy(alpha = 0.55f)
-                        highlightBox -> if (isOledMode) Color(0xFF0F172A) else Color(0xFF1E293B)
-                        isOledMode -> Color.Black
-                        isDark -> Color(0xFF1E293B)
-                        else -> Color(0xFFF8FAFC)
+                        isSelected -> if (isDark) Color(0xFF1D4ED8).copy(alpha = 0.45f) else Color(0xFF93C5FD)
+                        highlightBox -> if (isDark) Color(0xFF283548) else Color(0xFFDFE7F1)
+                        else -> if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
                     }
-                    val textColor = if (r == 1 && c == 2 || r == 2 && c == 1) {
-                        Color(0xFF60A5FA)
-                    } else if (isOledMode || isDark || highlightBox) {
-                        Color.White
-                    } else {
-                        Color(0xFF0F172A)
+                    val isPlayerEntry = (r == 1 && c == 2) || (r == 2 && c == 1)
+                    val textColor = when {
+                        isPlayerEntry -> if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+                        isDark -> Color.White
+                        else -> Color(0xFF0F172A)
                     }
                     Box(
                         modifier = Modifier
                             .size(28.dp)
                             .background(bg)
-                            .border(0.5.dp, Color(0xFF475569)),
+                            .border(0.8.dp, thinLineColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = value,
                             color = textColor,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (isPlayerEntry) FontWeight.Bold else FontWeight.ExtraBold,
                             fontFamily = JetBrainsMonoFontFamily
                         )
                     }
@@ -1410,40 +1693,84 @@ private fun MiniNonogramRow(
     isDark: Boolean,
     isOledMode: Boolean
 ) {
+    val effectiveOled = isDark && isOledMode
+    val clueHeaderBg = when {
+        effectiveOled -> Color(0xFF0A0D12)
+        isDark -> Color(0xFF172133)
+        else -> Color(0xFFF1F5F9)
+    }
+    val clueActiveText = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    val clueSatisfiedText = if (isDark) Color(0xFF475569) else Color(0xFF94A3B8)
+    val cellBaseBg = when {
+        effectiveOled -> Color(0xFF0B0E14)
+        isDark -> Color(0xFF1E293B)
+        else -> Color(0xFFF8FAFC)
+    }
+    val fillBlockColor = if (isDark) Color(0xFF10B981) else Color(0xFF059669)
+    val crossStrokeColor = Color(0xFF64748B)
+    val minorLineColor = if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
-            text = clue,
-            color = if (clueDimmed) Color(0xFF64748B) else if (isDark || isOledMode) Color.White else Color(0xFF0F172A),
-            fontFamily = JetBrainsMonoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Box(
+            modifier = Modifier
+                .width(38.dp)
+                .height(30.dp)
+                .background(clueHeaderBg)
+                .border(1.dp, minorLineColor, RectangleShape)
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Text(
+                text = clue,
+                color = if (clueDimmed) clueSatisfiedText else clueActiveText,
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+        Row(
+            modifier = Modifier.border(1.dp, minorLineColor, RectangleShape)
+        ) {
             cells.forEachIndexed { idx, filled ->
                 val isCross = idx in crossAt
-                val bg = when {
-                    filled -> accent
-                    isOledMode -> Color(0xFF0F172A)
-                    isDark -> Color(0xFF1E293B)
-                    else -> Color.White
-                }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .background(bg)
-                        .border(1.dp, if (filled) accent else Color(0xFF64748B), androidx.compose.ui.graphics.RectangleShape),
+                        .size(30.dp)
+                        .background(cellBaseBg)
+                        .border(0.6.dp, minorLineColor, RectangleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (isCross) {
-                        Text(
-                            text = "✕",
-                            color = Color(0xFF64748B),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                    if (filled) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                                .background(fillBlockColor)
                         )
+                    } else if (isCross) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val inset = size.width * 0.28f
+                            val stroke = (size.width * 0.10f).coerceIn(1.5.dp.toPx(), 3.dp.toPx())
+                            drawLine(
+                                color = crossStrokeColor,
+                                start = Offset(inset, inset),
+                                end = Offset(size.width - inset, size.height - inset),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = crossStrokeColor,
+                                start = Offset(size.width - inset, inset),
+                                end = Offset(inset, size.height - inset),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                            )
+                        }
                     }
                 }
             }

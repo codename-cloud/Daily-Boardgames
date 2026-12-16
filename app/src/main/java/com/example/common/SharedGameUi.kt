@@ -10,14 +10,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,8 +31,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,6 +128,8 @@ fun ArcadeGameHUD(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
+    isPaused: Boolean = false,
+    onTogglePause: (() -> Unit)? = null,
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
@@ -175,6 +184,22 @@ fun ArcadeGameHUD(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+
+                if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                    IconButton(
+                        onClick = onTogglePause,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("pause_game_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
+                        )
+                    }
+                }
 
                 IconButton(
                     onClick = onOpenSettings,
@@ -279,6 +304,21 @@ fun ArcadeGameHUD(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                        IconButton(
+                            onClick = onTogglePause,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("pause_game_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                                tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
+                            )
+                        }
+                    }
+
                     IconButton(
                         onClick = onOpenSettings,
                         modifier = Modifier
@@ -590,3 +630,112 @@ fun ArcadeVictoryDialog(
         dismissButton = null
     )
 }
+
+@Composable
+fun GamePausedOverlay(
+    gameTitle: String,
+    timerSeconds: Int,
+    isOledMode: Boolean,
+    onResume: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBackToHome: (() -> Unit)? = null
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.screenBackground)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+            .padding(24.dp)
+            .testTag("game_paused_overlay"),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = colors.cardBackground,
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 360.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Pause,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+
+                Text(
+                    text = "$gameTitle Paused",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.primaryText,
+                    textAlign = TextAlign.Center
+                )
+
+                val infoLine = if (!subtitle.isNullOrBlank()) {
+                    "$subtitle • ${timerSeconds}s"
+                } else {
+                    "Elapsed Time: ${timerSeconds}s"
+                }
+                Text(
+                    text = infoLine,
+                    fontSize = 14.sp,
+                    color = colors.secondaryText,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = onResume,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("resume_game_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text("Resume Game", fontWeight = FontWeight.Bold)
+                }
+
+                if (onBackToHome != null) {
+                    TextButton(
+                        onClick = onBackToHome,
+                        modifier = Modifier.testTag("paused_back_home_button")
+                    ) {
+                        Text("Back to Games")
+                    }
+                }
+            }
+        }
+    }
+}
+

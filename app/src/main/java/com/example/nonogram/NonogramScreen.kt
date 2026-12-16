@@ -83,6 +83,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
@@ -163,6 +164,8 @@ fun NonogramScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -222,14 +225,18 @@ fun NonogramScreen(
             }
             }
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    )
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                ) {
             if (uiState.showMistakeResetBanner) {
                 Box(
                     modifier = Modifier
@@ -471,6 +478,21 @@ fun NonogramScreen(
                     )
                 }
             }
+                }
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Nonogram",
+                        subtitle = uiState.difficulty.label,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome,
+                        modifier = Modifier.windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                    )
+                }
             }
         }
     }
@@ -725,6 +747,7 @@ fun NonogramScreen(
     if (uiState.showStatsDialog) {
         NonogramStatsDialog(
             stats = uiState.stats,
+            initialDifficulty = uiState.difficulty,
             isOledMode = uiState.isOledMode,
             onReset = { viewModel.resetStats(it) },
             onDismiss = { viewModel.showStatsDialog(false) }
@@ -894,12 +917,13 @@ internal fun NonogramSecondaryActionButton(
 @Composable
 private fun NonogramStatsDialog(
     stats: Map<NonogramDifficulty, NonogramStats>,
+    initialDifficulty: NonogramDifficulty = NonogramDifficulty.EASY,
     isOledMode: Boolean,
     onReset: (NonogramDifficulty) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    var selectedTab by remember { mutableStateOf(NonogramDifficulty.EASY) }
+    var selectedTab by remember(initialDifficulty) { mutableStateOf(initialDifficulty) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: NonogramStats()
 

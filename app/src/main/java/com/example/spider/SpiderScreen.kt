@@ -91,6 +91,7 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
@@ -187,6 +188,8 @@ fun SpiderScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -270,6 +273,17 @@ fun SpiderScreen(
                     isDarkFelt = isCustomFelt,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Spider Solitaire",
+                        subtitle = game.suitMode.label,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome
+                    )
+                }
 
                 androidx.compose.animation.AnimatedVisibility(
                     visible = uiState.stockBlockedMessage != null,

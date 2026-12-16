@@ -23,6 +23,7 @@ data class WordGuessUiState(
     val game: WordGuessGameState = WordGuessGameState(),
     val status: GameStatus = GameStatus.READY,
     val timerSeconds: Int = 0,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -100,6 +101,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         game = restored,
                         status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
                         timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        isPaused = false,
                         isNewBestTime = false,
                         feedbackMessage = null,
                         shakeRowIndex = -1,
@@ -118,7 +120,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && !state.game.isGameOver && timerJob?.isActive != true) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isGameOver && timerJob?.isActive != true) {
             startTimer()
         }
     }
@@ -174,6 +176,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 game = nextGame,
                 status = GameStatus.READY,
                 timerSeconds = 0,
+                isPaused = false,
                 isNewBestTime = false,
                 feedbackMessage = null,
                 shakeRowIndex = -1,
@@ -185,9 +188,30 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING || state.game.isGameOver) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        } else {
+            timerJob?.cancel()
+            _uiState.update { it.copy(isPaused = true) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isGameOver) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        }
+    }
+
     fun onLetterClick(letter: Char) {
         val state = _uiState.value
-        if (state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver) return
         val next = WordGuessEngine.appendLetter(state.game, letter)
         if (next === state.game) return
 
@@ -209,7 +233,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onBackspaceClick() {
         val state = _uiState.value
-        if (state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver) return
         val next = WordGuessEngine.deleteLetter(state.game)
         if (next === state.game) return
 
@@ -225,7 +249,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onEnterClick() {
         val state = _uiState.value
-        if (state.game.isGameOver) return
+        if (state.isPaused || state.game.isGameOver) return
 
         val submittedRowIdx = state.game.currentRowIndex
         when (val result = WordGuessEngine.submitGuess(state.game)) {
@@ -277,6 +301,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         it.copy(
                             game = nextGame,
                             status = GameStatus.WON,
+                            isPaused = false,
                             statsByMode = statsRepository.getAllStats(),
                             isNewBestTime = isNewBest,
                             dailyStreak = streak,
@@ -313,6 +338,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         it.copy(
                             game = nextGame,
                             status = GameStatus.LOST,
+                            isPaused = false,
                             statsByMode = statsRepository.getAllStats(),
                             revealRowIndex = submittedRowIdx,
                             revealTrigger = it.revealTrigger + 1

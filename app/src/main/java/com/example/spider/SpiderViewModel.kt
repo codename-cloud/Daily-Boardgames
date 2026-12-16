@@ -27,6 +27,7 @@ data class SpiderUiState(
     val selection: SpiderSelection? = null,
     val canUndo: Boolean = false,
     val stockBlockedMessage: String? = null,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -93,6 +94,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     selection = null,
                     canUndo = false,
                     stockBlockedMessage = null,
+                    isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     statsByMode = statsRepository.getAllStats()
@@ -106,7 +108,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && !state.game.isWon && timerJob?.isActive != true) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon && timerJob?.isActive != true) {
             startTimer()
         }
     }
@@ -158,6 +160,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 selection = null,
                 canUndo = false,
                 stockBlockedMessage = null,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 statsByMode = statsRepository.getAllStats()
@@ -180,9 +183,31 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 selection = null,
                 canUndo = false,
                 stockBlockedMessage = null,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false
             )
+        }
+    }
+
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING || state.game.isWon) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        } else {
+            timerJob?.cancel()
+            _uiState.update { it.copy(isPaused = true) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isWon) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
         }
     }
 
@@ -193,7 +218,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onStockClick() {
         val state = _uiState.value
-        if (state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON) return
         if (state.game.stock.isEmpty()) return
 
         if (SpiderEngine.isStockDealBlockedByEmptyColumn(state.game)) {
@@ -260,7 +285,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun undo() {
-        if (_uiState.value.status == GameStatus.WON) return
+        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
         if (_uiState.value.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
@@ -374,6 +399,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     selection = null,
                     canUndo = false,
                     stockBlockedMessage = null,
+                    isPaused = false,
                     statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,

@@ -263,7 +263,7 @@ private fun SpiderTilePreview(
         }
 
         EmptyCardSlot(
-            label = "♠",
+            label = "K",
             cornerRadius = corner,
             modifier = Modifier
                 .width(cardW)

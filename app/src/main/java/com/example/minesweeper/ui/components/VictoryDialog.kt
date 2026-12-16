@@ -1,26 +1,36 @@
 package com.example.minesweeper.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.GameStatus
+import com.example.common.rememberArcadeThemeColors
 import com.example.minesweeper.model.Difficulty
 
 @Composable
@@ -29,28 +39,45 @@ fun GameOverDialog(
     timerSeconds: Int,
     difficulty: Difficulty,
     isNewBestTime: Boolean,
+    isOledMode: Boolean = false,
     onPlayAgain: () -> Unit,
+    onBackToHome: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     if (status != GameStatus.WON && status != GameStatus.LOST) return
 
+    val colors = rememberArcadeThemeColors(isOledMode)
     val isWon = status == GameStatus.WON
-    val title = if (isWon) "🎉 Victory!" else "💥 Game Over"
-    val icon = if (isWon) "😎" else "💣"
+    val accent = if (isWon) Color(0xFF16A34A) else Color(0xFFEF4444)
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
         title = {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(text = icon, fontSize = 24.sp)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isWon) Icons.Default.EmojiEvents else Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
                 Text(
-                    text = title,
+                    text = if (isWon) "Victory!" else "Game Over",
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
+                    color = colors.primaryText,
                     textAlign = TextAlign.Center
                 )
             }
@@ -64,26 +91,28 @@ fun GameOverDialog(
             ) {
                 if (isWon) {
                     Text(
-                        text = "You cleared the ${difficulty.name} board in $timerSeconds seconds!",
+                        text = "You cleared the ${difficulty.name} board in $timerSeconds seconds.",
                         fontSize = 15.sp,
+                        color = colors.secondaryText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (isNewBestTime) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "🏆 NEW RECORD! 🏆",
-                            color = MaterialTheme.colorScheme.primary,
+                            text = "NEW BEST TIME!",
+                            color = Color(0xFF60A5FA),
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
                     Text(
-                        text = "You triggered a mine! Better luck next time.",
-                        fontSize = 15.sp,
+                        text = "You triggered a mine! Tap View Board to inspect the field or try a fresh board.",
+                        fontSize = 14.sp,
+                        color = colors.secondaryText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -91,25 +120,40 @@ fun GameOverDialog(
             }
         },
         confirmButton = {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("dismiss_dialog_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("View Board")
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("dismiss_dialog_button")
+                    ) {
+                        Text("View Board")
+                    }
+                    Button(
+                        onClick = onPlayAgain,
+                        modifier = Modifier.testTag("play_again_button")
+                    ) {
+                        Text("Play Again")
+                    }
                 }
-                Button(
-                    onClick = onPlayAgain,
-                    modifier = Modifier.testTag("play_again_button")
-                ) {
-                    Text("Play Again")
+                if (onBackToHome != null) {
+                    TextButton(
+                        onClick = onBackToHome,
+                        modifier = Modifier.testTag("game_over_home_button")
+                    ) {
+                        Text("Back to Games")
+                    }
                 }
             }
         },
         dismissButton = null
     )
 }
+

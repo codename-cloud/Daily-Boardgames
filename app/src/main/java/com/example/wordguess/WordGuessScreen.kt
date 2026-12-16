@@ -90,6 +90,8 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
+import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
@@ -161,7 +163,7 @@ fun WordGuessScreen(
             .fillMaxSize()
             .focusable()
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (uiState.isPaused || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.Enter -> {
                         viewModel.onEnterClick()
@@ -206,6 +208,8 @@ fun WordGuessScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -371,6 +375,17 @@ fun WordGuessScreen(
                             fontSize = 14.sp
                         )
                     }
+                }
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Word Guess",
+                        subtitle = if (uiState.game.isHardMode) "Hard Mode" else "Standard",
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome
+                    )
                 }
             }
         }
@@ -1062,7 +1077,7 @@ private fun WordGuessStatsDialog(
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
-    var selectedTab by remember { mutableStateOf(activeMode) }
+    var selectedTab by remember(activeMode) { mutableStateOf(activeMode) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: WordGuessStats()
     val maxDist = (current.guessDistribution.maxOrNull() ?: 0).coerceAtLeast(1)

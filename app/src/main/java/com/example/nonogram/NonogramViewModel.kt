@@ -39,6 +39,7 @@ data class NonogramUiState(
     val hintsUsed: Int = 0,
     val highlightedCoord: Pair<Int, Int>? = null,
     val errorFlashCoord: Pair<Int, Int>? = null,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -141,6 +142,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                         hintsUsed = saved.hintsUsed.coerceAtLeast(0),
                         highlightedCoord = null,
                         errorFlashCoord = null,
+                        isPaused = false,
                         isNewBestTime = false,
                         showVictoryDialog = false,
                         stats = loadAllStats()
@@ -155,7 +157,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && timerJob?.isActive != true) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && timerJob?.isActive != true) {
             startTimer()
         }
     }
@@ -246,6 +248,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     hintsUsed = 0,
                     highlightedCoord = null,
                     errorFlashCoord = null,
+                    isPaused = false,
                     isNewBestTime = false,
                     showDailyStreakDialog = false,
                     showVictoryDialog = false,
@@ -255,8 +258,31 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        } else {
+            timerJob?.cancel()
+            activeStrokeAction = null
+            strokeHalted = false
+            _uiState.update { it.copy(isPaused = true, highlightedCoord = null) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        }
+    }
+
     fun selectTool(tool: NonogramTool) {
-        if (_uiState.value.activeTool == tool) return
+        if (_uiState.value.isPaused || _uiState.value.activeTool == tool) return
         if (_uiState.value.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update { it.copy(activeTool = tool) }
         persistCurrentBoardState()
@@ -265,7 +291,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     fun beginStroke(row: Int, col: Int) {
         val state = _uiState.value
         val puzzle = state.puzzle ?: return
-        if (state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON) return
         if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
 
         val startCell = state.playerGrid[row][col]
@@ -287,7 +313,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         val action = activeStrokeAction ?: return
         val state = _uiState.value
         val puzzle = state.puzzle ?: return
-        if (state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON) return
         if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
 
         _uiState.update { it.copy(highlightedCoord = row to col) }
@@ -384,7 +410,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 resetCount = it.resetCount + 1,
                 showMistakeResetBanner = true,
                 remainingCellsToFill = remaining,
-                highlightedCoord = null
+                highlightedCoord = null,
+                isPaused = false
             )
         }
         mistakeResetBannerJob = viewModelScope.launch {
@@ -438,6 +465,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     remainingCellsToFill = 0,
                     status = GameStatus.WON,
                     highlightedCoord = null,
+                    isPaused = false,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
                     stats = loadAllStats(),

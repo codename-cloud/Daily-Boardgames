@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -49,9 +50,11 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
@@ -104,6 +107,7 @@ fun MinesweeperScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && uiState.isOledMode
 
@@ -162,6 +166,8 @@ fun MinesweeperScreen(
                     interactionMode = uiState.interactionMode,
                     isSoundEnabled = uiState.isSoundEnabled,
                     isOledMode = uiState.isOledMode,
+                    isPaused = uiState.isPaused,
+                    onTogglePause = { viewModel.togglePause() },
                     zoomScale = boardZoomScale,
                     onCycleZoom = { boardZoomScale = nextZoomScale },
                     onResetClick = { viewModel.startNewGame() },
@@ -181,24 +187,46 @@ fun MinesweeperScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    )
-                    .padding(
-                        horizontal = if (isLandscape) 14.dp else 12.dp,
-                        vertical = if (isLandscape) 8.dp else 12.dp
-                    ),
-                contentAlignment = Alignment.Center
             ) {
-                MinesweeperBoard(
-                    board = uiState.board,
-                    fillScreen = uiState.fillScreen,
-                    isOledMode = uiState.isOledMode,
-                    zoomScale = boardZoomScale,
-                    onZoomScaleChange = { boardZoomScale = it },
-                    onCellClick = { r, c -> viewModel.onCellPrimaryAction(r, c) },
-                    onCellLongClick = { r, c -> viewModel.onCellSecondaryAction(r, c) }
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                        .padding(
+                            horizontal = if (isLandscape) 14.dp else 12.dp,
+                            vertical = if (isLandscape) 8.dp else 12.dp
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    MinesweeperBoard(
+                        board = uiState.board,
+                        fillScreen = uiState.fillScreen,
+                        isOledMode = uiState.isOledMode,
+                        dimSatisfiedNumbers = appSettings.minesweeperDimSatisfiedNumbers,
+                        overFlagWarning = appSettings.minesweeperOverFlagWarning,
+                        highlightNeighbors = appSettings.minesweeperHighlightNeighbors,
+                        zoomScale = boardZoomScale,
+                        onZoomScaleChange = { boardZoomScale = it },
+                        onCellClick = { r, c -> viewModel.onCellPrimaryAction(r, c) },
+                        onCellLongClick = { r, c -> viewModel.onCellSecondaryAction(r, c) }
+                    )
+                }
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Minesweeper",
+                        subtitle = uiState.difficulty.name,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome,
+                        modifier = Modifier.windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                    )
+                }
             }
         }
     }
@@ -238,9 +266,16 @@ fun MinesweeperScreen(
                 timerSeconds = uiState.timerSeconds,
                 difficulty = uiState.difficulty,
                 isNewBestTime = uiState.isNewBestTime,
+                isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false
                     viewModel.startNewGame()
+                },
+                onBackToHome = onBackToHome?.let { goHome ->
+                    {
+                        showGameOverDialog = false
+                        goHome()
+                    }
                 },
                 onDismiss = {
                     showGameOverDialog = false
@@ -317,6 +352,48 @@ fun MinesweeperScreen(
                             Text("Rotate Board (${uiState.difficulty.cols}×${uiState.difficulty.rows})")
                         }
                     }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    val dialogTitleColor = if (effectiveOled) Color.White else MaterialTheme.colorScheme.onSurface
+                    val dialogSubColor = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
+
+                    Text(
+                        text = "Smart Helpers",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = dialogTitleColor
+                    )
+
+                    SettingsSwitchRow(
+                        title = "Dim Satisfied Numbers",
+                        subtitle = "Fade numbers that already have the matching number of nearby flags",
+                        checked = appSettings.minesweeperDimSatisfiedNumbers,
+                        onCheckedChange = { AppSettingsStore.setMinesweeperDimSatisfiedNumbers(context, it) },
+                        titleColor = dialogTitleColor,
+                        subTextColor = dialogSubColor,
+                        switchTestTag = "minesweeper_dim_satisfied_switch"
+                    )
+
+                    SettingsSwitchRow(
+                        title = "Over-Flag Warning",
+                        subtitle = "Highlight numbers in red when too many adjacent flags are placed",
+                        checked = appSettings.minesweeperOverFlagWarning,
+                        onCheckedChange = { AppSettingsStore.setMinesweeperOverFlagWarning(context, it) },
+                        titleColor = dialogTitleColor,
+                        subTextColor = dialogSubColor,
+                        switchTestTag = "minesweeper_over_flag_switch"
+                    )
+
+                    SettingsSwitchRow(
+                        title = "Hold Number to Highlight",
+                        subtitle = "Press and hold a revealed number to highlight its 8 surrounding squares",
+                        checked = appSettings.minesweeperHighlightNeighbors,
+                        onCheckedChange = { AppSettingsStore.setMinesweeperHighlightNeighbors(context, it) },
+                        titleColor = dialogTitleColor,
+                        subTextColor = dialogSubColor,
+                        switchTestTag = "minesweeper_highlight_neighbors_switch"
+                    )
                 }
             }
         )
@@ -325,6 +402,7 @@ fun MinesweeperScreen(
     if (uiState.showStatsDialog) {
         StatsDialog(
             stats = uiState.stats,
+            initialDifficulty = uiState.difficulty.type,
             isOledMode = uiState.isOledMode,
             onResetStats = { viewModel.resetStats(it) },
             onDismiss = { viewModel.showStatsDialog(false) }

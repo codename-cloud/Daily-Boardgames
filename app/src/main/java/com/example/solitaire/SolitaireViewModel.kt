@@ -28,6 +28,7 @@ data class SolitaireUiState(
     val canUndo: Boolean = false,
     val canAutoComplete: Boolean = false,
     val isAutoCompleting: Boolean = false,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -95,6 +96,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     canUndo = false,
                     canAutoComplete = SolitaireEngine.canAutoComplete(saved.game),
                     isAutoCompleting = false,
+                    isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     statsByMode = statsRepository.getAllStats()
@@ -108,7 +110,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && !state.game.isWon && timerJob?.isActive != true) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon && timerJob?.isActive != true) {
             startTimer()
         }
     }
@@ -165,6 +167,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 statsByMode = statsRepository.getAllStats()
@@ -188,9 +191,32 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false
             )
+        }
+    }
+
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING || state.game.isWon) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        } else {
+            timerJob?.cancel()
+            autoCompleteJob?.cancel()
+            _uiState.update { it.copy(isPaused = true, isAutoCompleting = false) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isWon) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
         }
     }
 
@@ -200,14 +226,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onStockClick() {
-        if (_uiState.value.status == GameStatus.WON || _uiState.value.isAutoCompleting) return
+        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON || _uiState.value.isAutoCompleting) return
         val next = SolitaireEngine.drawFromStock(_uiState.value.game) ?: return
         applyMove(next, isCardPlace = false)
     }
 
     fun onWasteClick() {
         val state = _uiState.value
-        if (state.status == GameStatus.WON || state.isAutoCompleting) return
+        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         if (state.game.waste.isEmpty()) return
 
         if (state.selection == SolitaireSelection.Waste) {
@@ -301,7 +327,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun undo() {
-        if (_uiState.value.isAutoCompleting || _uiState.value.status == GameStatus.WON) return
+        if (_uiState.value.isPaused || _uiState.value.isAutoCompleting || _uiState.value.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
         if (_uiState.value.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
@@ -317,7 +343,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun triggerAutoComplete() {
         val state = _uiState.value
-        if (!state.canAutoComplete || state.isAutoCompleting) return
+        if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
         _uiState.update { it.copy(isAutoCompleting = true, selection = null) }
         autoCompleteJob?.cancel()
         autoCompleteJob = viewModelScope.launch {
@@ -430,6 +456,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     canUndo = false,
                     canAutoComplete = false,
                     isAutoCompleting = false,
+                    isPaused = false,
                     statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,

@@ -78,6 +78,7 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.ResetStatsConfirmationDialog
@@ -171,6 +172,8 @@ fun FreeCellScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -231,24 +234,43 @@ fun FreeCellScreen(
             }
             }
 
-            FreeCellPlayfield(
-                game = game,
-                dealGeneration = uiState.dealGeneration,
-                selection = uiState.selection,
-                isOledMode = uiState.isOledMode,
-                isLandscape = isLandscape,
-                onFreeCellClick = viewModel::onFreeCellClick,
-                onFoundationClick = viewModel::onFoundationClick,
-                onTableauCardClick = viewModel::onTableauCardClick,
-                boardBackground = boardBackground,
-                isDarkFelt = isCustomFelt,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+            ) {
+                FreeCellPlayfield(
+                    game = game,
+                    dealGeneration = uiState.dealGeneration,
+                    selection = uiState.selection,
+                    isOledMode = uiState.isOledMode,
+                    isLandscape = isLandscape,
+                    onFreeCellClick = viewModel::onFreeCellClick,
+                    onFoundationClick = viewModel::onFoundationClick,
+                    onTableauCardClick = viewModel::onTableauCardClick,
+                    boardBackground = boardBackground,
+                    isDarkFelt = isCustomFelt,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                )
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "FreeCell",
+                        subtitle = "Deal #${game.dealNumber}",
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome,
+                        modifier = Modifier.windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
                     )
-            )
+                }
+            }
         }
     }
 

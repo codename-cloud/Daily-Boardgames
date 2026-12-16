@@ -78,6 +78,8 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
+import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
@@ -155,6 +157,8 @@ fun SudokuScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -204,14 +208,18 @@ fun SudokuScreen(
             }
             }
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    )
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                ) {
             if (uiState.showMistakeResetBanner) {
                 Box(
                     modifier = Modifier
@@ -497,6 +505,21 @@ fun SudokuScreen(
                     }
                 }
             }
+                }
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Sudoku",
+                        subtitle = uiState.difficulty.label,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome,
+                        modifier = Modifier.windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                    )
+                }
             }
         }
     }
@@ -623,6 +646,7 @@ fun SudokuScreen(
     if (uiState.showStatsDialog) {
         SudokuStatsDialog(
             stats = uiState.stats,
+            initialDifficulty = uiState.difficulty,
             isOledMode = uiState.isOledMode,
             onReset = { viewModel.resetStats(it) },
             onDismiss = { viewModel.showStatsDialog(false) }
@@ -798,12 +822,13 @@ private fun SudokuBoardView(
 @Composable
 private fun SudokuStatsDialog(
     stats: Map<SudokuDifficulty, SudokuStats>,
+    initialDifficulty: SudokuDifficulty = SudokuDifficulty.EASY,
     isOledMode: Boolean,
     onReset: (SudokuDifficulty) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    var selectedTab by remember { mutableStateOf(SudokuDifficulty.EASY) }
+    var selectedTab by remember(initialDifficulty) { mutableStateOf(initialDifficulty) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val current = stats[selectedTab] ?: SudokuStats()
 

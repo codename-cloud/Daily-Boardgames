@@ -111,6 +111,8 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
+import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
@@ -184,7 +186,7 @@ fun WordConnectScreen(
             .fillMaxSize()
             .focusable()
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (uiState.isPaused || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.Enter -> {
                         viewModel.onKeyboardEnter()
@@ -229,6 +231,8 @@ fun WordConnectScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.loadCurrentPuzzle() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -392,6 +396,17 @@ fun WordConnectScreen(
                             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
                         )
                     }
+                }
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Word Connect",
+                        subtitle = puzzleMetaLabel,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome
+                    )
                 }
             }
         }
@@ -558,6 +573,7 @@ fun WordConnectScreen(
         WordConnectStatsDialog(
             statsByMode = uiState.statsByMode,
             currentDifficulty = uiState.difficulty,
+            activeWheelLetterCount = wheelCount,
             hintsRemaining = uiState.game.hintsRemaining,
             unlimitedHints = uiState.game.unlimitedHints,
             isOledMode = uiState.isOledMode,
@@ -784,12 +800,13 @@ private fun WordWheelDeck(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 368.dp)
-            .height(wheelSize + 8.dp),
+            .height(wheelSize + 16.dp),
         contentAlignment = Alignment.Center
     ) {
         // Top-Left: Shuffle
         WheelSideButton(
             icon = Icons.Default.Shuffle,
+            label = "Shuffle",
             contentDescription = "Shuffle Letters",
             badgeText = null,
             isDark = isDark,
@@ -798,12 +815,13 @@ private fun WordWheelDeck(
             testTag = "wordconnect_shuffle_button",
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 6.dp, top = 4.dp)
+                .padding(start = 6.dp, top = 2.dp)
         )
 
         // Top-Right: Hint
         WheelSideButton(
             icon = Icons.Default.Lightbulb,
+            label = "Hint",
             contentDescription = "Reveal Letter Hint ($hintBadgeText remaining)",
             badgeText = hintBadgeText,
             isDark = isDark,
@@ -812,12 +830,13 @@ private fun WordWheelDeck(
             testTag = "wordconnect_hint_button",
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(end = 6.dp, top = 4.dp)
+                .padding(end = 6.dp, top = 2.dp)
         )
 
         // Bottom-Left: Bonus Words Book
         WheelSideButton(
             icon = Icons.Default.MenuBook,
+            label = "Bonus",
             contentDescription = "Bonus Words (${game.bonusWordsFound.size})",
             badgeText = game.bonusWordsFound.size.toString(),
             isDark = isDark,
@@ -826,12 +845,13 @@ private fun WordWheelDeck(
             testTag = "wordconnect_bonus_button",
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 6.dp, bottom = 4.dp)
+                .padding(start = 6.dp, bottom = 2.dp)
         )
 
         // Bottom-Right: Skip to Next Puzzle
         WheelSideButton(
             icon = Icons.Default.SkipNext,
+            label = "Skip",
             contentDescription = "Skip to New Puzzle",
             badgeText = null,
             isDark = isDark,
@@ -840,7 +860,7 @@ private fun WordWheelDeck(
             testTag = "wordconnect_skip_button",
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 6.dp, bottom = 4.dp)
+                .padding(end = 6.dp, bottom = 2.dp)
         )
 
         CircularLetterWheel(
@@ -859,6 +879,7 @@ private fun WordWheelDeck(
 @Composable
 private fun WheelSideButton(
     icon: ImageVector,
+    label: String,
     contentDescription: String,
     badgeText: String?,
     isDark: Boolean,
@@ -879,54 +900,70 @@ private fun WheelSideButton(
         else -> Color(0xFFCBD5E1)
     }
     val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
+    val labelColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
 
-    Box(
-        modifier = modifier.size(54.dp),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(bg)
-                .border(1.5.dp, borderColor, CircleShape)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = contentDescription,
-                    onClick = onClick
-                )
-                .testTag(testTag),
+            modifier = Modifier.size(54.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = iconTint,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-
-        if (badgeText != null) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(WordConnectAccent)
-                    .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .border(1.5.dp, borderColor, CircleShape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = contentDescription,
+                        onClick = onClick
+                    )
+                    .testTag(testTag),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = badgeText,
-                    color = Color.White,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    softWrap = false
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
                 )
             }
+
+            if (badgeText != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(WordConnectAccent)
+                        .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = Color.White,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
+
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = labelColor,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -1344,6 +1381,7 @@ private fun WordConnectBonusWordsDialog(
 private fun WordConnectStatsDialog(
     statsByMode: Map<WordConnectDifficulty, WordConnectStats>,
     currentDifficulty: WordConnectDifficulty,
+    activeWheelLetterCount: Int,
     hintsRemaining: Int,
     unlimitedHints: Boolean,
     isOledMode: Boolean,
@@ -1358,11 +1396,18 @@ private fun WordConnectStatsDialog(
         WordConnectDifficulty.EIGHT_LETTERS
     )
     val initialTab = if (currentDifficulty == WordConnectDifficulty.PROGRESSIVE || !statDifficulties.contains(currentDifficulty)) {
-        WordConnectDifficulty.FOUR_LETTERS
+        when (activeWheelLetterCount) {
+            4 -> WordConnectDifficulty.FOUR_LETTERS
+            5 -> WordConnectDifficulty.FIVE_LETTERS
+            6 -> WordConnectDifficulty.SIX_LETTERS
+            7 -> WordConnectDifficulty.SEVEN_LETTERS
+            8 -> WordConnectDifficulty.EIGHT_LETTERS
+            else -> WordConnectDifficulty.FOUR_LETTERS
+        }
     } else {
         currentDifficulty
     }
-    var selectedTab by remember { mutableStateOf(initialTab) }
+    var selectedTab by remember(initialTab) { mutableStateOf(initialTab) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val stats = statsByMode[selectedTab] ?: WordConnectStats()
     val colors = rememberArcadeThemeColors(isOledMode)

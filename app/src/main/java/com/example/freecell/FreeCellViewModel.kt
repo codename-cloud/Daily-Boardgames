@@ -26,6 +26,7 @@ data class FreeCellUiState(
     val selection: FreeCellSelection? = null,
     val canUndo: Boolean = false,
     val isAutoFoundationEnabled: Boolean = true,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -90,6 +91,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     selection = null,
                     canUndo = false,
                     isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
+                    isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     stats = statsRepository.getStats()
@@ -103,7 +105,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && !state.game.isWon) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon) {
             if (timerJob?.isActive != true) {
                 startTimer()
             }
@@ -160,6 +162,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 stats = statsRepository.getStats()
@@ -181,16 +184,45 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false
             )
         }
     }
 
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING || state.game.isWon) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+            if (state.isAutoFoundationEnabled) {
+                scheduleAutoFoundations()
+            }
+        } else {
+            timerJob?.cancel()
+            autoFoundationJob?.cancel()
+            _uiState.update { it.copy(isPaused = true) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isWon) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+            if (state.isAutoFoundationEnabled) {
+                scheduleAutoFoundations()
+            }
+        }
+    }
+
     fun setAutoFoundationEnabled(enabled: Boolean) {
         _uiState.update { it.copy(isAutoFoundationEnabled = enabled) }
         persistCurrentBoardState()
-        if (enabled && _uiState.value.status == GameStatus.RUNNING) {
+        if (enabled && _uiState.value.status == GameStatus.RUNNING && !_uiState.value.isPaused) {
             scheduleAutoFoundations()
         }
     }
@@ -318,7 +350,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun undo() {
-        if (_uiState.value.status == GameStatus.WON) return
+        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
         autoFoundationJob?.cancel()
         val prev = undoStack.removeLastOrNull() ?: return
         if (_uiState.value.isSoundEnabled) soundManager.playUndo()
@@ -406,7 +438,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             while (isActive) {
                 delay(90)
                 val current = _uiState.value
-                if (current.status == GameStatus.WON || !current.isAutoFoundationEnabled) break
+                if (current.isPaused || current.status == GameStatus.WON || !current.isAutoFoundationEnabled) break
                 val step = FreeCellEngine.stepSafeAutoFoundation(current.game) ?: break
                 if (step.isWon) {
                     handleWin(step)
@@ -446,6 +478,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 status = GameStatus.WON,
                 selection = null,
                 canUndo = false,
+                isPaused = false,
                 stats = updatedStats,
                 isNewBestTime = isNewBest,
                 dailyStreak = streak,

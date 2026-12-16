@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -80,6 +82,8 @@ fun GameHUD(
     onOpenHapticSettings: () -> Unit,
     onOpenStats: () -> Unit,
     onBackToHome: (() -> Unit)? = null,
+    isPaused: Boolean = false,
+    onTogglePause: (() -> Unit)? = null,
     zoomScale: Float = 1f,
     onCycleZoom: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -137,6 +141,19 @@ fun GameHUD(
                     onToggle = onToggleInteractionMode
                 )
 
+                if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                    IconButton(
+                        onClick = onTogglePause,
+                        modifier = Modifier.size(44.dp).testTag("pause_game_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (isPaused) MaterialTheme.colorScheme.primary else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onOpenHapticSettings,
                     modifier = Modifier.size(44.dp).testTag("haptic_settings_button")
@@ -252,6 +269,21 @@ fun GameHUD(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                        IconButton(
+                            onClick = onTogglePause,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("pause_game_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                                tint = if (isPaused) MaterialTheme.colorScheme.primary else primaryText
+                            )
+                        }
+                    }
+
                     IconButton(
                         onClick = onOpenHapticSettings,
                         modifier = Modifier
@@ -402,6 +434,30 @@ private fun ModeToggleButton(
     isOledMode: Boolean = false,
     onToggle: () -> Unit
 ) {
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Toggle Dig or Flag mode",
+                onClick = onToggle
+            )
+            .testTag("mode_toggle_button"),
+        contentAlignment = Alignment.Center
+    ) {
+        MinesweeperModeTogglePill(
+            currentMode = currentMode,
+            isOledMode = isOledMode
+        )
+    }
+}
+
+@Composable
+fun MinesweeperModeTogglePill(
+    currentMode: InteractionMode,
+    isOledMode: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
     val useDarkPalette = isDark || effectiveOled
@@ -445,73 +501,61 @@ private fun ModeToggleButton(
         label = "flag_icon_color"
     )
 
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = "Toggle Dig or Flag mode",
-                onClick = onToggle
-            )
-            .testTag("mode_toggle_button"),
-        contentAlignment = Alignment.Center
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(trackColor)
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(trackColor)
-                .padding(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                .background(digBg)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(digBg)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    MinesweeperDigIcon(
-                        color = digIconColor,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = "DIG",
-                        color = digLabelColor,
-                        fontSize = 11.5.sp,
-                        letterSpacing = 0.4.sp,
-                        fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
-                    )
-                }
+                MinesweeperDigIcon(
+                    color = digIconColor,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = "DIG",
+                    color = digLabelColor,
+                    fontSize = 11.5.sp,
+                    letterSpacing = 0.4.sp,
+                    fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
+                )
             }
+        }
 
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(flagBg)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(flagBg)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    MinesweeperFlagIcon(
-                        color = flagIconColor,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = "FLAG",
-                        color = flagLabelColor,
-                        fontSize = 11.5.sp,
-                        letterSpacing = 0.4.sp,
-                        fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
-                    )
-                }
+                MinesweeperFlagIcon(
+                    color = flagIconColor,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = "FLAG",
+                    color = flagLabelColor,
+                    fontSize = 11.5.sp,
+                    letterSpacing = 0.4.sp,
+                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
+                )
             }
         }
     }
@@ -574,7 +618,7 @@ private fun MinesweeperZoomChip(
 }
 
 @Composable
-private fun MinesweeperDigIcon(
+fun MinesweeperDigIcon(
     color: Color,
     modifier: Modifier = Modifier
 ) {

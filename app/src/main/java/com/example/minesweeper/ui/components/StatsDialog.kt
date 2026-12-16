@@ -37,13 +37,14 @@ import com.example.ui.theme.LocalIsDarkTheme
 @Composable
 fun StatsDialog(
     stats: Map<DifficultyType, DifficultyStats>,
+    initialDifficulty: DifficultyType = DifficultyType.BEGINNER,
     isOledMode: Boolean = false,
     onResetStats: (DifficultyType) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOledMode = LocalIsDarkTheme.current && isOledMode
-    var selectedTab by remember { mutableStateOf(DifficultyType.BEGINNER) }
+    var selectedTab by remember(initialDifficulty) { mutableStateOf(initialDifficulty) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val currentStats = stats[selectedTab] ?: DifficultyStats()
 

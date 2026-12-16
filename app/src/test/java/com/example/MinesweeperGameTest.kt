@@ -239,4 +239,30 @@ class MinesweeperGameTest {
         assertEquals("5-Day Streak!", completedMultiDayCopy.title)
         assertTrue(completedMultiDayCopy.subtitle.contains("Come back tomorrow to keep the flame alive"))
     }
+
+    @Test
+    fun testMinesweeperSmartHelperDefaultsAndRemovedUndoSnapshot() {
+        val defaults = com.example.common.AppSettings()
+        assertTrue(defaults.minesweeperDimSatisfiedNumbers)
+        assertTrue(defaults.minesweeperOverFlagWarning)
+        assertTrue(defaults.minesweeperHighlightNeighbors)
+
+        val msState = com.example.minesweeper.viewmodel.MinesweeperUiState()
+        assertFalse(msState.isPaused)
+        val propertyNames = com.example.minesweeper.viewmodel.MinesweeperUiState::class.java.declaredFields.map { it.name }
+        assertFalse(propertyNames.contains("canUndo"))
+        assertFalse(propertyNames.contains("undoSnapshot"))
+    }
+
+    @Test
+    fun testAllTimedGamesStartUnpaused() {
+        assertFalse(com.example.minesweeper.viewmodel.MinesweeperUiState().isPaused)
+        assertFalse(com.example.solitaire.SolitaireUiState().isPaused)
+        assertFalse(com.example.freecell.FreeCellUiState().isPaused)
+        assertFalse(com.example.spider.SpiderUiState().isPaused)
+        assertFalse(com.example.sudoku.SudokuUiState().isPaused)
+        assertFalse(com.example.nonogram.NonogramUiState().isPaused)
+        assertFalse(com.example.wordguess.WordGuessUiState().isPaused)
+        assertFalse(com.example.wordconnect.WordConnectUiState().isPaused)
+    }
 }

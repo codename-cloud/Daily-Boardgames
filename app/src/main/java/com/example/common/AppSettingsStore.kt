@@ -87,6 +87,9 @@ data class AppSettings(
     val freecellTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     val spiderCardBackTheme: CardBackTheme = CardBackTheme.PURPLE,
     val spiderTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
+    val minesweeperDimSatisfiedNumbers: Boolean = true,
+    val minesweeperOverFlagWarning: Boolean = true,
+    val minesweeperHighlightNeighbors: Boolean = true,
     val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION
 ) {
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -269,6 +272,9 @@ object AppSettingsStore {
                 default = CardBackTheme.PURPLE
             ),
             spiderTableFelt = loadCardTableFelt("spider_table_felt"),
+            minesweeperDimSatisfiedNumbers = prefs.getBoolean("minesweeper_dim_satisfied_numbers", true),
+            minesweeperOverFlagWarning = prefs.getBoolean("minesweeper_over_flag_warning", true),
+            minesweeperHighlightNeighbors = prefs.getBoolean("minesweeper_highlight_neighbors", true),
             appLauncherIcon = try {
                 AppLauncherIcon.valueOf(
                     prefs.getString("app_launcher_icon", AppLauncherIcon.MEDALLION.name)
@@ -583,6 +589,24 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putString("word_connect_handedness", handedness.name).apply()
         _settings.update { it.copy(wordConnectHandedness = handedness) }
+    }
+
+    fun setMinesweeperDimSatisfiedNumbers(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("minesweeper_dim_satisfied_numbers", enabled).apply()
+        _settings.update { it.copy(minesweeperDimSatisfiedNumbers = enabled) }
+    }
+
+    fun setMinesweeperOverFlagWarning(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("minesweeper_over_flag_warning", enabled).apply()
+        _settings.update { it.copy(minesweeperOverFlagWarning = enabled) }
+    }
+
+    fun setMinesweeperHighlightNeighbors(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("minesweeper_highlight_neighbors", enabled).apply()
+        _settings.update { it.copy(minesweeperHighlightNeighbors = enabled) }
     }
 
     fun getDailyStreak(game: GameDestination): DailyStreak {

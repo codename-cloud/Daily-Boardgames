@@ -83,6 +83,7 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
@@ -178,6 +179,8 @@ fun SolitaireScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                isPaused = uiState.isPaused,
+                onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
@@ -258,27 +261,46 @@ fun SolitaireScreen(
             }
             }
 
-            SolitairePlayfield(
-                game = game,
-                dealGeneration = uiState.dealGeneration,
-                selection = uiState.selection,
-                handedness = uiState.handedness,
-                isOledMode = uiState.isOledMode,
-                isLandscape = isLandscape,
-                onStockClick = viewModel::onStockClick,
-                onWasteClick = viewModel::onWasteClick,
-                onFoundationClick = viewModel::onFoundationClick,
-                onTableauCardClick = viewModel::onTableauCardClick,
-                cardBackTheme = appSettings.solitaireCardBackTheme,
-                boardBackground = boardBackground,
-                isDarkFelt = isCustomFelt,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+            ) {
+                SolitairePlayfield(
+                    game = game,
+                    dealGeneration = uiState.dealGeneration,
+                    selection = uiState.selection,
+                    handedness = uiState.handedness,
+                    isOledMode = uiState.isOledMode,
+                    isLandscape = isLandscape,
+                    onStockClick = viewModel::onStockClick,
+                    onWasteClick = viewModel::onWasteClick,
+                    onFoundationClick = viewModel::onFoundationClick,
+                    onTableauCardClick = viewModel::onTableauCardClick,
+                    cardBackTheme = appSettings.solitaireCardBackTheme,
+                    boardBackground = boardBackground,
+                    isDarkFelt = isCustomFelt,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                )
+
+                if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
+                    GamePausedOverlay(
+                        gameTitle = "Solitaire",
+                        subtitle = game.drawMode.label,
+                        timerSeconds = uiState.timerSeconds,
+                        isOledMode = uiState.isOledMode,
+                        onResume = { viewModel.resumeGame() },
+                        onBackToHome = onBackToHome,
+                        modifier = Modifier.windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
                     )
-            )
+                }
+            }
         }
     }
 

@@ -30,6 +30,7 @@ data class WordConnectUiState(
     val difficulty: WordConnectDifficulty = WordConnectDifficulty.PROGRESSIVE,
     val status: GameStatus = GameStatus.READY,
     val timerSeconds: Int = 0,
+    val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
     val isHapticsEnabled: Boolean = true,
@@ -111,6 +112,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         difficulty = difficulty,
                         status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
                         timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        isPaused = false,
                         isNewBestTime = false,
                         feedbackMessage = null,
                         keyboardPreview = "",
@@ -128,7 +130,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun onScreenResumed() {
         val state = _uiState.value
-        if (state.status == GameStatus.RUNNING && !state.game.isWon && timerJob?.isActive != true) {
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon && timerJob?.isActive != true) {
             startTimer()
         }
     }
@@ -185,6 +187,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 difficulty = difficulty,
                 status = GameStatus.READY,
                 timerSeconds = 0,
+                isPaused = false,
                 isNewBestTime = false,
                 feedbackMessage = null,
                 keyboardPreview = "",
@@ -195,8 +198,30 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun togglePause() {
+        val state = _uiState.value
+        if (state.status != GameStatus.RUNNING || state.game.isWon) return
+        if (state.isPaused) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        } else {
+            timerJob?.cancel()
+            _uiState.update { it.copy(isPaused = true) }
+            persistCurrentBoardState()
+        }
+    }
+
+    fun resumeGame() {
+        val state = _uiState.value
+        if (state.status == GameStatus.RUNNING && state.isPaused && !state.game.isWon) {
+            _uiState.update { it.copy(isPaused = false) }
+            startTimer()
+        }
+    }
+
     fun shuffleWheel() {
         val state = _uiState.value
+        if (state.isPaused) return
         if (state.isSoundEnabled) soundManager.playClick()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update {
@@ -207,6 +232,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun skipToNextPuzzle() {
         val state = _uiState.value
+        if (state.isPaused) return
         if (state.isSoundEnabled) soundManager.playClick()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         val nextNumber = statsRepository.advanceToNextPuzzle()
@@ -222,7 +248,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun submitWord(rawWord: String) {
         val state = _uiState.value
-        if (state.game.isWon) return
+        if (state.isPaused || state.game.isWon) return
         val normalized = rawWord.trim().uppercase()
         if (normalized.length < 2) return
 
@@ -307,7 +333,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun useRandomHint() {
         val state = _uiState.value
-        if (state.game.isWon) return
+        if (state.isPaused || state.game.isWon) return
 
         if (!state.game.unlimitedHints && state.game.hintsRemaining <= 0) {
             triggerFeedback("Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words to earn a hint!")
@@ -337,7 +363,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun onKeyboardChar(ch: Char) {
         val state = _uiState.value
-        if (state.game.isWon) return
+        if (state.isPaused || state.game.isWon) return
         val upper = ch.uppercaseChar()
         val available = state.game.puzzle.wheelLetters.count { it == upper }
         val used = state.keyboardPreview.count { it == upper }
@@ -349,16 +375,20 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onKeyboardBackspace() {
-        val current = _uiState.value.keyboardPreview
+        val state = _uiState.value
+        if (state.isPaused || state.game.isWon) return
+        val current = state.keyboardPreview
         if (current.isEmpty()) return
-        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
+        if (state.isSoundEnabled) soundManager.playUndo()
         _uiState.update {
             it.copy(keyboardPreview = current.dropLast(1))
         }
     }
 
     fun onKeyboardEnter() {
-        val current = _uiState.value.keyboardPreview
+        val state = _uiState.value
+        if (state.isPaused || state.game.isWon) return
+        val current = state.keyboardPreview
         if (current.isNotEmpty()) {
             submitWord(current)
         }
@@ -437,6 +467,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             it.copy(
                 game = completedGame,
                 status = GameStatus.WON,
+                isPaused = false,
                 statsByMode = statsRepository.getAllStats(),
                 isNewBestTime = isNewBest,
                 dailyStreak = streak,

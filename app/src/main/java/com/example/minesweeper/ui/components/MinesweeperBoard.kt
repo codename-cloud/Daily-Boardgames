@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.minesweeper.model.Cell
 import com.example.ui.theme.LocalIsDarkTheme
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -71,6 +73,9 @@ fun MinesweeperBoard(
     board: List<List<Cell>>,
     fillScreen: Boolean,
     isOledMode: Boolean = false,
+    dimSatisfiedNumbers: Boolean = true,
+    overFlagWarning: Boolean = true,
+    highlightNeighbors: Boolean = true,
     onCellClick: (row: Int, col: Int) -> Unit,
     onCellLongClick: (row: Int, col: Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -83,11 +88,22 @@ fun MinesweeperBoard(
 
     val latestZoomScale by rememberUpdatedState(zoomScale)
     val latestOnZoomScaleChange by rememberUpdatedState(onZoomScaleChange)
+    val latestBoard by rememberUpdatedState(board)
+    val latestHighlightNeighbors by rememberUpdatedState(highlightNeighbors)
 
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
-    // Grid border color matching both perimeter and inner cell borders
-    val gridBorderColor = if (isDark) Color(0xFF1E293B) else Color(0xFF94A3B8)
+    // Sharper grid lines and perimeter border in OLED mode so uncovered areas stay distinct from screen black
+    val gridBorderColor = when {
+        effectiveOled -> Color(0xFF2B384B)
+        isDark -> Color(0xFF1E293B)
+        else -> Color(0xFF94A3B8)
+    }
+    val outerBorderColor = when {
+        effectiveOled -> Color(0xFF475569)
+        isDark -> Color(0xFF334155)
+        else -> Color(0xFF94A3B8)
+    }
     val density = LocalDensity.current
     val viewConfiguration = LocalViewConfiguration.current
 
@@ -117,15 +133,33 @@ fun MinesweeperBoard(
         val viewportWidth = with(density) { viewportWidthPx.toDp() }
         val viewportHeight = with(density) { viewportHeightPx.toDp() }
         val gridLineStrokePx = with(density) { 1.dp.toPx() }.roundToInt().coerceAtLeast(1).toFloat()
+        val outerBorderStrokePx = with(density) { (if (effectiveOled || isDark) 1.5.dp else 1.dp).toPx() }.coerceAtLeast(1f)
 
         val maxScrollX = (totalGridWidthPx - viewportWidthPx).coerceAtLeast(0).toFloat()
         val maxScrollY = (totalGridHeightPx - viewportHeightPx).coerceAtLeast(0).toFloat()
 
         val latestMaxScrollX by rememberUpdatedState(maxScrollX)
         val latestMaxScrollY by rememberUpdatedState(maxScrollY)
+        val latestZoomedCellPx by rememberUpdatedState(zoomedCellPx)
 
         var scrollX by remember(rows, cols) { mutableFloatStateOf(0f) }
         var scrollY by remember(rows, cols) { mutableFloatStateOf(0f) }
+        var pressedHighlightCell by remember(rows, cols) { mutableStateOf<Pair<Int, Int>?>(null) }
+        var suppressNextRevealTap by remember(rows, cols) { mutableStateOf<Pair<Int, Int>?>(null) }
+
+        LaunchedEffect(highlightNeighbors) {
+            if (!highlightNeighbors) {
+                pressedHighlightCell = null
+                suppressNextRevealTap = null
+            }
+        }
+
+        LaunchedEffect(suppressNextRevealTap) {
+            if (suppressNextRevealTap != null) {
+                delay(120L)
+                suppressNextRevealTap = null
+            }
+        }
 
         LaunchedEffect(effectiveZoom, maxScrollX, maxScrollY) {
             if (effectiveZoom <= 1.001f) {
@@ -143,12 +177,12 @@ fun MinesweeperBoard(
                 .clipToBounds()
                 .drawWithContent {
                     drawContent()
-                    val halfStroke = gridLineStrokePx / 2f
+                    val halfStroke = outerBorderStrokePx / 2f
                     drawRect(
-                        color = gridBorderColor,
+                        color = outerBorderColor,
                         topLeft = Offset(halfStroke, halfStroke),
-                        size = Size(size.width - gridLineStrokePx, size.height - gridLineStrokePx),
-                        style = Stroke(width = gridLineStrokePx)
+                        size = Size(size.width - outerBorderStrokePx, size.height - outerBorderStrokePx),
+                        style = Stroke(width = outerBorderStrokePx)
                     )
                 }
                 .pointerInput(rows, cols, baseCellPx) {
@@ -156,13 +190,33 @@ fun MinesweeperBoard(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         val downPos = down.position
+                        val downTimeMs = System.currentTimeMillis()
                         var panActive = false
                         var pinchActive = false
+
+                        if (latestHighlightNeighbors) {
+                            val cellSidePx = latestZoomedCellPx.coerceAtLeast(1)
+                            val hitCol = ((downPos.x + scrollX) / cellSidePx).toInt()
+                            val hitRow = ((downPos.y + scrollY) / cellSidePx).toInt()
+                            val touchedCell = latestBoard.getOrNull(hitRow)?.getOrNull(hitCol)
+                            if (touchedCell != null && touchedCell.isRevealed && touchedCell.adjacentMines > 0) {
+                                pressedHighlightCell = hitRow to hitCol
+                            }
+                        }
 
                         while (true) {
                             val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.isEmpty()) {
+                                val activeHighlight = pressedHighlightCell
+                                if (activeHighlight != null &&
+                                    !panActive &&
+                                    !pinchActive &&
+                                    System.currentTimeMillis() - downTimeMs >= 200L
+                                ) {
+                                    suppressNextRevealTap = activeHighlight
+                                }
+                                pressedHighlightCell = null
                                 if (pinchActive || panActive) {
                                     event.changes.forEach { it.consume() }
                                 }
@@ -171,6 +225,7 @@ fun MinesweeperBoard(
 
                             if (pressed.size >= 2) {
                                 pinchActive = true
+                                pressedHighlightCell = null
                                 val zoomChange = event.calculateZoom()
                                 val panDelta = event.calculatePan()
                                 val centroid = event.calculateCentroid(useCurrent = false)
@@ -203,11 +258,14 @@ fun MinesweeperBoard(
                             }
 
                             val primary = pressed.firstOrNull { it.id == down.id } ?: pressed.first()
+                            val dist = hypot(
+                                (primary.position.x - downPos.x).toDouble(),
+                                (primary.position.y - downPos.y).toDouble()
+                            ).toFloat()
+                            if (dist > touchSlop) {
+                                pressedHighlightCell = null
+                            }
                             if (!pinchActive && (latestMaxScrollX > 0f || latestMaxScrollY > 0f)) {
-                                val dist = hypot(
-                                    (primary.position.x - downPos.x).toDouble(),
-                                    (primary.position.y - downPos.y).toDouble()
-                                ).toFloat()
                                 if (!panActive && dist > touchSlop) {
                                     panActive = true
                                 }
@@ -235,17 +293,54 @@ fun MinesweeperBoard(
                         translationY = -scrollY
                     }
             ) {
+                val activeCenter = if (highlightNeighbors) pressedHighlightCell else null
                 Column(modifier = Modifier.fillMaxSize()) {
                     for (r in 0 until rows) {
                         Row {
                             for (c in 0 until cols) {
                                 val cell = board[r][c]
+                                val adjacentFlags = if (cell.isRevealed && cell.adjacentMines > 0) {
+                                    countAdjacentFlags(board, r, c, rows, cols)
+                                } else {
+                                    0
+                                }
+                                val isSatisfied = dimSatisfiedNumbers &&
+                                    cell.isRevealed &&
+                                    cell.adjacentMines > 0 &&
+                                    adjacentFlags == cell.adjacentMines
+                                val isOverFlagged = overFlagWarning &&
+                                    cell.isRevealed &&
+                                    cell.adjacentMines > 0 &&
+                                    adjacentFlags > cell.adjacentMines
+                                val isHighlightCenter = activeCenter != null &&
+                                    activeCenter.first == r &&
+                                    activeCenter.second == c
+                                val isHighlightedNeighbor = activeCenter != null &&
+                                    !isHighlightCenter &&
+                                    abs(r - activeCenter.first) <= 1 &&
+                                    abs(c - activeCenter.second) <= 1
+
                                 CellView(
                                     cell = cell,
                                     side = zoomedCellSide,
                                     isOledMode = isOledMode,
-                                    onClick = { onCellClick(r, c) },
-                                    onLongClick = { onCellLongClick(r, c) }
+                                    isSatisfied = isSatisfied,
+                                    isOverFlagged = isOverFlagged,
+                                    isHighlightCenter = isHighlightCenter,
+                                    isHighlightedNeighbor = isHighlightedNeighbor,
+                                    onClick = {
+                                        val coord = r to c
+                                        if (suppressNextRevealTap == coord) {
+                                            suppressNextRevealTap = null
+                                        } else {
+                                            onCellClick(r, c)
+                                        }
+                                    },
+                                    onLongClick = if (highlightNeighbors && cell.isRevealed) {
+                                        null
+                                    } else {
+                                        { onCellLongClick(r, c) }
+                                    }
                                 )
                             }
                         }
@@ -311,23 +406,57 @@ fun MinesweeperBoard(
     }
 }
 
+private fun countAdjacentFlags(
+    board: List<List<Cell>>,
+    row: Int,
+    col: Int,
+    rows: Int,
+    cols: Int
+): Int {
+    var count = 0
+    for (dr in -1..1) {
+        for (dc in -1..1) {
+            if (dr == 0 && dc == 0) continue
+            val nr = row + dr
+            val nc = col + dc
+            if (nr in 0 until rows && nc in 0 until cols && board[nr][nc].isFlagged) {
+                count++
+            }
+        }
+    }
+    return count
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CellView(
     cell: Cell,
     side: Dp,
     isOledMode: Boolean = false,
+    isSatisfied: Boolean = false,
+    isOverFlagged: Boolean = false,
+    isHighlightCenter: Boolean = false,
+    isHighlightedNeighbor: Boolean = false,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: (() -> Unit)?
 ) {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
 
-    // Base background colors: In OLED mode, revealed cells are pure black (#000000)
-    val backgroundColor = when {
-        cell.isExploded -> Color(0xFFEF4444) // Bright red for exploded mine
-        cell.isRevealed -> if (effectiveOled) Color.Black else if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+    // In OLED mode, give revealed cells an ultra-deep charcoal surface (#0A0E17) so empty regions
+    // remain distinct from pure-black screen margins while staying OLED-friendly.
+    val baseBg = when {
+        cell.isExploded -> Color(0xFFEF4444)
+        cell.isRevealed -> if (effectiveOled) Color(0xFF0A0E17) else if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
         else -> if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
+    }
+    val backgroundColor = when {
+        isOverFlagged -> if (isDark) Color(0xFF3B151E) else Color(0xFFFEE2E2)
+        isHighlightedNeighbor && !cell.isRevealed && !cell.isFlagged ->
+            if (isDark) Color(0xFF284878) else Color(0xFF93C5FD)
+        isHighlightedNeighbor && cell.isFlagged ->
+            if (isDark) Color(0xFF4B3726) else Color(0xFFFDE68A)
+        else -> baseBg
     }
 
     // Calculate font size responsive to cell dimension
@@ -338,6 +467,23 @@ fun CellView(
             .size(side)
             .testTag("cell_${cell.row}_${cell.col}")
             .background(backgroundColor)
+            .then(
+                when {
+                    isOverFlagged -> Modifier.border(
+                        1.2.dp,
+                        Color(0xFFEF4444).copy(alpha = if (isDark) 0.7f else 0.65f)
+                    )
+                    isHighlightCenter -> Modifier.border(
+                        1.5.dp,
+                        Color(0xFF3B82F6).copy(alpha = 0.9f)
+                    )
+                    isHighlightedNeighbor -> Modifier.border(
+                        1.2.dp,
+                        Color(0xFF60A5FA).copy(alpha = if (isDark) 0.75f else 0.85f)
+                    )
+                    else -> Modifier
+                }
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -364,7 +510,12 @@ fun CellView(
                 )
             }
             cell.isRevealed && cell.adjacentMines > 0 -> {
-                val numberColor = getNumberColor(cell.adjacentMines, isDark)
+                val baseNumberColor = getNumberColor(cell.adjacentMines, isDark)
+                val numberColor = when {
+                    isOverFlagged -> if (isDark) Color(0xFFFB7185) else Color(0xFFDC2626)
+                    isSatisfied -> baseNumberColor.copy(alpha = 0.36f)
+                    else -> baseNumberColor
+                }
                 Text(
                     text = cell.adjacentMines.toString(),
                     color = numberColor,

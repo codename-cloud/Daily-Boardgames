@@ -81,6 +81,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private fun restoreOrStartNewGame() {
         val saved = statsRepository.loadInProgressGame()
         if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
+            statsRepository.setPreferredDrawMode(saved.game.drawMode)
             timerJob?.cancel()
             autoCompleteJob?.cancel()
             undoStack.clear()
@@ -105,7 +106,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
 
-        startNewGame(SolitaireDrawMode.DRAW_1)
+        startNewGame(statsRepository.getPreferredDrawMode())
     }
 
     fun onScreenResumed() {
@@ -142,6 +143,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun startNewGame(drawMode: SolitaireDrawMode = _uiState.value.game.drawMode) {
+        statsRepository.setPreferredDrawMode(drawMode)
         if (currentGameRecorded.not() && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
                 mode = _uiState.value.game.drawMode,

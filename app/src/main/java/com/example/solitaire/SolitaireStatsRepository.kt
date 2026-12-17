@@ -17,6 +17,20 @@ class SolitaireStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val KEY_PREFERRED_DRAW_MODE = "preferred_draw_mode"
+    }
+
+    fun getPreferredDrawMode(): SolitaireDrawMode {
+        val raw = prefs.getString(KEY_PREFERRED_DRAW_MODE, null) ?: return SolitaireDrawMode.DRAW_1
+        return try {
+            SolitaireDrawMode.valueOf(raw)
+        } catch (_: Exception) {
+            SolitaireDrawMode.DRAW_1
+        }
+    }
+
+    fun setPreferredDrawMode(mode: SolitaireDrawMode) {
+        prefs.edit().putString(KEY_PREFERRED_DRAW_MODE, mode.name).apply()
     }
 
     fun getStats(mode: SolitaireDrawMode = SolitaireDrawMode.DRAW_1): SolitaireStats {

@@ -13,6 +13,20 @@ class NonogramStatsRepository(context: Context) {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
         const val KEY_CHECK_MISTAKES = "check_mistakes_enabled"
         const val KEY_AUTO_CROSS_LINES = "auto_cross_lines_enabled"
+        const val KEY_PREFERRED_DIFFICULTY = "preferred_difficulty"
+    }
+
+    fun getPreferredDifficulty(): NonogramDifficulty {
+        val raw = prefs.getString(KEY_PREFERRED_DIFFICULTY, null) ?: return NonogramDifficulty.EASY
+        return try {
+            NonogramDifficulty.valueOf(raw)
+        } catch (_: Exception) {
+            NonogramDifficulty.EASY
+        }
+    }
+
+    fun setPreferredDifficulty(difficulty: NonogramDifficulty) {
+        prefs.edit().putString(KEY_PREFERRED_DIFFICULTY, difficulty.name).apply()
     }
 
     fun isCheckMistakesEnabled(): Boolean = prefs.getBoolean(KEY_CHECK_MISTAKES, true)

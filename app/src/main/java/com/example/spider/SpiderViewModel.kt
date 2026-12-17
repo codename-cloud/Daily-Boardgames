@@ -80,6 +80,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     private fun restoreOrStartNewGame() {
         val saved = statsRepository.loadInProgressGame()
         if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
+            statsRepository.setPreferredSuitMode(saved.game.suitMode)
             timerJob?.cancel()
             noticeJob?.cancel()
             undoStack.clear()
@@ -103,7 +104,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
-        startNewGame(SpiderSuitMode.ONE_SUIT)
+        startNewGame(statsRepository.getPreferredSuitMode())
     }
 
     fun onScreenResumed() {
@@ -136,6 +137,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startNewGame(suitMode: SpiderSuitMode = _uiState.value.game.suitMode) {
+        statsRepository.setPreferredSuitMode(suitMode)
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
                 mode = _uiState.value.game.suitMode,

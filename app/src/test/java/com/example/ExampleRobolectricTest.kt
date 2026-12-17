@@ -7,11 +7,25 @@ import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.common.AppSettingsStore
 import com.example.home.GameDestination
+import com.example.minesweeper.model.Difficulty
+import com.example.minesweeper.model.DifficultyType
+import com.example.minesweeper.viewmodel.MinesweeperViewModel
+import com.example.nonogram.NonogramDifficulty
+import com.example.nonogram.NonogramViewModel
+import com.example.solitaire.SolitaireDrawMode
 import com.example.solitaire.SolitaireGameState
 import com.example.solitaire.SolitaireSavedGame
 import com.example.solitaire.SolitaireSelection
 import com.example.solitaire.SolitaireStatsRepository
 import com.example.solitaire.SolitaireViewModel
+import com.example.spider.SpiderSuitMode
+import com.example.spider.SpiderViewModel
+import com.example.sudoku.SudokuDifficulty
+import com.example.sudoku.SudokuViewModel
+import com.example.wordconnect.WordConnectDifficulty
+import com.example.wordconnect.WordConnectViewModel
+import com.example.wordguess.WordGuessMode
+import com.example.wordguess.WordGuessViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -108,5 +122,46 @@ class ExampleRobolectricTest {
         assertTrue(vm2.uiState.value.game.waste.isEmpty())
         assertEquals(2, vm2.uiState.value.game.foundations[0].size)
         assertNull(vm2.uiState.value.selection)
+    }
+
+    @Test
+    fun testAllGamesRestoreLastPlayedDifficultyAndMode() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+
+        // Minesweeper (preset and custom)
+        val customMinesweeper = Difficulty(
+            type = DifficultyType.CUSTOM,
+            name = "Custom",
+            rows = 14,
+            cols = 11,
+            mines = 25,
+            description = "11x14 • 25 Mines"
+        )
+        MinesweeperViewModel(app).setDifficulty(customMinesweeper)
+        assertEquals(customMinesweeper, MinesweeperViewModel(app).uiState.value.difficulty)
+
+        // Solitaire
+        SolitaireViewModel(app).setDrawMode(SolitaireDrawMode.DRAW_3)
+        assertEquals(SolitaireDrawMode.DRAW_3, SolitaireViewModel(app).uiState.value.game.drawMode)
+
+        // Spider Solitaire
+        SpiderViewModel(app).setSuitMode(SpiderSuitMode.FOUR_SUITS)
+        assertEquals(SpiderSuitMode.FOUR_SUITS, SpiderViewModel(app).uiState.value.game.suitMode)
+
+        // Sudoku
+        SudokuViewModel(app).startNewGame(SudokuDifficulty.HARD)
+        assertEquals(SudokuDifficulty.HARD, SudokuViewModel(app).uiState.value.difficulty)
+
+        // Nonogram
+        NonogramViewModel(app).startNewGame(NonogramDifficulty.MEDIUM)
+        assertEquals(NonogramDifficulty.MEDIUM, NonogramViewModel(app).uiState.value.difficulty)
+
+        // Word Guess
+        WordGuessViewModel(app).setMode(WordGuessMode.HURDLE)
+        assertEquals(WordGuessMode.HURDLE, WordGuessViewModel(app).uiState.value.game.activeMode)
+
+        // Word Connect
+        WordConnectViewModel(app).setDifficulty(WordConnectDifficulty.SIX_LETTERS)
+        assertEquals(WordConnectDifficulty.SIX_LETTERS, WordConnectViewModel(app).uiState.value.difficulty)
     }
 }

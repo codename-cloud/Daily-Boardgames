@@ -64,19 +64,23 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     private val hapticManager = HapticManager(application)
 
     private val _uiState = MutableStateFlow(
-        MinesweeperUiState(
-            isSoundEnabled = prefs.getBoolean("sound_enabled", true),
-            isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
-            isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
-            fillScreen = prefs.getBoolean("fill_screen", true),
-            isOledMode = prefs.getBoolean("oled_mode", false),
-            dailyStreak = dailyStreakManager.getStreak(),
-            hapticStrength = try {
-                HapticStrength.valueOf(prefs.getString("haptic_strength", HapticStrength.MEDIUM.name) ?: HapticStrength.MEDIUM.name)
-            } catch (_: Exception) {
-                HapticStrength.MEDIUM
-            }
-        )
+        statsRepository.getLastDifficulty().let { initialDifficulty ->
+            MinesweeperUiState(
+                difficulty = initialDifficulty,
+                remainingMines = initialDifficulty.mines,
+                isSoundEnabled = prefs.getBoolean("sound_enabled", true),
+                isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
+                isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
+                fillScreen = prefs.getBoolean("fill_screen", true),
+                isOledMode = prefs.getBoolean("oled_mode", false),
+                dailyStreak = dailyStreakManager.getStreak(),
+                hapticStrength = try {
+                    HapticStrength.valueOf(prefs.getString("haptic_strength", HapticStrength.MEDIUM.name) ?: HapticStrength.MEDIUM.name)
+                } catch (_: Exception) {
+                    HapticStrength.MEDIUM
+                }
+            )
+        }
     )
     val uiState: StateFlow<MinesweeperUiState> = _uiState.asStateFlow()
 
@@ -129,6 +133,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             val anyExploded = saved.board.any { rowCells -> rowCells.any { it.isExploded } }
             val hasProgress = revealedCount > 0 || saved.timerSeconds > 0
             if (!anyExploded && revealedCount in 1 until totalSafeCells && hasProgress) {
+                statsRepository.saveLastDifficulty(saved.difficulty)
                 timerJob?.cancel()
                 timerJob = null
                 val flagsCount = saved.board.sumOf { rowCells -> rowCells.count { it.isFlagged } }
@@ -151,7 +156,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             }
         }
 
-        startNewGame(Difficulty.BEGINNER)
+        startNewGame(statsRepository.getLastDifficulty())
     }
 
     fun onScreenResumed() {
@@ -181,6 +186,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun startNewGame(difficulty: Difficulty = _uiState.value.difficulty) {
+        statsRepository.saveLastDifficulty(difficulty)
         timerJob?.cancel()
         timerJob = null
         statsRepository.clearInProgressGame()
@@ -265,6 +271,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 isExpertRotated = !isToLandscape
             )
         }
+        statsRepository.saveLastDifficulty(newDifficulty)
         persistCurrentBoardState()
     }
 

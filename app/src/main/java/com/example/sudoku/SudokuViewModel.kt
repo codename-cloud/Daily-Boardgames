@@ -58,7 +58,9 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
 
-    private val _uiState = MutableStateFlow(SudokuUiState())
+    private val _uiState = MutableStateFlow(
+        SudokuUiState(difficulty = statsRepository.getPreferredDifficulty())
+    )
     val uiState: StateFlow<SudokuUiState> = _uiState.asStateFlow()
 
     init {
@@ -97,6 +99,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             } || saved.mistakes > 0 || saved.timerSeconds > 0
 
             if (remainingToSolve > 0 && hasProgress) {
+                statsRepository.setPreferredDifficulty(saved.difficulty)
                 timerJob?.cancel()
                 undoStack.clear()
                 currentGameRecorded = false
@@ -124,7 +127,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
-        startNewGame(SudokuDifficulty.EASY)
+        startNewGame(statsRepository.getPreferredDifficulty())
     }
 
     fun onScreenResumed() {
@@ -161,6 +164,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startNewGame(difficulty: SudokuDifficulty = _uiState.value.difficulty) {
+        statsRepository.setPreferredDifficulty(difficulty)
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(_uiState.value.difficulty, won = false, timeSeconds = _uiState.value.timerSeconds)
         }
@@ -169,6 +173,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
+        _uiState.update { it.copy(difficulty = difficulty) }
 
         viewModelScope.launch {
             val board = withContext(Dispatchers.Default) {

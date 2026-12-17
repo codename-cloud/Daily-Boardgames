@@ -69,6 +69,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
     private val _uiState = MutableStateFlow(
         NonogramUiState(
+            difficulty = statsRepository.getPreferredDifficulty(),
             checkMistakes = statsRepository.isCheckMistakesEnabled(),
             autoCrossLines = statsRepository.isAutoCrossLinesEnabled()
         )
@@ -121,6 +122,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             } || saved.mistakes > 0 || saved.timerSeconds > 0
 
             if (!NonogramEngine.isPuzzleSolved(saved.solution, saved.playerGrid) && hasProgress) {
+                statsRepository.setPreferredDifficulty(saved.difficulty)
                 timerJob?.cancel()
                 currentGameRecorded = false
                 val (rowTokens, colTokens) = computeTokens(puzzle, saved.playerGrid)
@@ -152,7 +154,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        startNewGame(NonogramDifficulty.EASY)
+        startNewGame(statsRepository.getPreferredDifficulty())
     }
 
     fun onScreenResumed() {
@@ -195,6 +197,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun startNewGame(difficulty: NonogramDifficulty = _uiState.value.difficulty) {
+        statsRepository.setPreferredDifficulty(difficulty)
         val prevState = _uiState.value
         if (!currentGameRecorded && prevState.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
@@ -208,6 +211,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         mistakeResetBannerJob?.cancel()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
+        _uiState.update { it.copy(difficulty = difficulty) }
         val excludeId = prevState.puzzle?.id
         val allCuratedIds = NonogramGenerator.curatedIdsFor(difficulty)
         val seenCuratedIds = statsRepository.getPlayedCuratedIds(difficulty)

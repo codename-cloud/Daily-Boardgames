@@ -19,6 +19,20 @@ class SpiderStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val KEY_PREFERRED_SUIT_MODE = "preferred_suit_mode"
+    }
+
+    fun getPreferredSuitMode(): SpiderSuitMode {
+        val raw = prefs.getString(KEY_PREFERRED_SUIT_MODE, null) ?: return SpiderSuitMode.ONE_SUIT
+        return try {
+            SpiderSuitMode.valueOf(raw)
+        } catch (_: Exception) {
+            SpiderSuitMode.ONE_SUIT
+        }
+    }
+
+    fun setPreferredSuitMode(mode: SpiderSuitMode) {
+        prefs.edit().putString(KEY_PREFERRED_SUIT_MODE, mode.name).apply()
     }
 
     fun getStats(mode: SpiderSuitMode = SpiderSuitMode.ONE_SUIT): SpiderStats {

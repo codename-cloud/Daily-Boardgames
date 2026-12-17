@@ -11,6 +11,20 @@ class SudokuStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val KEY_PREFERRED_DIFFICULTY = "preferred_difficulty"
+    }
+
+    fun getPreferredDifficulty(): SudokuDifficulty {
+        val raw = prefs.getString(KEY_PREFERRED_DIFFICULTY, null) ?: return SudokuDifficulty.EASY
+        return try {
+            SudokuDifficulty.valueOf(raw)
+        } catch (_: Exception) {
+            SudokuDifficulty.EASY
+        }
+    }
+
+    fun setPreferredDifficulty(difficulty: SudokuDifficulty) {
+        prefs.edit().putString(KEY_PREFERRED_DIFFICULTY, difficulty.name).apply()
     }
 
     fun getStats(difficulty: SudokuDifficulty): SudokuStats {

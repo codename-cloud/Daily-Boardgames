@@ -33,6 +33,43 @@ class GameStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val KEY_LAST_DIFFICULTY = "last_difficulty_json"
+    }
+
+    fun getLastDifficulty(): Difficulty {
+        val raw = prefs.getString(KEY_LAST_DIFFICULTY, null) ?: return Difficulty.BEGINNER
+        return try {
+            val obj = JSONObject(raw)
+            val type = DifficultyType.valueOf(obj.getString("type"))
+            val rows = obj.getInt("rows")
+            val cols = obj.getInt("cols")
+            val mines = obj.getInt("minesCount")
+            if (rows <= 0 || cols <= 0 || mines <= 0 || mines >= rows * cols) {
+                return Difficulty.BEGINNER
+            }
+            Difficulty(
+                type = type,
+                name = obj.getString("name"),
+                rows = rows,
+                cols = cols,
+                mines = mines,
+                description = obj.getString("description")
+            )
+        } catch (_: Exception) {
+            Difficulty.BEGINNER
+        }
+    }
+
+    fun saveLastDifficulty(difficulty: Difficulty) {
+        val obj = JSONObject().apply {
+            put("type", difficulty.type.name)
+            put("name", difficulty.name)
+            put("rows", difficulty.rows)
+            put("cols", difficulty.cols)
+            put("minesCount", difficulty.mines)
+            put("description", difficulty.description)
+        }
+        prefs.edit().putString(KEY_LAST_DIFFICULTY, obj.toString()).apply()
     }
 
     fun getStats(type: DifficultyType): DifficultyStats {

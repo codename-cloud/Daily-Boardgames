@@ -55,9 +55,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.DigitalCounter
+import com.example.common.GameBoardTheme
 import com.example.common.GameResetButton
 import com.example.common.GameStatus
 import com.example.common.RestartConfirmationDialog
+import com.example.common.rememberGameBoardThemeColors
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
 import com.example.minesweeper.model.InteractionMode
@@ -87,11 +89,17 @@ fun GameHUD(
     zoomScale: Float = 1f,
     onCycleZoom: (() -> Unit)? = null,
     showTimer: Boolean = true,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
         if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
@@ -101,6 +109,7 @@ fun GameHUD(
         }
     }
     val hudBackground = when {
+        themeColors != null -> themeColors.hudBackground
         effectiveOled -> Color.Black
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFFF1F5F9)

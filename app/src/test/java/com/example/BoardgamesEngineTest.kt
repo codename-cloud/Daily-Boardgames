@@ -14,8 +14,10 @@ import com.example.spider.SpiderCard
 import com.example.spider.SpiderEngine
 import com.example.spider.SpiderGameState
 import com.example.spider.SpiderSuitMode
+import com.example.sudoku.SudokuCell
 import com.example.sudoku.SudokuDifficulty
 import com.example.sudoku.SudokuGenerator
+import com.example.sudoku.detectNewlyCompletedUnits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -286,5 +288,73 @@ class BoardgamesEngineTest {
         assertEquals(1, completedState.tableau[0].size)
         assertTrue(completedState.tableau[0].first().isFaceUp)
         assertEquals(Rank.FOUR, completedState.tableau[0].first().rank)
+    }
+
+    @Test
+    fun testSudokuUnitCompletionDetection() {
+        val solution = arrayOf(
+            intArrayOf(5, 3, 4, 6, 7, 8, 9, 1, 2),
+            intArrayOf(6, 7, 2, 1, 9, 5, 3, 4, 8),
+            intArrayOf(1, 9, 8, 3, 4, 2, 5, 6, 7),
+            intArrayOf(8, 5, 9, 7, 6, 1, 4, 2, 3),
+            intArrayOf(4, 2, 6, 8, 5, 3, 7, 9, 1),
+            intArrayOf(7, 1, 3, 9, 2, 4, 8, 5, 6),
+            intArrayOf(9, 6, 1, 5, 3, 7, 2, 8, 4),
+            intArrayOf(2, 8, 7, 4, 1, 9, 6, 3, 5),
+            intArrayOf(3, 4, 5, 2, 8, 6, 1, 7, 9)
+        )
+
+        fun buildBoard(filledPredicate: (Int, Int) -> Boolean): List<List<SudokuCell>> {
+            return List(9) { r ->
+                List(9) { c ->
+                    val sol = solution[r][c]
+                    SudokuCell(
+                        row = r,
+                        col = c,
+                        value = if (filledPredicate(r, c)) sol else 0,
+                        solution = sol,
+                        isGiven = false
+                    )
+                }
+            }
+        }
+
+        // 1. Completing only a row
+        val beforeRow = buildBoard { r, c -> r == 0 && c != 4 }
+        val afterRow = buildBoard { r, c -> r == 0 }
+        val rowBurst = detectNewlyCompletedUnits(beforeRow, afterRow, placedRow = 0, placedCol = 4, burstId = 1L)
+        assertNotNull(rowBurst)
+        assertEquals(setOf(0), rowBurst!!.completedRows)
+        assertTrue(rowBurst.completedCols.isEmpty())
+        assertTrue(rowBurst.completedBoxes.isEmpty())
+        assertTrue(rowBurst.containsCell(0, 8))
+        assertFalse(rowBurst.containsCell(1, 4))
+
+        // 2. Completing a column and 3x3 box simultaneously
+        val beforeColBox = buildBoard { r, c ->
+            (c == 8 && r != 8) || (r in 6..8 && c in 6..8 && !(r == 8 && c == 8))
+        }
+        val afterColBox = buildBoard { r, c ->
+            c == 8 || (r in 6..8 && c in 6..8)
+        }
+        val multiBurst = detectNewlyCompletedUnits(beforeColBox, afterColBox, placedRow = 8, placedCol = 8, burstId = 2L)
+        assertNotNull(multiBurst)
+        assertTrue(multiBurst!!.completedRows.isEmpty())
+        assertEquals(setOf(8), multiBurst.completedCols)
+        assertEquals(setOf(2 to 2), multiBurst.completedBoxes)
+        assertTrue(multiBurst.containsCell(0, 8))
+        assertTrue(multiBurst.containsCell(6, 6))
+        assertFalse(multiBurst.containsCell(8, 0))
+
+        // 3. Mistake (isError = true or wrong value) does not trigger completion
+        val errorBoard = afterRow.mapIndexed { r, rowList ->
+            rowList.mapIndexed { c, cell ->
+                if (r == 0 && c == 4) cell.copy(value = 9, isError = true) else cell
+            }
+        }
+        assertNull(detectNewlyCompletedUnits(beforeRow, errorBoard, placedRow = 0, placedCol = 4, burstId = 3L))
+
+        // 4. Already-completed row does not re-trigger on unrelated edit
+        assertNull(detectNewlyCompletedUnits(afterRow, afterRow, placedRow = 0, placedCol = 4, burstId = 4L))
     }
 }

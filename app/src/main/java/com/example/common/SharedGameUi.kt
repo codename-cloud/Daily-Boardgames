@@ -70,26 +70,38 @@ data class ArcadeThemeColors(
 )
 
 @Composable
-fun rememberArcadeThemeColors(isOledMode: Boolean): ArcadeThemeColors {
+fun rememberArcadeThemeColors(
+    isOledMode: Boolean,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+): ArcadeThemeColors {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
+    val resolvedBoard = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
     return ArcadeThemeColors(
         screenBackground = when {
+            resolvedBoard != null -> resolvedBoard.screenBackground
             effectiveOled -> Color.Black
             isDark -> Color(0xFF0F172A)
             else -> Color(0xFFE2E8F0)
         },
         hudBackground = when {
+            resolvedBoard != null -> resolvedBoard.hudBackground
             effectiveOled -> Color.Black
             isDark -> Color(0xFF1E293B)
             else -> Color(0xFFF1F5F9)
         },
         cardBackground = when {
+            resolvedBoard != null -> resolvedBoard.surfaceBackground
             effectiveOled -> Color(0xFF0A0A0A)
             isDark -> Color(0xFF1E293B)
             else -> Color.White
         },
         cardBorder = when {
+            resolvedBoard != null -> resolvedBoard.borderColor
             effectiveOled -> Color(0xFF262626)
             isDark -> Color(0xFF334155)
             else -> Color(0xFFCBD5E1)
@@ -97,12 +109,14 @@ fun rememberArcadeThemeColors(isOledMode: Boolean): ArcadeThemeColors {
         primaryText = if (isDark || effectiveOled) Color.White else Color(0xFF0F172A),
         secondaryText = if (effectiveOled) Color(0xFF94A3B8) else if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569),
         pillInactiveBg = when {
+            resolvedBoard != null -> resolvedBoard.surfaceAltBackground
             effectiveOled -> Color(0xFF171717)
             isDark -> Color(0xFF334155)
             else -> Color(0xFFE2E8F0)
         },
         pillInactiveText = if (isDark || effectiveOled) Color(0xFFCBD5E1) else Color(0xFF334155),
-        pillActiveBg = if (isDark || effectiveOled) Color(0xFF2563EB) else Color(0xFF1D4ED8),
+        pillActiveBg = resolvedBoard?.solidAccent
+            ?: if (isDark || effectiveOled) Color(0xFF2563EB) else Color(0xFF1D4ED8),
         dialogSurface = when {
             effectiveOled -> Color(0xFF121212)
             isDark -> Color(0xFF1E293B)
@@ -129,6 +143,7 @@ fun ArcadeGameHUD(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     isPaused: Boolean = false,
     onTogglePause: (() -> Unit)? = null,
     showTimer: Boolean = true,
@@ -139,7 +154,7 @@ fun ArcadeGameHUD(
     subRowRightContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
-    val colors = rememberArcadeThemeColors(isOledMode)
+    val colors = rememberArcadeThemeColors(isOledMode, boardTheme)
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
@@ -750,11 +765,12 @@ fun GamePausedOverlay(
     isOledMode: Boolean,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     subtitle: String? = null,
     showTimer: Boolean = true,
     onBackToHome: (() -> Unit)? = null
 ) {
-    val colors = rememberArcadeThemeColors(isOledMode)
+    val colors = rememberArcadeThemeColors(isOledMode, boardTheme)
     Box(
         modifier = modifier
             .fillMaxSize()

@@ -38,12 +38,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -84,13 +82,17 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.DailyStreakDialog
+import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
+import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -138,9 +140,15 @@ fun NonogramScreen(
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.NONOGRAM)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.NONOGRAM)
-    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardTheme = appSettings.nonogramTheme
+    val boardThemeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, uiState.isOledMode)
+    } else {
+        null
+    }
+    val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme)
     val isDark = LocalIsDarkTheme.current
-    val accent = Color(0xFF10B981)
+    val accent = boardThemeColors?.solidAccent ?: Color(0xFF10B981)
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     Scaffold(
@@ -168,6 +176,7 @@ fun NonogramScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                boardTheme = boardTheme,
                 isPaused = uiState.isPaused,
                 showTimer = showTimer,
                 showLeftCounter = showLeftCounter,
@@ -279,11 +288,13 @@ fun NonogramScreen(
 
             val effectiveOled = isDark && uiState.isOledMode
             val dockBg = when {
+                boardThemeColors != null -> boardThemeColors.dockBackground
                 effectiveOled -> Color(0xFF121316)
                 isDark -> Color(0xFF111827)
                 else -> Color(0xFFE2E8F0)
             }
             val dockBorder = when {
+                boardThemeColors != null -> boardThemeColors.dockBorder
                 effectiveOled -> Color(0xFF262A33)
                 isDark -> Color(0xFF334155)
                 else -> Color(0xFFCBD5E1)
@@ -354,6 +365,7 @@ fun NonogramScreen(
                                 errorFlashCoord = uiState.errorFlashCoord,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
+                                boardTheme = boardTheme,
                                 isWon = uiState.status == GameStatus.WON,
                                 zoomScale = boardZoomScale,
                                 onZoomScaleChange = { boardZoomScale = it },
@@ -434,6 +446,7 @@ fun NonogramScreen(
                             errorFlashCoord = uiState.errorFlashCoord,
                             isDark = isDark,
                             isOledMode = uiState.isOledMode,
+                            boardTheme = boardTheme,
                             isWon = uiState.status == GameStatus.WON,
                             zoomScale = boardZoomScale,
                             onZoomScaleChange = { boardZoomScale = it },
@@ -490,6 +503,7 @@ fun NonogramScreen(
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
                         modifier = Modifier.windowInsetsPadding(
@@ -603,6 +617,10 @@ fun NonogramScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            boardTheme = boardTheme,
+            onSelectBoardTheme = {
+                AppSettingsStore.setGameBoardTheme(context, GameDestination.NONOGRAM, it)
+            },
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.NONOGRAM, it) },
             isLeftCounterEnabled = showLeftCounter,
@@ -616,143 +634,109 @@ fun NonogramScreen(
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Grid Size",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = colors.primaryText
-                    )
-                    Row(
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        NonogramDifficulty.entries.forEach { diff ->
-                            ArcadePillButton(
-                                label = diff.shortLabel,
-                                selected = uiState.difficulty == diff,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = accent,
-                                onClick = { viewModel.startNewGame(diff) },
-                                modifier = Modifier.weight(1f),
-                                testTag = "nonogram_diff_${diff.name.lowercase()}"
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Check Mistakes",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.5.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Highlight wrong fills (3 mistakes clear board)",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
-                        }
-                        Switch(
-                            checked = uiState.checkMistakes,
-                            onCheckedChange = { viewModel.setCheckMistakes(it) },
-                            modifier = Modifier.testTag("nonogram_check_mistakes_switch")
+                        Text(
+                            text = "Grid Size",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
                         )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Auto-Cross Completed Lines",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.5.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Fill ✕ on empty cells once a line is solved",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            NonogramDifficulty.entries.forEach { diff ->
+                                ArcadePillButton(
+                                    label = diff.shortLabel,
+                                    selected = uiState.difficulty == diff,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = accent,
+                                    onClick = { viewModel.startNewGame(diff) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "nonogram_diff_${diff.name.lowercase()}"
+                                )
+                            }
                         }
-                        Switch(
-                            checked = uiState.autoCrossLines,
-                            onCheckedChange = { viewModel.setAutoCrossLines(it) },
-                            modifier = Modifier.testTag("nonogram_auto_cross_switch")
-                        )
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    SettingsOptionDivider()
 
-                    Text(
-                        text = "Layout Handedness",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = colors.primaryText
+                    SettingsSwitchRow(
+                        title = "Check Mistakes",
+                        subtitle = "Highlight wrong fills (3 mistakes clear board)",
+                        checked = uiState.checkMistakes,
+                        onCheckedChange = { viewModel.setCheckMistakes(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_check_mistakes_switch"
                     )
-                    Text(
-                        text = "Moves the tool dock to the left or right side in landscape",
-                        fontSize = 12.sp,
-                        color = colors.secondaryText
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Auto-Cross Completed Lines",
+                        subtitle = "Fill ✕ on empty cells once a line is solved",
+                        checked = uiState.autoCrossLines,
+                        onCheckedChange = { viewModel.setAutoCrossLines(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_auto_cross_switch"
                     )
-                    Row(
+
+                    SettingsOptionDivider()
+
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Handedness.entries.forEach { handedness ->
-                            ArcadePillButton(
-                                label = handedness.label,
-                                selected = uiState.handedness == handedness,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = accent,
-                                onClick = { viewModel.setHandedness(handedness) },
-                                modifier = Modifier.weight(1f),
-                                testTag = if (handedness == Handedness.LEFT_HANDED) {
-                                    "nonogram_handedness_left"
-                                } else {
-                                    "nonogram_handedness_right"
-                                }
-                            )
+                        Text(
+                            text = "Layout Handedness",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        Text(
+                            text = "Moves the tool dock to the left or right side in landscape",
+                            fontSize = 12.sp,
+                            color = colors.secondaryText
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Handedness.entries.forEach { handedness ->
+                                ArcadePillButton(
+                                    label = handedness.label,
+                                    selected = uiState.handedness == handedness,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = accent,
+                                    onClick = { viewModel.setHandedness(handedness) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = if (handedness == Handedness.LEFT_HANDED) {
+                                        "nonogram_handedness_left"
+                                    } else {
+                                        "nonogram_handedness_right"
+                                    }
+                                )
+                            }
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Swap Fill & Cross",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.5.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Put Cross before Fill in the tool dock",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
-                        }
-                        Switch(
-                            checked = uiState.swapTools,
-                            onCheckedChange = { viewModel.setSwapTools(it) },
-                            modifier = Modifier.testTag("nonogram_swap_tools_switch")
-                        )
-                    }
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Swap Fill & Cross",
+                        subtitle = "Put Cross before Fill in the tool dock",
+                        checked = uiState.swapTools,
+                        onCheckedChange = { viewModel.setSwapTools(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_swap_tools_switch"
+                    )
                 }
             }
         )

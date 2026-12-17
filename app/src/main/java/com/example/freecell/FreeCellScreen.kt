@@ -85,8 +85,10 @@ import com.example.common.GameTutorialDialog
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
+import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -343,32 +345,15 @@ fun FreeCellScreen(
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(
-                            text = "Auto-Move to Foundation",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            color = colors.primaryText
-                        )
-                        Text(
-                            text = "Automatically move safe cards up to foundations",
-                            fontSize = 12.sp,
-                            color = colors.secondaryText
-                        )
-                    }
-                    Switch(
-                        checked = uiState.isAutoFoundationEnabled,
-                        onCheckedChange = { viewModel.setAutoFoundationEnabled(it) },
-                        modifier = Modifier.testTag("freecell_auto_switch")
-                    )
-                }
+                SettingsSwitchRow(
+                    title = "Auto-Move to Foundation",
+                    subtitle = "Automatically move safe cards up to foundations",
+                    checked = uiState.isAutoFoundationEnabled,
+                    onCheckedChange = { viewModel.setAutoFoundationEnabled(it) },
+                    titleColor = colors.primaryText,
+                    subTextColor = colors.secondaryText,
+                    switchTestTag = "freecell_auto_switch"
+                )
             }
         )
     }
@@ -435,11 +420,15 @@ private fun FreeCellPlayfield(
             .testTag("freecell_board")
     ) {
         val density = LocalDensity.current
+        val isDark = LocalIsDarkTheme.current
         val gap = if (isLandscape) 4.dp else 3.dp
+        val topIntraGap = if (isLandscape) 3.dp else 2.dp
+        val minTopCenterGap = if (isLandscape) 16.dp else 12.dp
+        val minTotalGaps = maxOf(gap * 7, topIntraGap * 6 + minTopCenterGap)
         val boardMaxWidth = maxWidth
         val boardMaxHeight = maxHeight
         val rowSpacing = if (isLandscape) 5.dp else 10.dp
-        val widthBasedCardWidth = ((boardMaxWidth - gap * 7) / 8f).coerceAtMost(70.dp)
+        val widthBasedCardWidth = ((boardMaxWidth - minTotalGaps) / 8f).coerceAtMost(70.dp)
         val maxCardHeightForLayout = if (isLandscape) {
             (boardMaxHeight * 0.25f).coerceAtLeast(48.dp)
         } else {
@@ -459,6 +448,16 @@ private fun FreeCellPlayfield(
 
         val colGap = ((boardMaxWidth - cardWidth * 8) / 7f).coerceAtLeast(0.dp)
         val colStep = cardWidth + colGap
+        val topRemainingWidth = (boardMaxWidth - cardWidth * 8).coerceAtLeast(minTotalGaps)
+        val topCenterGap = (topRemainingWidth - topIntraGap * 6).coerceAtLeast(minTopCenterGap)
+        val topGroupStep = cardWidth + topIntraGap
+        val foundationsStartX = cardWidth * 4 + topIntraGap * 3 + topCenterGap
+        val dividerWidth = if (isLandscape) 5.dp else 4.dp
+        val dividerColor = when {
+            isDarkFelt -> Color.White.copy(alpha = 0.30f)
+            isDark -> Color(0xFF475569)
+            else -> Color(0xFF94A3B8)
+        }
         val tableauTopY = cardHeight + rowSpacing
         val tableauAvailableHeight = (boardMaxHeight - tableauTopY).coerceAtLeast(48.dp)
 
@@ -546,35 +545,55 @@ private fun FreeCellPlayfield(
                         detectTapGestures {}
                     }
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(cardHeight),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
+                        .height(cardHeight)
                 ) {
-                    for (i in 0..3) {
-                        EmptyCardSlot(
-                            label = "FC",
-                            isOledMode = isOledMode,
-                            onDarkFelt = isDarkFelt,
-                            onClick = remember(i, onFreeCellClick) { { onFreeCellClick(i) } },
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .testTag("freecell_cell_$i")
-                        )
+                    Row(
+                        modifier = Modifier.align(Alignment.TopStart),
+                        horizontalArrangement = Arrangement.spacedBy(topIntraGap),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        for (i in 0..3) {
+                            EmptyCardSlot(
+                                label = "FC",
+                                isOledMode = isOledMode,
+                                onDarkFelt = isDarkFelt,
+                                onClick = remember(i, onFreeCellClick) { { onFreeCellClick(i) } },
+                                modifier = Modifier
+                                    .width(cardWidth)
+                                    .testTag("freecell_cell_$i")
+                            )
+                        }
                     }
 
-                    for (f in 0..3) {
-                        EmptyCardSlot(
-                            label = "A",
-                            isOledMode = isOledMode,
-                            onDarkFelt = isDarkFelt,
-                            onClick = remember(f, onFoundationClick) { { onFoundationClick(f) } },
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .testTag("freecell_foundation_$f")
-                        )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .width(dividerWidth)
+                            .height((cardHeight - 8.dp).coerceAtLeast(24.dp))
+                            .clip(RoundedCornerShape(dividerWidth / 2f))
+                            .background(dividerColor)
+                            .testTag("freecell_top_divider")
+                    )
+
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        horizontalArrangement = Arrangement.spacedBy(topIntraGap),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        for (f in 0..3) {
+                            EmptyCardSlot(
+                                label = "A",
+                                isOledMode = isOledMode,
+                                onDarkFelt = isDarkFelt,
+                                onClick = remember(f, onFoundationClick) { { onFoundationClick(f) } },
+                                modifier = Modifier
+                                    .width(cardWidth)
+                                    .testTag("freecell_foundation_$f")
+                            )
+                        }
                     }
                 }
             }
@@ -584,7 +603,7 @@ private fun FreeCellPlayfield(
                 for (i in 0..3) {
                     val card = game.freeCells[i]
                     if (card != null) {
-                        val targetPx = with(density) { Offset((colStep * i).toPx(), 0f) }
+                        val targetPx = with(density) { Offset((topGroupStep * i).toPx(), 0f) }
                         add(
                             FreeCellCardEntry(
                                 placement = BoardCardPlacement(
@@ -602,7 +621,7 @@ private fun FreeCellPlayfield(
                 }
 
                 for (f in 0..3) {
-                    val targetPx = with(density) { Offset((colStep * (4 + f)).toPx(), 0f) }
+                    val targetPx = with(density) { Offset((foundationsStartX + topGroupStep * f).toPx(), 0f) }
                     val visibleFoundation = game.foundations[f].takeLast(4)
                     visibleFoundation.forEachIndexed { idx, card ->
                         val isTop = idx == visibleFoundation.lastIndex

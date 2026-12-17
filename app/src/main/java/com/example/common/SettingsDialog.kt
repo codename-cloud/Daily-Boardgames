@@ -1,17 +1,13 @@
 package com.example.common
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,14 +17,10 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,12 +48,9 @@ fun SettingsDialog(
     title: String = "Game Settings",
     isHapticsEnabled: Boolean = true,
     isFlagHapticsEnabled: Boolean = true,
-    hapticStrength: HapticStrength = HapticStrength.MEDIUM,
     isOledMode: Boolean,
     onToggleMasterHaptics: (Boolean) -> Unit = {},
     onToggleFlagHaptics: (Boolean) -> Unit = {},
-    onSelectHapticStrength: (HapticStrength) -> Unit = {},
-    onTestFlagHaptic: () -> Unit = {},
     onToggleOledMode: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
     isSoundEnabled: Boolean? = null,
@@ -85,6 +74,9 @@ fun SettingsDialog(
     showConfirmRestartOption: Boolean = false,
     confirmRestartInProgress: Boolean = true,
     onToggleConfirmRestart: ((Boolean) -> Unit)? = null,
+    showKeepScreenOnOption: Boolean = false,
+    keepScreenOnWhilePlaying: Boolean = true,
+    onToggleKeepScreenOn: ((Boolean) -> Unit)? = null,
     showCompactHomeCardsOption: Boolean = false,
     compactHomeCards: Boolean = false,
     onToggleCompactHomeCards: ((Boolean) -> Unit)? = null,
@@ -94,6 +86,8 @@ fun SettingsDialog(
     onSelectCardBackTheme: ((CardBackTheme) -> Unit)? = null,
     tableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     onSelectTableFelt: ((CardTableFelt) -> Unit)? = null,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    onSelectBoardTheme: ((GameBoardTheme) -> Unit)? = null,
     useCategorizedAppLanding: Boolean = false,
     showAppIconSelector: Boolean = false,
     selectedAppIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
@@ -252,7 +246,7 @@ fun SettingsDialog(
 
                             if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
                                 if (hasPrevious) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                    SettingsOptionDivider()
                                 }
                                 SettingsSwitchRow(
                                     title = "Compact List Cards",
@@ -290,7 +284,7 @@ fun SettingsDialog(
 
                             if (onToggleSingleTapAutoMove != null) {
                                 if (hasPrevious) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                    SettingsOptionDivider()
                                 }
                                 SettingsSwitchRow(
                                     title = "Single-Tap Auto-Move",
@@ -306,7 +300,7 @@ fun SettingsDialog(
 
                             if (showAppIconSelector && onSelectAppIcon != null) {
                                 if (hasPrevious) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                    SettingsOptionDivider()
                                 }
                                 AppIconSelectorSection(
                                     selectedIcon = selectedAppIcon,
@@ -333,9 +327,25 @@ fun SettingsDialog(
                                 hasPrevious = true
                             }
 
+                            if (showKeepScreenOnOption && onToggleKeepScreenOn != null) {
+                                if (hasPrevious) {
+                                    SettingsOptionDivider()
+                                }
+                                SettingsSwitchRow(
+                                    title = "Keep Screen On",
+                                    subtitle = "Prevent the screen from sleeping while playing a game",
+                                    checked = keepScreenOnWhilePlaying,
+                                    onCheckedChange = onToggleKeepScreenOn,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    switchTestTag = "keep_screen_on_switch"
+                                )
+                                hasPrevious = true
+                            }
+
                             if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
                                 if (hasPrevious) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                    SettingsOptionDivider()
                                 }
                                 HomeOrderAndDailyWinsSection(
                                     gameOrder = gameOrder,
@@ -351,7 +361,7 @@ fun SettingsDialog(
 
                             if (showResetStreaksOption && onResetAllDailyStreaks != null) {
                                 if (hasPrevious) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                                    SettingsOptionDivider()
                                 }
                                 ResetDailyStreaksSection(
                                     streaksJustReset = streaksJustReset,
@@ -369,40 +379,59 @@ fun SettingsDialog(
                         hasPreviousSection = true
                     }
 
-                    val hasTimerToggle = isTimerEnabled != null && onToggleTimer != null
-                    val hasLeftCounterToggle = isLeftCounterEnabled != null && onToggleLeftCounter != null
-                    if (hasTimerToggle || hasLeftCounterToggle) {
+                    if (showFlagHapticsSection) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
-                        if (isTimerEnabled != null && onToggleTimer != null) {
-                            SettingsSwitchRow(
-                                title = "Show Timer",
-                                subtitle = null,
-                                checked = isTimerEnabled,
-                                onCheckedChange = onToggleTimer,
-                                titleColor = titleColor,
-                                subTextColor = subTextColor,
-                                switchTestTag = "game_timer_switch"
-                            )
+
+                        SettingsSwitchRow(
+                            title = "Flag Placement Haptic",
+                            subtitle = "Vibrate when planting or removing a flag",
+                            checked = isFlagHapticsEnabled,
+                            onCheckedChange = onToggleFlagHaptics,
+                            enabled = isHapticsEnabled,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "flag_haptics_switch"
+                        )
+                    }
+
+                    if (isTimerEnabled != null && onToggleTimer != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
                         }
-                        if (isLeftCounterEnabled != null && onToggleLeftCounter != null) {
-                            SettingsSwitchRow(
-                                title = leftCounterSettingTitle,
-                                subtitle = null,
-                                checked = isLeftCounterEnabled,
-                                onCheckedChange = onToggleLeftCounter,
-                                titleColor = titleColor,
-                                subTextColor = subTextColor,
-                                switchTestTag = "game_left_counter_switch"
-                            )
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = "Show Timer",
+                            subtitle = null,
+                            checked = isTimerEnabled,
+                            onCheckedChange = onToggleTimer,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "game_timer_switch"
+                        )
+                    }
+
+                    if (isLeftCounterEnabled != null && onToggleLeftCounter != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
                         }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = leftCounterSettingTitle,
+                            subtitle = null,
+                            checked = isLeftCounterEnabled,
+                            onCheckedChange = onToggleLeftCounter,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "game_left_counter_switch"
+                        )
                     }
 
                     if (onToggleSingleTapAutoMove != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
@@ -418,7 +447,7 @@ fun SettingsDialog(
 
                     if (onSelectCardBackTheme != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         CardBackThemeSelectorSection(
@@ -432,7 +461,7 @@ fun SettingsDialog(
 
                     if (onSelectTableFelt != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         CardTableFeltSelectorSection(
@@ -444,9 +473,23 @@ fun SettingsDialog(
                         )
                     }
 
+                    if (onSelectBoardTheme != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        GameBoardThemeSelectorSection(
+                            selectedTheme = boardTheme,
+                            onSelectTheme = onSelectBoardTheme,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
+                    }
+
                     if (showThemeSection) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         ThemeSettingsSection(
@@ -462,7 +505,7 @@ fun SettingsDialog(
 
                     if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
@@ -500,7 +543,7 @@ fun SettingsDialog(
 
                     if (showAppIconSelector && onSelectAppIcon != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         AppIconSelectorSection(
@@ -514,7 +557,7 @@ fun SettingsDialog(
 
                     if (showConfirmRestartOption && onToggleConfirmRestart != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
@@ -528,91 +571,25 @@ fun SettingsDialog(
                         )
                     }
 
-                    if (showFlagHapticsSection) {
+                    if (showKeepScreenOnOption && onToggleKeepScreenOn != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
-
                         SettingsSwitchRow(
-                            title = "Flag Placement Haptic",
-                            subtitle = "Vibrate when planting or removing a flag",
-                            checked = isFlagHapticsEnabled,
-                            onCheckedChange = onToggleFlagHaptics,
-                            enabled = isHapticsEnabled,
+                            title = "Keep Screen On",
+                            subtitle = "Prevent the screen from sleeping while playing a game",
+                            checked = keepScreenOnWhilePlaying,
+                            onCheckedChange = onToggleKeepScreenOn,
                             titleColor = titleColor,
                             subTextColor = subTextColor,
-                            switchTestTag = "flag_haptics_switch"
+                            switchTestTag = "keep_screen_on_switch"
                         )
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                        Text(
-                            text = "Vibration Strength",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            color = if (isHapticsEnabled && isFlagHapticsEnabled) titleColor else titleColor.copy(alpha = 0.4f),
-                            modifier = Modifier.padding(bottom = 6.dp)
-                        )
-
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (effectiveOledMode) Color(0xFF1E1E1E) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            ),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                HapticStrength.values().forEach { strength ->
-                                    val isSelected = hapticStrength == strength
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(
-                                                enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                                                onClick = { onSelectHapticStrength(strength) }
-                                            )
-                                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        RadioButton(
-                                            selected = isSelected,
-                                            onClick = { onSelectHapticStrength(strength) },
-                                            enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                                            modifier = Modifier.testTag("haptic_strength_${strength.name.lowercase()}")
-                                        )
-                                        Text(
-                                            text = strength.label,
-                                            fontSize = 14.sp,
-                                            modifier = Modifier.padding(start = 6.dp),
-                                            color = if (isHapticsEnabled && isFlagHapticsEnabled) {
-                                                titleColor
-                                            } else {
-                                                titleColor.copy(alpha = 0.4f)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedButton(
-                            onClick = onTestFlagHaptic,
-                            enabled = isHapticsEnabled && isFlagHapticsEnabled,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("test_flag_haptic_button"),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Test Flag Vibration (${hapticStrength.label})")
-                        }
                     }
 
                     if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         HomeOrderAndDailyWinsSection(
@@ -628,7 +605,7 @@ fun SettingsDialog(
 
                     if (onOpenTutorial != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         TutorialActionButton(
@@ -639,7 +616,7 @@ fun SettingsDialog(
 
                     if (showAppUpdatesOption) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         AppUpdatesActionButton(
@@ -650,7 +627,7 @@ fun SettingsDialog(
 
                     if (showResetStreaksOption && onResetAllDailyStreaks != null) {
                         if (hasPreviousSection) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            SettingsOptionDivider()
                         }
                         ResetDailyStreaksSection(
                             streaksJustReset = streaksJustReset,

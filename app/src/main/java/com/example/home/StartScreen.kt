@@ -192,7 +192,7 @@ fun StartScreen(
                 soundManager.playVictory(coroutineScope)
             }
             if (settings.isHapticsEnabled) {
-                hapticManager.performFlagHaptic(settings.hapticStrength)
+                hapticManager.performFlagHaptic()
             }
         }
     }
@@ -812,14 +812,11 @@ fun StartScreen(
             title = "App Settings",
             isHapticsEnabled = settings.isHapticsEnabled,
             isFlagHapticsEnabled = settings.isFlagHapticsEnabled,
-            hapticStrength = settings.hapticStrength,
             isOledMode = settings.isOledMode,
             isSoundEnabled = settings.isSoundEnabled,
             onToggleSound = { AppSettingsStore.setSoundEnabled(context, it) },
             onToggleMasterHaptics = { AppSettingsStore.setHapticsEnabled(context, it) },
             onToggleFlagHaptics = { AppSettingsStore.setFlagHapticsEnabled(context, it) },
-            onSelectHapticStrength = { AppSettingsStore.setHapticStrength(context, it) },
-            onTestFlagHaptic = { hapticManager.performFlagHaptic(settings.hapticStrength) },
             onToggleOledMode = { AppSettingsStore.setOledMode(context, it) },
             showThemeSection = true,
             themeMode = settings.themeMode,
@@ -829,6 +826,9 @@ fun StartScreen(
             showConfirmRestartOption = true,
             confirmRestartInProgress = settings.confirmRestartInProgress,
             onToggleConfirmRestart = { AppSettingsStore.setConfirmRestartInProgress(context, it) },
+            showKeepScreenOnOption = true,
+            keepScreenOnWhilePlaying = settings.keepScreenOnWhilePlaying,
+            onToggleKeepScreenOn = { AppSettingsStore.setKeepScreenOnWhilePlaying(context, it) },
             showCompactHomeCardsOption = true,
             compactHomeCards = settings.compactHomeCards,
             onToggleCompactHomeCards = { AppSettingsStore.setCompactHomeCards(context, it) },

@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import com.example.common.AppLauncherIcon
 import com.example.common.AppSettingsStore
+import com.example.common.GameBoardTheme
 import com.example.common.Handedness
 import com.example.common.ThemeMode
 import com.example.common.tutorialStepsFor
@@ -406,6 +407,24 @@ class PerGameDailyStreakTest {
     }
 
     @Test
+    fun testKeepScreenOnWhilePlayingDefaultsTrueAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertTrue(AppSettingsStore.settings.value.keepScreenOnWhilePlaying)
+
+        AppSettingsStore.setKeepScreenOnWhilePlaying(fakeContext, false)
+        assertFalse(AppSettingsStore.settings.value.keepScreenOnWhilePlaying)
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.settings.value.keepScreenOnWhilePlaying)
+
+        AppSettingsStore.setKeepScreenOnWhilePlaying(fakeContext, true)
+        assertTrue(AppSettingsStore.settings.value.keepScreenOnWhilePlaying)
+    }
+
+    @Test
     fun testAppLauncherIconDefaultsToMedallionAndPersists() {
         val fakeContext = InMemoryPrefsContext()
         AppSettingsStore.init(fakeContext)
@@ -701,6 +720,46 @@ class PerGameDailyStreakTest {
         assertFalse(reloaded.isLeftCounterEnabled(GameDestination.SOLITAIRE))
         assertTrue(reloaded.isLeftCounterEnabled(GameDestination.MINESWEEPER))
         assertTrue(reloaded.isLeftCounterEnabled(GameDestination.SUDOKU))
+    }
+
+    @Test
+    fun testPerGameBoardThemesDefaultAndPersist() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        val initial = AppSettingsStore.settings.value
+        assertEquals(GameBoardTheme.DEFAULT, initial.minesweeperTheme)
+        assertEquals(GameBoardTheme.DEFAULT, initial.sudokuTheme)
+        assertEquals(GameBoardTheme.DEFAULT, initial.nonogramTheme)
+        assertEquals(GameBoardTheme.DEFAULT, initial.wordGuessTheme)
+        assertEquals(GameBoardTheme.DEFAULT, initial.wordConnectTheme)
+
+        AppSettingsStore.setGameBoardTheme(fakeContext, GameDestination.MINESWEEPER, GameBoardTheme.WARM_PAPER)
+        AppSettingsStore.setGameBoardTheme(fakeContext, GameDestination.SUDOKU, GameBoardTheme.SAGE)
+        AppSettingsStore.setGameBoardTheme(fakeContext, GameDestination.NONOGRAM, GameBoardTheme.INDIGO)
+        AppSettingsStore.setGameBoardTheme(fakeContext, GameDestination.WORD_GUESS, GameBoardTheme.ROSEWOOD)
+        AppSettingsStore.setGameBoardTheme(fakeContext, GameDestination.WORD_CONNECT, GameBoardTheme.OCEAN)
+
+        val updated = AppSettingsStore.settings.value
+        assertEquals(GameBoardTheme.WARM_PAPER, updated.minesweeperTheme)
+        assertEquals(GameBoardTheme.SAGE, updated.sudokuTheme)
+        assertEquals(GameBoardTheme.INDIGO, updated.nonogramTheme)
+        assertEquals(GameBoardTheme.ROSEWOOD, updated.wordGuessTheme)
+        assertEquals(GameBoardTheme.OCEAN, updated.wordConnectTheme)
+        assertEquals(GameBoardTheme.WARM_PAPER, updated.boardThemeFor(GameDestination.MINESWEEPER))
+        assertEquals(GameBoardTheme.SAGE, updated.boardThemeFor(GameDestination.SUDOKU))
+        assertEquals(GameBoardTheme.INDIGO, updated.boardThemeFor(GameDestination.NONOGRAM))
+        assertEquals(GameBoardTheme.ROSEWOOD, updated.boardThemeFor(GameDestination.WORD_GUESS))
+        assertEquals(GameBoardTheme.OCEAN, updated.boardThemeFor(GameDestination.WORD_CONNECT))
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        val reloaded = AppSettingsStore.settings.value
+        assertEquals(GameBoardTheme.WARM_PAPER, reloaded.minesweeperTheme)
+        assertEquals(GameBoardTheme.SAGE, reloaded.sudokuTheme)
+        assertEquals(GameBoardTheme.INDIGO, reloaded.nonogramTheme)
+        assertEquals(GameBoardTheme.ROSEWOOD, reloaded.wordGuessTheme)
+        assertEquals(GameBoardTheme.OCEAN, reloaded.wordConnectTheme)
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

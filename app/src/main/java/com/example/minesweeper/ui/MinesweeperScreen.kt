@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -54,6 +53,7 @@ import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
@@ -109,6 +109,7 @@ fun MinesweeperScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.MINESWEEPER)
+    val boardTheme = appSettings.minesweeperTheme
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && uiState.isOledMode
 
@@ -130,7 +131,7 @@ fun MinesweeperScreen(
         }
     }
 
-    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme)
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     Scaffold(
@@ -169,6 +170,7 @@ fun MinesweeperScreen(
                     isOledMode = uiState.isOledMode,
                     isPaused = uiState.isPaused,
                     showTimer = showTimer,
+                    boardTheme = boardTheme,
                     onTogglePause = { viewModel.togglePause() },
                     zoomScale = boardZoomScale,
                     onCycleZoom = { boardZoomScale = nextZoomScale },
@@ -184,7 +186,7 @@ fun MinesweeperScreen(
                 )
             }
 
-            // Board occupies all remaining vertical & horizontal space; board colors are strictly preserved
+            // Board occupies all remaining vertical & horizontal space
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -206,6 +208,7 @@ fun MinesweeperScreen(
                         board = uiState.board,
                         fillScreen = uiState.fillScreen,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         dimSatisfiedNumbers = appSettings.minesweeperDimSatisfiedNumbers,
                         overFlagWarning = appSettings.minesweeperOverFlagWarning,
                         highlightNeighbors = appSettings.minesweeperHighlightNeighbors,
@@ -223,6 +226,7 @@ fun MinesweeperScreen(
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
                         modifier = Modifier.windowInsetsPadding(
@@ -297,12 +301,13 @@ fun MinesweeperScreen(
         SettingsDialog(
             isHapticsEnabled = uiState.isHapticsEnabled,
             isFlagHapticsEnabled = uiState.isFlagHapticsEnabled,
-            hapticStrength = uiState.hapticStrength,
             isOledMode = uiState.isOledMode,
             onToggleFlagHaptics = { viewModel.setFlagHapticsEnabled(it) },
-            onSelectHapticStrength = { viewModel.setHapticStrength(it) },
-            onTestFlagHaptic = { viewModel.testFlagHaptic() },
             showFlagHapticsSection = true,
+            boardTheme = boardTheme,
+            onSelectBoardTheme = {
+                AppSettingsStore.setGameBoardTheme(context, GameDestination.MINESWEEPER, it)
+            },
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.MINESWEEPER, it) },
             onOpenTutorial = {
@@ -311,69 +316,67 @@ fun MinesweeperScreen(
             },
             onDismiss = { viewModel.showHapticSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Difficulty",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = if (uiState.isOledMode) Color.White else MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("difficulty_row"),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ArcadePillButton(
-                            label = "Beginner",
-                            selected = uiState.difficulty.type == DifficultyType.BEGINNER,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.setDifficulty(Difficulty.BEGINNER) },
-                            modifier = Modifier.weight(1f),
-                            testTag = "diff_beginner"
+                        Text(
+                            text = "Difficulty",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = if (uiState.isOledMode) Color.White else MaterialTheme.colorScheme.onSurface
                         )
-                        ArcadePillButton(
-                            label = "Interm.",
-                            selected = uiState.difficulty.type == DifficultyType.INTERMEDIATE,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.setDifficulty(Difficulty.INTERMEDIATE) },
-                            modifier = Modifier.weight(1f),
-                            testTag = "diff_intermediate"
-                        )
-                        ArcadePillButton(
-                            label = "Expert",
-                            selected = uiState.difficulty.type == DifficultyType.EXPERT,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.setDifficulty(Difficulty.EXPERT_PORTRAIT) },
-                            modifier = Modifier.weight(1f),
-                            testTag = "diff_expert"
-                        )
-                    }
-                    if (uiState.difficulty.rows != uiState.difficulty.cols) {
-                        OutlinedButton(
-                            onClick = { viewModel.toggleOrientation() },
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("rotate_board_button")
+                                .testTag("difficulty_row"),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Rotate Board (${uiState.difficulty.cols}×${uiState.difficulty.rows})")
+                            ArcadePillButton(
+                                label = "Beginner",
+                                selected = uiState.difficulty.type == DifficultyType.BEGINNER,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = colors.pillActiveBg,
+                                onClick = { viewModel.setDifficulty(Difficulty.BEGINNER) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "diff_beginner"
+                            )
+                            ArcadePillButton(
+                                label = "Interm.",
+                                selected = uiState.difficulty.type == DifficultyType.INTERMEDIATE,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = colors.pillActiveBg,
+                                onClick = { viewModel.setDifficulty(Difficulty.INTERMEDIATE) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "diff_intermediate"
+                            )
+                            ArcadePillButton(
+                                label = "Expert",
+                                selected = uiState.difficulty.type == DifficultyType.EXPERT,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = colors.pillActiveBg,
+                                onClick = { viewModel.setDifficulty(Difficulty.EXPERT_PORTRAIT) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "diff_expert"
+                            )
+                        }
+                        if (uiState.difficulty.rows != uiState.difficulty.cols) {
+                            OutlinedButton(
+                                onClick = { viewModel.toggleOrientation() },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("rotate_board_button")
+                            ) {
+                                Text("Rotate Board (${uiState.difficulty.cols}×${uiState.difficulty.rows})")
+                            }
                         }
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    SettingsOptionDivider()
 
                     val dialogTitleColor = if (effectiveOled) Color.White else MaterialTheme.colorScheme.onSurface
                     val dialogSubColor = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
-
-                    Text(
-                        text = "Smart Helpers",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = dialogTitleColor
-                    )
 
                     SettingsSwitchRow(
                         title = "Dim Satisfied Numbers",
@@ -385,6 +388,8 @@ fun MinesweeperScreen(
                         switchTestTag = "minesweeper_dim_satisfied_switch"
                     )
 
+                    SettingsOptionDivider()
+
                     SettingsSwitchRow(
                         title = "Over-Flag Warning",
                         subtitle = "Highlight numbers in red when too many adjacent flags are placed",
@@ -394,6 +399,8 @@ fun MinesweeperScreen(
                         subTextColor = dialogSubColor,
                         switchTestTag = "minesweeper_over_flag_switch"
                     )
+
+                    SettingsOptionDivider()
 
                     SettingsSwitchRow(
                         title = "Hold Number to Highlight",

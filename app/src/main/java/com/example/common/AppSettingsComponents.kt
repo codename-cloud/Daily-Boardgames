@@ -8,8 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -136,6 +134,11 @@ internal fun AppSettingsFolderCard(
             )
         }
     }
+}
+
+@Composable
+internal fun SettingsOptionDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier = modifier.padding(vertical = 8.dp))
 }
 
 @Composable
@@ -271,7 +274,7 @@ internal fun ThemeSettingsSection(
         }
     }
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    SettingsOptionDivider()
 
     SettingsSwitchRow(
         title = "OLED Pure Black Mode",
@@ -306,7 +309,7 @@ internal fun SoundAndMasterHapticsSection(
     var needsDivider = leadingDivider
     if (isSoundEnabled != null && onToggleSound != null) {
         if (needsDivider) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            SettingsOptionDivider()
         }
         needsDivider = true
         SettingsSwitchRow(
@@ -321,7 +324,7 @@ internal fun SoundAndMasterHapticsSection(
     }
 
     if (needsDivider) {
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        SettingsOptionDivider()
     }
 
     SettingsSwitchRow(
@@ -476,7 +479,6 @@ internal fun AppIconSelectorSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardBackThemeSelectorSection(
     selectedTheme: CardBackTheme,
@@ -485,80 +487,92 @@ internal fun CardBackThemeSelectorSection(
     titleColor: Color,
     subTextColor: Color
 ) {
+    val rows = remember { CardBackTheme.entries.chunked(2) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_back_theme_section"),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "Card Back Color",
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
-            color = titleColor
-        )
-        Text(
-            text = "Customize the card back style for this game",
-            fontSize = 12.sp,
-            color = subTextColor
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CardBackTheme.entries.forEach { theme ->
-                val isSelected = selectedTheme == theme
-                val chipBg = if (effectiveOledMode) {
-                    if (isSelected) Color(0xFF222222) else Color(0xFF161616)
-                } else {
-                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                }
-                val chipBorder = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else if (effectiveOledMode) {
-                    Color(0xFF333333)
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                }
+        Column {
+            Text(
+                text = "Card Back Color",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = "Customize the card back style for this game",
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEach { rowThemes ->
                 Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(chipBg)
-                        .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
-                        .clickable { onSelectTheme(theme) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                        .testTag("card_back_option_${theme.name.lowercase()}"),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(16.dp)
-                            .height(22.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(theme.primaryColor, theme.secondaryColor)
-                                )
+                    rowThemes.forEach { theme ->
+                        val isSelected = selectedTheme == theme
+                        val chipBg = if (effectiveOledMode) {
+                            if (isSelected) Color(0xFF222222) else Color(0xFF161616)
+                        } else {
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        }
+                        val chipBorder = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (effectiveOledMode) {
+                            Color(0xFF333333)
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(chipBg)
+                                .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
+                                .clickable { onSelectTheme(theme) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .testTag("card_back_option_${theme.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(14.dp)
+                                    .height(19.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(theme.primaryColor, theme.secondaryColor)
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(3.dp))
                             )
-                            .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(3.dp))
-                    )
-                    Text(
-                        text = theme.label,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = titleColor
-                    )
+                            Text(
+                                text = theme.label,
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (rowThemes.size < 2) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardTableFeltSelectorSection(
     selectedFelt: CardTableFelt,
@@ -568,77 +582,194 @@ internal fun CardTableFeltSelectorSection(
     subTextColor: Color
 ) {
     val isDark = LocalIsDarkTheme.current
+    val rows = remember { CardTableFelt.entries.chunked(2) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("table_felt_section"),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "Table Felt Color",
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
-            color = titleColor
-        )
-        Text(
-            text = "Customize the tabletop felt background for this game",
-            fontSize = 12.sp,
-            color = subTextColor
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            CardTableFelt.entries.forEach { felt ->
-                val isSelected = selectedFelt == felt
-                val chipBg = if (effectiveOledMode) {
-                    if (isSelected) Color(0xFF222222) else Color(0xFF161616)
-                } else {
-                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                }
-                val chipBorder = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else if (effectiveOledMode) {
-                    Color(0xFF333333)
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                }
-                val swatchColor = when {
-                    isDark && effectiveOledMode -> felt.oledBoardColor
-                    isDark -> felt.darkBoardColor
-                    else -> felt.lightBoardColor
-                }
+        Column {
+            Text(
+                text = "Table Felt Color",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = "Customize the tabletop felt background for this game",
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEach { rowFelts ->
                 Row(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(chipBg)
-                        .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
-                        .clickable { onSelectFelt(felt) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                        .testTag("table_felt_option_${felt.name.lowercase()}"),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(swatchColor)
-                            .border(
-                                1.dp,
-                                if (isDark || felt != CardTableFelt.DEFAULT) Color.White.copy(alpha = 0.45f) else Color(0xFF64748B),
-                                CircleShape
+                    rowFelts.forEach { felt ->
+                        val isSelected = selectedFelt == felt
+                        val chipBg = if (effectiveOledMode) {
+                            if (isSelected) Color(0xFF222222) else Color(0xFF161616)
+                        } else {
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        }
+                        val chipBorder = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (effectiveOledMode) {
+                            Color(0xFF333333)
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        }
+                        val swatchColor = when {
+                            isDark && effectiveOledMode -> felt.oledBoardColor
+                            isDark -> felt.darkBoardColor
+                            else -> felt.lightBoardColor
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(chipBg)
+                                .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
+                                .clickable { onSelectFelt(felt) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .testTag("table_felt_option_${felt.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                                    .border(
+                                        1.dp,
+                                        if (isDark || felt != CardTableFelt.DEFAULT) Color.White.copy(alpha = 0.45f) else Color(0xFF64748B),
+                                        CircleShape
+                                    )
                             )
-                    )
-                    Text(
-                        text = felt.label,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = titleColor
-                    )
+                            Text(
+                                text = felt.label,
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (rowFelts.size < 2) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GameBoardThemeSelectorSection(
+    selectedTheme: GameBoardTheme,
+    onSelectTheme: (GameBoardTheme) -> Unit,
+    effectiveOledMode: Boolean,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val isDark = LocalIsDarkTheme.current
+    val rows = remember { GameBoardTheme.entries.chunked(2) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("game_board_theme_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "Board Theme",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = "Customize the board palette and accent color for this game",
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.forEach { rowThemes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowThemes.forEach { theme ->
+                        val isSelected = selectedTheme == theme
+                        val chipBg = if (effectiveOledMode) {
+                            if (isSelected) Color(0xFF222222) else Color(0xFF161616)
+                        } else {
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        }
+                        val chipBorder = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (effectiveOledMode) {
+                            Color(0xFF333333)
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        }
+                        val swatchSurface = if (isDark) theme.swatchDark else theme.swatchLight
+                        val swatchAccent = if (isDark) theme.darkInkAccent else theme.lightSolidAccent
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(chipBg)
+                                .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
+                                .clickable { onSelectTheme(theme) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .testTag("game_board_theme_option_${theme.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(swatchSurface, swatchAccent)
+                                        )
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isDark || theme != GameBoardTheme.DEFAULT) {
+                                            Color.White.copy(alpha = 0.45f)
+                                        } else {
+                                            Color(0xFF64748B)
+                                        },
+                                        CircleShape
+                                    )
+                            )
+                            Text(
+                                text = theme.label,
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (rowThemes.size < 2) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }

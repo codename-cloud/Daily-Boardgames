@@ -79,6 +79,25 @@ class HapticManager(private val context: Context) {
         }
     }
 
+    fun performCompletionHaptic() {
+        hapticExecutor.execute {
+            val vib = vibrator ?: return@execute
+            if (!vib.hasVibrator()) return@execute
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    vib.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK))
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val pattern = longArrayOf(0L, 18L, 48L, 26L)
+                    val amplitudes = intArrayOf(0, 105, 0, 165)
+                    vib.vibrate(VibrationEffect.createWaveform(pattern, amplitudes, -1))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vib.vibrate(longArrayOf(0L, 18L, 48L, 26L), -1)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
     fun performExplosionHaptic() {
         hapticExecutor.execute {
             val vib = vibrator ?: return@execute

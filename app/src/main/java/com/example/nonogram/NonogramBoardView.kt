@@ -73,6 +73,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.example.common.GameBoardTheme
+import com.example.common.rememberGameBoardThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -94,7 +96,8 @@ fun NonogramBoardView(
     onEndStroke: () -> Unit,
     modifier: Modifier = Modifier,
     zoomScale: Float = 1f,
-    onZoomScaleChange: (Float) -> Unit = {}
+    onZoomScaleChange: (Float) -> Unit = {},
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
 ) {
     val latestBeginStroke by rememberUpdatedState(onBeginStroke)
     val latestDragCell by rememberUpdatedState(onDragCell)
@@ -103,20 +106,28 @@ fun NonogramBoardView(
     val latestOnZoomScaleChange by rememberUpdatedState(onZoomScaleChange)
 
     val effectiveOled = isDark && isOledMode
+    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
     val size = puzzle.size
     val maxColClues = (colClueTokens.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
 
     val clueHeaderBg = when {
+        themeColors != null -> themeColors.hudBackground
         effectiveOled -> Color(0xFF0A0D12)
         isDark -> Color(0xFF172133)
         else -> Color(0xFFF1F5F9)
     }
     val clueHighlightBg = when {
+        themeColors != null -> themeColors.solidAccent.copy(alpha = if (isDark || effectiveOled) 0.28f else 0.20f)
         effectiveOled -> Color(0xFF132620)
         isDark -> Color(0xFF1A3431)
         else -> Color(0xFFD1FAE5)
     }
     val clueAltBg = when {
+        themeColors != null -> themeColors.surfaceAltBackground
         effectiveOled -> Color(0xFF11151E)
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFFE8EEF5)
@@ -125,24 +136,33 @@ fun NonogramBoardView(
     val clueSatisfiedText = if (isDark || effectiveOled) Color(0xFF475569) else Color(0xFF94A3B8)
 
     val cellBaseBg = when {
+        themeColors != null -> themeColors.surfaceBackground
         effectiveOled -> Color(0xFF0B0E14)
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFFF8FAFC)
     }
     val cellAltBlockBg = when {
+        themeColors != null -> themeColors.surfaceAltBackground
         effectiveOled -> Color(0xFF121721)
         isDark -> Color(0xFF253247)
         else -> Color(0xFFEDF2F7)
     }
     val cellCrosshairBg = when {
+        themeColors != null -> themeColors.solidAccent.copy(alpha = if (isDark || effectiveOled) 0.20f else 0.14f)
         effectiveOled -> Color(0xFF142722)
         isDark -> Color(0xFF1B3532)
         else -> Color(0xFFD1FAE5).copy(alpha = 0.6f)
     }
-    val fillBlockColor = if (isDark || effectiveOled) Color(0xFF10B981) else Color(0xFF059669)
+    val fillBlockColor = when {
+        themeColors != null -> themeColors.solidAccent
+        isDark || effectiveOled -> Color(0xFF10B981)
+        else -> Color(0xFF059669)
+    }
     val crossStrokeColor = Color(0xFF64748B)
-    val minorLineColor = if (isDark || effectiveOled) Color(0xFF334155) else Color(0xFFCBD5E1)
-    val majorLineColor = if (isDark || effectiveOled) Color(0xFF94A3B8) else Color(0xFF475569)
+    val minorLineColor = themeColors?.borderColor
+        ?: if (isDark || effectiveOled) Color(0xFF334155) else Color(0xFFCBD5E1)
+    val majorLineColor = themeColors?.majorBorderColor
+        ?: if (isDark || effectiveOled) Color(0xFF94A3B8) else Color(0xFF475569)
 
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current

@@ -91,6 +91,7 @@ import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
@@ -392,10 +393,7 @@ fun SolitaireScreen(
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -428,6 +426,8 @@ fun SolitaireScreen(
                             )
                         }
                     }
+
+                    SettingsOptionDivider()
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),

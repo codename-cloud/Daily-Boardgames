@@ -52,6 +52,7 @@ import com.example.cards.PlayingCardView
 import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.common.AppSettingsStore
+import com.example.common.GameBoardTheme
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -61,6 +62,10 @@ private val TileSlateBackground = Color(0xFF111A2B)
 
 private fun tileFeltBackground(felt: CardTableFelt): Color {
     return if (felt == CardTableFelt.DEFAULT) TileSlateBackground else felt.darkBoardColor
+}
+
+private fun tileBoardBackground(theme: GameBoardTheme): Color {
+    return if (theme == GameBoardTheme.DEFAULT) TileSlateBackground else theme.darkScreenBg
 }
 
 private fun centeredTileTextStyle(
@@ -88,10 +93,14 @@ fun GameTileArtwork(
 ) {
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val tileBackground = when (entry.destination) {
+        GameDestination.MINESWEEPER -> tileBoardBackground(appSettings.minesweeperTheme)
         GameDestination.SOLITAIRE -> tileFeltBackground(appSettings.solitaireTableFelt)
         GameDestination.FREECELL -> tileFeltBackground(appSettings.freecellTableFelt)
         GameDestination.SPIDER_SOLITAIRE -> tileFeltBackground(appSettings.spiderTableFelt)
-        else -> TileSlateBackground
+        GameDestination.SUDOKU -> tileBoardBackground(appSettings.sudokuTheme)
+        GameDestination.WORD_GUESS -> tileBoardBackground(appSettings.wordGuessTheme)
+        GameDestination.WORD_CONNECT -> tileBoardBackground(appSettings.wordConnectTheme)
+        GameDestination.NONOGRAM -> tileBoardBackground(appSettings.nonogramTheme)
     }
     CompositionLocalProvider(LocalIsDarkTheme provides true) {
         BoxWithConstraints(
@@ -104,7 +113,10 @@ fun GameTileArtwork(
             val tileH = maxHeight
 
             when (entry.destination) {
-                GameDestination.MINESWEEPER -> MinesweeperTilePreview(tileH = tileH)
+                GameDestination.MINESWEEPER -> MinesweeperTilePreview(
+                    tileH = tileH,
+                    boardTheme = appSettings.minesweeperTheme
+                )
                 GameDestination.SOLITAIRE -> SolitaireTilePreview(
                     tileW = tileW,
                     tileH = tileH,
@@ -116,10 +128,20 @@ fun GameTileArtwork(
                     tileH = tileH,
                     cardBackTheme = appSettings.spiderCardBackTheme
                 )
-                GameDestination.SUDOKU -> SudokuTilePreview(tileH = tileH)
+                GameDestination.SUDOKU -> SudokuTilePreview(
+                    tileH = tileH,
+                    boardTheme = appSettings.sudokuTheme
+                )
                 GameDestination.WORD_GUESS -> WordGuessTilePreview(tileH = tileH)
-                GameDestination.WORD_CONNECT -> WordConnectTilePreview(tileW = tileW, tileH = tileH)
-                GameDestination.NONOGRAM -> NonogramTilePreview(tileH = tileH)
+                GameDestination.WORD_CONNECT -> WordConnectTilePreview(
+                    tileW = tileW,
+                    tileH = tileH,
+                    boardTheme = appSettings.wordConnectTheme
+                )
+                GameDestination.NONOGRAM -> NonogramTilePreview(
+                    tileH = tileH,
+                    boardTheme = appSettings.nonogramTheme
+                )
             }
         }
     }
@@ -281,9 +303,15 @@ private enum class MinePreviewCell {
 }
 
 @Composable
-private fun MinesweeperTilePreview(tileH: Dp) {
+private fun MinesweeperTilePreview(
+    tileH: Dp,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+) {
     val cellSize = tileH * 0.24f
-    val gridBorderColor = Color(0xFF1E293B)
+    val isCustom = boardTheme != GameBoardTheme.DEFAULT
+    val gridBorderColor = if (isCustom) boardTheme.darkBorder else Color(0xFF1E293B)
+    val coveredColor = if (isCustom) boardTheme.darkCoveredBg else Color(0xFF334155)
+    val revealedColor = if (isCustom) boardTheme.darkSurfaceBg else Color(0xFF1E293B)
     val density = LocalDensity.current
     val digitSp = with(density) { (cellSize * 0.58f).toSp() }
 
@@ -296,7 +324,7 @@ private fun MinesweeperTilePreview(tileH: Dp) {
     Column(
         modifier = Modifier
             .border(1.dp, gridBorderColor, RectangleShape)
-            .background(Color(0xFF0F172A))
+            .background(if (isCustom) boardTheme.darkScreenBg else Color(0xFF0F172A))
     ) {
         grid.forEach { row ->
             Row {
@@ -305,7 +333,7 @@ private fun MinesweeperTilePreview(tileH: Dp) {
                     Box(
                         modifier = Modifier
                             .size(cellSize)
-                            .background(if (isCovered) Color(0xFF334155) else Color(0xFF1E293B))
+                            .background(if (isCovered) coveredColor else revealedColor)
                             .border(0.5.dp, gridBorderColor, RectangleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -334,11 +362,21 @@ private fun MinesweeperTilePreview(tileH: Dp) {
 }
 
 @Composable
-private fun SudokuTilePreview(tileH: Dp) {
+private fun SudokuTilePreview(
+    tileH: Dp,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+) {
     val gridSize = tileH * 0.76f
     val corner = (gridSize * 0.10f).coerceAtLeast(3.dp)
     val density = LocalDensity.current
     val digitSp = with(density) { (gridSize * 0.18f).toSp() }
+    val isCustom = boardTheme != GameBoardTheme.DEFAULT
+    val surfaceBg = if (isCustom) boardTheme.darkSurfaceBg else Color(0xFF1E293B)
+    val peerBg = if (isCustom) boardTheme.darkPeerBg else Color(0xFF283548)
+    val selectedBg = (if (isCustom) boardTheme.darkSolidAccent else Color(0xFF1D4ED8)).copy(alpha = 0.45f)
+    val minorBorder = if (isCustom) boardTheme.darkBorder else Color(0xFF475569)
+    val majorBorder = if (isCustom) boardTheme.darkMajorBorder else Color(0xFF94A3B8)
+    val userInk = if (isCustom) boardTheme.darkInkAccent else Color(0xFF60A5FA)
 
     val digits = listOf(
         listOf("5", "", "3"),
@@ -350,8 +388,8 @@ private fun SudokuTilePreview(tileH: Dp) {
         modifier = Modifier
             .size(gridSize)
             .clip(RoundedCornerShape(corner))
-            .background(Color(0xFF1E293B))
-            .border(1.5.dp, Color(0xFF94A3B8), RoundedCornerShape(corner))
+            .background(surfaceBg)
+            .border(1.5.dp, majorBorder, RoundedCornerShape(corner))
     ) {
         for (r in 0 until 3) {
             Row(modifier = Modifier.weight(1f)) {
@@ -360,16 +398,16 @@ private fun SudokuTilePreview(tileH: Dp) {
                     val isPeer = r == 1 || c == 1
                     val isUserEntry = (r == 0 && c == 2) || (r == 2 && c == 2)
                     val cellBg = when {
-                        isSelected -> Color(0xFF1D4ED8).copy(alpha = 0.45f)
-                        isPeer -> Color(0xFF283548)
-                        else -> Color(0xFF1E293B)
+                        isSelected -> selectedBg
+                        isPeer -> peerBg
+                        else -> surfaceBg
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
                             .background(cellBg)
-                            .border(0.6.dp, Color(0xFF475569)),
+                            .border(0.6.dp, minorBorder),
                         contentAlignment = Alignment.Center
                     ) {
                         val value = digits[r][c]
@@ -377,7 +415,7 @@ private fun SudokuTilePreview(tileH: Dp) {
                             Text(
                                 text = value,
                                 style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
-                                color = if (isUserEntry) Color(0xFF60A5FA) else Color.White
+                                color = if (isUserEntry) userInk else Color.White
                             )
                         }
                     }
@@ -457,7 +495,11 @@ private fun WordGuessTilePreview(tileH: Dp) {
 }
 
 @Composable
-private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
+private fun WordConnectTilePreview(
+    tileW: Dp,
+    tileH: Dp,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+) {
     val density = LocalDensity.current
     val cellSize = tileH * 0.18f
     val gap = (cellSize * 0.14f).coerceAtLeast(1.dp)
@@ -465,6 +507,11 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
     val letterSp = with(density) { (cellSize * 0.56f).toSp() }
     val wheelSize = tileH * 0.62f
     val wheelLetterSp = with(density) { (wheelSize * 0.18f).toSp() }
+    val isCustom = boardTheme != GameBoardTheme.DEFAULT
+    val accentBg = if (isCustom) boardTheme.darkSolidAccent else Color(0xFF0284C7)
+    val accentHighlight = if (isCustom) boardTheme.darkInkAccent else Color(0xFF38BDF8)
+    val emptyBg = if (isCustom) boardTheme.darkSurfaceBg else Color(0xFF1E293B)
+    val emptyBorder = if (isCustom) boardTheme.darkBorder else Color(0xFF334155)
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(tileW * 0.06f),
@@ -488,10 +535,10 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                                 modifier = Modifier
                                     .size(cellSize)
                                     .clip(RoundedCornerShape(corner))
-                                    .background(if (isFilled) Color(0xFF0284C7) else Color(0xFF1E293B))
+                                    .background(if (isFilled) accentBg else emptyBg)
                                     .border(
                                         0.8.dp,
-                                        if (isFilled) Color(0xFF38BDF8) else Color(0xFF334155),
+                                        if (isFilled) accentHighlight else emptyBorder,
                                         RoundedCornerShape(corner)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -516,8 +563,8 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
             modifier = Modifier
                 .size(wheelSize)
                 .clip(CircleShape)
-                .background(Color(0xFF1E293B).copy(alpha = 0.92f))
-                .border(1.5.dp, Color(0xFF334155), CircleShape),
+                .background(emptyBg.copy(alpha = 0.92f))
+                .border(1.5.dp, emptyBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -526,7 +573,7 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                 val right = Offset(size.width * 0.76f, size.height * 0.50f)
                 val bottom = Offset(size.width * 0.50f, size.height * 0.76f)
                 val left = Offset(size.width * 0.24f, size.height * 0.50f)
-                val pathColor = Color(0xFF0284C7).copy(alpha = 0.72f)
+                val pathColor = accentBg.copy(alpha = 0.72f)
                 drawLine(pathColor, left, top, strokeWidth = stroke, cap = StrokeCap.Round)
                 drawLine(pathColor, top, right, strokeWidth = stroke, cap = StrokeCap.Round)
                 drawLine(pathColor, right, bottom, strokeWidth = stroke, cap = StrokeCap.Round)
@@ -545,7 +592,7 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
                         .padding((wheelSize * 0.08f).coerceAtLeast(1.dp))
                         .size(nodeSize)
                         .clip(CircleShape)
-                        .background(if (active) Color(0xFF0284C7) else Color.Transparent),
+                        .background(if (active) accentBg else Color.Transparent),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -562,7 +609,10 @@ private fun WordConnectTilePreview(tileW: Dp, tileH: Dp) {
 }
 
 @Composable
-private fun NonogramTilePreview(tileH: Dp) {
+private fun NonogramTilePreview(
+    tileH: Dp,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+) {
     val cellSize = tileH * 0.124f
     val colGutterH = cellSize * 1.15f
     val rowGutterW = cellSize * 2.15f
@@ -578,8 +628,13 @@ private fun NonogramTilePreview(tileH: Dp) {
         listOf(0, 1, 1, 1, 0),
         listOf(2, 0, 1, 0, 2) // 2 = crossed cell
     )
-    val minorLineColor = Color(0xFF334155)
-    val majorLineColor = Color(0xFF94A3B8)
+    val isCustom = boardTheme != GameBoardTheme.DEFAULT
+    val minorLineColor = if (isCustom) boardTheme.darkBorder else Color(0xFF334155)
+    val majorLineColor = if (isCustom) boardTheme.darkMajorBorder else Color(0xFF94A3B8)
+    val headerEvenBg = if (isCustom) boardTheme.darkHudBg else Color(0xFF172133)
+    val headerOddBg = if (isCustom) boardTheme.darkSurfaceAltBg else Color(0xFF1E293B)
+    val boardBg = if (isCustom) boardTheme.darkSurfaceBg else Color(0xFF1E293B)
+    val fillColor = if (isCustom) boardTheme.darkSolidAccent else Color(0xFF10B981)
 
     Column(
         horizontalAlignment = Alignment.End
@@ -588,13 +643,13 @@ private fun NonogramTilePreview(tileH: Dp) {
         Row(
             modifier = Modifier
                 .border(0.8.dp, minorLineColor, RectangleShape)
-                .background(Color(0xFF172133))
+                .background(headerEvenBg)
         ) {
             colClues.forEachIndexed { idx, clue ->
                 Box(
                     modifier = Modifier
                         .size(width = cellSize, height = colGutterH)
-                        .background(if (idx % 2 == 1) Color(0xFF1E293B) else Color(0xFF172133)),
+                        .background(if (idx % 2 == 1) headerOddBg else headerEvenBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -615,13 +670,13 @@ private fun NonogramTilePreview(tileH: Dp) {
             Column(
                 modifier = Modifier
                     .border(0.8.dp, minorLineColor, RectangleShape)
-                    .background(Color(0xFF172133))
+                    .background(headerEvenBg)
             ) {
                 rowClues.forEachIndexed { r, clue ->
                     Box(
                         modifier = Modifier
                             .size(width = rowGutterW, height = cellSize)
-                            .background(if (r % 2 == 1) Color(0xFF1E293B) else Color(0xFF172133))
+                            .background(if (r % 2 == 1) headerOddBg else headerEvenBg)
                             .padding(end = (cellSize * 0.22f).coerceAtLeast(1.5.dp)),
                         contentAlignment = Alignment.CenterEnd
                     ) {
@@ -647,7 +702,7 @@ private fun NonogramTilePreview(tileH: Dp) {
             Box(
                 modifier = Modifier
                     .size(cellSize * 5)
-                    .background(Color(0xFF1E293B))
+                    .background(boardBg)
                     .border(1.5.dp, majorLineColor, RectangleShape)
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -662,7 +717,7 @@ private fun NonogramTilePreview(tileH: Dp) {
                             val top = r * cellPx
                             when (pattern[r][c]) {
                                 1 -> drawRect(
-                                    color = Color(0xFF10B981),
+                                    color = fillColor,
                                     topLeft = Offset(left + fillInset, top + fillInset),
                                     size = Size(cellPx - fillInset * 2f, cellPx - fillInset * 2f)
                                 )

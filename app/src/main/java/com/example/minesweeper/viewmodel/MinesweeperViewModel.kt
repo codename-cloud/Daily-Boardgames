@@ -74,11 +74,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 fillScreen = prefs.getBoolean("fill_screen", true),
                 isOledMode = prefs.getBoolean("oled_mode", false),
                 dailyStreak = dailyStreakManager.getStreak(),
-                hapticStrength = try {
-                    HapticStrength.valueOf(prefs.getString("haptic_strength", HapticStrength.MEDIUM.name) ?: HapticStrength.MEDIUM.name)
-                } catch (_: Exception) {
-                    HapticStrength.MEDIUM
-                }
+                hapticStrength = HapticStrength.MEDIUM
             )
         }
     )
@@ -103,7 +99,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 isSoundEnabled = appSettings.isSoundEnabled,
                 isHapticsEnabled = appSettings.isHapticsEnabled,
                 isFlagHapticsEnabled = appSettings.isFlagHapticsEnabled,
-                hapticStrength = appSettings.hapticStrength,
+                hapticStrength = HapticStrength.MEDIUM,
                 dailyStreak = streak
             )
         }
@@ -350,15 +346,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(isFlagHapticsEnabled = enabled) }
     }
 
-    fun setHapticStrength(strength: HapticStrength) {
-        com.example.common.AppSettingsStore.setHapticStrength(getApplication(), strength)
-        _uiState.update { it.copy(hapticStrength = strength) }
-    }
-
-    fun testFlagHaptic() {
-        hapticManager.performFlagHaptic(_uiState.value.hapticStrength)
-    }
-
     fun setFillScreen(fill: Boolean) {
         prefs.edit().putBoolean("fill_screen", fill).apply()
         _uiState.update { it.copy(fillScreen = fill) }
@@ -508,7 +495,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         val newFlagged = !targetCell.isFlagged
         if (currentState.isSoundEnabled) soundManager.playFlag()
         if (currentState.isHapticsEnabled && currentState.isFlagHapticsEnabled) {
-            hapticManager.performFlagHaptic(currentState.hapticStrength)
+            hapticManager.performFlagHaptic(HapticStrength.MEDIUM)
         }
 
         val newBoard = board.mapIndexed { r, rowList ->

@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +89,18 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme(darkTheme = effectiveIsDark) {
                 var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(null) }
                 var showSplash by rememberSaveable { mutableStateOf(true) }
+                val shouldKeepScreenOn = activeGame != null && appSettings.keepScreenOnWhilePlaying
+
+                DisposableEffect(shouldKeepScreenOn) {
+                    if (shouldKeepScreenOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    onDispose {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Crossfade(

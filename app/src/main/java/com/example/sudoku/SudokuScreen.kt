@@ -2,6 +2,9 @@ package com.example.sudoku
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,10 +38,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -54,9 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -79,13 +82,17 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
+import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -132,7 +139,13 @@ fun SudokuScreen(
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.SUDOKU)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SUDOKU)
-    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardTheme = appSettings.sudokuTheme
+    val boardThemeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, uiState.isOledMode)
+    } else {
+        null
+    }
+    val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme)
     val isDark = LocalIsDarkTheme.current
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
@@ -161,6 +174,7 @@ fun SudokuScreen(
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
+                boardTheme = boardTheme,
                 isPaused = uiState.isPaused,
                 showTimer = showTimer,
                 showLeftCounter = showLeftCounter,
@@ -258,11 +272,13 @@ fun SudokuScreen(
 
             val effectiveOled = isDark && uiState.isOledMode
             val dockBg = when {
+                boardThemeColors != null -> boardThemeColors.dockBackground
                 effectiveOled -> Color(0xFF121316)
                 isDark -> Color(0xFF111827)
                 else -> Color(0xFFE2E8F0)
             }
             val dockBorder = when {
+                boardThemeColors != null -> boardThemeColors.dockBorder
                 effectiveOled -> Color(0xFF262A33)
                 isDark -> Color(0xFF334155)
                 else -> Color(0xFFCBD5E1)
@@ -275,18 +291,21 @@ fun SudokuScreen(
                     val isDone = remaining == 0
                     val keyBg = when {
                         isDone -> colors.pillInactiveBg.copy(alpha = 0.35f)
+                        boardThemeColors != null -> boardThemeColors.surfaceBackground
                         effectiveOled -> Color(0xFF1D222B)
                         isDark -> Color(0xFF1E293B)
                         else -> Color.White
                     }
                     val keyBorder = when {
                         isDone -> Color.Transparent
+                        boardThemeColors != null -> boardThemeColors.borderColor
                         effectiveOled -> Color(0xFF334155)
                         isDark -> Color(0xFF475569)
                         else -> Color(0xFF94A3B8)
                     }
                     val keyTextColor = when {
                         isDone -> colors.secondaryText.copy(alpha = 0.35f)
+                        boardThemeColors != null -> boardThemeColors.inkAccent
                         isDark -> Color(0xFF60A5FA)
                         else -> Color(0xFF1D4ED8)
                     }
@@ -321,6 +340,7 @@ fun SudokuScreen(
                     selected = false,
                     enabled = uiState.canUndo,
                     isOledMode = uiState.isOledMode,
+                    accentColor = boardThemeColors?.solidAccent,
                     onClick = { viewModel.undo() },
                     modifier = btnMod.defaultMinSize(minHeight = 44.dp),
                     testTag = "sudoku_undo_button"
@@ -331,6 +351,7 @@ fun SudokuScreen(
                     label = "Erase",
                     selected = false,
                     isOledMode = uiState.isOledMode,
+                    accentColor = boardThemeColors?.solidAccent,
                     onClick = { viewModel.eraseCell() },
                     modifier = btnMod.defaultMinSize(minHeight = 44.dp),
                     testTag = "sudoku_erase_button"
@@ -341,6 +362,7 @@ fun SudokuScreen(
                     label = if (uiState.isNotesMode) "Notes ON" else "Notes",
                     selected = uiState.isNotesMode,
                     isOledMode = uiState.isOledMode,
+                    accentColor = boardThemeColors?.solidAccent,
                     onClick = { viewModel.toggleNotesMode() },
                     modifier = btnMod.defaultMinSize(minHeight = 44.dp),
                     testTag = "sudoku_notes_button"
@@ -359,7 +381,10 @@ fun SudokuScreen(
                             SudokuBoardView(
                                 board = uiState.board,
                                 selectedCell = uiState.selectedCell,
+                                completionBurst = uiState.completionBurst,
                                 isDark = isDark,
+                                isOledMode = uiState.isOledMode,
+                                boardTheme = boardTheme,
                                 onCellClick = { r, c -> viewModel.selectCell(r, c) }
                             )
                         }
@@ -452,7 +477,10 @@ fun SudokuScreen(
                         SudokuBoardView(
                             board = uiState.board,
                             selectedCell = uiState.selectedCell,
+                            completionBurst = uiState.completionBurst,
                             isDark = isDark,
+                            isOledMode = uiState.isOledMode,
+                            boardTheme = boardTheme,
                             onCellClick = { r, c -> viewModel.selectCell(r, c) }
                         )
                     }
@@ -517,6 +545,7 @@ fun SudokuScreen(
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome,
                         modifier = Modifier.windowInsetsPadding(
@@ -557,6 +586,10 @@ fun SudokuScreen(
     if (uiState.showSettingsDialog) {
         SettingsDialog(
             isOledMode = uiState.isOledMode,
+            boardTheme = boardTheme,
+            onSelectBoardTheme = {
+                AppSettingsStore.setGameBoardTheme(context, GameDestination.SUDOKU, it)
+            },
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.SUDOKU, it) },
             isLeftCounterEnabled = showLeftCounter,
@@ -570,89 +603,85 @@ fun SudokuScreen(
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Difficulty",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = colors.primaryText
-                    )
-                    Row(
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        SudokuDifficulty.entries.forEach { diff ->
-                            ArcadePillButton(
-                                label = diff.shortLabel,
-                                selected = uiState.difficulty == diff,
-                                isOledMode = uiState.isOledMode,
-                                onClick = { viewModel.startNewGame(diff) },
-                                modifier = Modifier.weight(1f),
-                                testTag = "sudoku_diff_${diff.name.lowercase()}"
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                    Text(
-                        text = "Layout Handedness",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = colors.primaryText
-                    )
-                    Text(
-                        text = "Places the number pad on the left or right side in landscape",
-                        fontSize = 12.sp,
-                        color = colors.secondaryText
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Handedness.entries.forEach { handedness ->
-                            ArcadePillButton(
-                                label = handedness.label,
-                                selected = uiState.handedness == handedness,
-                                isOledMode = uiState.isOledMode,
-                                onClick = { viewModel.setHandedness(handedness) },
-                                modifier = Modifier.weight(1f),
-                                testTag = if (handedness == Handedness.LEFT_HANDED) {
-                                    "sudoku_handedness_left"
-                                } else {
-                                    "sudoku_handedness_right"
-                                }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = "Notes Button First",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.5.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Put Notes ahead of Erase & Undo for quicker toggling",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
-                        }
-                        Switch(
-                            checked = uiState.swapActions,
-                            onCheckedChange = { viewModel.setSwapActions(it) },
-                            modifier = Modifier.testTag("sudoku_swap_actions_switch")
+                        Text(
+                            text = "Difficulty",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SudokuDifficulty.entries.forEach { diff ->
+                                ArcadePillButton(
+                                    label = diff.shortLabel,
+                                    selected = uiState.difficulty == diff,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = boardThemeColors?.solidAccent,
+                                    onClick = { viewModel.startNewGame(diff) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "sudoku_diff_${diff.name.lowercase()}"
+                                )
+                            }
+                        }
                     }
+
+                    SettingsOptionDivider()
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Layout Handedness",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        Text(
+                            text = "Places the number pad on the left or right side in landscape",
+                            fontSize = 12.sp,
+                            color = colors.secondaryText
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Handedness.entries.forEach { handedness ->
+                                ArcadePillButton(
+                                    label = handedness.label,
+                                    selected = uiState.handedness == handedness,
+                                    isOledMode = uiState.isOledMode,
+                                    accentColor = boardThemeColors?.solidAccent,
+                                    onClick = { viewModel.setHandedness(handedness) },
+                                    modifier = Modifier.weight(1f),
+                                    testTag = if (handedness == Handedness.LEFT_HANDED) {
+                                        "sudoku_handedness_left"
+                                    } else {
+                                        "sudoku_handedness_right"
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Notes Button First",
+                        subtitle = "Put Notes ahead of Erase & Undo for quicker toggling",
+                        checked = uiState.swapActions,
+                        onCheckedChange = { viewModel.setSwapActions(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "sudoku_swap_actions_switch"
+                    )
                 }
             }
         )
@@ -684,13 +713,42 @@ fun SudokuScreen(
 private fun SudokuBoardView(
     board: List<List<SudokuCell>>,
     selectedCell: Pair<Int, Int>?,
+    completionBurst: SudokuCompletionBurst?,
     isDark: Boolean,
+    isOledMode: Boolean = false,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     onCellClick: (Int, Int) -> Unit
 ) {
+    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
     val selectedValue = selectedCell?.let { (r, c) -> board[r][c].value } ?: 0
-    val thinLineColor = if (isDark) Color(0xFF475569) else Color(0xFF94A3B8)
-    val thickLineColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
+    val thinLineColor = themeColors?.borderColor
+        ?: if (isDark) Color(0xFF475569) else Color(0xFF94A3B8)
+    val thickLineColor = themeColors?.majorBorderColor
+        ?: if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
     val boardShape = RoundedCornerShape(10.dp)
+    val completionGlowColor = when {
+        boardTheme == GameBoardTheme.SAGE -> if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        isDark -> Color(0xFF34D399)
+        else -> Color(0xFF10B981)
+    }
+    val completionProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(completionBurst?.id) {
+        if (completionBurst == null || !completionBurst.hasAny) {
+            completionProgress.snapTo(0f)
+        } else {
+            completionProgress.snapTo(0f)
+            completionProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 560, easing = LinearEasing)
+            )
+            completionProgress.snapTo(0f)
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -704,7 +762,10 @@ private fun SudokuBoardView(
             modifier = Modifier
                 .size(boardSide)
                 .clip(boardShape)
-                .background(if (isDark) Color(0xFF0F172A) else Color(0xFFE2E8F0))
+                .background(
+                    themeColors?.screenBackground
+                        ?: if (isDark) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                )
                 .drawWithContent {
                     drawContent()
                     val cellPx = size.width / 9f
@@ -738,18 +799,30 @@ private fun SudokuBoardView(
                             val isAltBox = ((r / 3) + (c / 3)) % 2 == 1
 
                             val cellBg = when {
-                                isSelected -> if (isDark) Color(0xFF1D4ED8).copy(alpha = 0.45f) else Color(0xFF93C5FD)
+                                isSelected -> if (themeColors != null) {
+                                    themeColors.solidAccent.copy(alpha = if (isDark) 0.42f else 0.30f)
+                                } else {
+                                    if (isDark) Color(0xFF1D4ED8).copy(alpha = 0.45f) else Color(0xFF93C5FD)
+                                }
                                 cell.isError -> Color(0xFFEF4444).copy(alpha = 0.28f)
-                                isSameDigit -> if (isDark) Color(0xFF1E3A8A).copy(alpha = 0.5f) else Color(0xFFBFDBFE)
-                                isPeer -> if (isDark) Color(0xFF283548) else Color(0xFFDFE7F1)
-                                isAltBox -> if (isDark) Color(0xFF253042) else Color(0xFFE9EFF6)
-                                else -> if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
+                                isSameDigit -> if (themeColors != null) {
+                                    themeColors.solidAccent.copy(alpha = if (isDark) 0.24f else 0.16f)
+                                } else {
+                                    if (isDark) Color(0xFF1E3A8A).copy(alpha = 0.5f) else Color(0xFFBFDBFE)
+                                }
+                                isPeer -> themeColors?.peerHighlightBackground
+                                    ?: if (isDark) Color(0xFF283548) else Color(0xFFDFE7F1)
+                                isAltBox -> themeColors?.surfaceAltBackground
+                                    ?: if (isDark) Color(0xFF253042) else Color(0xFFE9EFF6)
+                                else -> themeColors?.surfaceBackground
+                                    ?: if (isDark) Color(0xFF1E293B) else Color(0xFFF8FAFC)
                             }
 
                             val textColor = when {
                                 cell.isError -> Color(0xFFEF4444)
                                 cell.isGiven -> if (isDark) Color.White else Color(0xFF0F172A)
-                                else -> if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+                                else -> themeColors?.inkAccent
+                                    ?: if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
                             }
 
                             val density = LocalDensity.current
@@ -759,11 +832,30 @@ private fun SudokuBoardView(
                             val noteTextDp = (subCellSide * 0.78f).coerceIn(7.dp, 12.dp)
                             val noteFontSize = with(density) { noteTextDp.toSp() }
 
+                            val progress = completionProgress.value
+                            val isInCompletionWave = progress > 0f && completionBurst?.containsCell(r, c) == true
+                            val wavePulse = if (isInCompletionWave && completionBurst != null) {
+                                val dr = (r - completionBurst.originRow).toFloat()
+                                val dc = (c - completionBurst.originCol).toFloat()
+                                val normalizedDist = (kotlin.math.hypot(dr, dc) / 8.5f).coerceIn(0f, 1f)
+                                val start = normalizedDist * 0.42f
+                                val localT = ((progress - start) / 0.58f).coerceIn(0f, 1f)
+                                kotlin.math.sin(localT * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
                                     .background(cellBg)
+                                    .drawBehind {
+                                        if (wavePulse > 0f) {
+                                            val maxAlpha = if (isDark) 0.34f else 0.28f
+                                            drawRect(completionGlowColor.copy(alpha = maxAlpha * wavePulse))
+                                        }
+                                    }
                                     .clickable { onCellClick(r, c) }
                                     .testTag("sudoku_cell_${r}_${c}"),
                                 contentAlignment = Alignment.Center
@@ -775,7 +867,16 @@ private fun SudokuBoardView(
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = if (cell.isGiven) FontWeight.ExtraBold else FontWeight.Bold,
                                         fontSize = digitFontSize,
-                                        textAlign = TextAlign.Center
+                                        textAlign = TextAlign.Center,
+                                        modifier = if (wavePulse > 0f) {
+                                            Modifier.graphicsLayer {
+                                                val scale = 1f + 0.14f * wavePulse
+                                                scaleX = scale
+                                                scaleY = scale
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
                                     )
                                 } else if (cell.notes.isNotEmpty()) {
                                     val noteColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)

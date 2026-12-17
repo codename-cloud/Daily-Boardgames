@@ -78,6 +78,7 @@ data class AppSettings(
     val ignoredReleaseTag: String = "",
     val hasSeenWelcomeTutorial: Boolean = false,
     val confirmRestartInProgress: Boolean = true,
+    val keepScreenOnWhilePlaying: Boolean = true,
     val compactHomeCards: Boolean = false,
     val solitaireSingleTapAutoMove: Boolean = false,
     val freecellSingleTapAutoMove: Boolean = false,
@@ -92,12 +93,27 @@ data class AppSettings(
     val minesweeperHighlightNeighbors: Boolean = true,
     val appLauncherIcon: AppLauncherIcon = AppLauncherIcon.MEDALLION,
     val timerEnabledGames: Set<GameDestination> = GameDestination.entries.toSet(),
-    val leftCounterEnabledGames: Set<GameDestination> = GameDestination.entries.toSet()
+    val leftCounterEnabledGames: Set<GameDestination> = GameDestination.entries.toSet(),
+    val minesweeperTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    val sudokuTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    val nonogramTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    val wordGuessTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    val wordConnectTheme: GameBoardTheme = GameBoardTheme.DEFAULT
 ) {
     fun isTimerEnabled(game: GameDestination): Boolean = game in timerEnabledGames
 
     fun isLeftCounterEnabled(game: GameDestination): Boolean =
         game == GameDestination.MINESWEEPER || game in leftCounterEnabledGames
+
+    fun boardThemeFor(game: GameDestination): GameBoardTheme = when (game) {
+        GameDestination.MINESWEEPER -> minesweeperTheme
+        GameDestination.SUDOKU -> sudokuTheme
+        GameDestination.NONOGRAM -> nonogramTheme
+        GameDestination.WORD_GUESS -> wordGuessTheme
+        GameDestination.WORD_CONNECT -> wordConnectTheme
+        else -> GameBoardTheme.DEFAULT
+    }
+
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
         ThemeMode.SYSTEM -> systemDark
         ThemeMode.LIGHT -> false
@@ -155,13 +171,6 @@ object AppSettingsStore {
             )
         } catch (_: Exception) {
             ThemeMode.SYSTEM
-        }
-        val strength = try {
-            HapticStrength.valueOf(
-                prefs.getString("haptic_strength", HapticStrength.MEDIUM.name) ?: HapticStrength.MEDIUM.name
-            )
-        } catch (_: Exception) {
-            HapticStrength.MEDIUM
         }
         val seen = GameDestination.entries.filter { dest ->
             prefs.getBoolean(tutorialPrefKey(dest), false)
@@ -235,7 +244,7 @@ object AppSettingsStore {
             isSoundEnabled = prefs.getBoolean("sound_enabled", true),
             isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
             isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
-            hapticStrength = strength,
+            hapticStrength = HapticStrength.MEDIUM,
             seenTutorials = seen,
             dailyWinsGames = trackedDailyGames,
             gameOrder = gameOrder,
@@ -252,6 +261,7 @@ object AppSettingsStore {
             ignoredReleaseTag = prefs.getString("ignored_release_tag", null).orEmpty(),
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
             confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
+            keepScreenOnWhilePlaying = prefs.getBoolean("keep_screen_on_while_playing", true),
             compactHomeCards = prefs.getBoolean("compact_home_cards", false),
             solitaireSingleTapAutoMove = prefs.getBoolean(
                 "solitaire_single_tap_auto_move",
@@ -295,11 +305,25 @@ object AppSettingsStore {
             leftCounterEnabledGames = GameDestination.entries.filter { dest ->
                 dest == GameDestination.MINESWEEPER ||
                     prefs.getBoolean(leftCounterEnabledPrefKey(dest), true)
-            }.toSet()
+            }.toSet(),
+            minesweeperTheme = loadBoardTheme("minesweeper_board_theme"),
+            sudokuTheme = loadBoardTheme("sudoku_board_theme"),
+            nonogramTheme = loadBoardTheme("nonogram_board_theme"),
+            wordGuessTheme = loadBoardTheme("word_guess_board_theme"),
+            wordConnectTheme = loadBoardTheme("word_connect_board_theme")
         )
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
         syncDailySweepStreakIfEarned()
+    }
+
+    private fun loadBoardTheme(key: String): GameBoardTheme {
+        val raw = prefs.getString(key, GameBoardTheme.DEFAULT.name) ?: GameBoardTheme.DEFAULT.name
+        return try {
+            GameBoardTheme.valueOf(raw)
+        } catch (_: Exception) {
+            GameBoardTheme.DEFAULT
+        }
     }
 
     private fun loadCardBackTheme(
@@ -427,6 +451,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("confirm_restart_in_progress", enabled).apply()
         _settings.update { it.copy(confirmRestartInProgress = enabled) }
+    }
+
+    fun setKeepScreenOnWhilePlaying(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("keep_screen_on_while_playing", enabled).apply()
+        _settings.update { it.copy(keepScreenOnWhilePlaying = enabled) }
     }
 
     fun setCompactHomeCards(context: Context, enabled: Boolean) {
@@ -599,6 +629,33 @@ object AppSettingsStore {
             GameDestination.SPIDER_SOLITAIRE -> {
                 prefs.edit().putString("spider_table_felt", felt.name).apply()
                 _settings.update { it.copy(spiderTableFelt = felt) }
+            }
+            else -> Unit
+        }
+    }
+
+    fun setGameBoardTheme(context: Context, game: GameDestination, theme: GameBoardTheme) {
+        init(context)
+        when (game) {
+            GameDestination.MINESWEEPER -> {
+                prefs.edit().putString("minesweeper_board_theme", theme.name).apply()
+                _settings.update { it.copy(minesweeperTheme = theme) }
+            }
+            GameDestination.SUDOKU -> {
+                prefs.edit().putString("sudoku_board_theme", theme.name).apply()
+                _settings.update { it.copy(sudokuTheme = theme) }
+            }
+            GameDestination.NONOGRAM -> {
+                prefs.edit().putString("nonogram_board_theme", theme.name).apply()
+                _settings.update { it.copy(nonogramTheme = theme) }
+            }
+            GameDestination.WORD_GUESS -> {
+                prefs.edit().putString("word_guess_board_theme", theme.name).apply()
+                _settings.update { it.copy(wordGuessTheme = theme) }
+            }
+            GameDestination.WORD_CONNECT -> {
+                prefs.edit().putString("word_connect_board_theme", theme.name).apply()
+                _settings.update { it.copy(wordConnectTheme = theme) }
             }
             else -> Unit
         }

@@ -91,13 +91,17 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -149,7 +153,15 @@ fun WordGuessScreen(
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_GUESS)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_GUESS)
-    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardTheme = appSettings.wordGuessTheme
+    val boardThemeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, uiState.isOledMode)
+    } else {
+        null
+    }
+    val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme = boardTheme)
+    val themeAccent = boardThemeColors?.solidAccent ?: Color(0xFFE11D48)
+    val themeInkAccent = boardThemeColors?.inkAccent ?: Color(0xFFF43F5E)
     val isDark = LocalIsDarkTheme.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -231,6 +243,7 @@ fun WordGuessScreen(
                 isPaused = uiState.isPaused,
                 showTimer = showTimer,
                 showLeftCounter = showLeftCounter,
+                boardTheme = boardTheme,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
@@ -244,7 +257,7 @@ fun WordGuessScreen(
                             else -> "Standard"
                         },
                         color = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                            Color(0xFFF43F5E)
+                            themeInkAccent
                         } else {
                             colors.secondaryText
                         },
@@ -262,7 +275,7 @@ fun WordGuessScreen(
                 },
                 subRowLeftContent = { isCondensed ->
                     val modeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                        Color(0xFFF43F5E)
+                        themeInkAccent
                     } else {
                         colors.secondaryText
                     }
@@ -282,6 +295,7 @@ fun WordGuessScreen(
                                 isRoundCleared = uiState.game.isHurdleRoundCleared,
                                 isWon = uiState.game.isWon,
                                 isLost = uiState.game.isLost,
+                                activeAccentColor = themeAccent,
                                 inactiveColor = colors.pillInactiveBg,
                                 modifier = Modifier.testTag("wordguess_hurdle_progress")
                             )
@@ -305,6 +319,7 @@ fun WordGuessScreen(
                             isRoundCleared = uiState.game.isHurdleRoundCleared,
                             isWon = uiState.game.isWon,
                             isLost = uiState.game.isLost,
+                            activeAccentColor = themeAccent,
                             inactiveColor = colors.pillInactiveBg,
                             modifier = Modifier.testTag("wordguess_hurdle_progress")
                         )
@@ -357,7 +372,8 @@ fun WordGuessScreen(
                                 revealMaxRowIndex = uiState.revealMaxRowIndex,
                                 revealTrigger = uiState.revealTrigger,
                                 isDark = isDark,
-                                isOledMode = uiState.isOledMode
+                                isOledMode = uiState.isOledMode,
+                                boardThemeColors = boardThemeColors
                             )
                         }
                         Box(
@@ -372,6 +388,7 @@ fun WordGuessScreen(
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
                                 compactHeight = true,
+                                boardThemeColors = boardThemeColors,
                                 onLetterClick = viewModel::onLetterClick,
                                 onEnterClick = viewModel::onEnterClick,
                                 onBackspaceClick = viewModel::onBackspaceClick
@@ -400,7 +417,8 @@ fun WordGuessScreen(
                                 revealMaxRowIndex = uiState.revealMaxRowIndex,
                                 revealTrigger = uiState.revealTrigger,
                                 isDark = isDark,
-                                isOledMode = uiState.isOledMode
+                                isOledMode = uiState.isOledMode,
+                                boardThemeColors = boardThemeColors
                             )
                         }
 
@@ -412,6 +430,7 @@ fun WordGuessScreen(
                             isDark = isDark,
                             isOledMode = uiState.isOledMode,
                             compactHeight = false,
+                            boardThemeColors = boardThemeColors,
                             onLetterClick = viewModel::onLetterClick,
                             onEnterClick = viewModel::onEnterClick,
                             onBackspaceClick = viewModel::onBackspaceClick,
@@ -458,6 +477,7 @@ fun WordGuessScreen(
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome
                     )
@@ -542,16 +562,17 @@ fun WordGuessScreen(
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_GUESS, it)
             },
             leftCounterSettingTitle = "Show Guesses Counter",
+            boardTheme = boardTheme,
+            onSelectBoardTheme = { theme ->
+                AppSettingsStore.setGameBoardTheme(context, GameDestination.WORD_GUESS, theme)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -571,7 +592,7 @@ fun WordGuessScreen(
                                     label = mode.label,
                                     selected = activeMode == mode,
                                     isOledMode = uiState.isOledMode,
-                                    accentColor = Color(0xFFE11D48),
+                                    accentColor = themeAccent,
                                     onClick = { viewModel.setMode(mode) },
                                     modifier = Modifier.weight(1f),
                                     testTag = "wordguess_mode_${mode.name.lowercase()}"
@@ -588,6 +609,8 @@ fun WordGuessScreen(
                             color = colors.secondaryText
                         )
                     }
+
+                    SettingsOptionDivider()
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -607,6 +630,7 @@ fun WordGuessScreen(
                                 label = Handedness.LEFT_HANDED.label,
                                 selected = uiState.handedness == Handedness.LEFT_HANDED,
                                 isOledMode = uiState.isOledMode,
+                                accentColor = themeAccent,
                                 onClick = { viewModel.setHandedness(Handedness.LEFT_HANDED) },
                                 modifier = Modifier.weight(1f),
                                 testTag = "wordguess_left_handed_pill"
@@ -615,6 +639,7 @@ fun WordGuessScreen(
                                 label = Handedness.RIGHT_HANDED.label,
                                 selected = uiState.handedness == Handedness.RIGHT_HANDED,
                                 isOledMode = uiState.isOledMode,
+                                accentColor = themeAccent,
                                 onClick = { viewModel.setHandedness(Handedness.RIGHT_HANDED) },
                                 modifier = Modifier.weight(1f),
                                 testTag = "wordguess_right_handed_pill"
@@ -655,6 +680,7 @@ private fun HurdleRoundProgressPills(
     isRoundCleared: Boolean,
     isWon: Boolean,
     isLost: Boolean,
+    activeAccentColor: Color = Color(0xFFE11D48),
     inactiveColor: Color,
     modifier: Modifier = Modifier
 ) {
@@ -668,7 +694,7 @@ private fun HurdleRoundProgressPills(
                 round < currentRound -> CorrectTileColor
                 round == currentRound && (isRoundCleared || isWon) -> CorrectTileColor
                 round == currentRound && isLost -> Color(0xFFEF4444)
-                round == currentRound -> Color(0xFFE11D48)
+                round == currentRound -> activeAccentColor
                 else -> inactiveColor
             }
             Box(
@@ -691,7 +717,8 @@ private fun WordGuessBoard(
     revealMaxRowIndex: Int,
     revealTrigger: Int,
     isDark: Boolean,
-    isOledMode: Boolean
+    isOledMode: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
@@ -719,7 +746,8 @@ private fun WordGuessBoard(
                     isRevealing = (r == revealRowIndex || r <= revealMaxRowIndex) && revealTrigger > 0,
                     revealTrigger = revealTrigger,
                     isDark = isDark,
-                    isOledMode = isOledMode
+                    isOledMode = isOledMode,
+                    boardThemeColors = boardThemeColors
                 )
             }
         }
@@ -738,7 +766,8 @@ private fun WordGuessRowView(
     isRevealing: Boolean,
     revealTrigger: Int,
     isDark: Boolean,
-    isOledMode: Boolean
+    isOledMode: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
     val shakeOffset = remember { Animatable(0f) }
 
@@ -769,7 +798,8 @@ private fun WordGuessRowView(
                 isRevealing = isRevealing,
                 revealTrigger = revealTrigger,
                 isDark = isDark,
-                isOledMode = isOledMode
+                isOledMode = isOledMode,
+                boardThemeColors = boardThemeColors
             )
         }
     }
@@ -785,7 +815,8 @@ private fun WordGuessTileView(
     isRevealing: Boolean,
     revealTrigger: Int,
     isDark: Boolean,
-    isOledMode: Boolean
+    isOledMode: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
     val density = LocalDensity.current.density
     val flipRotation = remember { Animatable(0f) }
@@ -822,12 +853,16 @@ private fun WordGuessTileView(
     val effectiveOled = isDark && isOledMode
 
     val absentBg = when {
+        boardThemeColors != null && effectiveOled -> boardThemeColors.surfaceAltBackground
+        boardThemeColors != null && isDark -> boardThemeColors.coveredCellBackground
+        boardThemeColors != null -> boardThemeColors.majorBorderColor
         effectiveOled -> Color(0xFF1F242D)
         isDark -> Color(0xFF334155)
         else -> Color(0xFF64748B)
     }
 
     val emptyBg = when {
+        boardThemeColors != null -> boardThemeColors.surfaceBackground
         effectiveOled -> Color(0xFF0A0A0A)
         isDark -> Color(0xFF0F172A)
         else -> Color(0xFFF8FAFC)
@@ -843,9 +878,14 @@ private fun WordGuessTileView(
     val borderColor = when (effectiveEval) {
         LetterEvaluation.CORRECT -> CorrectTileColor
         LetterEvaluation.PRESENT -> PresentTileColor
-        LetterEvaluation.ABSENT -> if (effectiveOled) Color(0xFF334155) else absentBg
-        LetterEvaluation.TYPED -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-        LetterEvaluation.EMPTY -> when {
+        LetterEvaluation.ABSENT -> when {
+            boardThemeColors != null && effectiveOled -> boardThemeColors.borderColor
+            effectiveOled -> Color(0xFF334155)
+            else -> absentBg
+        }
+        LetterEvaluation.TYPED -> boardThemeColors?.majorBorderColor
+            ?: if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+        LetterEvaluation.EMPTY -> boardThemeColors?.borderColor ?: when {
             isDark -> Color(0xFF334155)
             else -> Color(0xFFCBD5E1)
         }
@@ -900,6 +940,7 @@ private fun WordGuessKeyboard(
     isDark: Boolean,
     isOledMode: Boolean,
     compactHeight: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onLetterClick: (Char) -> Unit,
     onEnterClick: () -> Unit,
     onBackspaceClick: () -> Unit,
@@ -932,6 +973,7 @@ private fun WordGuessKeyboard(
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
+                    boardThemeColors = boardThemeColors,
                     onClick = { onLetterClick(ch) },
                     modifier = Modifier.weight(1f)
                 )
@@ -951,6 +993,7 @@ private fun WordGuessKeyboard(
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
+                    boardThemeColors = boardThemeColors,
                     onClick = { onLetterClick(ch) },
                     modifier = Modifier.weight(1f)
                 )
@@ -968,6 +1011,7 @@ private fun WordGuessKeyboard(
                     isDark = isDark,
                     isOledMode = isOledMode,
                     isAccent = true,
+                    boardThemeColors = boardThemeColors,
                     onClick = onEnterClick,
                     testTag = "wordguess_key_enter",
                     modifier = Modifier.weight(1.55f)
@@ -990,6 +1034,7 @@ private fun WordGuessKeyboard(
                     isDark = isDark,
                     isOledMode = isOledMode,
                     isAccent = false,
+                    boardThemeColors = boardThemeColors,
                     onClick = onBackspaceClick,
                     testTag = "wordguess_key_backspace",
                     modifier = Modifier.weight(1.55f)
@@ -1016,6 +1061,7 @@ private fun WordGuessKeyboard(
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
+                    boardThemeColors = boardThemeColors,
                     onClick = { onLetterClick(ch) },
                     modifier = Modifier.weight(1f)
                 )
@@ -1037,16 +1083,20 @@ private fun LetterKey(
     height: Dp,
     isDark: Boolean,
     isOledMode: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val effectiveOled = isDark && isOledMode
     val defaultBg = when {
+        boardThemeColors != null -> boardThemeColors.coveredCellBackground
         effectiveOled -> Color(0xFF272B36)
         isDark -> Color(0xFF475569)
         else -> Color(0xFFCBD5E1)
     }
     val absentBg = when {
+        boardThemeColors != null && (isDark || effectiveOled) -> boardThemeColors.surfaceBackground
+        boardThemeColors != null -> boardThemeColors.majorBorderColor
         effectiveOled -> Color(0xFF13161C)
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFF64748B)
@@ -1096,6 +1146,7 @@ private fun ActionKey(
     isDark: Boolean,
     isOledMode: Boolean,
     isAccent: Boolean,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier,
@@ -1103,7 +1154,8 @@ private fun ActionKey(
 ) {
     val effectiveOled = isDark && isOledMode
     val bg = when {
-        isAccent -> Color(0xFFE11D48)
+        isAccent -> boardThemeColors?.solidAccent ?: Color(0xFFE11D48)
+        boardThemeColors != null -> boardThemeColors.coveredCellBackground
         effectiveOled -> Color(0xFF272B36)
         isDark -> Color(0xFF475569)
         else -> Color(0xFFCBD5E1)

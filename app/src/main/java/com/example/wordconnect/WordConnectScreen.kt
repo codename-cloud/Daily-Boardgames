@@ -112,13 +112,18 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
+import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
+import com.example.common.SettingsOptionDivider
+import com.example.common.SettingsSwitchRow
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -174,7 +179,15 @@ fun WordConnectScreen(
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_CONNECT)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_CONNECT)
-    val colors = rememberArcadeThemeColors(uiState.isOledMode)
+    val boardTheme = appSettings.wordConnectTheme
+    val boardThemeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, uiState.isOledMode)
+    } else {
+        null
+    }
+    val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme = boardTheme)
+    val themeAccent = boardThemeColors?.solidAccent ?: WordConnectAccent
+    val themeInkAccent = boardThemeColors?.inkAccent ?: WordConnectAccent
     val isDark = LocalIsDarkTheme.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -238,6 +251,7 @@ fun WordConnectScreen(
                 isPaused = uiState.isPaused,
                 showTimer = showTimer,
                 showLeftCounter = showLeftCounter,
+                boardTheme = boardTheme,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.loadCurrentPuzzle() },
@@ -254,7 +268,7 @@ fun WordConnectScreen(
                     )
                     Text(
                         text = uiState.difficulty.label,
-                        color = WordConnectAccent,
+                        color = themeInkAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -274,7 +288,7 @@ fun WordConnectScreen(
                 subRowRightContent = { _ ->
                     Text(
                         text = uiState.difficulty.label,
-                        color = WordConnectAccent,
+                        color = themeInkAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -302,7 +316,9 @@ fun WordConnectScreen(
                                 puzzle = puzzle,
                                 revealedCells = uiState.game.revealedCells,
                                 isDark = isDark,
-                                isOledMode = uiState.isOledMode
+                                isOledMode = uiState.isOledMode,
+                                accentColor = themeAccent,
+                                boardThemeColors = boardThemeColors
                             )
                         }
                     }
@@ -317,7 +333,8 @@ fun WordConnectScreen(
                                 feedbackMessage = uiState.feedbackMessage,
                                 shakeTrigger = uiState.shakePreviewTrigger,
                                 isDark = isDark,
-                                isOledMode = uiState.isOledMode
+                                isOledMode = uiState.isOledMode,
+                                accentColor = themeAccent
                             )
 
                             Spacer(modifier = Modifier.height(6.dp))
@@ -327,6 +344,8 @@ fun WordConnectScreen(
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
                                 maxWheelDiameter = 204.dp,
+                                accentColor = themeAccent,
+                                boardThemeColors = boardThemeColors,
                                 onDragWordChanged = { activeDraggedWord = it },
                                 onWheelNodeStepped = viewModel::onWheelNodeStepped,
                                 onSubmitWord = viewModel::submitWord,
@@ -371,7 +390,9 @@ fun WordConnectScreen(
                                 puzzle = puzzle,
                                 revealedCells = uiState.game.revealedCells,
                                 isDark = isDark,
-                                isOledMode = uiState.isOledMode
+                                isOledMode = uiState.isOledMode,
+                                accentColor = themeAccent,
+                                boardThemeColors = boardThemeColors
                             )
                         }
 
@@ -381,6 +402,7 @@ fun WordConnectScreen(
                             shakeTrigger = uiState.shakePreviewTrigger,
                             isDark = isDark,
                             isOledMode = uiState.isOledMode,
+                            accentColor = themeAccent,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
 
@@ -389,6 +411,8 @@ fun WordConnectScreen(
                             isDark = isDark,
                             isOledMode = uiState.isOledMode,
                             maxWheelDiameter = 236.dp,
+                            accentColor = themeAccent,
+                            boardThemeColors = boardThemeColors,
                             onDragWordChanged = { activeDraggedWord = it },
                             onWheelNodeStepped = viewModel::onWheelNodeStepped,
                             onSubmitWord = viewModel::submitWord,
@@ -408,6 +432,7 @@ fun WordConnectScreen(
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
+                        boardTheme = boardTheme,
                         onResume = { viewModel.resumeGame() },
                         onBackToHome = onBackToHome
                     )
@@ -450,6 +475,7 @@ fun WordConnectScreen(
             bonusWords = uiState.game.bonusWordsFound,
             progressTowardHint = uiState.game.bonusProgressTowardHint,
             isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
             onDismiss = { viewModel.showBonusWordsDialog(false) }
         )
     }
@@ -469,16 +495,17 @@ fun WordConnectScreen(
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_CONNECT, it)
             },
             leftCounterSettingTitle = "Show Words Remaining Counter",
+            boardTheme = boardTheme,
+            onSelectBoardTheme = { theme ->
+                AppSettingsStore.setGameBoardTheme(context, GameDestination.WORD_CONNECT, theme)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
             },
             onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -504,7 +531,7 @@ fun WordConnectScreen(
                                     label = diff.label,
                                     selected = uiState.difficulty == diff,
                                     isOledMode = uiState.isOledMode,
-                                    accentColor = WordConnectAccent,
+                                    accentColor = themeAccent,
                                     onClick = { viewModel.setDifficulty(diff) },
                                     testTag = "wordconnect_diff_${diff.name.lowercase()}"
                                 )
@@ -512,36 +539,19 @@ fun WordConnectScreen(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp)
-                        ) {
-                            Text(
-                                text = "Unlimited Hints",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = colors.primaryText
-                            )
-                            Text(
-                                text = "Use lightbulb hints freely",
-                                fontSize = 12.sp,
-                                color = colors.secondaryText
-                            )
-                        }
-                        Switch(
-                            checked = uiState.game.unlimitedHints,
-                            onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
-                            modifier = Modifier.testTag("wordconnect_unlimited_hints_switch")
-                        )
-                    }
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Unlimited Hints",
+                        subtitle = "Use lightbulb hints freely",
+                        checked = uiState.game.unlimitedHints,
+                        onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "wordconnect_unlimited_hints_switch"
+                    )
+
+                    SettingsOptionDivider()
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -567,7 +577,7 @@ fun WordConnectScreen(
                                     label = handedness.label,
                                     selected = uiState.handedness == handedness,
                                     isOledMode = uiState.isOledMode,
-                                    accentColor = WordConnectAccent,
+                                    accentColor = themeAccent,
                                     onClick = { viewModel.setHandedness(handedness) },
                                     modifier = Modifier.weight(1f),
                                     testTag = if (handedness == Handedness.LEFT_HANDED) {
@@ -614,7 +624,9 @@ private fun CrosswordGridBoard(
     puzzle: CrosswordPuzzle,
     revealedCells: Set<GridCoord>,
     isDark: Boolean,
-    isOledMode: Boolean
+    isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
     val rows = puzzle.rows.coerceAtLeast(1)
     val cols = puzzle.cols.coerceAtLeast(1)
@@ -652,13 +664,15 @@ private fun CrosswordGridBoard(
                                 label = "wc_cell_${r}_$c"
                             )
                             val tileBg = when {
-                                isRevealed -> WordConnectAccent
+                                isRevealed -> accentColor
+                                boardThemeColors != null -> boardThemeColors.surfaceBackground
                                 effectiveOled -> Color(0xFF141821)
                                 isDark -> Color(0xFF1E293B)
                                 else -> Color.White.copy(alpha = 0.92f)
                             }
                             val tileBorder = when {
-                                isRevealed -> WordConnectAccent
+                                isRevealed -> accentColor
+                                boardThemeColors != null -> boardThemeColors.borderColor
                                 effectiveOled -> Color(0xFF334155)
                                 isDark -> Color(0xFF475569)
                                 else -> Color(0xFF94A3B8)
@@ -707,6 +721,7 @@ private fun WordPreviewBar(
     shakeTrigger: Int,
     isDark: Boolean,
     isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
     modifier: Modifier = Modifier
 ) {
     val shakeOffset = remember { Animatable(0f) }
@@ -733,7 +748,7 @@ private fun WordPreviewBar(
                     modifier = Modifier
                         .graphicsLayer { translationX = shakeOffset.value }
                         .clip(RoundedCornerShape(18.dp))
-                        .background(WordConnectAccent)
+                        .background(accentColor)
                         .padding(horizontal = 20.dp, vertical = 6.dp)
                         .testTag("wordconnect_preview_pill"),
                     contentAlignment = Alignment.Center
@@ -799,6 +814,8 @@ private fun WordWheelDeck(
     isDark: Boolean,
     isOledMode: Boolean,
     maxWheelDiameter: Dp,
+    accentColor: Color = WordConnectAccent,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onDragWordChanged: (String) -> Unit,
     onWheelNodeStepped: () -> Unit,
     onSubmitWord: (String) -> Unit,
@@ -826,6 +843,8 @@ private fun WordWheelDeck(
             badgeText = null,
             isDark = isDark,
             isOledMode = isOledMode,
+            accentColor = accentColor,
+            boardThemeColors = boardThemeColors,
             onClick = onShuffle,
             testTag = "wordconnect_shuffle_button",
             modifier = Modifier
@@ -841,6 +860,8 @@ private fun WordWheelDeck(
             badgeText = hintBadgeText,
             isDark = isDark,
             isOledMode = isOledMode,
+            accentColor = accentColor,
+            boardThemeColors = boardThemeColors,
             onClick = onRandomHint,
             testTag = "wordconnect_hint_button",
             modifier = Modifier
@@ -856,6 +877,8 @@ private fun WordWheelDeck(
             badgeText = game.bonusWordsFound.size.toString(),
             isDark = isDark,
             isOledMode = isOledMode,
+            accentColor = accentColor,
+            boardThemeColors = boardThemeColors,
             onClick = onOpenBonusWords,
             testTag = "wordconnect_bonus_button",
             modifier = Modifier
@@ -871,6 +894,8 @@ private fun WordWheelDeck(
             badgeText = null,
             isDark = isDark,
             isOledMode = isOledMode,
+            accentColor = accentColor,
+            boardThemeColors = boardThemeColors,
             onClick = onSkipPuzzle,
             testTag = "wordconnect_skip_button",
             modifier = Modifier
@@ -884,6 +909,8 @@ private fun WordWheelDeck(
             wheelDiameter = wheelSize,
             isDark = isDark,
             isOledMode = isOledMode,
+            accentColor = accentColor,
+            boardThemeColors = boardThemeColors,
             onDragWordChanged = onDragWordChanged,
             onWheelNodeStepped = onWheelNodeStepped,
             onSubmitWord = onSubmitWord
@@ -899,17 +926,19 @@ private fun WheelSideButton(
     badgeText: String?,
     isDark: Boolean,
     isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
     val effectiveOled = isDark && isOledMode
-    val bg = when {
+    val bg = boardThemeColors?.surfaceBackground ?: when {
         effectiveOled -> Color(0xFF141821)
         isDark -> Color(0xFF1E293B)
         else -> Color.White
     }
-    val borderColor = when {
+    val borderColor = boardThemeColors?.borderColor ?: when {
         effectiveOled -> Color(0xFF2D3748)
         isDark -> Color(0xFF334155)
         else -> Color(0xFFCBD5E1)
@@ -953,7 +982,7 @@ private fun WheelSideButton(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(WordConnectAccent)
+                        .background(accentColor)
                         .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
@@ -989,6 +1018,8 @@ private fun CircularLetterWheel(
     wheelDiameter: Dp,
     isDark: Boolean,
     isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
     onDragWordChanged: (String) -> Unit,
     onWheelNodeStepped: () -> Unit,
     onSubmitWord: (String) -> Unit
@@ -1050,11 +1081,14 @@ private fun CircularLetterWheel(
     val canSubmitTapped = tappedPositions.size >= 3 && swipePositions.isEmpty() && !isWon
 
     val wheelBg = when {
+        boardThemeColors != null -> boardThemeColors.surfaceBackground.copy(
+            alpha = if (effectiveOled) 1f else 0.94f
+        )
         effectiveOled -> Color(0xFF0E131D)
         isDark -> Color(0xFF1E293B).copy(alpha = 0.92f)
         else -> Color.White.copy(alpha = 0.94f)
     }
-    val wheelBorder = when {
+    val wheelBorder = boardThemeColors?.borderColor ?: when {
         effectiveOled -> Color(0xFF283548)
         isDark -> Color(0xFF334155)
         else -> Color(0xFFCBD5E1)
@@ -1180,7 +1214,7 @@ private fun CircularLetterWheel(
                     }
                     drawPath(
                         path = path,
-                        color = WordConnectAccent.copy(alpha = 0.72f),
+                        color = accentColor.copy(alpha = 0.72f),
                         style = Stroke(
                             width = 9.dp.toPx(),
                             cap = StrokeCap.Round,
@@ -1197,8 +1231,8 @@ private fun CircularLetterWheel(
             val isSelected = pos in activePositions
             val isPressed = pos == pressedPosition && !isSelected
             val nodeBg = when {
-                isSelected -> WordConnectAccent
-                isPressed -> WordConnectAccent.copy(alpha = 0.25f)
+                isSelected -> accentColor
+                isPressed -> accentColor.copy(alpha = 0.25f)
                 else -> Color.Transparent
             }
             val letterColor = when {
@@ -1282,6 +1316,7 @@ private fun WordConnectBonusWordsDialog(
     bonusWords: List<String>,
     progressTowardHint: Int,
     isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
@@ -1330,12 +1365,12 @@ private fun WordConnectBonusWordsDialog(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = WordConnectAccent
+                            color = accentColor
                         )
                     }
                     LinearProgressIndicator(
                         progress = { progressRatio },
-                        color = WordConnectAccent,
+                        color = accentColor,
                         trackColor = colors.pillInactiveBg,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1367,8 +1402,8 @@ private fun WordConnectBonusWordsDialog(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(WordConnectAccent.copy(alpha = 0.16f))
-                                    .border(1.dp, WordConnectAccent.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .background(accentColor.copy(alpha = 0.16f))
+                                    .border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Text(

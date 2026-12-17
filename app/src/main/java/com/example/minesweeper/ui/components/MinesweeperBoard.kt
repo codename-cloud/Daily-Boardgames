@@ -61,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.common.GameBoardTheme
+import com.example.common.rememberGameBoardThemeColors
 import com.example.minesweeper.model.Cell
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.Job
@@ -83,7 +85,8 @@ fun MinesweeperBoard(
     onCellLongClick: (row: Int, col: Int) -> Unit,
     modifier: Modifier = Modifier,
     zoomScale: Float = 1f,
-    onZoomScaleChange: (Float) -> Unit = {}
+    onZoomScaleChange: (Float) -> Unit = {},
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
 ) {
     if (board.isEmpty()) return
     val rows = board.size
@@ -96,13 +99,20 @@ fun MinesweeperBoard(
 
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
+    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
     // Sharper grid lines and perimeter border in OLED mode so uncovered areas stay distinct from screen black
     val gridBorderColor = when {
+        themeColors != null -> themeColors.borderColor
         effectiveOled -> Color(0xFF2B384B)
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFF94A3B8)
     }
     val outerBorderColor = when {
+        themeColors != null -> themeColors.majorBorderColor
         effectiveOled -> Color(0xFF475569)
         isDark -> Color(0xFF334155)
         else -> Color(0xFF94A3B8)
@@ -352,6 +362,7 @@ fun MinesweeperBoard(
                                     cell = cell,
                                     side = zoomedCellSide,
                                     isOledMode = isOledMode,
+                                    boardTheme = boardTheme,
                                     isSatisfied = isSatisfied,
                                     isOverFlagged = isOverFlagged,
                                     isHighlightCenter = isHighlightCenter,
@@ -461,6 +472,7 @@ fun CellView(
     cell: Cell,
     side: Dp,
     isOledMode: Boolean = false,
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     isSatisfied: Boolean = false,
     isOverFlagged: Boolean = false,
     isHighlightCenter: Boolean = false,
@@ -470,13 +482,27 @@ fun CellView(
 ) {
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
+    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
+        rememberGameBoardThemeColors(boardTheme, isOledMode)
+    } else {
+        null
+    }
 
     // In OLED mode, give revealed cells an ultra-deep charcoal surface (#0A0E17) so empty regions
     // remain distinct from pure-black screen margins while staying OLED-friendly.
     val baseBg = when {
         cell.isExploded -> Color(0xFFEF4444)
-        cell.isRevealed -> if (effectiveOled) Color(0xFF0A0E17) else if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
-        else -> if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1)
+        cell.isRevealed -> when {
+            themeColors != null -> themeColors.surfaceBackground
+            effectiveOled -> Color(0xFF0A0E17)
+            isDark -> Color(0xFF1E293B)
+            else -> Color(0xFFE2E8F0)
+        }
+        else -> when {
+            themeColors != null -> themeColors.coveredCellBackground
+            isDark -> Color(0xFF334155)
+            else -> Color(0xFFCBD5E1)
+        }
     }
     val backgroundColor = when {
         isOverFlagged -> if (isDark) Color(0xFF3B151E) else Color(0xFFFEE2E2)

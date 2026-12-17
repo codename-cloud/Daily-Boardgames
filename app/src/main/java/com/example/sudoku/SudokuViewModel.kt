@@ -21,6 +21,78 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class SudokuCompletionBurst(
+    val id: Long,
+    val originRow: Int,
+    val originCol: Int,
+    val completedRows: Set<Int> = emptySet(),
+    val completedCols: Set<Int> = emptySet(),
+    val completedBoxes: Set<Pair<Int, Int>> = emptySet()
+) {
+    val hasAny: Boolean
+        get() = completedRows.isNotEmpty() || completedCols.isNotEmpty() || completedBoxes.isNotEmpty()
+
+    fun containsCell(row: Int, col: Int): Boolean {
+        return row in completedRows || col in completedCols || (row / 3 to col / 3) in completedBoxes
+    }
+}
+
+internal fun detectNewlyCompletedUnits(
+    previousBoard: List<List<SudokuCell>>,
+    updatedBoard: List<List<SudokuCell>>,
+    placedRow: Int,
+    placedCol: Int,
+    burstId: Long
+): SudokuCompletionBurst? {
+    if (previousBoard.size != 9 || updatedBoard.size != 9) return null
+    if (placedRow !in 0 until 9 || placedCol !in 0 until 9) return null
+
+    fun isCellSolved(cell: SudokuCell): Boolean = cell.value != 0 && cell.value == cell.solution && !cell.isError
+
+    fun isRowSolved(board: List<List<SudokuCell>>, row: Int): Boolean {
+        val rowCells = board.getOrNull(row) ?: return false
+        return rowCells.size == 9 && rowCells.all(::isCellSolved)
+    }
+
+    fun isColSolved(board: List<List<SudokuCell>>, col: Int): Boolean {
+        return board.all { rowCells -> rowCells.getOrNull(col)?.let(::isCellSolved) == true }
+    }
+
+    fun isBoxSolved(board: List<List<SudokuCell>>, boxRow: Int, boxCol: Int): Boolean {
+        val startR = boxRow * 3
+        val startC = boxCol * 3
+        for (dr in 0 until 3) {
+            for (dc in 0 until 3) {
+                val cell = board.getOrNull(startR + dr)?.getOrNull(startC + dc) ?: return false
+                if (!isCellSolved(cell)) return false
+            }
+        }
+        return true
+    }
+
+    val boxRow = placedRow / 3
+    val boxCol = placedCol / 3
+    val completedRows = if (!isRowSolved(previousBoard, placedRow) && isRowSolved(updatedBoard, placedRow)) {
+        setOf(placedRow)
+    } else emptySet()
+    val completedCols = if (!isColSolved(previousBoard, placedCol) && isColSolved(updatedBoard, placedCol)) {
+        setOf(placedCol)
+    } else emptySet()
+    val completedBoxes = if (!isBoxSolved(previousBoard, boxRow, boxCol) && isBoxSolved(updatedBoard, boxRow, boxCol)) {
+        setOf(boxRow to boxCol)
+    } else emptySet()
+
+    val burst = SudokuCompletionBurst(
+        id = burstId,
+        originRow = placedRow,
+        originCol = placedCol,
+        completedRows = completedRows,
+        completedCols = completedCols,
+        completedBoxes = completedBoxes
+    )
+    return if (burst.hasAny) burst else null
+}
+
 data class SudokuUiState(
     val difficulty: SudokuDifficulty = SudokuDifficulty.EASY,
     val board: List<List<SudokuCell>> = emptyList(),
@@ -45,7 +117,8 @@ data class SudokuUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false
+    val showVictoryDialog: Boolean = false,
+    val completionBurst: SudokuCompletionBurst? = null
 )
 
 class SudokuViewModel(application: Application) : AndroidViewModel(application) {
@@ -57,6 +130,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private var timerJob: Job? = null
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
+    private var nextBurstId = 1L
 
     private val _uiState = MutableStateFlow(
         SudokuUiState(difficulty = statsRepository.getPreferredDifficulty())
@@ -120,7 +194,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                         isPaused = false,
                         isNewBestTime = false,
                         showVictoryDialog = false,
-                        stats = loadAllStats()
+                        stats = loadAllStats(),
+                        completionBurst = null
                     )
                 }
                 return
@@ -195,7 +270,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = loadAllStats()
+                    stats = loadAllStats(),
+                    completionBurst = null
                 )
             }
         }
@@ -303,9 +379,25 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
+        val completionBurst = if (newValue != 0 && !isError) {
+            detectNewlyCompletedUnits(
+                previousBoard = state.board,
+                updatedBoard = updatedBoard,
+                placedRow = r,
+                placedCol = c,
+                burstId = nextBurstId
+            )?.also { nextBurstId++ }
+        } else {
+            null
+        }
+        val willWinBoard = !isError && updatedBoard.sumOf { row -> row.count { it.value != it.solution } } == 0
+
         if (isError) {
             if (state.isSoundEnabled) soundManager.playError()
             if (state.isHapticsEnabled) hapticManager.performFlagHaptic()
+        } else if (completionBurst != null) {
+            if (state.isSoundEnabled && !willWinBoard) soundManager.playChord()
+            if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
         } else {
             if (state.isSoundEnabled) soundManager.playFlag()
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -316,7 +408,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             resetCurrentBoardAfterMistakeLimit()
             return
         }
-        applyBoardUpdate(updatedBoard, newMistakes)
+        applyBoardUpdate(updatedBoard, newMistakes, completionBurst = completionBurst, preserveExistingBurst = true)
     }
 
     fun eraseCell() {
@@ -359,7 +451,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 showMistakeResetBanner = true,
                 remainingEmptyCells = emptyCount,
                 canUndo = false,
-                isPaused = false
+                isPaused = false,
+                completionBurst = null
             )
         }
         mistakeResetBannerJob = viewModelScope.launch {
@@ -376,7 +469,12 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         applyBoardUpdate(prev, state.mistakes)
     }
 
-    private fun applyBoardUpdate(board: List<List<SudokuCell>>, mistakes: Int) {
+    private fun applyBoardUpdate(
+        board: List<List<SudokuCell>>,
+        mistakes: Int,
+        completionBurst: SudokuCompletionBurst? = null,
+        preserveExistingBurst: Boolean = false
+    ) {
         val remainingToSolve = board.sumOf { row -> row.count { it.value != it.solution } }
         val isWon = board.isNotEmpty() && remainingToSolve == 0
 
@@ -411,7 +509,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     dailyStreak = streak,
                     stats = loadAllStats(),
                     showDailyStreakDialog = isFirstWinToday,
-                    showVictoryDialog = true
+                    showVictoryDialog = true,
+                    completionBurst = completionBurst ?: if (preserveExistingBurst) it.completionBurst else null
                 )
             }
         } else {
@@ -421,7 +520,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     mistakes = mistakes,
                     remainingEmptyCells = board.sumOf { row -> row.count { c -> c.value == 0 || c.isError } },
                     status = GameStatus.RUNNING,
-                    canUndo = undoStack.isNotEmpty()
+                    canUndo = undoStack.isNotEmpty(),
+                    completionBurst = completionBurst ?: if (preserveExistingBurst) it.completionBurst else null
                 )
             }
             persistCurrentBoardState()

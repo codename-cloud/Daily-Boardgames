@@ -2,7 +2,7 @@ package com.example.spider
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -287,10 +287,16 @@ fun SpiderScreen(
                     )
                 }
 
+                var lastStockBlockedMessage by remember { mutableStateOf("") }
+                val activeStockBlockedMessage = uiState.stockBlockedMessage
+                if (activeStockBlockedMessage != null) {
+                    lastStockBlockedMessage = activeStockBlockedMessage
+                }
+
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = uiState.stockBlockedMessage != null,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                    visible = activeStockBlockedMessage != null,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(220)),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 12.dp, start = 16.dp, end = 16.dp)
@@ -304,7 +310,7 @@ fun SpiderScreen(
                             .testTag("spider_stock_blocked_banner")
                     ) {
                         Text(
-                            text = uiState.stockBlockedMessage.orEmpty(),
+                            text = activeStockBlockedMessage ?: lastStockBlockedMessage,
                             color = Color.White,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold

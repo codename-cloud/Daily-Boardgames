@@ -275,6 +275,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
         if (pile.isNotEmpty() && SpiderEngine.isValidMovableRun(pile, cardIndex)) {
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+            noticeJob?.cancel()
             _uiState.update {
                 it.copy(
                     selection = SpiderSelection(col, cardIndex),
@@ -290,6 +291,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
         if (_uiState.value.isSoundEnabled) soundManager.playUndo()
+        noticeJob?.cancel()
         _uiState.update {
             it.copy(
                 game = previous,
@@ -410,6 +412,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
         } else {
+            noticeJob?.cancel()
             _uiState.update {
                 it.copy(
                     game = next,

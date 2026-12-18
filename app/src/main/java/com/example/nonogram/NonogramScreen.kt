@@ -88,6 +88,7 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
@@ -285,20 +286,6 @@ fun NonogramScreen(
             val isZoomed = boardZoomScale > 1.02f
             val zoomIcon = if (boardZoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn
 
-            val effectiveOled = isDark && uiState.isOledMode
-            val dockBg = when {
-                boardThemeColors != null -> boardThemeColors.dockBackground
-                effectiveOled -> Color(0xFF121316)
-                isDark -> Color(0xFF111827)
-                else -> Color(0xFFE2E8F0)
-            }
-            val dockBorder = when {
-                boardThemeColors != null -> boardThemeColors.dockBorder
-                effectiveOled -> Color(0xFF262A33)
-                isDark -> Color(0xFF334155)
-                else -> Color(0xFFCBD5E1)
-            }
-            val dockShape = RoundedCornerShape(20.dp)
             val isFillSelected = uiState.activeTool == NonogramTool.FILL
             val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
 
@@ -311,6 +298,7 @@ fun NonogramScreen(
                         selectedBg = Color(0xFF0284C7),
                         isDark = isDark,
                         isOledMode = uiState.isOledMode,
+                        boardThemeColors = boardThemeColors,
                         onClick = { viewModel.selectTool(NonogramTool.CROSS) },
                         modifier = crossMod.testTag("nonogram_tool_cross")
                     )
@@ -321,6 +309,7 @@ fun NonogramScreen(
                         selectedBg = accent,
                         isDark = isDark,
                         isOledMode = uiState.isOledMode,
+                        boardThemeColors = boardThemeColors,
                         onClick = { viewModel.selectTool(NonogramTool.FILL) },
                         modifier = fillMod.testTag("nonogram_tool_fill")
                     )
@@ -332,6 +321,7 @@ fun NonogramScreen(
                         selectedBg = accent,
                         isDark = isDark,
                         isOledMode = uiState.isOledMode,
+                        boardThemeColors = boardThemeColors,
                         onClick = { viewModel.selectTool(NonogramTool.FILL) },
                         modifier = fillMod.testTag("nonogram_tool_fill")
                     )
@@ -342,6 +332,7 @@ fun NonogramScreen(
                         selectedBg = Color(0xFF0284C7),
                         isDark = isDark,
                         isOledMode = uiState.isOledMode,
+                        boardThemeColors = boardThemeColors,
                         onClick = { viewModel.selectTool(NonogramTool.CROSS) },
                         modifier = crossMod.testTag("nonogram_tool_cross")
                     )
@@ -379,19 +370,15 @@ fun NonogramScreen(
                 val dockPane: @Composable () -> Unit = {
                     Column(
                         modifier = Modifier
-                            .width(148.dp)
+                            .width(136.dp)
                             .fillMaxHeight()
-                            .padding(vertical = 2.dp)
-                            .clip(dockShape)
-                            .background(dockBg)
-                            .border(1.dp, dockBorder, dockShape)
                             .verticalScroll(rememberScrollState())
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                     ) {
                         val toolMod = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 46.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                         renderTools(toolMod, toolMod)
 
                         NonogramSecondaryActionButton(
@@ -400,10 +387,11 @@ fun NonogramScreen(
                             selected = isZoomed,
                             accentColor = accent,
                             isOledMode = uiState.isOledMode,
+                            boardThemeColors = boardThemeColors,
                             onClick = { boardZoomScale = nextZoomScale },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 46.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .semantics { contentDescription = "Cycle Nonogram board zoom" }
                                 .testTag("nonogram_zoom_button")
                         )
@@ -456,21 +444,17 @@ fun NonogramScreen(
                     }
                 }
 
-                // Bottom Control Dock: Fill / Cross Toggle + Zoom
+                // Bottom Controls: Fill / Cross Toggle + Zoom
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = 8.dp,
-                            end = 8.dp,
-                            top = 2.dp,
-                            bottom = 8.dp
-                        )
-                        .clip(dockShape)
-                        .background(dockBg)
-                        .border(1.dp, dockBorder, dockShape)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 4.dp,
+                            bottom = 20.dp
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val toolMod = Modifier
@@ -484,6 +468,7 @@ fun NonogramScreen(
                         selected = isZoomed,
                         accentColor = accent,
                         isOledMode = uiState.isOledMode,
+                        boardThemeColors = boardThemeColors,
                         onClick = { boardZoomScale = nextZoomScale },
                         modifier = Modifier
                             .weight(1f)
@@ -809,18 +794,21 @@ internal fun NonogramToolToggleButton(
     isDark: Boolean,
     isOledMode: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val effectiveOled = isDark && isOledMode
     val bg = when {
         selected -> selectedBg
+        boardThemeColors != null -> boardThemeColors.surfaceBackground
         effectiveOled -> Color(0xFF1D222B)
         isDark -> Color(0xFF1E293B)
         else -> Color.White
     }
     val border = when {
         selected -> selectedBg
+        boardThemeColors != null -> boardThemeColors.borderColor
         effectiveOled -> Color(0xFF334155)
         isDark -> Color(0xFF475569)
         else -> Color(0xFF94A3B8)
@@ -858,18 +846,32 @@ internal fun NonogramSecondaryActionButton(
     icon: ImageVector? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
-    accentColor: Color? = null
+    accentColor: Color? = null,
+    boardThemeColors: ResolvedBoardThemeColors? = null
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val effectiveOled = isDark && isOledMode
     val colors = rememberArcadeThemeColors(isOledMode)
     val bg = when {
         !enabled -> colors.pillInactiveBg.copy(alpha = 0.45f)
         selected -> accentColor ?: colors.pillActiveBg
-        else -> colors.pillInactiveBg
+        boardThemeColors != null -> boardThemeColors.surfaceBackground
+        effectiveOled -> Color(0xFF1D222B)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White
+    }
+    val border = when {
+        !enabled -> Color.Transparent
+        selected -> accentColor ?: colors.pillActiveBg
+        boardThemeColors != null -> boardThemeColors.borderColor
+        effectiveOled -> Color(0xFF334155)
+        isDark -> Color(0xFF475569)
+        else -> Color(0xFF94A3B8)
     }
     val textColor = when {
         !enabled -> colors.pillInactiveText.copy(alpha = 0.4f)
         selected -> Color.White
-        else -> colors.pillInactiveText
+        else -> colors.primaryText
     }
     val shape = CircleShape
 
@@ -877,20 +879,14 @@ internal fun NonogramSecondaryActionButton(
         modifier = modifier
             .clip(shape)
             .background(bg)
-            .then(
-                if (isOledMode && !selected) {
-                    Modifier.border(1.dp, Color(0xFF262A33), shape)
-                } else {
-                    Modifier
-                }
-            )
+            .border(1.5.dp, border, shape)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -904,8 +900,9 @@ internal fun NonogramSecondaryActionButton(
         Text(
             text = label,
             color = textColor,
-            fontSize = 12.5.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            fontFamily = OutfitFontFamily,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold,
             maxLines = 1
         )
     }

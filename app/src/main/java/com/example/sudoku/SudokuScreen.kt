@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -88,6 +89,7 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
@@ -97,6 +99,7 @@ import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
 
 @Composable
 fun SudokuScreen(
@@ -270,19 +273,6 @@ fun SudokuScreen(
             }
 
             val effectiveOled = isDark && uiState.isOledMode
-            val dockBg = when {
-                boardThemeColors != null -> boardThemeColors.dockBackground
-                effectiveOled -> Color(0xFF121316)
-                isDark -> Color(0xFF111827)
-                else -> Color(0xFFE2E8F0)
-            }
-            val dockBorder = when {
-                boardThemeColors != null -> boardThemeColors.dockBorder
-                effectiveOled -> Color(0xFF262A33)
-                isDark -> Color(0xFF334155)
-                else -> Color(0xFFCBD5E1)
-            }
-            val dockShape = RoundedCornerShape(20.dp)
 
             val renderDigitButton: @Composable (Int, Modifier, androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.TextUnit) -> Unit =
                 { digit, keyModifier, keyHeight, keyFontSize ->
@@ -334,36 +324,39 @@ fun SudokuScreen(
                 }
 
             val undoButton: @Composable (Modifier) -> Unit = { btnMod ->
-                ArcadePillButton(
+                SudokuActionButton(
                     label = "Undo",
                     selected = false,
                     enabled = uiState.canUndo,
+                    isDark = isDark,
                     isOledMode = uiState.isOledMode,
-                    accentColor = boardThemeColors?.solidAccent,
+                    boardThemeColors = boardThemeColors,
                     onClick = { viewModel.undo() },
-                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    modifier = btnMod.defaultMinSize(minHeight = 48.dp),
                     testTag = "sudoku_undo_button"
                 )
             }
             val eraseButton: @Composable (Modifier) -> Unit = { btnMod ->
-                ArcadePillButton(
+                SudokuActionButton(
                     label = "Erase",
                     selected = false,
+                    isDark = isDark,
                     isOledMode = uiState.isOledMode,
-                    accentColor = boardThemeColors?.solidAccent,
+                    boardThemeColors = boardThemeColors,
                     onClick = { viewModel.eraseCell() },
-                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    modifier = btnMod.defaultMinSize(minHeight = 48.dp),
                     testTag = "sudoku_erase_button"
                 )
             }
             val notesButton: @Composable (Modifier) -> Unit = { btnMod ->
-                ArcadePillButton(
+                SudokuActionButton(
                     label = if (uiState.isNotesMode) "Notes ON" else "Notes",
                     selected = uiState.isNotesMode,
+                    isDark = isDark,
                     isOledMode = uiState.isOledMode,
-                    accentColor = boardThemeColors?.solidAccent,
+                    boardThemeColors = boardThemeColors,
                     onClick = { viewModel.toggleNotesMode() },
-                    modifier = btnMod.defaultMinSize(minHeight = 44.dp),
+                    modifier = btnMod.defaultMinSize(minHeight = 48.dp),
                     testTag = "sudoku_notes_button"
                 )
             }
@@ -393,15 +386,11 @@ fun SudokuScreen(
                 val sideDockPane: @Composable () -> Unit = {
                     Column(
                         modifier = Modifier
-                            .width(196.dp)
+                            .width(188.dp)
                             .fillMaxHeight()
-                            .padding(vertical = 2.dp)
-                            .clip(dockShape)
-                            .background(dockBg)
-                            .border(1.dp, dockBorder, dockShape)
                             .verticalScroll(rememberScrollState())
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -485,22 +474,15 @@ fun SudokuScreen(
                     }
                 }
 
-                // Bottom Controls Dock: 1..9 Number Pad above Undo / Erase / Notes
+                // Bottom Controls: 1..9 Number Pad above Undo / Erase / Notes
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = 10.dp,
-                            end = 10.dp,
+                            start = 12.dp,
+                            end = 12.dp,
                             top = 4.dp,
-                            bottom = 24.dp
-                        )
-                        .clip(dockShape)
-                        .background(dockBg)
-                        .border(1.dp, dockBorder, dockShape)
-                        .padding(
-                            horizontal = 10.dp,
-                            vertical = 12.dp
+                            bottom = 20.dp
                         ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -1044,5 +1026,74 @@ private fun SudokuStatRow(label: String, value: String, labelColor: Color, value
     ) {
         Text(text = label, fontSize = 14.sp, color = labelColor)
         Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = valueColor)
+    }
+}
+
+@Composable
+private fun SudokuActionButton(
+    label: String,
+    selected: Boolean,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    boardThemeColors: ResolvedBoardThemeColors? = null,
+    testTag: String? = null
+) {
+    val effectiveOled = isDark && isOledMode
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val accentBg = boardThemeColors?.solidAccent ?: colors.pillActiveBg
+    val surfaceBg = when {
+        boardThemeColors != null -> boardThemeColors.surfaceBackground
+        effectiveOled -> Color(0xFF1D222B)
+        isDark -> Color(0xFF1E293B)
+        else -> Color.White
+    }
+    val surfaceBorder = when {
+        boardThemeColors != null -> boardThemeColors.borderColor
+        effectiveOled -> Color(0xFF334155)
+        isDark -> Color(0xFF475569)
+        else -> Color(0xFF94A3B8)
+    }
+    val bg = when {
+        !enabled -> surfaceBg.copy(alpha = 0.45f)
+        selected -> accentBg
+        else -> surfaceBg
+    }
+    val border = when {
+        !enabled -> surfaceBorder.copy(alpha = 0.3f)
+        selected -> accentBg
+        else -> surfaceBorder
+    }
+    val textColor = when {
+        !enabled -> colors.pillInactiveText.copy(alpha = 0.4f)
+        selected -> Color.White
+        else -> colors.primaryText
+    }
+    val shape = CircleShape
+
+    Box(
+        modifier = modifier
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clip(shape)
+            .background(bg)
+            .border(1.5.dp, border, shape)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontFamily = OutfitFontFamily,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
     }
 }

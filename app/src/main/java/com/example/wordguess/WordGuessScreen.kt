@@ -439,15 +439,21 @@ fun WordGuessScreen(
                 }
 
                 // Floating toast-style feedback pill banner
+                var lastFeedbackMessage by remember { mutableStateOf("") }
+                val activeFeedbackMessage = uiState.feedbackMessage
+                if (activeFeedbackMessage != null) {
+                    lastFeedbackMessage = activeFeedbackMessage
+                }
+
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = uiState.feedbackMessage != null,
+                    visible = activeFeedbackMessage != null,
                     enter = fadeIn(tween(140)),
                     exit = fadeOut(tween(180)),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 8.dp)
                 ) {
-                    val message = uiState.feedbackMessage.orEmpty()
+                    val message = activeFeedbackMessage ?: lastFeedbackMessage
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))

@@ -21,6 +21,80 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class NonogramCompletionBurst(
+    val id: Long,
+    val originRow: Int,
+    val originCol: Int,
+    val completedRows: Set<Int> = emptySet(),
+    val completedCols: Set<Int> = emptySet()
+) {
+    val hasAny: Boolean
+        get() = completedRows.isNotEmpty() || completedCols.isNotEmpty()
+
+    fun containsCell(row: Int, col: Int): Boolean {
+        return row in completedRows || col in completedCols
+    }
+}
+
+internal fun detectNewlyCompletedNonogramLines(
+    puzzle: NonogramPuzzle,
+    previousGrid: List<List<NonogramCellState>>,
+    updatedGrid: List<List<NonogramCellState>>,
+    previousRowTokens: List<List<NonogramClueToken>>,
+    updatedRowTokens: List<List<NonogramClueToken>>,
+    previousColTokens: List<List<NonogramClueToken>>,
+    updatedColTokens: List<List<NonogramClueToken>>,
+    touchedRow: Int,
+    touchedCol: Int,
+    burstId: Long
+): NonogramCompletionBurst? {
+    val size = puzzle.size
+    if (size == 0 || previousGrid.size != size || updatedGrid.size != size) return null
+    if (touchedRow !in 0 until size || touchedCol !in 0 until size) return null
+
+    val completedRows = mutableSetOf<Int>()
+    for (r in 0 until size) {
+        val isZeroClue = puzzle.rowClues.getOrNull(r) == listOf(0)
+        val newlyCompleted = if (isZeroClue) {
+            val wasSatisfied = previousRowTokens.getOrNull(r)?.all { it.isSatisfied } == true
+            val nowSatisfied = updatedRowTokens.getOrNull(r)?.all { it.isSatisfied } == true
+            !wasSatisfied && nowSatisfied
+        } else {
+            val wasSolved = NonogramEngine.isLineCompleteCorrectly(puzzle.solution[r], previousGrid[r])
+            val nowSolved = NonogramEngine.isLineCompleteCorrectly(puzzle.solution[r], updatedGrid[r])
+            !wasSolved && nowSolved
+        }
+        if (newlyCompleted) completedRows.add(r)
+    }
+
+    val completedCols = mutableSetOf<Int>()
+    for (c in 0 until size) {
+        val isZeroClue = puzzle.colClues.getOrNull(c) == listOf(0)
+        val newlyCompleted = if (isZeroClue) {
+            val wasSatisfied = previousColTokens.getOrNull(c)?.all { it.isSatisfied } == true
+            val nowSatisfied = updatedColTokens.getOrNull(c)?.all { it.isSatisfied } == true
+            !wasSatisfied && nowSatisfied
+        } else {
+            val solCol = List(size) { r -> puzzle.solution[r][c] }
+            val prevCol = List(size) { r -> previousGrid[r][c] }
+            val nextCol = List(size) { r -> updatedGrid[r][c] }
+            val wasSolved = NonogramEngine.isLineCompleteCorrectly(solCol, prevCol)
+            val nowSolved = NonogramEngine.isLineCompleteCorrectly(solCol, nextCol)
+            !wasSolved && nowSolved
+        }
+        if (newlyCompleted) completedCols.add(c)
+    }
+
+    val burst = NonogramCompletionBurst(
+        id = burstId,
+        originRow = touchedRow,
+        originCol = touchedCol,
+        completedRows = completedRows,
+        completedCols = completedCols
+    )
+    return if (burst.hasAny) burst else null
+}
+
 data class NonogramUiState(
     val difficulty: NonogramDifficulty = NonogramDifficulty.EASY,
     val puzzle: NonogramPuzzle? = null,
@@ -39,6 +113,7 @@ data class NonogramUiState(
     val hintsUsed: Int = 0,
     val highlightedCoord: Pair<Int, Int>? = null,
     val errorFlashCoord: Pair<Int, Int>? = null,
+    val completionBurst: NonogramCompletionBurst? = null,
     val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
@@ -63,6 +138,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private var errorFlashJob: Job? = null
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
+    private var nextBurstId = 1L
 
     private var activeStrokeAction: NonogramStrokeAction? = null
     private var strokeHalted = false
@@ -144,6 +220,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                         hintsUsed = saved.hintsUsed.coerceAtLeast(0),
                         highlightedCoord = null,
                         errorFlashCoord = null,
+                        completionBurst = null,
                         isPaused = false,
                         isNewBestTime = false,
                         showVictoryDialog = false,
@@ -252,6 +329,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     hintsUsed = 0,
                     highlightedCoord = null,
                     errorFlashCoord = null,
+                    completionBurst = null,
                     isPaused = false,
                     isNewBestTime = false,
                     showDailyStreakDialog = false,
@@ -364,14 +442,46 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        if (state.isSoundEnabled) {
-            if (targetCell == NonogramCellState.FILLED) soundManager.playFlag() else soundManager.playNoteTick()
-        }
-        if (state.isHapticsEnabled) {
-            hapticManager.performRevealHaptic()
+        val (nextRowTokens, nextColTokens) = computeTokens(puzzle, updatedGrid)
+        val completionBurst = detectNewlyCompletedNonogramLines(
+            puzzle = puzzle,
+            previousGrid = state.playerGrid,
+            updatedGrid = updatedGrid,
+            previousRowTokens = state.rowClueTokens,
+            updatedRowTokens = nextRowTokens,
+            previousColTokens = state.colClueTokens,
+            updatedColTokens = nextColTokens,
+            touchedRow = row,
+            touchedCol = col,
+            burstId = nextBurstId
+        )?.also { nextBurstId++ }
+        val willWinPuzzle = NonogramEngine.isPuzzleSolved(puzzle.solution, updatedGrid)
+
+        if (completionBurst != null) {
+            if (state.isSoundEnabled && !willWinPuzzle) {
+                soundManager.playChord()
+            }
+            if (state.isHapticsEnabled) {
+                hapticManager.performCompletionHaptic()
+            }
+        } else {
+            if (state.isSoundEnabled) {
+                if (targetCell == NonogramCellState.FILLED) soundManager.playFlag() else soundManager.playNoteTick()
+            }
+            if (state.isHapticsEnabled) {
+                hapticManager.performRevealHaptic()
+            }
         }
 
-        applyGridUpdate(puzzle, updatedGrid, state.mistakes, state.hintsUsed)
+        applyGridUpdate(
+            puzzle = puzzle,
+            grid = updatedGrid,
+            mistakes = state.mistakes,
+            hintsUsed = state.hintsUsed,
+            precomputedTokens = nextRowTokens to nextColTokens,
+            completionBurst = completionBurst,
+            preserveExistingBurst = true
+        )
     }
 
     fun endStroke() {
@@ -415,6 +525,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 showMistakeResetBanner = true,
                 remainingCellsToFill = remaining,
                 highlightedCoord = null,
+                completionBurst = null,
                 isPaused = false
             )
         }
@@ -428,9 +539,12 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         puzzle: NonogramPuzzle,
         grid: List<List<NonogramCellState>>,
         mistakes: Int,
-        hintsUsed: Int
+        hintsUsed: Int,
+        precomputedTokens: Pair<List<List<NonogramClueToken>>, List<List<NonogramClueToken>>>? = null,
+        completionBurst: NonogramCompletionBurst? = null,
+        preserveExistingBurst: Boolean = false
     ) {
-        val (rowTokens, colTokens) = computeTokens(puzzle, grid)
+        val (rowTokens, colTokens) = precomputedTokens ?: computeTokens(puzzle, grid)
         val isWon = NonogramEngine.isPuzzleSolved(puzzle.solution, grid)
 
         if (isWon) {
@@ -469,6 +583,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     remainingCellsToFill = 0,
                     status = GameStatus.WON,
                     highlightedCoord = null,
+                    completionBurst = completionBurst ?: if (preserveExistingBurst) it.completionBurst else null,
                     isPaused = false,
                     isNewBestTime = isNewBest,
                     dailyStreak = streak,
@@ -487,6 +602,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     mistakes = mistakes,
                     hintsUsed = hintsUsed,
                     remainingCellsToFill = remaining,
+                    completionBurst = completionBurst ?: if (preserveExistingBurst) it.completionBurst else null,
                     status = GameStatus.RUNNING
                 )
             }

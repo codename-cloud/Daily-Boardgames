@@ -249,17 +249,18 @@ fun WordGuessScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
+                    val hudModeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
+                        Color(0xFFF43F5E)
+                    } else {
+                        colors.secondaryText
+                    }
                     Text(
                         text = when {
                             uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/5"
                             uiState.game.isHardMode -> "Hard"
                             else -> "Standard"
                         },
-                        color = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                            themeInkAccent
-                        } else {
-                            colors.secondaryText
-                        },
+                        color = hudModeColor,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(end = 6.dp)
@@ -274,10 +275,11 @@ fun WordGuessScreen(
                 },
                 subRowLeftContent = { isCondensed ->
                     val modeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                        themeInkAccent
+                        Color(0xFFF43F5E)
                     } else {
                         colors.secondaryText
                     }
+                    val hudNeutralInactive = if (isDark || uiState.isOledMode) Color(0xFF334155) else Color(0xFFE2E8F0)
                     if (isCondensed && uiState.game.isHurdleMode) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
@@ -294,8 +296,8 @@ fun WordGuessScreen(
                                 isRoundCleared = uiState.game.isHurdleRoundCleared,
                                 isWon = uiState.game.isWon,
                                 isLost = uiState.game.isLost,
-                                activeAccentColor = themeAccent,
-                                inactiveColor = colors.pillInactiveBg,
+                                activeAccentColor = Color(0xFFE11D48),
+                                inactiveColor = hudNeutralInactive,
                                 modifier = Modifier.testTag("wordguess_hurdle_progress")
                             )
                         }
@@ -313,13 +315,14 @@ fun WordGuessScreen(
                 },
                 subRowCenterContent = if (uiState.game.isHurdleMode) {
                     {
+                        val hudNeutralInactive = if (isDark || uiState.isOledMode) Color(0xFF334155) else Color(0xFFE2E8F0)
                         HurdleRoundProgressPills(
                             currentRound = uiState.game.hurdleRound,
                             isRoundCleared = uiState.game.isHurdleRoundCleared,
                             isWon = uiState.game.isWon,
                             isLost = uiState.game.isLost,
-                            activeAccentColor = themeAccent,
-                            inactiveColor = colors.pillInactiveBg,
+                            activeAccentColor = Color(0xFFE11D48),
+                            inactiveColor = hudNeutralInactive,
                             modifier = Modifier.testTag("wordguess_hurdle_progress")
                         )
                     }

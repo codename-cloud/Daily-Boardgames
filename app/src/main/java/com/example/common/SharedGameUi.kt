@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,8 +78,15 @@ fun Modifier.gameHudInsetsPadding(): Modifier {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val view = LocalView.current
+    val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val expectStatusBarHidden = appSettings.shouldHideStatusBar(inGame = true, isLandscape = isLandscape)
 
-    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val safeAreaInsets = if (expectStatusBarHidden) {
+        WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+    } else {
+        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    }
     val topPx = safeAreaInsets.getTop(density)
     val leftPx = safeAreaInsets.getLeft(density, layoutDirection)
     val rightPx = safeAreaInsets.getRight(density, layoutDirection)
@@ -88,7 +96,7 @@ fun Modifier.gameHudInsetsPadding(): Modifier {
     var extraLeftDp = 0.dp
     var extraRightDp = 0.dp
 
-    if (statusBarTopPx == 0) {
+    if (expectStatusBarHidden || statusBarTopPx == 0) {
         val minVerticalClearancePx = with(density) { 4.dp.toPx() }
         val effectiveTopPx = maxOf(topPx.toFloat(), minVerticalClearancePx)
         extraTopDp = with(density) { (effectiveTopPx - topPx).coerceAtLeast(0f).toDp() }
@@ -164,7 +172,6 @@ fun rememberArcadeThemeColors(
             else -> Color(0xFFE2E8F0)
         },
         hudBackground = when {
-            resolvedBoard != null -> resolvedBoard.hudBackground
             effectiveOled -> Color.Black
             isDark -> Color(0xFF1E293B)
             else -> Color(0xFFF1F5F9)

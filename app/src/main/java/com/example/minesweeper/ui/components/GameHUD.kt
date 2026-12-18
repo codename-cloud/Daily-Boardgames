@@ -95,11 +95,6 @@ fun GameHUD(
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
-    val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
-        rememberGameBoardThemeColors(boardTheme, isOledMode)
-    } else {
-        null
-    }
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
         if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
@@ -109,7 +104,6 @@ fun GameHUD(
         }
     }
     val hudBackground = when {
-        themeColors != null -> themeColors.hudBackground
         effectiveOled -> Color.Black
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFFF1F5F9)

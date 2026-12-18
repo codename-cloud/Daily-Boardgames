@@ -790,6 +790,24 @@ class PerGameDailyStreakTest {
         assertEquals(GameBoardTheme.OCEAN, reloaded.wordConnectTheme)
     }
 
+    @Test
+    fun testSudokuShowRemainingCountsDefaultsToOnAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        assertTrue(AppSettingsStore.settings.value.sudokuShowRemainingCounts)
+
+        AppSettingsStore.setSudokuShowRemainingCounts(fakeContext, false)
+        assertFalse(AppSettingsStore.settings.value.sudokuShowRemainingCounts)
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.settings.value.sudokuShowRemainingCounts)
+
+        AppSettingsStore.setSudokuShowRemainingCounts(fakeContext, true)
+        assertTrue(AppSettingsStore.settings.value.sudokuShowRemainingCounts)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

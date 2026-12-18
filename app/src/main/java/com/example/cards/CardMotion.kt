@@ -78,6 +78,8 @@ fun AnimatedBoardCard(
     val density = LocalDensity.current
     val currentTarget by rememberUpdatedState(placement.targetOffsetPx)
     val currentApplyScroll by rememberUpdatedState(placement.applyTableauScroll)
+    val currentBoardSizeKey by rememberUpdatedState(boardSizeKey)
+    val currentDealGeneration by rememberUpdatedState(dealGeneration)
 
     val initialPos = remember(dealGeneration) {
         val origin = placement.entranceOriginPx
@@ -207,16 +209,21 @@ fun AnimatedBoardCard(
             .width(cardWidth)
             .height(cardHeight)
             .graphicsLayer {
-                val target = currentTarget
-                val pos = posAnim.value
-                val scrollAdjustY = if (lastApplyScroll != currentApplyScroll) {
-                    val s = tableauScrollPx()
-                    if (currentApplyScroll) s else -s
+                if (lastDealGen != currentDealGeneration || lastBoardSizeKey != currentBoardSizeKey) {
+                    translationX = 0f
+                    translationY = 0f
                 } else {
-                    0f
+                    val target = currentTarget
+                    val pos = posAnim.value
+                    val scrollAdjustY = if (lastApplyScroll != currentApplyScroll) {
+                        val s = tableauScrollPx()
+                        if (currentApplyScroll) s else -s
+                    } else {
+                        0f
+                    }
+                    translationX = pos.x - target.x
+                    translationY = (pos.y + scrollAdjustY) - target.y
                 }
-                translationX = pos.x - target.x
-                translationY = (pos.y + scrollAdjustY) - target.y
                 val flipDeg = flipAnim.value
                 rotationY = if (flipDeg > 90f) 180f - flipDeg else -flipDeg
                 cameraDistance = 14f * density.density

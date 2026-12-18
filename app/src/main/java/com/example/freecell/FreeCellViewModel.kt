@@ -299,6 +299,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
         if (state.game.foundations.getOrNull(foundationIdx)?.isNotEmpty() == true) {
             val newSel = if (sel == FreeCellSelection.Foundation(foundationIdx)) null else FreeCellSelection.Foundation(foundationIdx)
+            if (newSel != null && state.isHapticsEnabled) hapticManager.performRevealHaptic()
             _uiState.update { it.copy(selection = newSel) }
         } else {
             _uiState.update { it.copy(selection = null) }
@@ -350,10 +351,12 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun undo() {
-        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
+        val state = _uiState.value
+        if (state.isPaused || state.status == GameStatus.WON) return
         autoFoundationJob?.cancel()
         val prev = undoStack.removeLastOrNull() ?: return
-        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
+        if (state.isSoundEnabled) soundManager.playUndo()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update {
             it.copy(
                 game = prev,
@@ -412,7 +415,16 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         if (currentState.isSoundEnabled && !next.isWon) {
             if (isFoundationMove) soundManager.playFlag() else soundManager.playCardSlide()
         }
-        if (currentState.isHapticsEnabled) hapticManager.performRevealHaptic()
+        if (currentState.isHapticsEnabled) {
+            val completedFoundation = next.foundations.indices.any { idx ->
+                next.foundations[idx].size == 13 && currentState.game.foundations[idx].size < 13
+            }
+            if (completedFoundation) {
+                hapticManager.performCompletionHaptic()
+            } else {
+                hapticManager.performRevealHaptic()
+            }
+        }
 
         if (next.isWon) {
             handleWin(next)

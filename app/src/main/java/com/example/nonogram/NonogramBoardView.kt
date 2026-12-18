@@ -1,5 +1,8 @@
 package com.example.nonogram
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,6 +98,7 @@ fun NonogramBoardView(
     onDragCell: (Int, Int) -> Unit,
     onEndStroke: () -> Unit,
     modifier: Modifier = Modifier,
+    completionBurst: NonogramCompletionBurst? = null,
     zoomScale: Float = 1f,
     onZoomScaleChange: (Float) -> Unit = {},
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
@@ -163,6 +167,26 @@ fun NonogramBoardView(
         ?: if (isDark || effectiveOled) Color(0xFF334155) else Color(0xFFCBD5E1)
     val majorLineColor = themeColors?.majorBorderColor
         ?: if (isDark || effectiveOled) Color(0xFF94A3B8) else Color(0xFF475569)
+    val completionGlowColor = when {
+        boardTheme == GameBoardTheme.SAGE -> if (isDark || effectiveOled) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        themeColors != null -> themeColors.inkAccent
+        isDark || effectiveOled -> Color(0xFF34D399)
+        else -> Color(0xFF10B981)
+    }
+    val completionProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(completionBurst?.id) {
+        if (completionBurst == null || !completionBurst.hasAny) {
+            completionProgress.snapTo(0f)
+        } else {
+            completionProgress.snapTo(0f)
+            completionProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 520, easing = LinearEasing)
+            )
+            completionProgress.snapTo(0f)
+        }
+    }
 
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -346,6 +370,16 @@ fun NonogramBoardView(
                     ) {
                         for (c in 0 until size) {
                             val isColHighlighted = highlightedCoord?.second == c
+                            val burstProgress = completionProgress.value
+                            val colHeaderPulse = if (
+                                burstProgress > 0f &&
+                                completionBurst != null &&
+                                c in completionBurst.completedCols
+                            ) {
+                                kotlin.math.sin(burstProgress * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
                             val bg = when {
                                 isColHighlighted -> clueHighlightBg
                                 c % 2 == 1 -> clueAltBg
@@ -359,6 +393,10 @@ fun NonogramBoardView(
                                     .background(bg)
                                     .drawWithContent {
                                         drawContent()
+                                        if (colHeaderPulse > 0f) {
+                                            val maxAlpha = if (isDark || effectiveOled) 0.34f else 0.26f
+                                            drawRect(completionGlowColor.copy(alpha = maxAlpha * colHeaderPulse))
+                                        }
                                         if (c < size - 1) {
                                             val isMajor = size >= 10 && (c + 1) % 5 == 0
                                             drawLine(
@@ -420,6 +458,16 @@ fun NonogramBoardView(
                     ) {
                         for (r in 0 until size) {
                             val isRowHighlighted = highlightedCoord?.first == r
+                            val burstProgress = completionProgress.value
+                            val rowHeaderPulse = if (
+                                burstProgress > 0f &&
+                                completionBurst != null &&
+                                r in completionBurst.completedRows
+                            ) {
+                                kotlin.math.sin(burstProgress * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
                             val bg = when {
                                 isRowHighlighted -> clueHighlightBg
                                 r % 2 == 1 -> clueAltBg
@@ -433,6 +481,10 @@ fun NonogramBoardView(
                                     .background(bg)
                                     .drawWithContent {
                                         drawContent()
+                                        if (rowHeaderPulse > 0f) {
+                                            val maxAlpha = if (isDark || effectiveOled) 0.34f else 0.26f
+                                            drawRect(completionGlowColor.copy(alpha = maxAlpha * rowHeaderPulse))
+                                        }
                                         if (r < size - 1) {
                                             val isMajor = size >= 10 && (r + 1) % 5 == 0
                                             drawLine(
@@ -645,6 +697,25 @@ fun NonogramBoardView(
                                                 )
                                             }
                                             NonogramCellState.EMPTY -> Unit
+                                        }
+
+                                        val burstProgress = completionProgress.value
+                                        if (burstProgress > 0f && completionBurst?.containsCell(r, c) == true) {
+                                            val maxDist = (size - 1).coerceAtLeast(1).toFloat()
+                                            val dr = (r - completionBurst.originRow).toFloat()
+                                            val dc = (c - completionBurst.originCol).toFloat()
+                                            val normalizedDist = (hypot(dr, dc) / maxDist).coerceIn(0f, 1f)
+                                            val start = normalizedDist * 0.38f
+                                            val localT = ((burstProgress - start) / 0.62f).coerceIn(0f, 1f)
+                                            val wavePulse = kotlin.math.sin(localT * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                                            if (wavePulse > 0f) {
+                                                val maxAlpha = if (isDark || effectiveOled) 0.42f else 0.34f
+                                                drawRect(
+                                                    color = completionGlowColor.copy(alpha = maxAlpha * wavePulse),
+                                                    topLeft = Offset(left, top),
+                                                    size = Size(cellPx, cellPx)
+                                                )
+                                            }
                                         }
                                     }
                                 }

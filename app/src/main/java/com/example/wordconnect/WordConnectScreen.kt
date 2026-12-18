@@ -267,7 +267,7 @@ fun WordConnectScreen(
                     )
                     Text(
                         text = uiState.difficulty.label,
-                        color = themeInkAccent,
+                        color = WordConnectAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -287,7 +287,7 @@ fun WordConnectScreen(
                 subRowRightContent = { _ ->
                     Text(
                         text = uiState.difficulty.label,
-                        color = themeInkAccent,
+                        color = WordConnectAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,

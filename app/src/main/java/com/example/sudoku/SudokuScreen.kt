@@ -313,13 +313,54 @@ fun SudokuScreen(
                             .testTag("sudoku_num_$digit"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = digit.toString(),
-                            color = keyTextColor,
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = keyFontSize
-                        )
+                        if (appSettings.sudokuShowRemainingCounts && !isDone) {
+                            val subFontSize = if (keyHeight < 50.dp) 9.sp else 10.sp
+                            val adjustedDigitSize = if (keyHeight < 50.dp) 17.sp else 20.sp
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                            ) {
+                                Text(
+                                    text = digit.toString(),
+                                    color = keyTextColor,
+                                    style = TextStyle(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = adjustedDigitSize,
+                                        lineHeight = adjustedDigitSize,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both
+                                        )
+                                    )
+                                )
+                                Text(
+                                    text = remaining.toString(),
+                                    color = keyTextColor.copy(alpha = 0.65f),
+                                    style = TextStyle(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = subFontSize,
+                                        lineHeight = subFontSize,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both
+                                        )
+                                    ),
+                                    modifier = Modifier.testTag("sudoku_num_remaining_$digit")
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = digit.toString(),
+                                color = keyTextColor,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = keyFontSize
+                            )
+                        }
                     }
                 }
 
@@ -662,6 +703,18 @@ fun SudokuScreen(
                         titleColor = colors.primaryText,
                         subTextColor = colors.secondaryText,
                         switchTestTag = "sudoku_swap_actions_switch"
+                    )
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Show Remaining Counts",
+                        subtitle = "Display how many of each number remain on the keypad",
+                        checked = appSettings.sudokuShowRemainingCounts,
+                        onCheckedChange = { AppSettingsStore.setSudokuShowRemainingCounts(context, it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "sudoku_remaining_counts_switch"
                     )
                 }
             }

@@ -288,9 +288,11 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun undo() {
-        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
+        val state = _uiState.value
+        if (state.isPaused || state.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
-        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
+        if (state.isSoundEnabled) soundManager.playUndo()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         noticeJob?.cancel()
         _uiState.update {
             it.copy(
@@ -362,15 +364,20 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             startTimer()
         }
 
+        val completedSuitRun = next.completedSuits.size > currentState.game.completedSuits.size
         if (currentState.isSoundEnabled) {
             when {
-                next.completedSuits.size > currentState.game.completedSuits.size -> soundManager.playWordFound()
+                completedSuitRun -> soundManager.playWordFound()
                 isCardPlace -> soundManager.playCardSlide()
                 else -> soundManager.playCardSlide()
             }
         }
-        if (currentState.isHapticsEnabled && isCardPlace) {
-            hapticManager.performRevealHaptic()
+        if (currentState.isHapticsEnabled) {
+            if (completedSuitRun) {
+                hapticManager.performCompletionHaptic()
+            } else {
+                hapticManager.performRevealHaptic()
+            }
         }
 
         if (next.isWon) {

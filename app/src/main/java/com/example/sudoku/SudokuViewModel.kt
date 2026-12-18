@@ -305,7 +305,9 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleNotesMode() {
-        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
+        val state = _uiState.value
+        if (state.isPaused || state.status == GameStatus.WON) return
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update { it.copy(isNotesMode = !it.isNotesMode) }
         persistCurrentBoardState()
     }
@@ -332,6 +334,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
             if (state.isSoundEnabled) soundManager.playNoteTick()
+            if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
             _uiState.update {
                 it.copy(
                     board = updatedBoard,
@@ -425,6 +428,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         if (state.isSoundEnabled) soundManager.playUndo()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         applyBoardUpdate(updatedBoard, state.mistakes)
     }
 
@@ -466,6 +470,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         if (state.isPaused || state.status == GameStatus.WON) return
         val prev = undoStack.removeLastOrNull() ?: return
         if (state.isSoundEnabled) soundManager.playUndo()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         applyBoardUpdate(prev, state.mistakes)
     }
 

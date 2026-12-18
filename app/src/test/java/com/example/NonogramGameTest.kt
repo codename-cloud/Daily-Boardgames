@@ -4,10 +4,14 @@ import com.example.nonogram.NonogramCellState
 import com.example.nonogram.NonogramDifficulty
 import com.example.nonogram.NonogramEngine
 import com.example.nonogram.NonogramGenerator
+import com.example.nonogram.NonogramPuzzle
 import com.example.nonogram.NonogramStrokeAction
 import com.example.nonogram.NonogramTool
+import com.example.nonogram.detectNewlyCompletedNonogramLines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -205,5 +209,102 @@ class NonogramGameTest {
         )
         assertEquals(NonogramCellState.EMPTY, clearedCross?.targetCell)
         assertFalse(clearedCross?.isMistake ?: true)
+    }
+
+    @Test
+    fun testDetectNewlyCompletedNonogramLinesTriggersOnlyOnNewCompletions() {
+        val solution = listOf(
+            listOf(true, true, false),
+            listOf(true, false, false),
+            listOf(false, false, false)
+        )
+        val (rowClues, colClues) = NonogramEngine.computeAllClues(solution)
+        val puzzle = NonogramPuzzle(
+            id = "test_3x3",
+            title = "Test",
+            size = 3,
+            solution = solution,
+            rowClues = rowClues,
+            colClues = colClues
+        )
+
+        fun tokensFor(grid: List<List<NonogramCellState>>) =
+            puzzle.rowClues.mapIndexed { r, clues -> NonogramEngine.computeSatisfiedClues(clues, grid[r]) } to
+                puzzle.colClues.mapIndexed { c, clues ->
+                    NonogramEngine.computeSatisfiedClues(clues, List(3) { r -> grid[r][c] })
+                }
+
+        val gridStep0 = listOf(
+            listOf(NonogramCellState.FILLED, NonogramCellState.EMPTY, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY)
+        )
+        // Filling (0,1) completes Row 0 AND Column 1 simultaneously
+        val gridStep1 = listOf(
+            listOf(NonogramCellState.FILLED, NonogramCellState.FILLED, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY)
+        )
+        val (prevRowT0, prevColT0) = tokensFor(gridStep0)
+        val (nextRowT1, nextColT1) = tokensFor(gridStep1)
+        val burst1 = detectNewlyCompletedNonogramLines(
+            puzzle = puzzle,
+            previousGrid = gridStep0,
+            updatedGrid = gridStep1,
+            previousRowTokens = prevRowT0,
+            updatedRowTokens = nextRowT1,
+            previousColTokens = prevColT0,
+            updatedColTokens = nextColT1,
+            touchedRow = 0,
+            touchedCol = 1,
+            burstId = 1L
+        )
+        assertNotNull(burst1)
+        assertEquals(setOf(0), burst1!!.completedRows)
+        assertEquals(setOf(1), burst1.completedCols)
+
+        // Crossing (2,2) alone while Row 2 still has empties does NOT complete [0] row yet
+        val gridStep2 = listOf(
+            listOf(NonogramCellState.FILLED, NonogramCellState.FILLED, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.CROSSED, NonogramCellState.CROSSED)
+        )
+        val (nextRowT2, nextColT2) = tokensFor(gridStep2)
+        val burstNone = detectNewlyCompletedNonogramLines(
+            puzzle = puzzle,
+            previousGrid = gridStep1,
+            updatedGrid = gridStep2,
+            previousRowTokens = nextRowT1,
+            updatedRowTokens = nextRowT2,
+            previousColTokens = nextColT1,
+            updatedColTokens = nextColT2,
+            touchedRow = 2,
+            touchedCol = 2,
+            burstId = 2L
+        )
+        assertNull(burstNone)
+
+        // Crossing (2,0) completes zero-clue Row 2
+        val gridStep3 = listOf(
+            listOf(NonogramCellState.FILLED, NonogramCellState.FILLED, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.EMPTY, NonogramCellState.EMPTY, NonogramCellState.EMPTY),
+            listOf(NonogramCellState.CROSSED, NonogramCellState.CROSSED, NonogramCellState.CROSSED)
+        )
+        val (nextRowT3, nextColT3) = tokensFor(gridStep3)
+        val burstZeroRow = detectNewlyCompletedNonogramLines(
+            puzzle = puzzle,
+            previousGrid = gridStep2,
+            updatedGrid = gridStep3,
+            previousRowTokens = nextRowT2,
+            updatedRowTokens = nextRowT3,
+            previousColTokens = nextColT2,
+            updatedColTokens = nextColT3,
+            touchedRow = 2,
+            touchedCol = 0,
+            burstId = 3L
+        )
+        assertNotNull(burstZeroRow)
+        assertEquals(setOf(2), burstZeroRow!!.completedRows)
+        assertTrue(burstZeroRow.completedCols.isEmpty())
     }
 }

@@ -281,6 +281,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         // Select foundation top card if present
         if (state.game.foundations.getOrNull(foundationIdx)?.isNotEmpty() == true) {
             val newSel = if (sel == SolitaireSelection.Foundation(foundationIdx)) null else SolitaireSelection.Foundation(foundationIdx)
+            if (newSel != null && state.isHapticsEnabled) hapticManager.performRevealHaptic()
             _uiState.update { it.copy(selection = newSel) }
         } else {
             _uiState.update { it.copy(selection = null) }
@@ -338,9 +339,11 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun undo() {
-        if (_uiState.value.isPaused || _uiState.value.isAutoCompleting || _uiState.value.status == GameStatus.WON) return
+        val state = _uiState.value
+        if (state.isPaused || state.isAutoCompleting || state.status == GameStatus.WON) return
         val previous = undoStack.removeLastOrNull() ?: return
-        if (_uiState.value.isSoundEnabled) soundManager.playUndo()
+        if (state.isSoundEnabled) soundManager.playUndo()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update {
             it.copy(
                 game = previous,
@@ -355,6 +358,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     fun triggerAutoComplete() {
         val state = _uiState.value
         if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
+        if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
         _uiState.update { it.copy(isAutoCompleting = true, selection = null) }
         autoCompleteJob?.cancel()
         autoCompleteJob = viewModelScope.launch {
@@ -435,8 +439,15 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 else -> soundManager.playCardSlide()
             }
         }
-        if (performHaptic && currentState.isHapticsEnabled && isCardPlace) {
-            hapticManager.performRevealHaptic()
+        if (performHaptic && currentState.isHapticsEnabled) {
+            val completedFoundation = next.foundations.indices.any { idx ->
+                next.foundations[idx].size == 13 && currentState.game.foundations[idx].size < 13
+            }
+            if (completedFoundation) {
+                hapticManager.performCompletionHaptic()
+            } else {
+                hapticManager.performRevealHaptic()
+            }
         }
 
         if (next.isWon) {

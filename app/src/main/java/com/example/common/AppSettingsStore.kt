@@ -78,6 +78,7 @@ data class AppSettings(
     val nonogramSwapTools: Boolean = false,
     val sudokuHandedness: Handedness = Handedness.RIGHT_HANDED,
     val sudokuSwapActions: Boolean = false,
+    val sudokuShowRemainingCounts: Boolean = true,
     val wordConnectHandedness: Handedness = Handedness.RIGHT_HANDED,
     val githubRepo: String = "",
     val ignoredReleaseTimestamp: String = "",
@@ -277,6 +278,7 @@ object AppSettingsStore {
             nonogramSwapTools = prefs.getBoolean("nonogram_swap_tools", false),
             sudokuHandedness = sudokuHandedness,
             sudokuSwapActions = prefs.getBoolean("sudoku_swap_actions", false),
+            sudokuShowRemainingCounts = prefs.getBoolean("sudoku_show_remaining_counts", true),
             wordConnectHandedness = wordConnectHandedness,
             githubRepo = effectiveRepo,
             ignoredReleaseTimestamp = prefs.getString("ignored_release_timestamp", null).orEmpty(),
@@ -608,6 +610,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("sudoku_swap_actions", swap).apply()
         _settings.update { it.copy(sudokuSwapActions = swap) }
+    }
+
+    fun setSudokuShowRemainingCounts(context: Context, show: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("sudoku_show_remaining_counts", show).apply()
+        _settings.update { it.copy(sudokuShowRemainingCounts = show) }
     }
 
     fun setSingleTapAutoMove(context: Context, game: GameDestination, enabled: Boolean) {

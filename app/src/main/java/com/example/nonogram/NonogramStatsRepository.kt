@@ -13,6 +13,7 @@ class NonogramStatsRepository(context: Context) {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
         const val KEY_CHECK_MISTAKES = "check_mistakes_enabled"
         const val KEY_AUTO_CROSS_LINES = "auto_cross_lines_enabled"
+        const val KEY_DRAG_TO_FILL = "drag_to_fill_enabled"
         const val KEY_PREFERRED_DIFFICULTY = "preferred_difficulty"
     }
 
@@ -39,6 +40,12 @@ class NonogramStatsRepository(context: Context) {
 
     fun setAutoCrossLinesEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_CROSS_LINES, enabled).apply()
+    }
+
+    fun isDragToFillEnabled(): Boolean = prefs.getBoolean(KEY_DRAG_TO_FILL, false)
+
+    fun setDragToFillEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DRAG_TO_FILL, enabled).apply()
     }
 
     fun getStats(difficulty: NonogramDifficulty): NonogramStats {

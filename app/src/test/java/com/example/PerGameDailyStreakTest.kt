@@ -12,6 +12,7 @@ import com.example.common.ThemeMode
 import com.example.common.tutorialStepsFor
 import com.example.common.welcomeTutorialSteps
 import com.example.home.GameDestination
+import com.example.nonogram.NonogramStatsRepository
 import com.example.solitaire.SolitaireDrawMode
 import com.example.solitaire.SolitaireStatsRepository
 import com.example.spider.SpiderStatsRepository
@@ -806,6 +807,20 @@ class PerGameDailyStreakTest {
 
         AppSettingsStore.setSudokuShowRemainingCounts(fakeContext, true)
         assertTrue(AppSettingsStore.settings.value.sudokuShowRemainingCounts)
+    }
+
+    @Test
+    fun testNonogramDragToFillDefaultsToOffAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        val repo = NonogramStatsRepository(fakeContext)
+
+        assertFalse(repo.isDragToFillEnabled())
+
+        repo.setDragToFillEnabled(true)
+        assertTrue(NonogramStatsRepository(fakeContext).isDragToFillEnabled())
+
+        repo.setDragToFillEnabled(false)
+        assertFalse(NonogramStatsRepository(fakeContext).isDragToFillEnabled())
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

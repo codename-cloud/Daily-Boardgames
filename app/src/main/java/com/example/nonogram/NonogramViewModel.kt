@@ -110,6 +110,7 @@ data class NonogramUiState(
     val activeTool: NonogramTool = NonogramTool.FILL,
     val checkMistakes: Boolean = true,
     val autoCrossLines: Boolean = true,
+    val dragToFill: Boolean = false,
     val hintsUsed: Int = 0,
     val highlightedCoord: Pair<Int, Int>? = null,
     val errorFlashCoord: Pair<Int, Int>? = null,
@@ -147,7 +148,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         NonogramUiState(
             difficulty = statsRepository.getPreferredDifficulty(),
             checkMistakes = statsRepository.isCheckMistakesEnabled(),
-            autoCrossLines = statsRepository.isAutoCrossLinesEnabled()
+            autoCrossLines = statsRepository.isAutoCrossLinesEnabled(),
+            dragToFill = statsRepository.isDragToFillEnabled()
         )
     )
     val uiState: StateFlow<NonogramUiState> = _uiState.asStateFlow()
@@ -171,6 +173,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 swapTools = settings.nonogramSwapTools,
                 checkMistakes = statsRepository.isCheckMistakesEnabled(),
                 autoCrossLines = statsRepository.isAutoCrossLinesEnabled(),
+                dragToFill = statsRepository.isDragToFillEnabled(),
                 dailyStreak = streak,
                 stats = loadAllStats()
             )
@@ -641,6 +644,11 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     fun setAutoCrossLines(enabled: Boolean) {
         statsRepository.setAutoCrossLinesEnabled(enabled)
         _uiState.update { it.copy(autoCrossLines = enabled) }
+    }
+
+    fun setDragToFill(enabled: Boolean) {
+        statsRepository.setDragToFillEnabled(enabled)
+        _uiState.update { it.copy(dragToFill = enabled) }
     }
 
     fun setOledMode(enabled: Boolean) {

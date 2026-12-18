@@ -288,7 +288,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
     GameDestination.NONOGRAM -> listOf(
         TutorialStep(
             title = "Read the Line Clues",
-            description = "Each number tells you the length of a solid block of filled squares in that row or column. Drag across squares to paint quickly!",
+            description = "Each number tells you the length of a solid block of filled squares in that row or column. Tap squares to mark them—or enable Drag to Fill in Settings to paint across multiple squares in one stroke!",
             visualType = TutorialVisualType.NONOGRAM_CLUES
         ),
         TutorialStep(
@@ -308,7 +308,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
         ),
         TutorialStep(
             title = "Zoom & Pan Larger Grids",
-            description = "Tap Zoom to cycle between 1×, 1.5×, and 2× for bigger squares. When zoomed in, pan with two fingers on the grid or drag the row and column clue bars—and tap the top-left zoom badge anytime to reset.",
+            description = "Tap Zoom to cycle between 1×, 1.5×, and 2× for bigger squares. When zoomed in, pan on the grid (or with two fingers if Drag to Fill is enabled) or drag the clue bars—and tap the top-left zoom badge anytime to reset.",
             visualType = TutorialVisualType.NONOGRAM_ZOOM_PAN
         )
     )
@@ -1402,7 +1402,7 @@ private fun TutorialIllustration(
                 modifier = Modifier.defaultMinSize(minHeight = 40.dp)
             )
             NonogramSecondaryActionButton(
-                label = "2-Finger Pan",
+                label = "Pan Grid",
                 icon = Icons.Default.OpenWith,
                 selected = false,
                 isOledMode = isOledMode,

@@ -354,6 +354,7 @@ fun NonogramScreen(
                                 highlightedCoord = uiState.highlightedCoord,
                                 errorFlashCoord = uiState.errorFlashCoord,
                                 completionBurst = uiState.completionBurst,
+                                dragToFillEnabled = uiState.dragToFill,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
                                 boardTheme = boardTheme,
@@ -433,6 +434,7 @@ fun NonogramScreen(
                             highlightedCoord = uiState.highlightedCoord,
                             errorFlashCoord = uiState.errorFlashCoord,
                             completionBurst = uiState.completionBurst,
+                            dragToFillEnabled = uiState.dragToFill,
                             isDark = isDark,
                             isOledMode = uiState.isOledMode,
                             boardTheme = boardTheme,
@@ -671,6 +673,18 @@ fun NonogramScreen(
                         titleColor = colors.primaryText,
                         subTextColor = colors.secondaryText,
                         switchTestTag = "nonogram_auto_cross_switch"
+                    )
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Drag to Fill",
+                        subtitle = "Swipe across squares to mark multiple cells in one stroke",
+                        checked = uiState.dragToFill,
+                        onCheckedChange = { viewModel.setDragToFill(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_drag_to_fill_switch"
                     )
 
                     SettingsOptionDivider()

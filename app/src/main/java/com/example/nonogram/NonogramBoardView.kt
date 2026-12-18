@@ -99,6 +99,7 @@ fun NonogramBoardView(
     onEndStroke: () -> Unit,
     modifier: Modifier = Modifier,
     completionBurst: NonogramCompletionBurst? = null,
+    dragToFillEnabled: Boolean = false,
     zoomScale: Float = 1f,
     onZoomScaleChange: (Float) -> Unit = {},
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
@@ -106,6 +107,7 @@ fun NonogramBoardView(
     val latestBeginStroke by rememberUpdatedState(onBeginStroke)
     val latestDragCell by rememberUpdatedState(onDragCell)
     val latestEndStroke by rememberUpdatedState(onEndStroke)
+    val latestDragToFillEnabled by rememberUpdatedState(dragToFillEnabled)
     val latestZoomScale by rememberUpdatedState(zoomScale)
     val latestOnZoomScaleChange by rememberUpdatedState(onZoomScaleChange)
 
@@ -537,6 +539,9 @@ fun NonogramBoardView(
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val downPos = down.position
                                 var strokeStarted = false
+                                var cancelledTapByDrag = false
+                                var isSingleFingerPanning = false
+                                var prevPanPos = downPos
                                 var hadMultiTouch = false
                                 val visited = mutableSetOf<Pair<Int, Int>>()
                                 var prevRow = -1
@@ -598,7 +603,7 @@ fun NonogramBoardView(
 
                                     if (!primary.pressed) {
                                         primary.consume()
-                                        if (!isWon && !hadMultiTouch) {
+                                        if (!isWon && !hadMultiTouch && !cancelledTapByDrag && !isSingleFingerPanning) {
                                             if (!strokeStarted) {
                                                 startStrokeIfNeeded()
                                             }
@@ -613,23 +618,39 @@ fun NonogramBoardView(
                                             (primary.position.y - downPos.y).toDouble()
                                         ).toFloat()
 
-                                        if (!strokeStarted && movedDist > touchSlop * 0.6f) {
-                                            startStrokeIfNeeded()
-                                        }
+                                        if (latestDragToFillEnabled) {
+                                            if (!strokeStarted && movedDist > touchSlop * 0.6f) {
+                                                startStrokeIfNeeded()
+                                            }
 
-                                        if (strokeStarted) {
-                                            val x = primary.position.x
-                                            val y = primary.position.y
-                                            if (x in 0f..vpW && y in 0f..vpH) {
-                                                val (curRow, curCol) = coordForViewportPosition(primary.position)
-                                                if (curRow != prevRow || curCol != prevCol) {
-                                                    for ((stepR, stepC) in lineCellsBetween(prevRow, prevCol, curRow, curCol)) {
-                                                        if (visited.add(stepR to stepC)) {
-                                                            latestDragCell(stepR, stepC)
+                                            if (strokeStarted) {
+                                                val x = primary.position.x
+                                                val y = primary.position.y
+                                                if (x in 0f..vpW && y in 0f..vpH) {
+                                                    val (curRow, curCol) = coordForViewportPosition(primary.position)
+                                                    if (curRow != prevRow || curCol != prevCol) {
+                                                        for ((stepR, stepC) in lineCellsBetween(prevRow, prevCol, curRow, curCol)) {
+                                                            if (visited.add(stepR to stepC)) {
+                                                                latestDragCell(stepR, stepC)
+                                                            }
                                                         }
+                                                        prevRow = curRow
+                                                        prevCol = curCol
                                                     }
-                                                    prevRow = curRow
-                                                    prevCol = curCol
+                                                }
+                                            }
+                                        } else if (movedDist > touchSlop) {
+                                            cancelledTapByDrag = true
+                                            if (latestMaxScrollX > 0f || latestMaxScrollY > 0f) {
+                                                if (!isSingleFingerPanning) {
+                                                    isSingleFingerPanning = true
+                                                    prevPanPos = primary.position
+                                                } else {
+                                                    val deltaX = primary.position.x - prevPanPos.x
+                                                    val deltaY = primary.position.y - prevPanPos.y
+                                                    prevPanPos = primary.position
+                                                    scrollX = (scrollX - deltaX).coerceIn(0f, latestMaxScrollX)
+                                                    scrollY = (scrollY - deltaY).coerceIn(0f, latestMaxScrollY)
                                                 }
                                             }
                                         }

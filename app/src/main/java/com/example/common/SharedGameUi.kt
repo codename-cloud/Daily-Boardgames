@@ -1,6 +1,8 @@
 package com.example.common
 
 import android.content.res.Configuration
+import android.os.Build
+import android.view.RoundedCorner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,12 +13,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,16 +55,81 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.LocalIsDarkTheme
+import kotlin.math.sqrt
+
+@Composable
+fun Modifier.gameHudInsetsPadding(): Modifier {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val view = LocalView.current
+
+    val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val topPx = safeAreaInsets.getTop(density)
+    val leftPx = safeAreaInsets.getLeft(density, layoutDirection)
+    val rightPx = safeAreaInsets.getRight(density, layoutDirection)
+    val statusBarTopPx = WindowInsets.statusBars.getTop(density)
+
+    var extraTopDp = 0.dp
+    var extraLeftDp = 0.dp
+    var extraRightDp = 0.dp
+
+    if (statusBarTopPx == 0) {
+        val minVerticalClearancePx = with(density) { 4.dp.toPx() }
+        val effectiveTopPx = maxOf(topPx.toFloat(), minVerticalClearancePx)
+        extraTopDp = with(density) { (effectiveTopPx - topPx).coerceAtLeast(0f).toDp() }
+
+        val assumedCornerRadiusPx = with(density) { 32.dp.toPx() }
+        val cornerCushionPx = with(density) { 4.dp.toPx() }
+
+        val (topLeftRadiusPx, topRightRadiusPx) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val rootInsets = view.rootWindowInsets
+            val leftR = rootInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
+            val rightR = rootInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0
+            (if (leftR > 0) leftR.toFloat() else assumedCornerRadiusPx) to
+                (if (rightR > 0) rightR.toFloat() else assumedCornerRadiusPx)
+        } else {
+            assumedCornerRadiusPx to assumedCornerRadiusPx
+        }
+
+        fun cornerHorizontalClearancePx(cornerRadiusPx: Float): Float {
+            if (effectiveTopPx >= cornerRadiusPx) return 0f
+            val dy = cornerRadiusPx - effectiveTopPx
+            val dx = cornerRadiusPx - sqrt((cornerRadiusPx * cornerRadiusPx - dy * dy).coerceAtLeast(0f))
+            return dx + cornerCushionPx
+        }
+
+        val targetLeftPx = cornerHorizontalClearancePx(topLeftRadiusPx)
+        val targetRightPx = cornerHorizontalClearancePx(topRightRadiusPx)
+
+        extraLeftDp = with(density) { (targetLeftPx - leftPx).coerceAtLeast(0f).toDp() }
+        extraRightDp = with(density) { (targetRightPx - rightPx).coerceAtLeast(0f).toDp() }
+    }
+
+    return this
+        .windowInsetsPadding(
+            safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        )
+        .padding(
+            top = extraTopDp,
+            start = if (layoutDirection == LayoutDirection.Ltr) extraLeftDp else extraRightDp,
+            end = if (layoutDirection == LayoutDirection.Ltr) extraRightDp else extraLeftDp
+        )
+}
 
 data class ArcadeThemeColors(
     val screenBackground: Color,
@@ -169,122 +244,146 @@ fun ArcadeGameHUD(
 
     if (isLandscape) {
         // Single-row compact HUD in landscape to maximize vertical board space
-        Row(
+        Layout(
             modifier = modifier
                 .fillMaxWidth()
                 .background(colors.hudBackground)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("back_to_home_button")
+            content = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back to Game Selection",
-                        modifier = Modifier.size(20.dp),
-                        tint = colors.primaryText
-                    )
-                }
-
-                Text(
-                    text = title,
-                    color = colors.primaryText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-
-                if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
                     IconButton(
-                        onClick = onTogglePause,
+                        onClick = onBackClick,
                         modifier = Modifier
                             .size(44.dp)
-                            .testTag("pause_game_button")
+                            .testTag("back_to_home_button")
                     ) {
                         Icon(
-                            imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to Game Selection",
                             modifier = Modifier.size(20.dp),
-                            tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
+                            tint = colors.primaryText
+                        )
+                    }
+
+                    Text(
+                        text = title,
+                        color = colors.primaryText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .padding(end = 2.dp)
+                            .weight(1f, fill = false)
+                    )
+
+                    if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                        IconButton(
+                            onClick = onTogglePause,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("pause_game_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                                modifier = Modifier.size(20.dp),
+                                tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("game_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
+                            modifier = Modifier.size(20.dp),
+                            tint = colors.primaryText
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenStats,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("stats_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BarChart,
+                            contentDescription = "Game statistics",
+                            modifier = Modifier.size(20.dp),
+                            tint = colors.primaryText
                         )
                     }
                 }
 
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("game_settings_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Game Settings",
-                        modifier = Modifier.size(20.dp),
-                        tint = colors.primaryText
-                    )
-                }
-
-                IconButton(
-                    onClick = onOpenStats,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("stats_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.BarChart,
-                        contentDescription = "Game statistics",
-                        modifier = Modifier.size(20.dp),
-                        tint = colors.primaryText
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 6.dp)
-            ) {
-                if (showLeftCounter) {
-                    DigitalCounter(
-                        value = leftCounterValue,
-                        testTag = leftCounterTag
-                    )
-                }
-
-                GameResetButton(
-                    status = status,
-                    isOledMode = isOledMode,
-                    onClick = handleResetAction
-                )
-
-                if (showTimer) {
-                    DigitalCounter(
-                        value = timerSeconds,
-                        testTag = "counter_timer"
-                    )
-                }
-            }
-
-            if (landscapeActionsContent != null) {
                 Row(
-                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp)
                 ) {
-                    landscapeActionsContent()
+                    if (showLeftCounter) {
+                        DigitalCounter(
+                            value = leftCounterValue,
+                            testTag = leftCounterTag
+                        )
+                    }
+
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction
+                    )
+
+                    if (showTimer) {
+                        DigitalCounter(
+                            value = timerSeconds,
+                            testTag = "counter_timer"
+                        )
+                    }
                 }
+
+                if (landscapeActionsContent != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+                    ) {
+                        landscapeActionsContent()
+                    }
+                }
+            }
+        ) { measurables, constraints ->
+            val totalWidth = constraints.maxWidth
+            val centerPlaceable = measurables[1].measure(constraints.copy(minWidth = 0))
+            val maxRightWidth = (totalWidth - centerPlaceable.width).coerceAtLeast(0)
+            val rightPlaceable = measurables.getOrNull(2)?.measure(
+                constraints.copy(minWidth = 0, maxWidth = maxRightWidth)
+            )
+            val rightWidth = rightPlaceable?.width ?: 0
+            val idealCenterX = ((totalWidth - centerPlaceable.width) / 2).coerceAtLeast(0)
+            val maxCenterXForRight = (totalWidth - centerPlaceable.width - rightWidth).coerceAtLeast(0)
+            val leftNaturalWidth = measurables[0].maxIntrinsicWidth(constraints.maxHeight)
+            val centerX = minOf(maxOf(idealCenterX, leftNaturalWidth), maxCenterXForRight)
+            val leftPlaceable = measurables[0].measure(
+                constraints.copy(minWidth = 0, maxWidth = centerX.coerceAtLeast(0))
+            )
+            val height = maxOf(
+                leftPlaceable.height,
+                centerPlaceable.height,
+                rightPlaceable?.height ?: 0
+            )
+            layout(totalWidth, height) {
+                leftPlaceable.placeRelative(0, (height - leftPlaceable.height) / 2)
+                centerPlaceable.placeRelative(centerX, (height - centerPlaceable.height) / 2)
+                rightPlaceable?.placeRelative(totalWidth - rightWidth, (height - rightPlaceable.height) / 2)
             }
         }
     } else {

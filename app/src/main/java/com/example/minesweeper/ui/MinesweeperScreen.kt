@@ -55,6 +55,7 @@ import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
@@ -155,9 +156,7 @@ fun MinesweeperScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.hudBackground)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
+                    .gameHudInsetsPadding()
             ) {
                 // Adaptive Game HUD (compact single-row in landscape, clean 3-row in portrait)
                 GameHUD(

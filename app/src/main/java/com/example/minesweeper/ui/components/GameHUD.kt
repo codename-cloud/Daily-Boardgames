@@ -119,117 +119,138 @@ fun GameHUD(
 
     if (isLandscape) {
         // Compact single-row HUD in landscape mode to maximize vertical space for the board
-        Row(
+        androidx.compose.ui.layout.Layout(
             modifier = modifier
                 .fillMaxWidth()
                 .background(hudBackground)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Left: Back button, Mode switch, Daily Streak badge, and quick settings
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (onBackToHome != null) {
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            content = {
+                // Left: Back button, Mode switch, Pause, Settings, Stats
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (onBackToHome != null) {
+                        IconButton(
+                            onClick = onBackToHome,
+                            modifier = Modifier.size(44.dp).testTag("back_to_home_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back to Game Selection",
+                                modifier = Modifier.size(20.dp),
+                                tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                            )
+                        }
+                    }
+                    ModeToggleButton(
+                        currentMode = interactionMode,
+                        isOledMode = isOledMode,
+                        onToggle = onToggleInteractionMode
+                    )
+
+                    if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
+                        IconButton(
+                            onClick = onTogglePause,
+                            modifier = Modifier.size(44.dp).testTag("pause_game_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (isPaused) "Resume Game" else "Pause Game",
+                                modifier = Modifier.size(20.dp),
+                                tint = if (isPaused) MaterialTheme.colorScheme.primary else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                            )
+                        }
+                    }
                     IconButton(
-                        onClick = onBackToHome,
-                        modifier = Modifier.size(44.dp).testTag("back_to_home_button")
+                        onClick = onOpenHapticSettings,
+                        modifier = Modifier.size(44.dp).testTag("haptic_settings_button")
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Game Selection",
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenStats,
+                        modifier = Modifier.size(44.dp).testTag("stats_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BarChart,
+                            contentDescription = "Game statistics",
                             modifier = Modifier.size(20.dp),
                             tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
                         )
                     }
                 }
-                ModeToggleButton(
-                    currentMode = interactionMode,
-                    isOledMode = isOledMode,
-                    onToggle = onToggleInteractionMode
-                )
 
-                if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
-                    IconButton(
-                        onClick = onTogglePause,
-                        modifier = Modifier.size(44.dp).testTag("pause_game_button")
-                    ) {
-                        Icon(
-                            imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = if (isPaused) "Resume Game" else "Pause Game",
-                            modifier = Modifier.size(20.dp),
-                            tint = if (isPaused) MaterialTheme.colorScheme.primary else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                // Center: Mines, Smiley, Timer
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                ) {
+                    DigitalCounter(
+                        value = remainingMines,
+                        testTag = "counter_mines"
+                    )
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction
+                    )
+                    if (showTimer) {
+                        DigitalCounter(
+                            value = timerSeconds,
+                            testTag = "counter_timer"
                         )
                     }
                 }
-                IconButton(
-                    onClick = onOpenHapticSettings,
-                    modifier = Modifier.size(44.dp).testTag("haptic_settings_button")
+
+                // Right: Zoom pill + Current difficulty indicator
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(end = 4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Game Settings",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
-                    )
-                }
-                IconButton(
-                    onClick = onOpenStats,
-                    modifier = Modifier.size(44.dp).testTag("stats_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.BarChart,
-                        contentDescription = "Game statistics",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                    if (onCycleZoom != null) {
+                        MinesweeperZoomChip(
+                            zoomScale = zoomScale,
+                            isOledMode = isOledMode,
+                            onClick = onCycleZoom
+                        )
+                    }
+                    Text(
+                        text = currentDifficulty.name,
+                        color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
             }
-
-            // Center: Mines, Smiley, Timer
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DigitalCounter(
-                    value = remainingMines,
-                    testTag = "counter_mines"
-                )
-                GameResetButton(
-                    status = status,
-                    isOledMode = isOledMode,
-                    onClick = handleResetAction
-                )
-                if (showTimer) {
-                    DigitalCounter(
-                        value = timerSeconds,
-                        testTag = "counter_timer"
-                    )
-                }
-            }
-
-            // Right: Zoom pill + Current difficulty indicator
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(end = 4.dp)
-            ) {
-                if (onCycleZoom != null) {
-                    MinesweeperZoomChip(
-                        zoomScale = zoomScale,
-                        isOledMode = isOledMode,
-                        onClick = onCycleZoom
-                    )
-                }
-                Text(
-                    text = currentDifficulty.name,
-                    color = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
+        ) { measurables, constraints ->
+            val totalWidth = constraints.maxWidth
+            val centerPlaceable = measurables[1].measure(constraints.copy(minWidth = 0))
+            val maxRightWidth = (totalWidth - centerPlaceable.width).coerceAtLeast(0)
+            val rightPlaceable = measurables[2].measure(
+                constraints.copy(minWidth = 0, maxWidth = maxRightWidth)
+            )
+            val idealCenterX = ((totalWidth - centerPlaceable.width) / 2).coerceAtLeast(0)
+            val maxCenterXForRight = (totalWidth - centerPlaceable.width - rightPlaceable.width).coerceAtLeast(0)
+            val leftNaturalWidth = measurables[0].maxIntrinsicWidth(constraints.maxHeight)
+            val centerX = minOf(maxOf(idealCenterX, leftNaturalWidth), maxCenterXForRight)
+            val leftPlaceable = measurables[0].measure(
+                constraints.copy(minWidth = 0, maxWidth = centerX.coerceAtLeast(0))
+            )
+            val height = maxOf(leftPlaceable.height, centerPlaceable.height, rightPlaceable.height)
+            layout(totalWidth, height) {
+                leftPlaceable.placeRelative(0, (height - leftPlaceable.height) / 2)
+                centerPlaceable.placeRelative(centerX, (height - centerPlaceable.height) / 2)
+                rightPlaceable.placeRelative(totalWidth - rightPlaceable.width, (height - rightPlaceable.height) / 2)
             }
         }
     } else {

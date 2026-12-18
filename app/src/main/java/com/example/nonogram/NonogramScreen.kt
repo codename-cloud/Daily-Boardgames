@@ -91,6 +91,7 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
 import com.example.home.GameDestination
@@ -165,9 +166,7 @@ fun NonogramScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colors.hudBackground)
-                    .windowInsetsPadding(
-                        safeAreaInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
+                    .gameHudInsetsPadding()
             ) {
                 ArcadeGameHUD(
                 title = "Nonogram",

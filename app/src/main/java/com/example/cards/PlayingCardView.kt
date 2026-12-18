@@ -65,11 +65,11 @@ enum class CardTableFelt(
     val oledBoardColor: Color
 ) {
     DEFAULT("Classic Slate", Color(0xFFE2E8F0), Color(0xFF0F172A), Color(0xFF000000)),
-    EMERALD("Casino Green", Color(0xFF14532D), Color(0xFF0A2E1A), Color(0xFF051A0E)),
-    NAVY("Midnight Blue", Color(0xFF1E3A5F), Color(0xFF0F223D), Color(0xFF071222)),
-    TEAL("Ocean Teal", Color(0xFF114252), Color(0xFF08222B), Color(0xFF041318)),
-    BURGUNDY("Royal Burgundy", Color(0xFF5B1928), Color(0xFF2D0B14), Color(0xFF17050A)),
-    CHARCOAL("Warm Charcoal", Color(0xFF334155), Color(0xFF18181B), Color(0xFF0C0C0E))
+    EMERALD("Casino Green", Color(0xFF14532D), Color(0xFF14532D), Color(0xFF14532D)),
+    NAVY("Midnight Blue", Color(0xFF1E3A5F), Color(0xFF1E3A5F), Color(0xFF1E3A5F)),
+    TEAL("Ocean Teal", Color(0xFF0F4C5C), Color(0xFF0F4C5C), Color(0xFF0F4C5C)),
+    BURGUNDY("Royal Burgundy", Color(0xFF5B1928), Color(0xFF5B1928), Color(0xFF5B1928)),
+    CHARCOAL("Warm Charcoal", Color(0xFF2E2D32), Color(0xFF2E2D32), Color(0xFF2E2D32))
 }
 
 @Composable

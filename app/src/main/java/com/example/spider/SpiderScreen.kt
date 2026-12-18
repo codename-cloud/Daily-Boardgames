@@ -218,7 +218,7 @@ fun SpiderScreen(
                 },
                 subRowLeftContent = { _ ->
                     Text(
-                        text = "${game.suitMode.label} • ${game.completedSuits.size}/8",
+                        text = game.suitMode.label,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,

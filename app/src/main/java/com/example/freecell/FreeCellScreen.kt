@@ -201,19 +201,6 @@ fun FreeCellScreen(
                         testTag = "freecell_replay_button"
                     )
                 },
-                subRowLeftContent = { _ ->
-                    Text(
-                        text = if (uiState.isAutoFoundationEnabled) "Auto-Move: ON" else "Auto-Move: OFF",
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .testTag("freecell_auto_status")
-                    )
-                },
                 subRowRightContent = { _ ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         ArcadePillButton(

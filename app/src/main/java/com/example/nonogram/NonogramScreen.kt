@@ -206,7 +206,7 @@ fun NonogramScreen(
                 },
                 subRowLeftContent = { _ ->
                     Text(
-                        text = "Board: ${uiState.difficulty.label}",
+                        text = uiState.difficulty.label,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,

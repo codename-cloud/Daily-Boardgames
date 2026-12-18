@@ -823,6 +823,16 @@ class PerGameDailyStreakTest {
         assertFalse(NonogramStatsRepository(fakeContext).isDragToFillEnabled())
     }
 
+    @Test
+    fun testCustomCardTableFeltsKeepSameColorAcrossModes() {
+        CardTableFelt.entries
+            .filter { it != CardTableFelt.DEFAULT }
+            .forEach { felt ->
+                assertEquals("${felt.name} darkBoardColor should match lightBoardColor", felt.lightBoardColor, felt.darkBoardColor)
+                assertEquals("${felt.name} oledBoardColor should match lightBoardColor", felt.lightBoardColor, felt.oledBoardColor)
+            }
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

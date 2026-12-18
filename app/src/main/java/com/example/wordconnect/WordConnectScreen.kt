@@ -258,7 +258,7 @@ fun WordConnectScreen(
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
                     Text(
-                        text = puzzleMetaLabel,
+                        text = uiState.difficulty.label,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -266,32 +266,35 @@ fun WordConnectScreen(
                         modifier = Modifier.padding(end = 6.dp)
                     )
                     Text(
-                        text = uiState.difficulty.label,
-                        color = WordConnectAccent,
+                        text = puzzleMetaLabel,
+                        color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFontFamily,
                         maxLines = 1
                     )
                 },
                 subRowLeftContent = { _ ->
                     Text(
-                        text = puzzleMetaLabel,
+                        text = uiState.difficulty.label,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("wordconnect_puzzle_label")
+                        modifier = Modifier.testTag("wordconnect_difficulty_label")
                     )
                 },
                 subRowRightContent = { _ ->
                     Text(
-                        text = uiState.difficulty.label,
-                        color = WordConnectAccent,
+                        text = puzzleMetaLabel,
+                        color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFontFamily,
                         maxLines = 1,
-                        modifier = Modifier.testTag("wordconnect_difficulty_label")
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("wordconnect_puzzle_label")
                     )
                 }
             )

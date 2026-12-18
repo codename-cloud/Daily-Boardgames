@@ -204,7 +204,7 @@ fun SudokuScreen(
                 },
                 subRowLeftContent = { _ ->
                     Text(
-                        text = "Difficulty: ${uiState.difficulty.label}",
+                        text = uiState.difficulty.label,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,

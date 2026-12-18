@@ -196,8 +196,7 @@ fun WordConnectScreen(
 
     var activeDraggedWord by remember { mutableStateOf("") }
     val puzzle = uiState.game.puzzle
-    val wheelCount = puzzle.wheelLetters.size
-    val puzzleMetaLabel = "Puzzle #${puzzle.puzzleNumber} • $wheelCount Letters"
+    val puzzleMetaLabel = "Puzzle #${puzzle.puzzleNumber}"
 
     Scaffold(
         modifier = modifier
@@ -600,7 +599,7 @@ fun WordConnectScreen(
         WordConnectStatsDialog(
             statsByMode = uiState.statsByMode,
             currentDifficulty = uiState.difficulty,
-            activeWheelLetterCount = wheelCount,
+            activeWheelLetterCount = puzzle.wheelLetters.size,
             hintsRemaining = uiState.game.hintsRemaining,
             unlimitedHints = uiState.game.unlimitedHints,
             isOledMode = uiState.isOledMode,

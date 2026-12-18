@@ -77,6 +77,9 @@ fun SettingsDialog(
     showKeepScreenOnOption: Boolean = false,
     keepScreenOnWhilePlaying: Boolean = true,
     onToggleKeepScreenOn: ((Boolean) -> Unit)? = null,
+    showHideStatusBarOption: Boolean = false,
+    hideStatusBarMode: HideStatusBarMode = HideStatusBarMode.LANDSCAPE,
+    onSelectHideStatusBarMode: ((HideStatusBarMode) -> Unit)? = null,
     showCompactHomeCardsOption: Boolean = false,
     compactHomeCards: Boolean = false,
     onToggleCompactHomeCards: ((Boolean) -> Unit)? = null,
@@ -199,7 +202,7 @@ fun SettingsDialog(
 
                                 AppSettingsFolderCard(
                                     title = "Home and Games",
-                                    subtitle = "Restart prompt, home order, daily wins & streaks",
+                                    subtitle = "Restart, screen, status bar, order & streaks",
                                     icon = Icons.Default.SportsEsports,
                                     iconTint = MaterialTheme.colorScheme.tertiary,
                                     containerColor = folderCardColor,
@@ -339,6 +342,20 @@ fun SettingsDialog(
                                     titleColor = titleColor,
                                     subTextColor = subTextColor,
                                     switchTestTag = "keep_screen_on_switch"
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showHideStatusBarOption && onSelectHideStatusBarMode != null) {
+                                if (hasPrevious) {
+                                    SettingsOptionDivider()
+                                }
+                                HideStatusBarSection(
+                                    mode = hideStatusBarMode,
+                                    onSelectMode = onSelectHideStatusBarMode,
+                                    effectiveOledMode = effectiveOledMode,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor
                                 )
                                 hasPrevious = true
                             }
@@ -584,6 +601,20 @@ fun SettingsDialog(
                             titleColor = titleColor,
                             subTextColor = subTextColor,
                             switchTestTag = "keep_screen_on_switch"
+                        )
+                    }
+
+                    if (showHideStatusBarOption && onSelectHideStatusBarMode != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        HideStatusBarSection(
+                            mode = hideStatusBarMode,
+                            onSelectMode = onSelectHideStatusBarMode,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
                         )
                     }
 

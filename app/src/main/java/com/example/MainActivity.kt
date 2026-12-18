@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -20,6 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.GameStatus
@@ -65,6 +71,30 @@ class MainActivity : ComponentActivity() {
             val systemDark = isSystemInDarkTheme()
             val effectiveIsDark = appSettings.resolveIsDark(systemDark)
 
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+            var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(null) }
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+            val shouldKeepScreenOn = activeGame != null && appSettings.keepScreenOnWhilePlaying
+            val shouldHideStatusBar = appSettings.shouldHideStatusBar(
+                inGame = activeGame != null,
+                isLandscape = isLandscape
+            )
+
+            val applyStatusBarVisibility = {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                if (shouldHideStatusBar) {
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.statusBars())
+                } else {
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                    controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
+
             LaunchedEffect(effectiveIsDark) {
                 enableEdgeToEdge(
                     statusBarStyle = if (effectiveIsDark) {
@@ -84,13 +114,14 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 )
+                applyStatusBarVisibility()
+            }
+
+            LaunchedEffect(shouldHideStatusBar, isWindowFocused) {
+                applyStatusBarVisibility()
             }
 
             MyApplicationTheme(darkTheme = effectiveIsDark) {
-                var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(null) }
-                var showSplash by rememberSaveable { mutableStateOf(true) }
-                val shouldKeepScreenOn = activeGame != null && appSettings.keepScreenOnWhilePlaying
-
                 DisposableEffect(shouldKeepScreenOn) {
                     if (shouldKeepScreenOn) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

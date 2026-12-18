@@ -297,6 +297,87 @@ internal fun ThemeSettingsSection(
 }
 
 @Composable
+internal fun HideStatusBarSection(
+    mode: HideStatusBarMode,
+    onSelectMode: (HideStatusBarMode) -> Unit,
+    effectiveOledMode: Boolean,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val subtitleText = when (mode) {
+        HideStatusBarMode.OFF -> "Always show the system status bar"
+        HideStatusBarMode.LANDSCAPE -> "Hide the status bar during games in landscape"
+        HideStatusBarMode.ALWAYS -> "Hide the status bar whenever playing a game"
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "Hide Status Bar",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = subtitleText,
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+
+        val trackBg = if (effectiveOledMode) {
+            Color(0xFF1A1A1A)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        }
+
+        Surface(
+            color = trackBg,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, subTextColor.copy(alpha = 0.16f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("hide_status_bar_selector")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                HideStatusBarMode.entries.forEach { option ->
+                    val isSelected = mode == option
+                    Surface(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = RoundedCornerShape(9.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable { onSelectMode(option) }
+                            .testTag("hide_status_bar_${option.name.lowercase()}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = option.label,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) Color.White else titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun SoundAndMasterHapticsSection(
     isSoundEnabled: Boolean?,
     onToggleSound: ((Boolean) -> Unit)?,

@@ -7,6 +7,7 @@ import com.example.common.AppLauncherIcon
 import com.example.common.AppSettingsStore
 import com.example.common.GameBoardTheme
 import com.example.common.Handedness
+import com.example.common.HideStatusBarMode
 import com.example.common.ThemeMode
 import com.example.common.tutorialStepsFor
 import com.example.common.welcomeTutorialSteps
@@ -422,6 +423,33 @@ class PerGameDailyStreakTest {
 
         AppSettingsStore.setKeepScreenOnWhilePlaying(fakeContext, true)
         assertTrue(AppSettingsStore.settings.value.keepScreenOnWhilePlaying)
+    }
+
+    @Test
+    fun testHideStatusBarModeDefaultsToLandscapeAndPersists() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        val defaultSettings = AppSettingsStore.settings.value
+        assertEquals(HideStatusBarMode.LANDSCAPE, defaultSettings.hideStatusBarMode)
+        assertFalse(defaultSettings.shouldHideStatusBar(inGame = false, isLandscape = false))
+        assertFalse(defaultSettings.shouldHideStatusBar(inGame = false, isLandscape = true))
+        assertFalse(defaultSettings.shouldHideStatusBar(inGame = true, isLandscape = false))
+        assertTrue(defaultSettings.shouldHideStatusBar(inGame = true, isLandscape = true))
+
+        AppSettingsStore.setHideStatusBarMode(fakeContext, HideStatusBarMode.ALWAYS)
+        assertEquals(HideStatusBarMode.ALWAYS, AppSettingsStore.settings.value.hideStatusBarMode)
+        assertFalse(AppSettingsStore.settings.value.shouldHideStatusBar(inGame = false, isLandscape = true))
+        assertTrue(AppSettingsStore.settings.value.shouldHideStatusBar(inGame = true, isLandscape = false))
+        assertTrue(AppSettingsStore.settings.value.shouldHideStatusBar(inGame = true, isLandscape = true))
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertEquals(HideStatusBarMode.ALWAYS, AppSettingsStore.settings.value.hideStatusBarMode)
+
+        AppSettingsStore.setHideStatusBarMode(fakeContext, HideStatusBarMode.OFF)
+        assertFalse(AppSettingsStore.settings.value.shouldHideStatusBar(inGame = true, isLandscape = false))
+        assertFalse(AppSettingsStore.settings.value.shouldHideStatusBar(inGame = true, isLandscape = true))
     }
 
     @Test

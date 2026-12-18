@@ -53,6 +53,12 @@ enum class Handedness(val label: String) {
     RIGHT_HANDED("Right-Handed")
 }
 
+enum class HideStatusBarMode(val label: String) {
+    OFF("Off"),
+    LANDSCAPE("Landscape"),
+    ALWAYS("Always")
+}
+
 internal const val COMPACT_CARDS_FONT_SCALE_THRESHOLD = 1.25f
 
 data class AppSettings(
@@ -79,6 +85,7 @@ data class AppSettings(
     val hasSeenWelcomeTutorial: Boolean = false,
     val confirmRestartInProgress: Boolean = true,
     val keepScreenOnWhilePlaying: Boolean = true,
+    val hideStatusBarMode: HideStatusBarMode = HideStatusBarMode.LANDSCAPE,
     val compactHomeCards: Boolean = false,
     val solitaireSingleTapAutoMove: Boolean = false,
     val freecellSingleTapAutoMove: Boolean = false,
@@ -112,6 +119,13 @@ data class AppSettings(
         GameDestination.WORD_GUESS -> wordGuessTheme
         GameDestination.WORD_CONNECT -> wordConnectTheme
         else -> GameBoardTheme.DEFAULT
+    }
+
+    fun shouldHideStatusBar(inGame: Boolean, isLandscape: Boolean): Boolean = when {
+        !inGame -> false
+        hideStatusBarMode == HideStatusBarMode.ALWAYS -> true
+        hideStatusBarMode == HideStatusBarMode.LANDSCAPE -> isLandscape
+        else -> false
     }
 
     fun resolveIsDark(systemDark: Boolean): Boolean = when (themeMode) {
@@ -238,6 +252,14 @@ object AppSettingsStore {
         } catch (_: Exception) {
             Handedness.RIGHT_HANDED
         }
+        val hideStatusBarMode = try {
+            HideStatusBarMode.valueOf(
+                prefs.getString("hide_status_bar_mode", HideStatusBarMode.LANDSCAPE.name)
+                    ?: HideStatusBarMode.LANDSCAPE.name
+            )
+        } catch (_: Exception) {
+            HideStatusBarMode.LANDSCAPE
+        }
         _settings.value = AppSettings(
             themeMode = themeMode,
             isOledMode = if (themeMode == ThemeMode.LIGHT) false else storedOled,
@@ -262,6 +284,7 @@ object AppSettingsStore {
             hasSeenWelcomeTutorial = prefs.getBoolean(KEY_WELCOME_TUTORIAL_SEEN, false),
             confirmRestartInProgress = prefs.getBoolean("confirm_restart_in_progress", true),
             keepScreenOnWhilePlaying = prefs.getBoolean("keep_screen_on_while_playing", true),
+            hideStatusBarMode = hideStatusBarMode,
             compactHomeCards = prefs.getBoolean("compact_home_cards", false),
             solitaireSingleTapAutoMove = prefs.getBoolean(
                 "solitaire_single_tap_auto_move",
@@ -457,6 +480,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("keep_screen_on_while_playing", enabled).apply()
         _settings.update { it.copy(keepScreenOnWhilePlaying = enabled) }
+    }
+
+    fun setHideStatusBarMode(context: Context, mode: HideStatusBarMode) {
+        init(context)
+        prefs.edit().putString("hide_status_bar_mode", mode.name).apply()
+        _settings.update { it.copy(hideStatusBarMode = mode) }
     }
 
     fun setCompactHomeCards(context: Context, enabled: Boolean) {

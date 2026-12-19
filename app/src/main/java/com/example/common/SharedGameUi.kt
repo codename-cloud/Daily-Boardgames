@@ -305,20 +305,6 @@ fun ArcadeGameHUD(
                     }
 
                     IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("game_settings_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Game Settings",
-                            modifier = Modifier.size(20.dp),
-                            tint = colors.primaryText
-                        )
-                    }
-
-                    IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
                             .size(48.dp)
@@ -327,6 +313,20 @@ fun ArcadeGameHUD(
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Game statistics",
+                            modifier = Modifier.size(20.dp),
+                            tint = colors.primaryText
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("game_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
                             modifier = Modifier.size(20.dp),
                             tint = colors.primaryText
                         )
@@ -460,19 +460,6 @@ fun ArcadeGameHUD(
                     }
 
                     IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("game_settings_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Game Settings",
-                            tint = colors.primaryText
-                        )
-                    }
-
-                    IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
                             .size(48.dp)
@@ -481,6 +468,19 @@ fun ArcadeGameHUD(
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Game statistics",
+                            tint = colors.primaryText
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("game_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
                             tint = colors.primaryText
                         )
                     }

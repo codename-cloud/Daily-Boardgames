@@ -157,23 +157,23 @@ fun GameHUD(
                         }
                     }
                     IconButton(
-                        onClick = onOpenHapticSettings,
-                        modifier = Modifier.size(48.dp).testTag("haptic_settings_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Game Settings",
-                            modifier = Modifier.size(20.dp),
-                            tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
-                        )
-                    }
-                    IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier.size(48.dp).testTag("stats_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Game statistics",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenHapticSettings,
+                        modifier = Modifier.size(48.dp).testTag("haptic_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
                             modifier = Modifier.size(20.dp),
                             tint = if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
                         )
@@ -321,19 +321,6 @@ fun GameHUD(
                     }
 
                     IconButton(
-                        onClick = onOpenHapticSettings,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("haptic_settings_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Game Settings",
-                            tint = primaryText
-                        )
-                    }
-
-                    IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
                             .size(48.dp)
@@ -342,6 +329,19 @@ fun GameHUD(
                         Icon(
                             imageVector = Icons.Default.BarChart,
                             contentDescription = "Game statistics",
+                            tint = primaryText
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenHapticSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("haptic_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Game Settings",
                             tint = primaryText
                         )
                     }

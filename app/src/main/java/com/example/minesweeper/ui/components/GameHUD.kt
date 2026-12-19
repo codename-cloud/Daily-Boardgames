@@ -360,14 +360,16 @@ fun GameHUD(
                     label = "MINES",
                     isWarning = remainingMines < 0,
                     isOledMode = isOledMode,
-                    modifier = Modifier.align(Alignment.CenterStart)
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = 7.dp)
                 )
 
                 GameResetButton(
                     status = status,
                     isOledMode = isOledMode,
                     onClick = handleResetAction,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier.align(Alignment.TopCenter)
                 )
 
                 if (showTimer) {
@@ -377,7 +379,9 @@ fun GameHUD(
                         label = "TIME",
                         isTimeFormat = true,
                         isOledMode = isOledMode,
-                        modifier = Modifier.align(Alignment.CenterEnd)
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 7.dp)
                     )
                 }
             }

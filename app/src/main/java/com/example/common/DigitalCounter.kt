@@ -127,7 +127,7 @@ fun DigitalCounter(
         ) {
             Box(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 72.dp)
+                    .defaultMinSize(minWidth = 72.dp, minHeight = 34.dp)
                     .clip(CircleShape)
                     .background(containerBg)
                     .border(1.dp, borderColor, CircleShape)

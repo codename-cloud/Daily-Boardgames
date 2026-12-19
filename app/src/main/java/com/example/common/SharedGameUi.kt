@@ -491,7 +491,7 @@ fun ArcadeGameHUD(
             val hasStructuredSubRow =
                 subRowLeftContent != null || subRowCenterContent != null || subRowRightContent != null
             if (hasCountersRow) {
-                // Modern pill counters + GameResetButton
+                // Modern pill counters row
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -507,13 +507,6 @@ fun ArcadeGameHUD(
                         )
                     }
 
-                    GameResetButton(
-                        status = status,
-                        isOledMode = isOledMode,
-                        onClick = handleResetAction,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-
                     if (showTimer) {
                         DigitalCounter(
                             value = timerSeconds,
@@ -525,37 +518,9 @@ fun ArcadeGameHUD(
                         )
                     }
                 }
+            }
 
-                if (hasStructuredSubRow) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.align(Alignment.CenterStart),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            subRowLeftContent?.invoke(this, false)
-                        }
-                        if (subRowCenterContent != null) {
-                            Box(modifier = Modifier.align(Alignment.Center)) {
-                                subRowCenterContent()
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            subRowRightContent?.invoke(this, false)
-                        }
-                    }
-                } else if (subRowContent != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    subRowContent()
-                }
-            } else if (hasStructuredSubRow) {
+            if (hasStructuredSubRow) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

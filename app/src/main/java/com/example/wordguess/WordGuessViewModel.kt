@@ -123,6 +123,11 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         startNewGame(mode = statsRepository.getPreferredMode())
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenResumed() {
         val state = _uiState.value
         if (state.game.isHurdleRoundCleared && !state.isPaused && roundAdvanceJob?.isActive != true) {

@@ -65,6 +65,7 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
+    val soundVolume: Float = 1.0f,
     val isHapticsEnabled: Boolean = true,
     val isFlagHapticsEnabled: Boolean = true,
     val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
@@ -265,9 +266,17 @@ object AppSettingsStore {
             themeMode = themeMode,
             isOledMode = if (themeMode == ThemeMode.LIGHT) false else storedOled,
             isSoundEnabled = prefs.getBoolean("sound_enabled", true),
+            soundVolume = prefs.getFloat("sound_volume", 1.0f).coerceIn(0.1f, 1.0f),
             isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
             isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
-            hapticStrength = HapticStrength.MEDIUM,
+            hapticStrength = try {
+                HapticStrength.valueOf(
+                    prefs.getString("haptic_strength", HapticStrength.MEDIUM.name)
+                        ?: HapticStrength.MEDIUM.name
+                )
+            } catch (_: Exception) {
+                HapticStrength.MEDIUM
+            },
             seenTutorials = seen,
             dailyWinsGames = trackedDailyGames,
             gameOrder = gameOrder,
@@ -337,6 +346,8 @@ object AppSettingsStore {
             wordGuessTheme = loadBoardTheme("word_guess_board_theme"),
             wordConnectTheme = loadBoardTheme("word_connect_board_theme")
         )
+        SoundManager.setMasterVolume(_settings.value.soundVolume)
+        HapticManager.setGlobalStrength(_settings.value.hapticStrength)
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
         syncDailySweepStreakIfEarned()
@@ -449,6 +460,14 @@ object AppSettingsStore {
         _settings.update { it.copy(isSoundEnabled = enabled) }
     }
 
+    fun setSoundVolume(context: Context, volume: Float) {
+        init(context)
+        val clamped = volume.coerceIn(0.1f, 1.0f)
+        prefs.edit().putFloat("sound_volume", clamped).apply()
+        SoundManager.setMasterVolume(clamped)
+        _settings.update { it.copy(soundVolume = clamped) }
+    }
+
     fun toggleSound(context: Context) {
         init(context)
         setSoundEnabled(context, !_settings.value.isSoundEnabled)
@@ -469,6 +488,7 @@ object AppSettingsStore {
     fun setHapticStrength(context: Context, strength: HapticStrength) {
         init(context)
         prefs.edit().putString("haptic_strength", strength.name).apply()
+        HapticManager.setGlobalStrength(strength)
         _settings.update { it.copy(hapticStrength = strength) }
     }
 

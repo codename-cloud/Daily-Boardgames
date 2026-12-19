@@ -127,7 +127,7 @@ fun GameHUD(
                     if (onBackToHome != null) {
                         IconButton(
                             onClick = onBackToHome,
-                            modifier = Modifier.size(44.dp).testTag("back_to_home_button")
+                            modifier = Modifier.size(48.dp).testTag("back_to_home_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -146,7 +146,7 @@ fun GameHUD(
                     if (onTogglePause != null && (status == GameStatus.RUNNING || isPaused)) {
                         IconButton(
                             onClick = onTogglePause,
-                            modifier = Modifier.size(44.dp).testTag("pause_game_button")
+                            modifier = Modifier.size(48.dp).testTag("pause_game_button")
                         ) {
                             Icon(
                                 imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
@@ -158,7 +158,7 @@ fun GameHUD(
                     }
                     IconButton(
                         onClick = onOpenHapticSettings,
-                        modifier = Modifier.size(44.dp).testTag("haptic_settings_button")
+                        modifier = Modifier.size(48.dp).testTag("haptic_settings_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -169,7 +169,7 @@ fun GameHUD(
                     }
                     IconButton(
                         onClick = onOpenStats,
-                        modifier = Modifier.size(44.dp).testTag("stats_button")
+                        modifier = Modifier.size(48.dp).testTag("stats_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.BarChart,
@@ -468,7 +468,7 @@ private fun ModeToggleButton(
 ) {
     Box(
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(
                 role = Role.Button,
                 onClickLabel = "Toggle Dig or Flag mode",
@@ -618,7 +618,7 @@ private fun MinesweeperZoomChip(
 
     Box(
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Cycle Minesweeper board zoom" }
             .testTag("minesweeper_zoom_button"),

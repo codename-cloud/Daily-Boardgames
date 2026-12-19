@@ -74,7 +74,14 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 fillScreen = prefs.getBoolean("fill_screen", true),
                 isOledMode = prefs.getBoolean("oled_mode", false),
                 dailyStreak = dailyStreakManager.getStreak(),
-                hapticStrength = HapticStrength.MEDIUM
+                hapticStrength = try {
+                    HapticStrength.valueOf(
+                        prefs.getString("haptic_strength", HapticStrength.MEDIUM.name)
+                            ?: HapticStrength.MEDIUM.name
+                    )
+                } catch (_: Exception) {
+                    HapticStrength.MEDIUM
+                }
             )
         }
     )
@@ -99,7 +106,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 isSoundEnabled = appSettings.isSoundEnabled,
                 isHapticsEnabled = appSettings.isHapticsEnabled,
                 isFlagHapticsEnabled = appSettings.isFlagHapticsEnabled,
-                hapticStrength = HapticStrength.MEDIUM,
+                hapticStrength = appSettings.hapticStrength,
                 dailyStreak = streak
             )
         }
@@ -111,6 +118,11 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             com.example.home.GameDestination.MINESWEEPER
         )
         _uiState.update { it.copy(dailyStreak = streak) }
+    }
+
+    fun reloadStatsAndStreak() {
+        refreshSettingsAndStreak()
+        loadStats()
     }
 
     private fun loadStats() {
@@ -495,7 +507,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         val newFlagged = !targetCell.isFlagged
         if (currentState.isSoundEnabled) soundManager.playFlag()
         if (currentState.isHapticsEnabled && currentState.isFlagHapticsEnabled) {
-            hapticManager.performFlagHaptic(HapticStrength.MEDIUM)
+            hapticManager.performFlagHaptic(currentState.hapticStrength)
         }
 
         val newBoard = board.mapIndexed { r, rowList ->

@@ -244,6 +244,11 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM)
+        _uiState.update { it.copy(stats = loadAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         persistCurrentBoardState()
@@ -462,7 +467,9 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
         if (completionBurst != null) {
             if (state.isSoundEnabled && !willWinPuzzle) {
-                soundManager.playChord()
+                val solvedLines = nextRowTokens.count { row -> row.all { it.isSatisfied } } +
+                    nextColTokens.count { col -> col.all { it.isSatisfied } }
+                soundManager.playAscendingChime((solvedLines - 1).coerceIn(0, 12))
             }
             if (state.isHapticsEnabled) {
                 hapticManager.performCompletionHaptic()

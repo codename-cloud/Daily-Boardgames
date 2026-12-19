@@ -121,7 +121,8 @@ fun StartScreen(
     games: List<GameMenuEntry>,
     onSelectGame: (GameDestination) -> Unit,
     modifier: Modifier = Modifier,
-    isSplashVisible: Boolean = false
+    isSplashVisible: Boolean = false,
+    onBackupRestored: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
@@ -815,6 +816,12 @@ fun StartScreen(
             isOledMode = settings.isOledMode,
             isSoundEnabled = settings.isSoundEnabled,
             onToggleSound = { AppSettingsStore.setSoundEnabled(context, it) },
+            soundVolume = settings.soundVolume,
+            onChangeSoundVolume = { AppSettingsStore.setSoundVolume(context, it) },
+            hapticStrength = settings.hapticStrength,
+            onSelectHapticStrength = { AppSettingsStore.setHapticStrength(context, it) },
+            showBackupRestoreOption = true,
+            onBackupRestored = onBackupRestored,
             onToggleMasterHaptics = { AppSettingsStore.setHapticsEnabled(context, it) },
             onToggleFlagHaptics = { AppSettingsStore.setFlagHapticsEnabled(context, it) },
             onToggleOledMode = { AppSettingsStore.setOledMode(context, it) },

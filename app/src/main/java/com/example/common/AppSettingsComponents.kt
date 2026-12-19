@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.RestartAlt
@@ -35,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -381,12 +385,20 @@ internal fun HideStatusBarSection(
 internal fun SoundAndMasterHapticsSection(
     isSoundEnabled: Boolean?,
     onToggleSound: ((Boolean) -> Unit)?,
+    soundVolume: Float = 1.0f,
+    onChangeSoundVolume: ((Float) -> Unit)? = null,
     isHapticsEnabled: Boolean,
     onToggleMasterHaptics: (Boolean) -> Unit,
+    hapticStrength: HapticStrength = HapticStrength.MEDIUM,
+    onSelectHapticStrength: ((HapticStrength) -> Unit)? = null,
+    effectiveOledMode: Boolean = false,
     titleColor: Color,
     subTextColor: Color,
     leadingDivider: Boolean
 ) {
+    val context = LocalContext.current
+    val previewSound = remember { SoundManager() }
+    val previewHaptic = remember { HapticManager(context) }
     var needsDivider = leadingDivider
     if (isSoundEnabled != null && onToggleSound != null) {
         if (needsDivider) {
@@ -402,6 +414,48 @@ internal fun SoundAndMasterHapticsSection(
             subTextColor = subTextColor,
             switchTestTag = "sound_enabled_switch"
         )
+
+        if (onChangeSoundVolume != null) {
+            val pct = (soundVolume * 100f).toInt().coerceIn(10, 100)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Sound Volume",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        color = if (isSoundEnabled) titleColor else titleColor.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = "$pct%",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSoundEnabled) subTextColor else subTextColor.copy(alpha = 0.5f),
+                        modifier = Modifier.testTag("sound_volume_value")
+                    )
+                }
+                Slider(
+                    value = soundVolume.coerceIn(0.1f, 1.0f),
+                    onValueChange = onChangeSoundVolume,
+                    onValueChangeFinished = {
+                        if (isSoundEnabled) previewSound.playClick()
+                    },
+                    valueRange = 0.1f..1.0f,
+                    enabled = isSoundEnabled,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("sound_volume_slider")
+                )
+            }
+        }
     }
 
     if (needsDivider) {
@@ -417,6 +471,80 @@ internal fun SoundAndMasterHapticsSection(
         subTextColor = subTextColor,
         switchTestTag = "master_haptics_switch"
     )
+
+    if (onSelectHapticStrength != null) {
+        val trackBg = if (effectiveOledMode) {
+            Color(0xFF1A1A1A)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Haptic Strength",
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.5.sp,
+                color = if (isHapticsEnabled) titleColor else titleColor.copy(alpha = 0.5f)
+            )
+            Surface(
+                color = trackBg,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, subTextColor.copy(alpha = 0.16f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("haptic_strength_selector")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    HapticStrength.entries.forEach { strength ->
+                        val isSelected = hapticStrength == strength
+                        Surface(
+                            color = if (isSelected && isHapticsEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else if (isSelected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                            } else {
+                                Color.Transparent
+                            },
+                            shape = RoundedCornerShape(9.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable(enabled = isHapticsEnabled) {
+                                    onSelectHapticStrength(strength)
+                                    previewHaptic.performFlagHaptic(strength)
+                                }
+                                .testTag("haptic_strength_${strength.name.lowercase()}")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = strength.label,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = when {
+                                        isSelected -> Color.White.copy(alpha = if (isHapticsEnabled) 1f else 0.7f)
+                                        isHapticsEnabled -> titleColor
+                                        else -> titleColor.copy(alpha = 0.45f)
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -1085,5 +1213,91 @@ internal fun ResetDailyStreaksSection(
                 .padding(top = 6.dp)
                 .testTag("streaks_reset_confirmation_text")
         )
+    }
+}
+
+@Composable
+internal fun BackupRestoreSection(
+    statusMessage: String?,
+    statusIsError: Boolean,
+    titleColor: Color,
+    subTextColor: Color,
+    onExportClick: () -> Unit,
+    onRestoreClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("backup_restore_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "Backup & Restore",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = "Save or restore your streaks, stats, and settings as a file",
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onExportClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("export_backup_button"),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudUpload,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .padding(end = 4.dp)
+                )
+                Text(
+                    text = "Export",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+            OutlinedButton(
+                onClick = onRestoreClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("restore_backup_button"),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .padding(end = 4.dp)
+                )
+                Text(
+                    text = "Restore",
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+        }
+        if (!statusMessage.isNullOrBlank()) {
+            Text(
+                text = statusMessage,
+                fontSize = 12.sp,
+                color = if (statusIsError) MaterialTheme.colorScheme.error else Color(0xFF16A34A),
+                modifier = Modifier.testTag("backup_status_message")
+            )
+        }
     }
 }

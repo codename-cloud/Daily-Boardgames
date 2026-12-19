@@ -103,6 +103,11 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         startNewGame()
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
+        _uiState.update { it.copy(stats = statsRepository.getStats(), dailyStreak = streak) }
+    }
+
     fun onScreenResumed() {
         val state = _uiState.value
         if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon) {
@@ -413,7 +418,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         }
         val isFoundationMove = next.foundations.sumOf { it.size } > currentState.game.foundations.sumOf { it.size }
         if (currentState.isSoundEnabled && !next.isWon) {
-            if (isFoundationMove) soundManager.playFlag() else soundManager.playCardSlide()
+            if (isFoundationMove) {
+                val movedFoundationSize = next.foundations.indices
+                    .firstOrNull { idx -> next.foundations[idx].size > currentState.game.foundations[idx].size }
+                    ?.let { idx -> next.foundations[idx].size }
+                    ?: 1
+                soundManager.playAscendingChime(movedFoundationSize - 1)
+            } else {
+                soundManager.playCardSlide()
+            }
         }
         if (currentState.isHapticsEnabled) {
             val completedFoundation = next.foundations.indices.any { idx ->
@@ -456,7 +469,13 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     handleWin(step)
                     break
                 } else {
-                    if (current.isSoundEnabled) soundManager.playFlag()
+                    if (current.isSoundEnabled) {
+                        val movedFoundationSize = step.foundations.indices
+                            .firstOrNull { idx -> step.foundations[idx].size > current.game.foundations[idx].size }
+                            ?.let { idx -> step.foundations[idx].size }
+                            ?: 1
+                        soundManager.playAscendingChime(movedFoundationSize - 1)
+                    }
                     _uiState.update { it.copy(game = step) }
                 }
             }

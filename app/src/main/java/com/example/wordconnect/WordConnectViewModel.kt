@@ -135,6 +135,11 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         persistCurrentBoardState()
@@ -259,7 +264,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         when (val result = WordConnectEngine.submitWord(state.game, normalized)) {
             is WordConnectSubmitResult.TargetWordFound -> {
                 val nextGame = result.nextState
-                if (state.isSoundEnabled && !nextGame.isWon) soundManager.playWordFound()
+                if (state.isSoundEnabled && !nextGame.isWon) {
+                    val step = (nextGame.foundWords.size - 1).coerceIn(0, 12)
+                    soundManager.playAscendingChime(step)
+                }
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
                 if (nextGame.isWon) {

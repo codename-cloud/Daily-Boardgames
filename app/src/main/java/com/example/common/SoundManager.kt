@@ -29,8 +29,21 @@ class SoundManager {
 
     fun playWordFound() = SharedAudioEngine.play(SoundClip.WORD_FOUND, SharedAudioEngine.wordFoundClip, minIntervalMs = 55L)
 
+    fun playAscendingChime(step: Int) {
+        val clamped = step.coerceIn(0, 12)
+        val clip = SoundClip.entries[SoundClip.CHIME_0.ordinal + clamped]
+        val samples = SharedAudioEngine.chimeClips[clamped]
+        SharedAudioEngine.play(clip, samples, minIntervalMs = 30L)
+    }
+
     fun playVictory(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope) {
         SharedAudioEngine.play(SoundClip.VICTORY, SharedAudioEngine.victoryClip, minIntervalMs = 0L)
+    }
+
+    companion object {
+        fun setMasterVolume(volume: Float) {
+            SharedAudioEngine.setMasterVolume(volume)
+        }
     }
 
     /**
@@ -51,7 +64,9 @@ class SoundManager {
         UNDO,
         ERROR,
         WORD_FOUND,
-        VICTORY
+        VICTORY,
+        CHIME_0, CHIME_1, CHIME_2, CHIME_3, CHIME_4, CHIME_5, CHIME_6,
+        CHIME_7, CHIME_8, CHIME_9, CHIME_10, CHIME_11, CHIME_12
     }
 
     private object SharedAudioEngine {
@@ -76,6 +91,13 @@ class SoundManager {
         private val cachedTracks = mutableMapOf<SoundClip, AudioTrack>()
         private var activeClip: SoundClip? = null
 
+        @Volatile
+        private var masterVolume: Float = 1.0f
+
+        fun setMasterVolume(volume: Float) {
+            masterVolume = volume.coerceIn(0.05f, 1.0f)
+        }
+
         val clickClip: ShortArray by lazy { synthesizeTapClip() }
         val flagClip: ShortArray by lazy { synthesizeFlagClip() }
         val chordClip: ShortArray by lazy { synthesizeChordClip() }
@@ -86,6 +108,14 @@ class SoundManager {
         val errorClip: ShortArray by lazy { synthesizeErrorClip() }
         val wordFoundClip: ShortArray by lazy { synthesizeWordFoundClip() }
         val victoryClip: ShortArray by lazy { synthesizeVictoryClip() }
+        val chimeClips: Array<ShortArray> by lazy {
+            // Warm C-major/extended ascending scale (13 steps: C5..G6)
+            val freqs = doubleArrayOf(
+                523.25, 554.37, 587.33, 622.25, 659.25, 698.46, 739.99,
+                783.99, 830.61, 880.00, 932.33, 987.77, 1046.50
+            )
+            Array(freqs.size) { idx -> synthesizeChimeClip(freqs[idx]) }
+        }
 
         fun play(clip: SoundClip, samples: ShortArray, minIntervalMs: Long) {
             if (samples.isEmpty()) return
@@ -163,6 +193,7 @@ class SoundManager {
                         if (existing.reloadStaticData() != AudioTrack.SUCCESS) {
                             throw IllegalStateException("AudioTrack reloadStaticData failed")
                         }
+                        existing.setVolume(masterVolume)
                         existing.play()
                         activeClip = clip
                         return
@@ -175,6 +206,7 @@ class SoundManager {
                 }
 
                 val created = createStaticTrack(samples)
+                created.setVolume(masterVolume)
                 created.play()
                 cachedTracks[clip] = created
                 activeClip = clip
@@ -397,6 +429,18 @@ class SoundManager {
                 }
                 val norm = (sum * 0.26 * fadeEdges(i, count, fadeSamples = 120)).coerceIn(-0.95, 0.95)
                 (norm * Short.MAX_VALUE).toInt().toShort()
+            }
+        }
+
+        private fun synthesizeChimeClip(baseFreq: Double): ShortArray {
+            val durationSec = 0.085
+            val count = (SAMPLE_RATE * durationSec).toInt()
+            return ShortArray(count) { i ->
+                val t = i.toDouble() / SAMPLE_RATE
+                val env = exp(-t * 42.0) * (1.0 - exp(-t * 320.0)) * fadeEdges(i, count, fadeSamples = 36)
+                val tone = 0.78 * sin(2.0 * PI * baseFreq * t) + 0.22 * sin(2.0 * PI * baseFreq * 2.0 * t)
+                (tone * env * 0.34 * Short.MAX_VALUE).toInt()
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
 

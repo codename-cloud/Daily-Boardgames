@@ -380,6 +380,16 @@ private fun HomeDestinationContent(
     StartScreen(
         games = menuEntries,
         onSelectGame = onSelectGame,
-        isSplashVisible = isSplashVisible
+        isSplashVisible = isSplashVisible,
+        onBackupRestored = {
+            minesweeperViewModel.reloadStatsAndStreak()
+            solitaireViewModel.reloadStatsAndStreak()
+            freeCellViewModel.reloadStatsAndStreak()
+            spiderViewModel.reloadStatsAndStreak()
+            sudokuViewModel.reloadStatsAndStreak()
+            wordGuessViewModel.reloadStatsAndStreak()
+            wordConnectViewModel.reloadStatsAndStreak()
+            nonogramViewModel.reloadStatsAndStreak()
+        }
     )
 }

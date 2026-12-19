@@ -90,12 +90,12 @@ enum class GameBoardTheme(
         darkMajorBorder = Color(0xFFA8937A),
         darkSolidAccent = Color(0xFFB45309),
         darkInkAccent = Color(0xFFF59E0B),
-        oledSurfaceBg = Color(0xFF120E0B),
-        oledSurfaceAltBg = Color(0xFF1B1510),
-        oledPeerBg = Color(0xFF261E17),
-        oledCoveredBg = Color(0xFF2D241C),
-        oledBorder = Color(0xFF46392E),
-        oledMajorBorder = Color(0xFF8C7963)
+        oledSurfaceBg = Color(0xFF1F1711),
+        oledSurfaceAltBg = Color(0xFF2B2017),
+        oledPeerBg = Color(0xFF3A2B1F),
+        oledCoveredBg = Color(0xFF473526),
+        oledBorder = Color(0xFF69503B),
+        oledMajorBorder = Color(0xFFB39574)
     ),
     SAGE(
         label = "Sage Meadow",
@@ -121,12 +121,12 @@ enum class GameBoardTheme(
         darkMajorBorder = Color(0xFF72A68E),
         darkSolidAccent = Color(0xFF059669),
         darkInkAccent = Color(0xFF34D399),
-        oledSurfaceBg = Color(0xFF09140F),
-        oledSurfaceAltBg = Color(0xFF0F2018),
-        oledPeerBg = Color(0xFF152C22),
-        oledCoveredBg = Color(0xFF1B3529),
-        oledBorder = Color(0xFF294D3E),
-        oledMajorBorder = Color(0xFF5D8F78)
+        oledSurfaceBg = Color(0xFF10281E),
+        oledSurfaceAltBg = Color(0xFF173629),
+        oledPeerBg = Color(0xFF204736),
+        oledCoveredBg = Color(0xFF275440),
+        oledBorder = Color(0xFF3B735A),
+        oledMajorBorder = Color(0xFF75B096)
     ),
     OCEAN(
         label = "Ocean Breeze",
@@ -152,12 +152,12 @@ enum class GameBoardTheme(
         darkMajorBorder = Color(0xFF72A3BF),
         darkSolidAccent = Color(0xFF0284C7),
         darkInkAccent = Color(0xFF38BDF8),
-        oledSurfaceBg = Color(0xFF07131A),
-        oledSurfaceAltBg = Color(0xFF0D1E28),
-        oledPeerBg = Color(0xFF132A38),
-        oledCoveredBg = Color(0xFF193342),
-        oledBorder = Color(0xFF274A5E),
-        oledMajorBorder = Color(0xFF5E8CA6)
+        oledSurfaceBg = Color(0xFF0E2533),
+        oledSurfaceAltBg = Color(0xFF143245),
+        oledPeerBg = Color(0xFF1C435B),
+        oledCoveredBg = Color(0xFF224F6B),
+        oledBorder = Color(0xFF336A8C),
+        oledMajorBorder = Color(0xFF70A8C9)
     ),
     INDIGO(
         label = "Midnight Indigo",
@@ -183,12 +183,12 @@ enum class GameBoardTheme(
         darkMajorBorder = Color(0xFF8C96D6),
         darkSolidAccent = Color(0xFF4F46E5),
         darkInkAccent = Color(0xFF818CF8),
-        oledSurfaceBg = Color(0xFF0B0D1B),
-        oledSurfaceAltBg = Color(0xFF12152A),
-        oledPeerBg = Color(0xFF191E3A),
-        oledCoveredBg = Color(0xFF202544),
-        oledBorder = Color(0xFF343B66),
-        oledMajorBorder = Color(0xFF707BB8)
+        oledSurfaceBg = Color(0xFF161A36),
+        oledSurfaceAltBg = Color(0xFF1E2347),
+        oledPeerBg = Color(0xFF2A315E),
+        oledCoveredBg = Color(0xFF32396B),
+        oledBorder = Color(0xFF4A5491),
+        oledMajorBorder = Color(0xFF8792D1)
     ),
     ROSEWOOD(
         label = "Velvet Berry",
@@ -214,12 +214,12 @@ enum class GameBoardTheme(
         darkMajorBorder = Color(0xFFBA7C95),
         darkSolidAccent = Color(0xFFBE123C),
         darkInkAccent = Color(0xFFFB7185),
-        oledSurfaceBg = Color(0xFF14090E),
-        oledSurfaceAltBg = Color(0xFF1E0F16),
-        oledPeerBg = Color(0xFF2B1520),
-        oledCoveredBg = Color(0xFF321A26),
-        oledBorder = Color(0xFF4D2A3B),
-        oledMajorBorder = Color(0xFF996279)
+        oledSurfaceBg = Color(0xFF26121C),
+        oledSurfaceAltBg = Color(0xFF331825),
+        oledPeerBg = Color(0xFF452233),
+        oledCoveredBg = Color(0xFF52283C),
+        oledBorder = Color(0xFF733C56),
+        oledMajorBorder = Color(0xFFBD7B98)
     )
 }
 
@@ -251,14 +251,14 @@ fun rememberGameBoardThemeColors(
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
     val screenBg = when {
-        effectiveOled -> Color.Black
-        isDark -> theme.darkScreenBg
+        effectiveOled && theme == GameBoardTheme.DEFAULT -> Color.Black
+        effectiveOled || isDark -> theme.darkScreenBg
         else -> theme.lightScreenBg
     }
     val hudBg = when {
         effectiveOled -> Color.Black
-        isDark -> theme.darkHudBg
-        else -> theme.lightHudBg
+        isDark -> Color(0xFF1E293B)
+        else -> Color(0xFFF1F5F9)
     }
     val surfaceBg = when {
         effectiveOled -> theme.oledSurfaceBg

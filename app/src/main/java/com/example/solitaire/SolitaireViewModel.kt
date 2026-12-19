@@ -116,6 +116,11 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         autoCompleteJob?.cancel()
@@ -434,7 +439,13 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
         if (currentState.isSoundEnabled && !next.isWon) {
             when {
-                next.foundationCardCount > currentState.game.foundationCardCount -> soundManager.playFlag()
+                next.foundationCardCount > currentState.game.foundationCardCount -> {
+                    val movedFoundationSize = next.foundations.indices
+                        .firstOrNull { idx -> next.foundations[idx].size > currentState.game.foundations[idx].size }
+                        ?.let { idx -> next.foundations[idx].size }
+                        ?: 1
+                    soundManager.playAscendingChime(movedFoundationSize - 1)
+                }
                 isCardPlace -> soundManager.playCardSlide()
                 else -> soundManager.playCardSlide()
             }

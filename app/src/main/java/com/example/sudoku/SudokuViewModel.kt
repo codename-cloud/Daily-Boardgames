@@ -212,6 +212,11 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.SUDOKU)
+        _uiState.update { it.copy(stats = loadAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         persistCurrentBoardState()

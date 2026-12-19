@@ -114,6 +114,11 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun reloadStatsAndStreak() {
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
+        _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         persistCurrentBoardState()
@@ -365,9 +370,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         val completedSuitRun = next.completedSuits.size > currentState.game.completedSuits.size
-        if (currentState.isSoundEnabled) {
+        if (currentState.isSoundEnabled && !next.isWon) {
             when {
-                completedSuitRun -> soundManager.playWordFound()
+                completedSuitRun -> soundManager.playAscendingChime((next.completedSuits.size - 1).coerceIn(0, 6) * 2)
                 isCardPlace -> soundManager.playCardSlide()
                 else -> soundManager.playCardSlide()
             }

@@ -1,6 +1,8 @@
 package com.example.common
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,6 +57,12 @@ fun SettingsDialog(
     onDismiss: () -> Unit,
     isSoundEnabled: Boolean? = null,
     onToggleSound: ((Boolean) -> Unit)? = null,
+    soundVolume: Float = 1.0f,
+    onChangeSoundVolume: ((Float) -> Unit)? = null,
+    hapticStrength: HapticStrength = HapticStrength.MEDIUM,
+    onSelectHapticStrength: ((HapticStrength) -> Unit)? = null,
+    showBackupRestoreOption: Boolean = false,
+    onBackupRestored: (() -> Unit)? = null,
     showThemeSection: Boolean = false,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onSelectThemeMode: ((ThemeMode) -> Unit)? = null,
@@ -112,8 +120,33 @@ fun SettingsDialog(
     var showInternalUpdateDialog by remember { mutableStateOf(false) }
     var showResetStreaksConfirm by remember { mutableStateOf(false) }
     var streaksJustReset by remember { mutableStateOf(false) }
+    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
+    var backupStatusIsError by remember { mutableStateOf(false) }
+    var pendingRestoreConfirm by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf(AppSettingsPage.LANDING) }
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = BackupRestoreManager.exportToUri(context, uri)
+            backupStatusMessage = result.message
+            backupStatusIsError = !result.success
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val result = BackupRestoreManager.importFromUri(context, uri)
+            backupStatusMessage = result.message
+            backupStatusIsError = !result.success
+            if (result.success) {
+                onBackupRestored?.invoke()
+            }
+        }
+    }
 
     if (useCategorizedAppLanding && currentPage != AppSettingsPage.LANDING) {
         BackHandler {
@@ -202,7 +235,7 @@ fun SettingsDialog(
 
                                 AppSettingsFolderCard(
                                     title = "Home and Games",
-                                    subtitle = "Restart, screen, status bar, order & streaks",
+                                    subtitle = "Restart, screen, order, backup & streaks",
                                     icon = Icons.Default.SportsEsports,
                                     iconTint = MaterialTheme.colorScheme.tertiary,
                                     containerColor = folderCardColor,
@@ -276,8 +309,13 @@ fun SettingsDialog(
                                 SoundAndMasterHapticsSection(
                                     isSoundEnabled = isSoundEnabled,
                                     onToggleSound = onToggleSound,
+                                    soundVolume = soundVolume,
+                                    onChangeSoundVolume = onChangeSoundVolume,
                                     isHapticsEnabled = isHapticsEnabled,
                                     onToggleMasterHaptics = onToggleMasterHaptics,
+                                    hapticStrength = hapticStrength,
+                                    onSelectHapticStrength = onSelectHapticStrength,
+                                    effectiveOledMode = effectiveOledMode,
                                     titleColor = titleColor,
                                     subTextColor = subTextColor,
                                     leadingDivider = hasPrevious
@@ -372,6 +410,25 @@ fun SettingsDialog(
                                     effectiveOledMode = effectiveOledMode,
                                     titleColor = titleColor,
                                     subTextColor = subTextColor
+                                )
+                                hasPrevious = true
+                            }
+
+                            if (showBackupRestoreOption) {
+                                if (hasPrevious) {
+                                    SettingsOptionDivider()
+                                }
+                                BackupRestoreSection(
+                                    statusMessage = backupStatusMessage,
+                                    statusIsError = backupStatusIsError,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor,
+                                    onExportClick = {
+                                        exportBackupLauncher.launch(BackupRestoreManager.suggestedFileName())
+                                    },
+                                    onRestoreClick = {
+                                        pendingRestoreConfirm = true
+                                    }
                                 )
                                 hasPrevious = true
                             }
@@ -549,8 +606,13 @@ fun SettingsDialog(
                         SoundAndMasterHapticsSection(
                             isSoundEnabled = isSoundEnabled,
                             onToggleSound = onToggleSound,
+                            soundVolume = soundVolume,
+                            onChangeSoundVolume = onChangeSoundVolume,
                             isHapticsEnabled = isHapticsEnabled,
                             onToggleMasterHaptics = onToggleMasterHaptics,
+                            hapticStrength = hapticStrength,
+                            onSelectHapticStrength = onSelectHapticStrength,
+                            effectiveOledMode = effectiveOledMode,
                             titleColor = titleColor,
                             subTextColor = subTextColor,
                             leadingDivider = hasPreviousSection
@@ -719,6 +781,46 @@ fun SettingsDialog(
                     modifier = Modifier.testTag("confirm_reset_daily_streaks_button")
                 ) {
                     Text("Reset", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (pendingRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { pendingRestoreConfirm = false },
+            containerColor = dialogContainer,
+            title = {
+                Text(
+                    text = "Restore From Backup?",
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
+                )
+            },
+            text = {
+                Text(
+                    text = "This will replace your current settings, daily streaks, and game statistics with the contents of the backup file.",
+                    fontSize = 14.sp,
+                    color = subTextColor
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingRestoreConfirm = false },
+                    modifier = Modifier.testTag("cancel_restore_backup_button")
+                ) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingRestoreConfirm = false
+                        importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
+                    modifier = Modifier.testTag("confirm_restore_backup_button")
+                ) {
+                    Text("Choose File", fontWeight = FontWeight.Bold)
                 }
             }
         )

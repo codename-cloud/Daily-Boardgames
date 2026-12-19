@@ -243,6 +243,7 @@ fun WordConnectScreen(
                 title = "Word Connect",
                 leftCounterValue = uiState.game.wordsRemaining,
                 leftCounterTag = "wordconnect_remaining_counter",
+                leftCounterLabel = "WORDS",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

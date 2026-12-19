@@ -230,6 +230,7 @@ fun ArcadeGameHUD(
     onTogglePause: (() -> Unit)? = null,
     showTimer: Boolean = true,
     showLeftCounter: Boolean = true,
+    leftCounterLabel: String = "LEFT",
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowLeftContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowCenterContent: (@Composable BoxScope.() -> Unit)? = null,
@@ -340,7 +341,10 @@ fun ArcadeGameHUD(
                     if (showLeftCounter) {
                         DigitalCounter(
                             value = leftCounterValue,
-                            testTag = leftCounterTag
+                            testTag = leftCounterTag,
+                            label = leftCounterLabel,
+                            isOledMode = isOledMode,
+                            compact = true
                         )
                     }
 
@@ -353,7 +357,11 @@ fun ArcadeGameHUD(
                     if (showTimer) {
                         DigitalCounter(
                             value = timerSeconds,
-                            testTag = "counter_timer"
+                            testTag = "counter_timer",
+                            label = "TIME",
+                            isTimeFormat = true,
+                            isOledMode = isOledMode,
+                            compact = true
                         )
                     }
                 }
@@ -483,7 +491,7 @@ fun ArcadeGameHUD(
             val hasStructuredSubRow =
                 subRowLeftContent != null || subRowCenterContent != null || subRowRightContent != null
             if (hasCountersRow) {
-                // Signature Minesweeper LED counters + GameResetButton
+                // Modern pill counters + GameResetButton
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -493,6 +501,8 @@ fun ArcadeGameHUD(
                         DigitalCounter(
                             value = leftCounterValue,
                             testTag = leftCounterTag,
+                            label = leftCounterLabel,
+                            isOledMode = isOledMode,
                             modifier = Modifier.align(Alignment.CenterStart)
                         )
                     }
@@ -508,6 +518,9 @@ fun ArcadeGameHUD(
                         DigitalCounter(
                             value = timerSeconds,
                             testTag = "counter_timer",
+                            label = "TIME",
+                            isTimeFormat = true,
+                            isOledMode = isOledMode,
                             modifier = Modifier.align(Alignment.CenterEnd)
                         )
                     }

@@ -179,6 +179,7 @@ fun SolitaireScreen(
                 title = "Solitaire",
                 leftCounterValue = game.moves,
                 leftCounterTag = "solitaire_moves_counter",
+                leftCounterLabel = "MOVES",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

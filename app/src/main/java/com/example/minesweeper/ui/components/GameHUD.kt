@@ -188,7 +188,11 @@ fun GameHUD(
                 ) {
                     DigitalCounter(
                         value = remainingMines,
-                        testTag = "counter_mines"
+                        testTag = "counter_mines",
+                        label = "MINES",
+                        isWarning = remainingMines < 0,
+                        isOledMode = isOledMode,
+                        compact = true
                     )
                     GameResetButton(
                         status = status,
@@ -198,7 +202,11 @@ fun GameHUD(
                     if (showTimer) {
                         DigitalCounter(
                             value = timerSeconds,
-                            testTag = "counter_timer"
+                            testTag = "counter_timer",
+                            label = "TIME",
+                            isTimeFormat = true,
+                            isOledMode = isOledMode,
+                            compact = true
                         )
                     }
                 }
@@ -349,6 +357,9 @@ fun GameHUD(
                 DigitalCounter(
                     value = remainingMines,
                     testTag = "counter_mines",
+                    label = "MINES",
+                    isWarning = remainingMines < 0,
+                    isOledMode = isOledMode,
                     modifier = Modifier.align(Alignment.CenterStart)
                 )
 
@@ -363,6 +374,9 @@ fun GameHUD(
                     DigitalCounter(
                         value = timerSeconds,
                         testTag = "counter_timer",
+                        label = "TIME",
+                        isTimeFormat = true,
+                        isOledMode = isOledMode,
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }

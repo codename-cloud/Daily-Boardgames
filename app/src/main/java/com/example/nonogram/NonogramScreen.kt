@@ -173,6 +173,7 @@ fun NonogramScreen(
                 title = "Nonogram",
                 leftCounterValue = uiState.remainingCellsToFill,
                 leftCounterTag = "nonogram_remaining_counter",
+                leftCounterLabel = "SQUARES",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

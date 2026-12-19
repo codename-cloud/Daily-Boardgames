@@ -236,6 +236,7 @@ fun WordGuessScreen(
                 title = "Word Guess",
                 leftCounterValue = uiState.game.guessesRemaining,
                 leftCounterTag = "wordguess_remaining_counter",
+                leftCounterLabel = "GUESSES",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

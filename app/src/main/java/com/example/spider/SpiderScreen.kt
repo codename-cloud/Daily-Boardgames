@@ -188,6 +188,7 @@ fun SpiderScreen(
                 title = "Spider Solitaire",
                 leftCounterValue = game.moves,
                 leftCounterTag = "spider_moves_counter",
+                leftCounterLabel = "MOVES",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

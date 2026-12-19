@@ -173,6 +173,7 @@ fun FreeCellScreen(
                 title = "FreeCell",
                 leftCounterValue = game.moves,
                 leftCounterTag = "freecell_moves_counter",
+                leftCounterLabel = "MOVES",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

@@ -173,6 +173,7 @@ fun SudokuScreen(
                 title = "Sudoku",
                 leftCounterValue = uiState.remainingEmptyCells,
                 leftCounterTag = "sudoku_remaining_counter",
+                leftCounterLabel = "CELLS",
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,

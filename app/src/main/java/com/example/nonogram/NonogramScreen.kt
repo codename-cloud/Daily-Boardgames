@@ -653,42 +653,6 @@ fun NonogramScreen(
 
                     SettingsOptionDivider()
 
-                    SettingsSwitchRow(
-                        title = "Check Mistakes",
-                        subtitle = "Highlight wrong fills (3 mistakes clear board)",
-                        checked = uiState.checkMistakes,
-                        onCheckedChange = { viewModel.setCheckMistakes(it) },
-                        titleColor = colors.primaryText,
-                        subTextColor = colors.secondaryText,
-                        switchTestTag = "nonogram_check_mistakes_switch"
-                    )
-
-                    SettingsOptionDivider()
-
-                    SettingsSwitchRow(
-                        title = "Auto-Cross Completed Lines",
-                        subtitle = "Fill ✕ on empty cells once a line is solved",
-                        checked = uiState.autoCrossLines,
-                        onCheckedChange = { viewModel.setAutoCrossLines(it) },
-                        titleColor = colors.primaryText,
-                        subTextColor = colors.secondaryText,
-                        switchTestTag = "nonogram_auto_cross_switch"
-                    )
-
-                    SettingsOptionDivider()
-
-                    SettingsSwitchRow(
-                        title = "Drag to Fill",
-                        subtitle = "Swipe across squares to mark multiple cells in one stroke",
-                        checked = uiState.dragToFill,
-                        onCheckedChange = { viewModel.setDragToFill(it) },
-                        titleColor = colors.primaryText,
-                        subTextColor = colors.secondaryText,
-                        switchTestTag = "nonogram_drag_to_fill_switch"
-                    )
-
-                    SettingsOptionDivider()
-
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -725,6 +689,42 @@ fun NonogramScreen(
                             }
                         }
                     }
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Check Mistakes",
+                        subtitle = "Highlight wrong fills (3 mistakes clear board)",
+                        checked = uiState.checkMistakes,
+                        onCheckedChange = { viewModel.setCheckMistakes(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_check_mistakes_switch"
+                    )
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Auto-Cross Completed Lines",
+                        subtitle = "Fill ✕ on empty cells once a line is solved",
+                        checked = uiState.autoCrossLines,
+                        onCheckedChange = { viewModel.setAutoCrossLines(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_auto_cross_switch"
+                    )
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = "Drag to Fill",
+                        subtitle = "Swipe across squares to mark multiple cells in one stroke",
+                        checked = uiState.dragToFill,
+                        onCheckedChange = { viewModel.setDragToFill(it) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "nonogram_drag_to_fill_switch"
+                    )
 
                     SettingsOptionDivider()
 

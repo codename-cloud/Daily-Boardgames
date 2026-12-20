@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -540,9 +543,9 @@ fun GitHubUpdateDialog(
                                         )
                                     }
 
-                                    Row(
+                                    Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
@@ -552,18 +555,26 @@ fun GitHubUpdateDialog(
                                                 }
                                             },
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
                                                 .testTag("open_github_update_button"),
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                                                 contentDescription = null,
                                                 modifier = Modifier
-                                                    .padding(end = 4.dp)
-                                                    .size(14.dp)
+                                                    .padding(end = 6.dp)
+                                                    .size(16.dp)
                                             )
-                                            Text("Browser", maxLines = 1)
+                                            Text(
+                                                text = "Download APK in Browser",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
                                         }
                                         OutlinedButton(
                                             onClick = {
@@ -573,11 +584,26 @@ fun GitHubUpdateDialog(
                                                 }
                                             },
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
                                                 .testTag("view_github_release_button"),
-                                            shape = RoundedCornerShape(8.dp)
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                                         ) {
-                                            Text("Release Notes", maxLines = 1)
+                                            Icon(
+                                                imageVector = Icons.Default.Description,
+                                                contentDescription = null,
+                                                modifier = Modifier
+                                                    .padding(end = 6.dp)
+                                                    .size(16.dp)
+                                            )
+                                            Text(
+                                                text = "View Release Notes on GitHub",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
                                         }
                                     }
                                 } else {

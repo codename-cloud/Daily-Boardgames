@@ -114,7 +114,11 @@ class SoundManager {
                 523.25, 554.37, 587.33, 622.25, 659.25, 698.46, 739.99,
                 783.99, 830.61, 880.00, 932.33, 987.77, 1046.50
             )
-            Array(freqs.size) { idx -> synthesizeChimeClip(freqs[idx]) }
+            Array(freqs.size) { idx ->
+                // Gently taper gain as pitch rises so bright upper chimes stay balanced with lower taps.
+                val pitchTaper = 1.0 - 0.22 * (idx.toDouble() / (freqs.size - 1))
+                synthesizeChimeClip(freqs[idx], gain = 0.23 * pitchTaper)
+            }
         }
 
         fun play(clip: SoundClip, samples: ShortArray, minIntervalMs: Long) {
@@ -265,7 +269,7 @@ class SoundManager {
                 val t = i.toDouble() / SAMPLE_RATE
                 val env = exp(-t * 145.0) * fadeEdges(i, count, fadeSamples = 28)
                 val tone = 0.72 * sin(2.0 * PI * 520.0 * t) + 0.28 * sin(2.0 * PI * 1040.0 * t)
-                (tone * env * 0.34 * Short.MAX_VALUE).toInt()
+                (tone * env * 0.36 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -281,7 +285,7 @@ class SoundManager {
                 phase += 2.0 * PI * freq / SAMPLE_RATE
                 val env = exp(-t * 72.0) * fadeEdges(i, count, fadeSamples = 36)
                 val wave = 0.78 * sin(phase) + 0.22 * sin(phase * 2.0)
-                (wave * env * 0.34 * Short.MAX_VALUE).toInt()
+                (wave * env * 0.25 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -296,7 +300,7 @@ class SoundManager {
                 val sample = (0.55 * sin(2.0 * PI * 523.25 * t) * env1 +
                     0.55 * sin(2.0 * PI * 659.25 * t) * env2) *
                     fadeEdges(i, count, fadeSamples = 40)
-                (sample * 0.32 * Short.MAX_VALUE).toInt()
+                (sample * 0.24 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -318,7 +322,7 @@ class SoundManager {
                 val swishEnv = sin(PI * progress) * exp(-t * 28.0)
                 val thump = 0.25 * sin(2.0 * PI * 230.0 * t) * exp(-t * 95.0)
                 val sample = (0.78 * band * swishEnv + thump) * fadeEdges(i, count, fadeSamples = 32)
-                (sample * 0.38 * Short.MAX_VALUE).toInt()
+                (sample * 0.54 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -330,7 +334,7 @@ class SoundManager {
                 val t = i.toDouble() / SAMPLE_RATE
                 val env = exp(-t * 195.0) * fadeEdges(i, count, fadeSamples = 20)
                 val tone = 0.65 * sin(2.0 * PI * 980.0 * t) + 0.35 * sin(2.0 * PI * 1480.0 * t)
-                (tone * env * 0.24 * Short.MAX_VALUE).toInt()
+                (tone * env * 0.38 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -346,7 +350,7 @@ class SoundManager {
                 phase += 2.0 * PI * freq / SAMPLE_RATE
                 val env = exp(-t * 88.0) * fadeEdges(i, count, fadeSamples = 28)
                 val wave = 0.85 * sin(phase) + 0.15 * sin(phase * 2.0)
-                (wave * env * 0.28 * Short.MAX_VALUE).toInt()
+                (wave * env * 0.26 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -361,7 +365,7 @@ class SoundManager {
                 val tone1 = (0.72 * sin(2.0 * PI * 246.94 * t) + 0.28 * sin(2.0 * PI * 493.88 * t)) * pulse1
                 val tone2 = (0.72 * sin(2.0 * PI * 196.00 * t) + 0.28 * sin(2.0 * PI * 392.00 * t)) * pulse2
                 val sample = (tone1 + tone2) * fadeEdges(i, count, fadeSamples = 44)
-                (sample * 0.28 * Short.MAX_VALUE).toInt()
+                (sample * 0.21 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -378,7 +382,7 @@ class SoundManager {
                 } else 0.0
                 val n1 = (0.78 * sin(2.0 * PI * 783.99 * t) + 0.22 * sin(2.0 * PI * 1567.98 * t)) * env1
                 val n2 = (0.78 * sin(2.0 * PI * 1046.50 * t) + 0.22 * sin(2.0 * PI * 2093.00 * t)) * env2
-                val sample = (n1 + n2) * 0.28 * fadeEdges(i, count, fadeSamples = 48)
+                val sample = (n1 + n2) * 0.19 * fadeEdges(i, count, fadeSamples = 48)
                 (sample * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
@@ -402,7 +406,7 @@ class SoundManager {
                 val noiseEnv = exp(-t * 13.0)
                 val wave = (0.65 * sin(phase) * thumpEnv + 0.55 * filteredNoise * noiseEnv) *
                     fadeEdges(i, count, fadeSamples = 64)
-                (wave * 0.42 * Short.MAX_VALUE).toInt()
+                (wave * 0.28 * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }
@@ -427,19 +431,19 @@ class SoundManager {
                         sum += env * (0.78 * sin(2.0 * PI * freq * dt) + 0.22 * sin(2.0 * PI * freq * 2.0 * dt))
                     }
                 }
-                val norm = (sum * 0.26 * fadeEdges(i, count, fadeSamples = 120)).coerceIn(-0.95, 0.95)
+                val norm = (sum * 0.17 * fadeEdges(i, count, fadeSamples = 120)).coerceIn(-0.95, 0.95)
                 (norm * Short.MAX_VALUE).toInt().toShort()
             }
         }
 
-        private fun synthesizeChimeClip(baseFreq: Double): ShortArray {
+        private fun synthesizeChimeClip(baseFreq: Double, gain: Double): ShortArray {
             val durationSec = 0.085
             val count = (SAMPLE_RATE * durationSec).toInt()
             return ShortArray(count) { i ->
                 val t = i.toDouble() / SAMPLE_RATE
                 val env = exp(-t * 42.0) * (1.0 - exp(-t * 320.0)) * fadeEdges(i, count, fadeSamples = 36)
                 val tone = 0.78 * sin(2.0 * PI * baseFreq * t) + 0.22 * sin(2.0 * PI * baseFreq * 2.0 * t)
-                (tone * env * 0.34 * Short.MAX_VALUE).toInt()
+                (tone * env * gain * Short.MAX_VALUE).toInt()
                     .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
         }

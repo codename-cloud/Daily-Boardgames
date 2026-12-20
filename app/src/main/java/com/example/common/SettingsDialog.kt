@@ -453,6 +453,22 @@ fun SettingsDialog(
                         hasPreviousSection = true
                     }
 
+                    if (onToggleSingleTapAutoMove != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = "Single-Tap Auto-Move",
+                            subtitle = "Instantly move cards to foundations or tableau with a single tap",
+                            checked = singleTapAutoMove,
+                            onCheckedChange = onToggleSingleTapAutoMove,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "single_tap_auto_move_switch"
+                        )
+                    }
+
                     if (showFlagHapticsSection) {
                         if (hasPreviousSection) {
                             SettingsOptionDivider()
@@ -468,22 +484,6 @@ fun SettingsDialog(
                             titleColor = titleColor,
                             subTextColor = subTextColor,
                             switchTestTag = "flag_haptics_switch"
-                        )
-                    }
-
-                    if (isTimerEnabled != null && onToggleTimer != null) {
-                        if (hasPreviousSection) {
-                            SettingsOptionDivider()
-                        }
-                        hasPreviousSection = true
-                        SettingsSwitchRow(
-                            title = "Show Timer",
-                            subtitle = null,
-                            checked = isTimerEnabled,
-                            onCheckedChange = onToggleTimer,
-                            titleColor = titleColor,
-                            subTextColor = subTextColor,
-                            switchTestTag = "game_timer_switch"
                         )
                     }
 
@@ -503,19 +503,19 @@ fun SettingsDialog(
                         )
                     }
 
-                    if (onToggleSingleTapAutoMove != null) {
+                    if (isTimerEnabled != null && onToggleTimer != null) {
                         if (hasPreviousSection) {
                             SettingsOptionDivider()
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Single-Tap Auto-Move",
-                            subtitle = "Instantly move cards to foundations or tableau with a single tap",
-                            checked = singleTapAutoMove,
-                            onCheckedChange = onToggleSingleTapAutoMove,
+                            title = "Show Timer",
+                            subtitle = null,
+                            checked = isTimerEnabled,
+                            onCheckedChange = onToggleTimer,
                             titleColor = titleColor,
                             subTextColor = subTextColor,
-                            switchTestTag = "single_tap_auto_move_switch"
+                            switchTestTag = "game_timer_switch"
                         )
                     }
 

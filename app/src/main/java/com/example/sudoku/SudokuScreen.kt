@@ -93,9 +93,11 @@ import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -105,6 +107,7 @@ import com.example.ui.theme.OutfitFontFamily
 fun SudokuScreen(
     viewModel: SudokuViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -588,12 +591,14 @@ fun SudokuScreen(
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SUDOKU)
+        val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
         ArcadeVictoryDialog(
             title = "Sudoku Solved!",
             subtitle = if (showTimer) {
-                "Completed ${uiState.difficulty.label} in ${uiState.timerSeconds}s with ${uiState.mistakes} mistakes."
+                "Completed ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)} with ${uiState.mistakes} $mistakeWord."
             } else {
-                "Completed ${uiState.difficulty.label} with ${uiState.mistakes} mistakes."
+                "Completed ${uiState.difficulty.label} with ${uiState.mistakes} $mistakeWord."
             },
             isNewBest = showTimer && uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
@@ -602,7 +607,14 @@ fun SudokuScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -1030,7 +1042,7 @@ private fun SudokuStatsDialog(
                         SudokuStatRow("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
                         SudokuStatRow("Games Solved", current.won.toString(), colors.secondaryText, colors.primaryText)
                         SudokuStatRow("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        SudokuStatRow("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
                         SudokuStatRow("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
                         SudokuStatRow("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }

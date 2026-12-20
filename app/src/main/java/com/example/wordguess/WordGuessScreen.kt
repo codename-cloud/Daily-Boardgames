@@ -100,9 +100,11 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -116,6 +118,7 @@ private val PresentTileColor = Color(0xFFCA8A04)
 fun WordGuessScreen(
     viewModel: WordGuessViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -314,22 +317,6 @@ fun WordGuessScreen(
                         )
                     }
                 },
-                subRowCenterContent = if (uiState.game.isHurdleMode) {
-                    {
-                        val hudNeutralInactive = if (isDark || uiState.isOledMode) Color(0xFF334155) else Color(0xFFE2E8F0)
-                        HurdleRoundProgressPills(
-                            currentRound = uiState.game.hurdleRound,
-                            isRoundCleared = uiState.game.isHurdleRoundCleared,
-                            isWon = uiState.game.isWon,
-                            isLost = uiState.game.isLost,
-                            activeAccentColor = Color(0xFFE11D48),
-                            inactiveColor = hudNeutralInactive,
-                            modifier = Modifier.testTag("wordguess_hurdle_progress")
-                        )
-                    }
-                } else {
-                    null
-                },
                 subRowRightContent = { _ ->
                     Text(
                         text = activeGuessDisplay,
@@ -516,17 +503,18 @@ fun WordGuessScreen(
             val finalTries = (guesses - (WordGuessEngine.HURDLE_ROUNDS - 1)).coerceIn(1, 2)
             val tryWord = if (finalTries == 1) "try" else "tries"
             if (showTimer) {
-                "All 5 words solved in ${uiState.timerSeconds}s! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+                "All 5 words solved in ${formatGameTime(uiState.timerSeconds)}! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
             } else {
                 "All 5 words solved! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
             }
         } else {
             if (showTimer) {
-                "You solved ${uiState.game.targetWord} in $guesses $guessWord (${uiState.timerSeconds}s)."
+                "You solved ${uiState.game.targetWord} in $guesses $guessWord (${formatGameTime(uiState.timerSeconds)})."
             } else {
                 "You solved ${uiState.game.targetWord} in $guesses $guessWord."
             }
         }
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.WORD_GUESS)
         ArcadeVictoryDialog(
             title = title,
             subtitle = subtitle,
@@ -537,7 +525,14 @@ fun WordGuessScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -1439,7 +1434,7 @@ private fun WordGuessStatsDialog(
                             color = colors.secondaryText
                         )
                         Text(
-                            text = current.bestTimeSeconds?.let { "${it}s" } ?: "—",
+                            text = current.bestTimeSeconds?.let(::formatGameTime) ?: "—",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.primaryText

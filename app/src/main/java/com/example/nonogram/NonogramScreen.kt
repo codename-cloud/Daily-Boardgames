@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
@@ -92,9 +93,12 @@ import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
+import com.example.common.gameTitleFor
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -104,6 +108,7 @@ import com.example.ui.theme.OutfitFontFamily
 fun NonogramScreen(
     viewModel: NonogramViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -549,12 +554,13 @@ fun NonogramScreen(
                             modifier = Modifier.size(96.dp)
                         )
                     }
+                    val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
                     Text(
                         text = (if (showTimer) {
-                            "Solved ${uiState.difficulty.label} in ${uiState.timerSeconds}s"
+                            "Solved ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)}"
                         } else {
                             "Solved ${uiState.difficulty.label}"
-                        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} mistakes." else ".",
+                        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} $mistakeWord." else ".",
                         fontSize = 14.5.sp,
                         color = colors.secondaryText,
                         textAlign = TextAlign.Center,
@@ -573,30 +579,90 @@ fun NonogramScreen(
                 }
             },
             confirmButton = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.dismissVictoryDialog()
-                            onBackToHome()
-                        },
-                        modifier = Modifier.testTag("victory_home_button")
+                val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
+                if (nextDailyGame != null && onPlayNextDailyGame != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Games")
+                        Button(
+                            onClick = {
+                                viewModel.dismissVictoryDialog()
+                                onPlayNextDailyGame(nextDailyGame)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = accent),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("victory_next_game_button")
+                        ) {
+                            Text(
+                                text = "Next: ${gameTitleFor(nextDailyGame)}",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.dismissVictoryDialog()
+                                    onBackToHome()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("victory_home_button")
+                            ) {
+                                Text("Games")
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.startNewGame() },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("victory_play_again_button")
+                            ) {
+                                Text("Play Again")
+                            }
+                        }
                     }
-                    Button(
-                        onClick = { viewModel.startNewGame() },
-                        colors = ButtonDefaults.buttonColors(containerColor = accent),
-                        modifier = Modifier.testTag("victory_play_again_button")
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Play Again",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.dismissVictoryDialog()
+                                onBackToHome()
+                            },
+                            modifier = Modifier.testTag("victory_home_button")
+                        ) {
+                            Text("Games")
+                        }
+                        Button(
+                            onClick = { viewModel.startNewGame() },
+                            colors = ButtonDefaults.buttonColors(containerColor = accent),
+                            modifier = Modifier.testTag("victory_play_again_button")
+                        ) {
+                            Text(
+                                text = "Play Again",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -985,7 +1051,7 @@ private fun NonogramStatsDialog(
                         NonogramStatRow("Puzzles Played", current.played.toString(), colors.secondaryText, colors.primaryText)
                         NonogramStatRow("Puzzles Solved", current.won.toString(), colors.secondaryText, colors.primaryText)
                         NonogramStatRow("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        NonogramStatRow("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        NonogramStatRow("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
                         NonogramStatRow("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
                         NonogramStatRow("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }

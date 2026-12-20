@@ -92,8 +92,10 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
@@ -102,6 +104,7 @@ import kotlin.math.roundToInt
 fun SolitaireScreen(
     viewModel: SolitaireViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -330,10 +333,11 @@ fun SolitaireScreen(
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SOLITAIRE)
         ArcadeVictoryDialog(
             title = "Solitaire Cleared!",
             subtitle = if (showTimer) {
-                "Completed in ${uiState.timerSeconds}s with ${game.moves} moves!"
+                "Completed in ${formatGameTime(uiState.timerSeconds)} with ${game.moves} moves!"
             } else {
                 "Completed in ${game.moves} moves!"
             },
@@ -344,7 +348,14 @@ fun SolitaireScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -997,7 +1008,7 @@ private fun SolitaireStatsDialog(
                         StatLine("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
                         StatLine("Games Won", current.won.toString(), colors.secondaryText, colors.primaryText)
                         StatLine("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        StatLine("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        StatLine("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
                         StatLine("Fewest Moves", current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
                         StatLine("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
                         StatLine("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.DailyStreak
+import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -539,14 +540,5 @@ private fun SevenDayActivityCard(
 
 private fun formatCompactSeconds(seconds: Int?): String {
     if (seconds == null || seconds < 0) return "—"
-    if (seconds < 60) return "${seconds}s"
-    val mins = seconds / 60
-    val rem = seconds % 60
-    return if (mins < 60) {
-        "${mins}m ${rem.toString().padStart(2, '0')}s"
-    } else {
-        val hrs = mins / 60
-        val remMins = mins % 60
-        "${hrs}h ${remMins}m"
-    }
+    return formatGameTime(seconds)
 }

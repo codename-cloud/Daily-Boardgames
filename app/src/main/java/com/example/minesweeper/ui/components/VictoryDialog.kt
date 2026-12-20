@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.GameStatus
+import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
 import com.example.minesweeper.model.Difficulty
 
@@ -93,7 +94,7 @@ fun GameOverDialog(
                 if (isWon) {
                     Text(
                         text = if (showTimer) {
-                            "You cleared the ${difficulty.name} board in $timerSeconds seconds."
+                            "You cleared the ${difficulty.name} board in ${formatGameTime(timerSeconds)}."
                         } else {
                             "You cleared the ${difficulty.name} board!"
                         },

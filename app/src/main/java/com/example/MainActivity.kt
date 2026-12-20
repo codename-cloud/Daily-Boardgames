@@ -155,42 +155,50 @@ class MainActivity : ComponentActivity() {
 
                         GameDestination.MINESWEEPER -> MinesweeperScreen(
                             viewModel = minesweeperViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.SOLITAIRE -> SolitaireScreen(
                             viewModel = solitaireViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.FREECELL -> FreeCellScreen(
                             viewModel = freeCellViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.SPIDER_SOLITAIRE -> SpiderScreen(
                             viewModel = spiderViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.SUDOKU -> SudokuScreen(
                             viewModel = sudokuViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.WORD_GUESS -> WordGuessScreen(
                             viewModel = wordGuessViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                         GameDestination.WORD_CONNECT -> WordConnectScreen(
                             viewModel = wordConnectViewModel,
-                            onBackToHome = { activeGame = null }
+                            onBackToHome = { activeGame = null },
+                            onPlayNextDailyGame = { next -> activeGame = next }
                         )
 
                             GameDestination.NONOGRAM -> NonogramScreen(
                                 viewModel = nonogramViewModel,
-                                onBackToHome = { activeGame = null }
+                                onBackToHome = { activeGame = null },
+                                onPlayNextDailyGame = { next -> activeGame = next }
                             )
                         }
                     }

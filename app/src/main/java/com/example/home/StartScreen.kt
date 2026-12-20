@@ -876,6 +876,11 @@ fun StartScreen(
     if (showWelcomeTutorial) {
         WelcomeTutorialDialog(
             isOledMode = settings.isOledMode,
+            trackedGames = settings.dailyWinsGames,
+            gameOrder = settings.gameOrder,
+            onToggleTrackedGame = { game, enabled ->
+                AppSettingsStore.setGameCountsForDailyWins(context, game, enabled)
+            },
             onDismiss = {
                 AppSettingsStore.markWelcomeTutorialSeen(context)
                 showWelcomeTutorial = false

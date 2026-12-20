@@ -8,22 +8,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -43,10 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
@@ -75,8 +79,8 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
         visualType = WelcomeTutorialVisualType.DAILY_SWEEP
     ),
     WelcomeTutorialStep(
-        title = "Toggle & Reorder Games",
-        description = "Open App Settings (gear icon) to toggle which games count toward your Daily Sweep and reorder your grid. Untracked games tuck neatly into the Other Games folder.",
+        title = "Choose Your Daily Games",
+        description = "Pick which games count toward your Daily Sweep. Unselected games tuck into the Other Games folder—you can always change or reorder them later in App Settings.",
         visualType = WelcomeTutorialVisualType.TOGGLE_AND_ORDER
     ),
     WelcomeTutorialStep(
@@ -89,7 +93,10 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
 @Composable
 fun WelcomeTutorialDialog(
     isOledMode: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    trackedGames: Set<GameDestination> = GameDestination.entries.toSet(),
+    gameOrder: List<GameDestination> = GameDestination.entries,
+    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)? = null
 ) {
     val steps = remember { welcomeTutorialSteps() }
     var currentStepIndex by remember { mutableIntStateOf(0) }
@@ -187,7 +194,10 @@ fun WelcomeTutorialDialog(
                     ) {
                         WelcomeTutorialIllustration(
                             visualType = visualType,
-                            isOledMode = effectiveOled
+                            isOledMode = effectiveOled,
+                            trackedGames = trackedGames,
+                            gameOrder = gameOrder,
+                            onToggleTrackedGame = onToggleTrackedGame
                         )
                     }
 
@@ -277,7 +287,10 @@ fun WelcomeTutorialDialog(
 @Composable
 private fun WelcomeTutorialIllustration(
     visualType: WelcomeTutorialVisualType,
-    isOledMode: Boolean
+    isOledMode: Boolean,
+    trackedGames: Set<GameDestination>,
+    gameOrder: List<GameDestination>,
+    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)?
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val isDark = LocalIsDarkTheme.current
@@ -382,56 +395,13 @@ private fun WelcomeTutorialIllustration(
         }
 
         WelcomeTutorialVisualType.TOGGLE_AND_ORDER -> {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                MiniSettingsOrderRow(
-                    label = "Word Guess",
-                    isEnabled = true,
-                    colors = colors
-                )
-                MiniSettingsOrderRow(
-                    label = "Sudoku",
-                    isEnabled = false,
-                    colors = colors
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.pillInactiveBg)
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Folder,
-                            contentDescription = null,
-                            tint = colors.secondaryText,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Text(
-                            text = "Other Games (1)",
-                            fontFamily = OutfitFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.5.sp,
-                            color = colors.primaryText
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = colors.secondaryText,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
+            TrackedGamesSelector(
+                trackedGames = trackedGames,
+                gameOrder = gameOrder,
+                onToggleTrackedGame = onToggleTrackedGame,
+                colors = colors,
+                isDark = isDark
+            )
         }
 
         WelcomeTutorialVisualType.PERSONALIZE -> {
@@ -463,59 +433,128 @@ private fun WelcomeTutorialIllustration(
 }
 
 @Composable
-private fun MiniSettingsOrderRow(
-    label: String,
-    isEnabled: Boolean,
-    colors: ArcadeThemeColors
+private fun TrackedGamesSelector(
+    trackedGames: Set<GameDestination>,
+    gameOrder: List<GameDestination>,
+    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)?,
+    colors: ArcadeThemeColors,
+    isDark: Boolean
 ) {
-    Row(
+    val orderedGames = remember(gameOrder) {
+        val unique = gameOrder.distinct()
+        unique + GameDestination.entries.filterNot { it in unique }
+    }
+    val trackedCount = remember(orderedGames, trackedGames) {
+        orderedGames.count { it in trackedGames }
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.cardBackground)
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .testTag("welcome_tracked_games_selector"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = label,
-            fontFamily = OutfitFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            color = colors.primaryText
-        )
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.KeyboardArrowUp,
-                contentDescription = null,
-                tint = colors.secondaryText,
-                modifier = Modifier.size(14.dp)
+            Text(
+                text = "$trackedCount of ${orderedGames.size} tracked",
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = colors.primaryText,
+                modifier = Modifier.testTag("welcome_tracked_games_count")
             )
-            Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
-                contentDescription = null,
-                tint = colors.secondaryText,
-                modifier = Modifier.size(14.dp)
+            Text(
+                text = if (trackedCount <= 1) "At least 1 required" else "Tap to toggle",
+                fontSize = 11.sp,
+                fontWeight = if (trackedCount <= 1) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (trackedCount <= 1) {
+                    if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
+                } else {
+                    colors.secondaryText
+                }
             )
-            Box(
-                modifier = Modifier
-                    .width(28.dp)
-                    .height(16.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (isEnabled) Color(0xFF2563EB) else colors.secondaryText.copy(alpha = 0.25f))
-                    .padding(2.dp),
-                contentAlignment = if (isEnabled) Alignment.CenterEnd else Alignment.CenterStart
+        }
+
+        val rows = remember(orderedGames) { orderedGames.chunked(2) }
+        rows.forEach { rowGames ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                )
+                rowGames.forEach { game ->
+                    val isSelected = game in trackedGames
+                    val canToggleOff = !(isSelected && trackedCount <= 1)
+                    val isInteractive = onToggleTrackedGame != null && canToggleOff
+                    val accent = gameAccentFor(game)
+                    val tileBg = if (isSelected) {
+                        accent.copy(alpha = if (isDark) 0.22f else 0.12f)
+                    } else {
+                        colors.cardBackground
+                    }
+                    val tileBorder = if (isSelected) {
+                        accent.copy(alpha = if (isDark) 0.72f else 0.55f)
+                    } else {
+                        colors.cardBorder
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(tileBg)
+                            .border(1.dp, tileBorder, RoundedCornerShape(10.dp))
+                            .then(
+                                if (onToggleTrackedGame != null) {
+                                    Modifier.toggleable(
+                                        value = isSelected,
+                                        enabled = isInteractive,
+                                        role = Role.Checkbox,
+                                        onValueChange = { checked ->
+                                            onToggleTrackedGame(game, checked)
+                                        }
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .testTag("welcome_tracked_game_${game.name.lowercase()}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) {
+                                Icons.Default.CheckCircle
+                            } else {
+                                Icons.Default.RadioButtonUnchecked
+                            },
+                            contentDescription = null,
+                            tint = if (isSelected) accent else colors.secondaryText.copy(alpha = 0.55f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = gameTitleFor(game),
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            color = if (isSelected) colors.primaryText else colors.secondaryText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                if (rowGames.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
     }

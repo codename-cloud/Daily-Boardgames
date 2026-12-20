@@ -42,7 +42,7 @@ fun DigitalCounter(
     val effectiveOled = isDark && isOledMode
 
     val displayValue = if (isTimeFormat) {
-        formatCounterTime(value)
+        formatGameTime(value)
     } else {
         value.coerceIn(-99, 999).toString()
     }
@@ -162,7 +162,7 @@ fun DigitalCounter(
     }
 }
 
-private fun formatCounterTime(totalSeconds: Int): String {
+fun formatGameTime(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)
     val hours = safe / 3600
     val minutes = (safe % 3600) / 60

@@ -27,7 +27,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +50,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
+import java.util.Calendar
+import kotlinx.coroutines.delay
 
 internal data class DailyStreakDialogCopy(
     val title: String,
@@ -171,6 +178,25 @@ fun DailyStreakBadge(
     }
 }
 
+internal fun formatTimeUntilMidnight(nowMillis: Long = System.currentTimeMillis()): String {
+    val nextMidnight = Calendar.getInstance().apply {
+        timeInMillis = nowMillis
+        add(Calendar.DAY_OF_YEAR, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val totalMinutes = ((nextMidnight - nowMillis).coerceAtLeast(0L) / 60_000L).toInt()
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 -> "Resets in ${hours}h ${minutes}m"
+        minutes > 0 -> "Resets in ${minutes}m"
+        else -> "Resets in <1m"
+    }
+}
+
 @Composable
 fun DailyStreakDialog(
     streak: DailyStreak,
@@ -184,6 +210,14 @@ fun DailyStreakDialog(
     val effectiveOled = isDark && isOledMode
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val containerColor = if (effectiveOled) Color(0xFF121212) else MaterialTheme.colorScheme.surface
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
+    val resetCountdownText = remember(nowMillis) { formatTimeUntilMidnight(nowMillis) }
 
     if (isLandscape) {
         Dialog(
@@ -256,6 +290,15 @@ fun DailyStreakDialog(
                             isOledMode = effectiveOled,
                             compact = true
                         )
+                        Text(
+                            text = resetCountdownText,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("daily_streak_reset_countdown")
+                        )
                         StreakConfirmButton(
                             label = copy.buttonLabel,
                             onClick = onDismiss
@@ -323,6 +366,18 @@ fun DailyStreakDialog(
                         isDark = isDark,
                         isOledMode = effectiveOled,
                         compact = false
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = resetCountdownText,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("daily_streak_reset_countdown")
                     )
                 }
             },

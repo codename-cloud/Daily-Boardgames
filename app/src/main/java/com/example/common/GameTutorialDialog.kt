@@ -314,7 +314,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
     )
 }
 
-internal fun gameTitleFor(game: GameDestination): String = when (game) {
+fun gameTitleFor(game: GameDestination): String = when (game) {
     GameDestination.MINESWEEPER -> "Minesweeper"
     GameDestination.SOLITAIRE -> "Solitaire"
     GameDestination.FREECELL -> "FreeCell"

@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.sqrt
 
@@ -233,7 +235,6 @@ fun ArcadeGameHUD(
     leftCounterLabel: String = "LEFT",
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowLeftContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
-    subRowCenterContent: (@Composable BoxScope.() -> Unit)? = null,
     subRowRightContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowContent: (@Composable () -> Unit)? = null
 ) {
@@ -489,7 +490,7 @@ fun ArcadeGameHUD(
 
             val hasCountersRow = showLeftCounter || showTimer
             val hasStructuredSubRow =
-                subRowLeftContent != null || subRowCenterContent != null || subRowRightContent != null
+                subRowLeftContent != null || subRowRightContent != null
             if (hasCountersRow) {
                 // Modern pill counters row
                 Box(
@@ -761,6 +762,21 @@ fun ArcadePillButton(
 }
 
 @Composable
+fun rememberNextDailyGame(excluding: GameDestination): GameDestination? {
+    val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyStreaks by AppSettingsStore.dailyStreaks.collectAsStateWithLifecycle()
+    return remember(excluding, settings.gameOrder, settings.dailyWinsGames, dailyStreaks) {
+        val ordered = settings.gameOrder.distinct() +
+            GameDestination.entries.filterNot { it in settings.gameOrder }
+        ordered.firstOrNull { game ->
+            game != excluding &&
+                game in settings.dailyWinsGames &&
+                dailyStreaks[game]?.isWinAwardedToday != true
+        }
+    }
+}
+
+@Composable
 fun ArcadeVictoryDialog(
     title: String,
     subtitle: String,
@@ -768,7 +784,9 @@ fun ArcadeVictoryDialog(
     isOledMode: Boolean,
     onPlayAgain: () -> Unit,
     onBackToHome: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    nextDailyGame: GameDestination? = null,
+    onPlayNextGame: ((GameDestination) -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
 
@@ -819,22 +837,72 @@ fun ArcadeVictoryDialog(
             }
         },
         confirmButton = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onBackToHome,
-                    modifier = Modifier.testTag("victory_home_button")
+            if (nextDailyGame != null && onPlayNextGame != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Games")
+                    Button(
+                        onClick = { onPlayNextGame(nextDailyGame) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("victory_next_game_button")
+                    ) {
+                        Text(
+                            text = "Next: ${gameTitleFor(nextDailyGame)}",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onBackToHome,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("victory_home_button")
+                        ) {
+                            Text("Games")
+                        }
+                        OutlinedButton(
+                            onClick = onPlayAgain,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("victory_play_again_button")
+                        ) {
+                            Text("Play Again")
+                        }
+                    }
                 }
-                Button(
-                    onClick = onPlayAgain,
-                    modifier = Modifier.testTag("victory_play_again_button")
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Play Again")
+                    OutlinedButton(
+                        onClick = onBackToHome,
+                        modifier = Modifier.testTag("victory_home_button")
+                    ) {
+                        Text("Games")
+                    }
+                    Button(
+                        onClick = onPlayAgain,
+                        modifier = Modifier.testTag("victory_play_again_button")
+                    ) {
+                        Text("Play Again")
+                    }
                 }
             }
         },
@@ -909,10 +977,11 @@ fun GamePausedOverlay(
                     textAlign = TextAlign.Center
                 )
 
+                val formattedTime = formatGameTime(timerSeconds)
                 val infoLine = when {
-                    !subtitle.isNullOrBlank() && showTimer -> "$subtitle • ${timerSeconds}s"
+                    !subtitle.isNullOrBlank() && showTimer -> "$subtitle • $formattedTime"
                     !subtitle.isNullOrBlank() -> subtitle
-                    showTimer -> "Elapsed Time: ${timerSeconds}s"
+                    showTimer -> "Elapsed Time: $formattedTime"
                     else -> null
                 }
                 if (infoLine != null) {

@@ -100,8 +100,10 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -111,6 +113,7 @@ import kotlin.math.roundToInt
 fun SpiderScreen(
     viewModel: SpiderViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -330,10 +333,11 @@ fun SpiderScreen(
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SPIDER_SOLITAIRE)
         ArcadeVictoryDialog(
             title = "Spider Cleared!",
             subtitle = if (showTimer) {
-                "Completed all 8 runs in ${uiState.timerSeconds}s (${game.moves} moves)!"
+                "Completed all 8 runs in ${formatGameTime(uiState.timerSeconds)} (${game.moves} moves)!"
             } else {
                 "Completed all 8 runs in ${game.moves} moves!"
             },
@@ -344,7 +348,14 @@ fun SpiderScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -903,7 +914,7 @@ private fun SpiderStatsDialog(
                         SpiderStatLine("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
                         SpiderStatLine("Games Won", current.won.toString(), colors.secondaryText, colors.primaryText)
                         SpiderStatLine("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Best Time", current.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
                         SpiderStatLine("Fewest Moves", current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
                         SpiderStatLine("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
                         SpiderStatLine("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)

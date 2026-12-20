@@ -86,8 +86,10 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsSwitchRow
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
@@ -96,6 +98,7 @@ import kotlin.math.roundToInt
 fun FreeCellScreen(
     viewModel: FreeCellViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -273,10 +276,11 @@ fun FreeCellScreen(
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.FREECELL)
         ArcadeVictoryDialog(
             title = "FreeCell Cleared!",
             subtitle = if (showTimer) {
-                "Solved Deal #${game.dealNumber} in ${uiState.timerSeconds}s (${game.moves} moves)."
+                "Solved Deal #${game.dealNumber} in ${formatGameTime(uiState.timerSeconds)} (${game.moves} moves)."
             } else {
                 "Solved Deal #${game.dealNumber} in ${game.moves} moves."
             },
@@ -287,7 +291,14 @@ fun FreeCellScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -742,7 +753,7 @@ private fun FreeCellStatsDialog(
                         FreeCellStatRow("Games Played", stats.played.toString(), colors.secondaryText, colors.primaryText)
                         FreeCellStatRow("Games Won", stats.won.toString(), colors.secondaryText, colors.primaryText)
                         FreeCellStatRow("Win Rate", "${stats.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        FreeCellStatRow("Best Time", stats.bestTimeSeconds?.let { "${it}s" } ?: "—", colors.secondaryText, colors.primaryText)
+                        FreeCellStatRow("Best Time", stats.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
                         FreeCellStatRow("Fewest Moves", stats.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
                         FreeCellStatRow("Current Streak", stats.currentStreak.toString(), colors.secondaryText, colors.primaryText)
                         FreeCellStatRow("Best Streak", stats.maxStreak.toString(), colors.secondaryText, colors.primaryText)

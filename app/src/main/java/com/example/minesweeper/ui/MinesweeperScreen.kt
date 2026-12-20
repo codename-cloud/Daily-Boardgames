@@ -54,8 +54,10 @@ import com.example.common.GameTutorialDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
@@ -70,6 +72,7 @@ import com.example.ui.theme.LocalIsDarkTheme
 fun MinesweeperScreen(
     viewModel: MinesweeperViewModel,
     onBackToHome: (() -> Unit)? = null,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     if (onBackToHome != null) {
@@ -248,10 +251,11 @@ fun MinesweeperScreen(
         )
     } else if (showGameOverDialog) {
         if (uiState.status == GameStatus.WON) {
+            val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.MINESWEEPER)
             ArcadeVictoryDialog(
                 title = "Victory!",
                 subtitle = if (showTimer) {
-                    "You cleared the ${uiState.difficulty.name} board in ${uiState.timerSeconds}s."
+                    "You cleared the ${uiState.difficulty.name} board in ${formatGameTime(uiState.timerSeconds)}."
                 } else {
                     "You cleared the ${uiState.difficulty.name} board!"
                 },
@@ -267,6 +271,13 @@ fun MinesweeperScreen(
                 },
                 onDismiss = {
                     showGameOverDialog = false
+                },
+                nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+                onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                    { next ->
+                        showGameOverDialog = false
+                        navigate(next)
+                    }
                 }
             )
         } else {

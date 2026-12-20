@@ -122,9 +122,11 @@ import com.example.common.ResolvedBoardThemeColors
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.formatGameTime
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
+import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -142,6 +144,7 @@ private val WordConnectAccent = Color(0xFF0284C7)
 fun WordConnectScreen(
     viewModel: WordConnectViewModel,
     onBackToHome: () -> Unit,
+    onPlayNextDailyGame: ((GameDestination) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBackToHome)
@@ -454,10 +457,11 @@ fun WordConnectScreen(
         )
     } else if (uiState.showVictoryDialog) {
         val wordCount = uiState.game.puzzle.targetWords.size
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.WORD_CONNECT)
         ArcadeVictoryDialog(
             title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
             subtitle = if (showTimer) {
-                "You solved all $wordCount words in ${uiState.timerSeconds}s."
+                "You solved all $wordCount words in ${formatGameTime(uiState.timerSeconds)}."
             } else {
                 "You solved all $wordCount words!"
             },
@@ -468,7 +472,14 @@ fun WordConnectScreen(
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
             },
-            onDismiss = { viewModel.dismissVictoryDialog() }
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = if (onPlayNextDailyGame != null) nextDailyGame else null,
+            onPlayNextGame = onPlayNextDailyGame?.let { navigate ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    navigate(next)
+                }
+            }
         )
     }
 
@@ -1568,7 +1579,7 @@ private fun WordConnectStatsDialog(
                                 color = colors.secondaryText
                             )
                             Text(
-                                text = stats.bestTimeSeconds?.let { "${it}s" } ?: "—",
+                                text = stats.bestTimeSeconds?.let(::formatGameTime) ?: "—",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.primaryText

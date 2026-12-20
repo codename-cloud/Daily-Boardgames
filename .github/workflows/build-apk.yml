@@ -34,7 +34,8 @@ jobs:
 
       - name: Prepare Keystore and Environment
         env:
-          KEYSTORE_BASE64: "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"
+          KEYSTORE_BASE64: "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"
+          EXPECTED_CERT_SHA256: "d95b2a35d0c115a0bda32e1045928731fedc121f6f67fed139c054040c2f6323"
         run: |
           # 1. Ensure .env exists for secrets-gradle-plugin
           if [ ! -f .env ]; then
@@ -61,7 +62,7 @@ jobs:
             fi
           fi
 
-          # 3. If still missing or invalid, decode directly from embedded base64 string
+          # 3. If still missing or invalid, decode directly from embedded base64 backup
           if ! is_keystore_valid debug.keystore; then
             rm -f debug.keystore debug.keystore.tmp
             echo "$KEYSTORE_BASE64" | base64 -d > debug.keystore.tmp 2>/dev/null || echo "$KEYSTORE_BASE64" | base64 -di > debug.keystore.tmp 2>/dev/null || true
@@ -70,14 +71,20 @@ jobs:
             fi
           fi
 
-          # 4. Fallback generation if decoding was not available or invalid
+          # 4. Never silently generate a throwaway keystore (would break in-app updates)
           if ! is_keystore_valid debug.keystore; then
-            rm -f debug.keystore debug.keystore.tmp
-            echo "Generating fallback debug keystore..."
-            keytool -genkey -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+            echo "::error::Permanent signing keystore is missing or invalid. Aborting so updates remain compatible with the installed app."
+            exit 1
           fi
 
-          echo "Keystore ready: $(ls -l debug.keystore)"
+          # 5. Verify keystore certificate matches the permanent installed app key
+          ACTUAL_KS_SHA256=$(keytool -list -v -keystore debug.keystore -storepass android | awk -F'SHA256: ' '/SHA256:/{gsub(/:/,"",$2); print tolower($2); exit}')
+          if [ "$ACTUAL_KS_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Keystore SHA-256 ($ACTUAL_KS_SHA256) does not match expected ($EXPECTED_CERT_SHA256). Aborting to avoid breaking in-app updates."
+            exit 1
+          fi
+
+          echo "Keystore ready and verified: $(ls -l debug.keystore) (SHA-256: $ACTUAL_KS_SHA256)"
 
       - name: Grant Execute Permission for Gradle Wrapper
         run: |
@@ -173,6 +180,24 @@ jobs:
           # Create clean APK filename for release asset
           mkdir -p app/build/outputs/apk/release-artifact
           cp app/build/outputs/apk/release/*.apk app/build/outputs/apk/release-artifact/daily-boardgames.apk
+
+      - name: Verify APK Signing Certificate
+        env:
+          EXPECTED_CERT_SHA256: "d95b2a35d0c115a0bda32e1045928731fedc121f6f67fed139c054040c2f6323"
+        run: |
+          APK_PATH="app/build/outputs/apk/release-artifact/daily-boardgames.apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Could not locate apksigner in $SDK_ROOT/build-tools."
+            exit 1
+          fi
+          ACTUAL_APK_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | awk -F'SHA-256 digest: ' '/SHA-256 digest:/{print tolower($2); exit}')
+          if [ "$ACTUAL_APK_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Built APK SHA-256 ($ACTUAL_APK_SHA256) does not match expected ($EXPECTED_CERT_SHA256). Aborting release so self-updates stay compatible."
+            exit 1
+          fi
+          echo "Verified APK signing certificate SHA-256: $ACTUAL_APK_SHA256"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

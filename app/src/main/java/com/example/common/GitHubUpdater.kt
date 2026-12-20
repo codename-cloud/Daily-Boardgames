@@ -4,23 +4,35 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.example.BuildConfig
 import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
+import java.net.URI
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class ChangelogEntry(
@@ -75,12 +87,59 @@ sealed interface GitHubCheckStatus {
     ) : GitHubCheckStatus
 }
 
+sealed interface ApkDownloadState {
+    data object Idle : ApkDownloadState
+    data class Downloading(
+        val progressPercent: Int?,
+        val downloadedBytes: Long,
+        val totalBytes: Long
+    ) : ApkDownloadState
+
+    data class ReadyToInstall(
+        val apkPath: String,
+        val versionLabel: String,
+        val fileSizeBytes: Long
+    ) : ApkDownloadState
+
+    data class Error(
+        val message: String
+    ) : ApkDownloadState
+}
+
+sealed interface ApkInstallResult {
+    data object Launched : ApkInstallResult
+    data object NeedsPermission : ApkInstallResult
+    data object MissingFile : ApkInstallResult
+    data class Failed(val message: String) : ApkInstallResult
+}
+
 data class GitHubUpdateUiState(
     val status: GitHubCheckStatus = GitHubCheckStatus.Idle,
-    val lastCheckedRepo: String = ""
+    val lastCheckedRepo: String = "",
+    val downloadState: ApkDownloadState = ApkDownloadState.Idle
 ) {
     val availableUpdate: GitHubBuildInfo?
         get() = (status as? GitHubCheckStatus.UpdateAvailable)?.build
+}
+
+internal fun isTrustedApkDownloadUrl(rawUrl: String): Boolean {
+    val uri = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true)) return false
+    val host = uri.host?.lowercase(Locale.US) ?: return false
+    return host == "github.com" ||
+        host == "api.github.com" ||
+        host.endsWith(".githubusercontent.com")
+}
+
+internal fun formatApkByteSize(bytes: Long): String {
+    if (bytes <= 0L) return "0 MB"
+    val mb = bytes / (1024.0 * 1024.0)
+    return if (mb >= 1.0) {
+        String.format(Locale.US, "%.1f MB", mb)
+    } else {
+        val kb = (bytes / 1024.0).coerceAtLeast(1.0)
+        String.format(Locale.US, "%.0f KB", kb)
+    }
 }
 
 internal data class GitHubReleaseDto(
@@ -659,16 +718,27 @@ internal object GitHubApiParser {
 }
 
 object GitHubUpdateManager {
+    private const val UPDATES_SUBDIR = "updates"
+    private const val UPDATE_APK_FILENAME = "update.apk"
+    private const val UPDATE_PART_FILENAME = "update.apk.part"
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
+        .build()
+    private val downloadClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
         .build()
 
     private val _uiState = MutableStateFlow(GitHubUpdateUiState())
     val uiState: StateFlow<GitHubUpdateUiState> = _uiState.asStateFlow()
 
     private var hasAutoCheckedForRepo: String? = null
+    private var activeDownloadJob: Job? = null
 
     fun currentVersionSummary(): String = "v${BuildConfig.VERSION_NAME}"
 
@@ -692,10 +762,12 @@ object GitHubUpdateManager {
             return
         }
 
+        cancelDownload()
         _uiState.update {
             it.copy(
                 status = GitHubCheckStatus.Checking,
-                lastCheckedRepo = normalized
+                lastCheckedRepo = normalized,
+                downloadState = ApkDownloadState.Idle
             )
         }
 
@@ -703,13 +775,23 @@ object GitHubUpdateManager {
             val result = withContext(Dispatchers.IO) {
                 fetchCheckResult(normalized)
             }
-            _uiState.update {
-                it.copy(status = result, lastCheckedRepo = normalized)
+            _uiState.update { current ->
+                current.copy(
+                    status = result,
+                    lastCheckedRepo = normalized,
+                    downloadState = if (result is GitHubCheckStatus.UpdateAvailable) {
+                        current.downloadState
+                    } else {
+                        ApkDownloadState.Idle
+                    }
+                )
             }
         }
     }
 
     fun ignoreUpdate(context: Context, build: GitHubBuildInfo) {
+        cancelDownload()
+        clearCachedUpdates(context)
         AppSettingsStore.ignoreGitHubRelease(
             context = context,
             publishedAt = build.publishedAt,
@@ -722,8 +804,295 @@ object GitHubUpdateManager {
                     latestLabel = build.tagOrVersion,
                     changelogItems = build.changelogItems,
                     changelogEntries = build.changelogEntries
+                ),
+                downloadState = ApkDownloadState.Idle
+            )
+        }
+    }
+
+    fun canInstallPackages(context: Context): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls()
+    }
+
+    fun openUnknownSourcesSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).apply {
+                if (context !is Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    fun cancelDownload() {
+        activeDownloadJob?.cancel()
+        activeDownloadJob = null
+        _uiState.update { current ->
+            if (current.downloadState is ApkDownloadState.Downloading) {
+                current.copy(downloadState = ApkDownloadState.Idle)
+            } else {
+                current
+            }
+        }
+    }
+
+    fun downloadUpdate(
+        context: Context,
+        build: GitHubBuildInfo,
+        onReadyToInstall: ((ApkInstallResult) -> Unit)? = null
+    ) {
+        val url = build.apkDownloadUrl?.trim()
+        if (url.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(downloadState = ApkDownloadState.Error("This build has no direct APK download."))
+            }
+            return
+        }
+        if (!isTrustedApkDownloadUrl(url)) {
+            _uiState.update {
+                it.copy(downloadState = ApkDownloadState.Error("Refused untrusted download URL."))
+            }
+            return
+        }
+
+        val appContext = context.applicationContext
+        activeDownloadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                downloadState = ApkDownloadState.Downloading(
+                    progressPercent = null,
+                    downloadedBytes = 0L,
+                    totalBytes = -1L
                 )
             )
+        }
+
+        activeDownloadJob = scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                performApkDownload(appContext, url, build.tagOrVersion)
+            }
+            activeDownloadJob = null
+            _uiState.update { it.copy(downloadState = result) }
+            if (result is ApkDownloadState.ReadyToInstall && onReadyToInstall != null) {
+                val installResult = launchApkInstaller(appContext, File(result.apkPath))
+                onReadyToInstall(installResult)
+            }
+        }
+    }
+
+    private suspend fun performApkDownload(
+        context: Context,
+        url: String,
+        versionLabel: String
+    ): ApkDownloadState {
+        val updatesDir = File(context.cacheDir, UPDATES_SUBDIR).apply { mkdirs() }
+        val partFile = File(updatesDir, UPDATE_PART_FILENAME)
+        val apkFile = File(updatesDir, UPDATE_APK_FILENAME)
+        return try {
+            clearCachedUpdates(context)
+            updatesDir.mkdirs()
+
+            val request = Request.Builder()
+                .url(url)
+                .header("Accept", "application/octet-stream")
+                .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+
+            downloadClient.newCall(request).execute().use { response ->
+                val finalUrl = response.request.url.toString()
+                if (!isTrustedApkDownloadUrl(finalUrl)) {
+                    return ApkDownloadState.Error("Refused redirect to an untrusted host.")
+                }
+                if (!response.isSuccessful) {
+                    return ApkDownloadState.Error("Download failed (HTTP ${response.code}).")
+                }
+                val body = response.body
+                    ?: return ApkDownloadState.Error("Download returned an empty response.")
+                val totalBytes = body.contentLength()
+                var downloaded = 0L
+                var lastReportedPercent = -1
+                var lastReportedBytes = 0L
+
+                body.byteStream().use { input ->
+                    partFile.outputStream().use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            if (!kotlin.coroutines.coroutineContext.isActive) {
+                                throw CancellationException("Download cancelled")
+                            }
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+
+                            val percent = if (totalBytes > 0L) {
+                                ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                            } else {
+                                null
+                            }
+                            val shouldReport = if (percent != null) {
+                                percent != lastReportedPercent
+                            } else {
+                                downloaded - lastReportedBytes >= 128L * 1024L
+                            }
+                            if (shouldReport) {
+                                if (percent != null) lastReportedPercent = percent
+                                lastReportedBytes = downloaded
+                                _uiState.update {
+                                    it.copy(
+                                        downloadState = ApkDownloadState.Downloading(
+                                            progressPercent = percent,
+                                            downloadedBytes = downloaded,
+                                            totalBytes = totalBytes
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                if (downloaded <= 0L) {
+                    partFile.delete()
+                    return ApkDownloadState.Error("Downloaded file was empty.")
+                }
+                if (apkFile.exists()) apkFile.delete()
+                if (!partFile.renameTo(apkFile)) {
+                    partFile.copyTo(apkFile, overwrite = true)
+                    partFile.delete()
+                }
+                verifyDownloadedApkCompatibility(context, apkFile)?.let { errorMessage ->
+                    apkFile.delete()
+                    return ApkDownloadState.Error(errorMessage)
+                }
+                ApkDownloadState.ReadyToInstall(
+                    apkPath = apkFile.absolutePath,
+                    versionLabel = versionLabel,
+                    fileSizeBytes = apkFile.length()
+                )
+            }
+        } catch (ce: CancellationException) {
+            partFile.delete()
+            throw ce
+        } catch (e: Exception) {
+            partFile.delete()
+            ApkDownloadState.Error(
+                e.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: "Download failed. Try again or use Browser."
+            )
+        }
+    }
+
+    fun launchApkInstaller(context: Context, apkFile: File): ApkInstallResult {
+        val updatesDir = File(context.cacheDir, UPDATES_SUBDIR)
+        val canonicalAllowedDir = runCatching { updatesDir.canonicalPath }.getOrNull()
+        val canonicalTarget = runCatching { apkFile.canonicalPath }.getOrNull()
+        if (canonicalAllowedDir == null ||
+            canonicalTarget == null ||
+            !canonicalTarget.startsWith(canonicalAllowedDir + File.separator) ||
+            !apkFile.isFile ||
+            apkFile.length() <= 0L
+        ) {
+            return ApkInstallResult.MissingFile
+        }
+
+        if (!canInstallPackages(context)) {
+            return ApkInstallResult.NeedsPermission
+        }
+
+        return try {
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (context !is Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(installIntent)
+            ApkInstallResult.Launched
+        } catch (e: Exception) {
+            ApkInstallResult.Failed(
+                e.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: "Could not open Android's package installer."
+            )
+        }
+    }
+
+    private fun verifyDownloadedApkCompatibility(context: Context, apkFile: File): String? {
+        val pm = context.packageManager
+        val installedInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            }
+        }.getOrNull() ?: return null
+
+        val archiveInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.GET_SIGNATURES)
+            }
+        }.getOrNull() ?: return "Downloaded file is not a valid APK."
+
+        if (archiveInfo.packageName != context.packageName) {
+            return "Downloaded APK is for a different app (${archiveInfo.packageName})."
+        }
+
+        val installedCerts = extractCertSha256Digests(installedInfo)
+        val archiveCerts = extractCertSha256Digests(archiveInfo)
+        if (installedCerts.isNotEmpty() && archiveCerts.isNotEmpty() && installedCerts != archiveCerts) {
+            return "This APK is signed with a different key than the installed app, so Android can't install it as an update."
+        }
+        return null
+    }
+
+    private fun extractCertSha256Digests(packageInfo: PackageInfo): Set<String> {
+        val rawSignatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = packageInfo.signingInfo ?: return emptySet()
+            if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo.signingCertificateHistory
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            packageInfo.signatures
+        } ?: return emptySet()
+
+        val digest = MessageDigest.getInstance("SHA-256")
+        return rawSignatures.mapNotNull { signature ->
+            runCatching {
+                digest.reset()
+                digest.digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
+            }.getOrNull()
+        }.toSet()
+    }
+
+    private fun clearCachedUpdates(context: Context) {
+        runCatching {
+            val updatesDir = File(context.cacheDir, UPDATES_SUBDIR)
+            if (updatesDir.exists()) {
+                updatesDir.listFiles()?.forEach { it.delete() }
+            }
         }
     }
 

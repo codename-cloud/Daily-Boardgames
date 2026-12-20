@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -29,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +38,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,10 +52,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
+import java.io.File
 
 @Composable
 fun GitHubUpdateDialog(
@@ -66,6 +73,20 @@ fun GitHubUpdateDialog(
 
     val configuredRepo = settings.githubRepo
     var browserLaunchError by remember { mutableStateOf<String?>(null) }
+    var installError by remember { mutableStateOf<String?>(null) }
+    var canInstallUnknownApps by remember {
+        mutableStateOf(GitHubUpdateManager.canInstallPackages(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                canInstallUnknownApps = GitHubUpdateManager.canInstallPackages(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -315,60 +336,289 @@ fun GitHubUpdateDialog(
 
                                 Spacer(modifier = Modifier.height(2.dp))
 
-                                val targetUrl = build.apkDownloadUrl ?: build.browserUrl
-                                Button(
-                                    onClick = {
-                                        val opened = GitHubUpdateManager.openExternalUrl(context, targetUrl)
-                                        if (!opened) {
-                                            browserLaunchError = "No browser app found to open $targetUrl"
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF16A34A)
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("open_github_update_button"),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier
-                                            .padding(end = 6.dp)
-                                            .size(16.dp)
-                                    )
-                                    Text(
-                                        text = when {
-                                            build.apkDownloadUrl != null -> "Download APK in Browser"
-                                            build.source == GitHubBuildInfo.Source.RELEASE -> "Open Release on GitHub"
-                                            else -> "Open Workflow Run on GitHub"
-                                        },
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                val downloadState = updateState.downloadState
+                                val directApkUrl = build.apkDownloadUrl
+                                val fallbackBrowserUrl = directApkUrl ?: build.browserUrl
 
-                                if (build.apkDownloadUrl != null && build.browserUrl != build.apkDownloadUrl) {
-                                    OutlinedButton(
+                                if (directApkUrl != null) {
+                                    when (downloadState) {
+                                        is ApkDownloadState.Downloading -> {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(colors.cardBackground.copy(alpha = 0.7f))
+                                                    .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
+                                                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                                                    .testTag("github_update_download_progress"),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                val progressText = if (downloadState.progressPercent != null && downloadState.totalBytes > 0L) {
+                                                    "Downloading ${downloadState.progressPercent}% (${formatApkByteSize(downloadState.downloadedBytes)} / ${formatApkByteSize(downloadState.totalBytes)})"
+                                                } else {
+                                                    "Downloading ${formatApkByteSize(downloadState.downloadedBytes)}..."
+                                                }
+                                                Text(
+                                                    text = progressText,
+                                                    fontFamily = JetBrainsMonoFontFamily,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.primaryText
+                                                )
+                                                if (downloadState.progressPercent != null) {
+                                                    LinearProgressIndicator(
+                                                        progress = { downloadState.progressPercent / 100f },
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(6.dp)
+                                                            .clip(RoundedCornerShape(3.dp))
+                                                    )
+                                                } else {
+                                                    LinearProgressIndicator(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(6.dp)
+                                                            .clip(RoundedCornerShape(3.dp))
+                                                    )
+                                                }
+                                                TextButton(
+                                                    onClick = { GitHubUpdateManager.cancelDownload() },
+                                                    modifier = Modifier
+                                                        .align(Alignment.End)
+                                                        .testTag("cancel_github_download_button")
+                                                ) {
+                                                    Text("Cancel")
+                                                }
+                                            }
+                                        }
+
+                                        is ApkDownloadState.ReadyToInstall -> {
+                                            if (!canInstallUnknownApps) {
+                                                Text(
+                                                    text = "Update downloaded (${formatApkByteSize(downloadState.fileSizeBytes)}). Allow \"Install unknown apps\" once to install it directly.",
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
+                                                    color = colors.secondaryText
+                                                )
+                                                Button(
+                                                    onClick = {
+                                                        installError = null
+                                                        if (!GitHubUpdateManager.openUnknownSourcesSettings(context)) {
+                                                            installError = "Could not open install permission settings."
+                                                        }
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color(0xFF2563EB)
+                                                    ),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("allow_unknown_apps_button"),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "Allow App Installs",
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            } else {
+                                                Text(
+                                                    text = "Ready to install ${downloadState.versionLabel} (${formatApkByteSize(downloadState.fileSizeBytes)}).",
+                                                    fontSize = 12.sp,
+                                                    color = colors.secondaryText
+                                                )
+                                                Button(
+                                                    onClick = {
+                                                        installError = null
+                                                        when (val res = GitHubUpdateManager.launchApkInstaller(context, File(downloadState.apkPath))) {
+                                                            ApkInstallResult.Launched -> Unit
+                                                            ApkInstallResult.NeedsPermission -> {
+                                                                canInstallUnknownApps = false
+                                                            }
+                                                            ApkInstallResult.MissingFile -> {
+                                                                installError = "Downloaded file is missing. Tap Download again."
+                                                                GitHubUpdateManager.downloadUpdate(context, build) { autoRes ->
+                                                                    if (autoRes is ApkInstallResult.NeedsPermission) {
+                                                                        canInstallUnknownApps = false
+                                                                    } else if (autoRes is ApkInstallResult.Failed) {
+                                                                        installError = autoRes.message
+                                                                    }
+                                                                }
+                                                            }
+                                                            is ApkInstallResult.Failed -> {
+                                                                installError = res.message
+                                                            }
+                                                        }
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color(0xFF16A34A)
+                                                    ),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("install_github_update_button"),
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.InstallMobile,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier
+                                                            .padding(end = 6.dp)
+                                                            .size(18.dp)
+                                                    )
+                                                    Text(
+                                                        text = "Install Update",
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        is ApkDownloadState.Idle,
+                                        is ApkDownloadState.Error -> {
+                                            if (downloadState is ApkDownloadState.Error) {
+                                                Text(
+                                                    text = downloadState.message,
+                                                    fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                            Button(
+                                                onClick = {
+                                                    browserLaunchError = null
+                                                    installError = null
+                                                    GitHubUpdateManager.downloadUpdate(context, build) { res ->
+                                                        when (res) {
+                                                            ApkInstallResult.Launched -> Unit
+                                                            ApkInstallResult.NeedsPermission -> {
+                                                                canInstallUnknownApps = false
+                                                            }
+                                                            ApkInstallResult.MissingFile -> {
+                                                                installError = "Downloaded APK could not be found."
+                                                            }
+                                                            is ApkInstallResult.Failed -> {
+                                                                installError = res.message
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = Color(0xFF16A34A)
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("download_install_github_update_button"),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.CloudDownload,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier
+                                                        .padding(end = 6.dp)
+                                                        .size(18.dp)
+                                                )
+                                                Text(
+                                                    text = if (downloadState is ApkDownloadState.Error) {
+                                                        "Retry Download & Install"
+                                                    } else {
+                                                        "Download & Install Update"
+                                                    },
+                                                    color = Color.White,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    installError?.let { err ->
+                                        Text(
+                                            text = err,
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                val opened = GitHubUpdateManager.openExternalUrl(context, fallbackBrowserUrl)
+                                                if (!opened) {
+                                                    browserLaunchError = "No browser app found to open $fallbackBrowserUrl"
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("open_github_update_button"),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = null,
+                                                modifier = Modifier
+                                                    .padding(end = 4.dp)
+                                                    .size(14.dp)
+                                            )
+                                            Text("Browser", maxLines = 1)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                val opened = GitHubUpdateManager.openExternalUrl(context, build.browserUrl)
+                                                if (!opened) {
+                                                    browserLaunchError = "No browser app found to open ${build.browserUrl}"
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("view_github_release_button"),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text("Release Notes", maxLines = 1)
+                                        }
+                                    }
+                                } else {
+                                    Button(
                                         onClick = {
-                                            val opened = GitHubUpdateManager.openExternalUrl(context, build.browserUrl)
+                                            val opened = GitHubUpdateManager.openExternalUrl(context, fallbackBrowserUrl)
                                             if (!opened) {
-                                                browserLaunchError = "No browser app found to open ${build.browserUrl}"
+                                                browserLaunchError = "No browser app found to open $fallbackBrowserUrl"
                                             }
                                         },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF16A34A)
+                                        ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .testTag("view_github_release_button"),
+                                            .testTag("open_github_update_button"),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Text("View Release Page on GitHub")
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .padding(end = 6.dp)
+                                                .size(16.dp)
+                                        )
+                                        Text(
+                                            text = if (build.source == GitHubBuildInfo.Source.RELEASE) {
+                                                "Open Release on GitHub"
+                                            } else {
+                                                "Open Workflow Run on GitHub"
+                                            },
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
 
                                 TextButton(
                                     onClick = {
+                                        installError = null
                                         GitHubUpdateManager.ignoreUpdate(context, build)
                                     },
                                     modifier = Modifier
@@ -420,7 +670,7 @@ fun GitHubUpdateDialog(
                 }
 
                 Text(
-                    text = "Opens the GitHub release or workflow link in your browser so updates stay compliant with Google Play Creator Program rules.",
+                    text = "Downloads release APKs directly from GitHub into app cache and launches Android's installer. Updated APKs must use the same signing key as this install.",
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = colors.secondaryText

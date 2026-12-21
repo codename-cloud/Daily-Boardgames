@@ -558,8 +558,12 @@ object AppSettingsStore {
             return
         }
         val updated = if (enabled) current + game else current - game
+        val addedNewGame = enabled && game !in current
         prefs.edit().putBoolean(dailyWinsPrefKey(game), enabled).apply()
         _settings.update { it.copy(dailyWinsGames = updated) }
+        if (addedNewGame) {
+            updateCelebratedGamesOnAdd(previousGames = current, updatedGames = updated, addedGame = game)
+        }
         syncDailySweepStreakIfEarned()
     }
 
@@ -785,7 +789,10 @@ object AppSettingsStore {
         init(context)
         streakManagers.values.forEach { it.resetCurrentStreak() }
         dailySweepStreakManager.resetCurrentStreak()
-        prefs.edit().remove(KEY_DAILY_SWEEP_CELEBRATED_DATE).apply()
+        prefs.edit()
+            .remove(KEY_DAILY_SWEEP_CELEBRATED_DATE)
+            .remove(KEY_DAILY_SWEEP_CELEBRATED_GAMES)
+            .apply()
         _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
         _dailySweepStreak.value = dailySweepStreakManager.getStreak()
     }
@@ -803,6 +810,42 @@ object AppSettingsStore {
     }
 
     private const val KEY_DAILY_SWEEP_CELEBRATED_DATE = "daily_sweep_celebrated_date"
+    private const val KEY_DAILY_SWEEP_CELEBRATED_GAMES = "daily_sweep_celebrated_games"
+
+    private fun todayDateKey(): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    private fun encodeCelebratedGames(games: Set<GameDestination>): String =
+        games.map { it.name }.sorted().joinToString(",")
+
+    private fun readCelebratedGames(): Set<GameDestination>? {
+        val raw = prefs.getString(KEY_DAILY_SWEEP_CELEBRATED_GAMES, null) ?: return null
+        if (raw.isBlank()) return emptySet()
+        return raw.split(",").mapNotNull { name ->
+            GameDestination.entries.firstOrNull { it.name == name }
+        }.toSet()
+    }
+
+    private fun updateCelebratedGamesOnAdd(
+        previousGames: Set<GameDestination>,
+        updatedGames: Set<GameDestination>,
+        addedGame: GameDestination
+    ) {
+        val today = todayDateKey()
+        if (prefs.getString(KEY_DAILY_SWEEP_CELEBRATED_DATE, null) != today) return
+        val existing = readCelebratedGames() ?: previousGames
+        val addedAlreadyWon = _dailyStreaks.value[addedGame]?.isWinAwardedToday == true
+        val allUpdatedWon = updatedGames.all { _dailyStreaks.value[it]?.isWinAwardedToday == true }
+        val nextCelebrated = if (addedAlreadyWon && allUpdatedWon) {
+            // Avoid immediately replaying the celebration inside Settings when adding an already-won game.
+            existing + addedGame
+        } else {
+            // Keep existing celebrated set so winning the newly added game replays the sweep celebration,
+            // while removing it again without winning won't falsely re-trigger.
+            existing
+        }
+        prefs.edit().putString(KEY_DAILY_SWEEP_CELEBRATED_GAMES, encodeCelebratedGames(nextCelebrated)).apply()
+    }
 
     fun consumeDailySweepCelebrationIfReady(
         context: Context,
@@ -814,10 +857,16 @@ object AppSettingsStore {
             _dailyStreaks.value[game]?.isWinAwardedToday == true
         }
         if (completedToday < targetGames.size) return false
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val today = todayDateKey()
         val lastCelebrated = prefs.getString(KEY_DAILY_SWEEP_CELEBRATED_DATE, null)
-        if (lastCelebrated == today) return false
-        prefs.edit().putString(KEY_DAILY_SWEEP_CELEBRATED_DATE, today).apply()
+        if (lastCelebrated == today) {
+            val celebratedGames = readCelebratedGames() ?: return false
+            if (targetGames.all { it in celebratedGames }) return false
+        }
+        prefs.edit()
+            .putString(KEY_DAILY_SWEEP_CELEBRATED_DATE, today)
+            .putString(KEY_DAILY_SWEEP_CELEBRATED_GAMES, encodeCelebratedGames(targetGames))
+            .apply()
         return true
     }
 

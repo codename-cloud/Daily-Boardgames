@@ -195,6 +195,65 @@ class PerGameDailyStreakTest {
     }
 
     @Test
+    fun testDailySweepCelebrationReplaysAfterAddingAndWinningNewGame() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        // Exclude Nonogram and complete the 7-game Daily Sweep
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, false)
+        listOf(
+            GameDestination.MINESWEEPER,
+            GameDestination.SOLITAIRE,
+            GameDestination.FREECELL,
+            GameDestination.SPIDER_SOLITAIRE,
+            GameDestination.SUDOKU,
+            GameDestination.WORD_GUESS,
+            GameDestination.WORD_CONNECT
+        ).forEach { AppSettingsStore.recordDailyWin(fakeContext, it) }
+
+        assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+
+        // Adding an un-won game reopens the sweep; incomplete sweep should not celebrate
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, true)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+
+        // Removing the un-won game again without winning it should not spuriously replay
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, false)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+
+        // Re-adding and winning the new game replays the celebration without double-counting the day streak
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, true)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        AppSettingsStore.recordDailyWin(fakeContext, GameDestination.NONOGRAM)
+
+        assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        assertEquals(1, AppSettingsStore.getDailySweepStreak().currentStreak)
+
+        // Subsequent returns and restart stay quiet
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+    }
+
+    @Test
+    fun testDailySweepCelebrationSkipsReplayWhenAddingAlreadyWonGame() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+
+        // Win all 8 games while Nonogram is excluded, so Nonogram is already won today
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, false)
+        GameDestination.entries.forEach { AppSettingsStore.recordDailyWin(fakeContext, it) }
+        assertTrue(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+
+        // Adding an already-won game should not immediately replay the celebration
+        AppSettingsStore.setGameCountsForDailyWins(fakeContext, GameDestination.NONOGRAM, true)
+        assertFalse(AppSettingsStore.consumeDailySweepCelebrationIfReady(fakeContext))
+    }
+
+    @Test
     fun testDailyWinsSelectionExcludesGamesAndPersistsAcrossRestart() {
         val fakeContext = InMemoryPrefsContext()
         AppSettingsStore.init(fakeContext)

@@ -212,7 +212,7 @@ fun NonogramScreen(
                 },
                 subRowLeftContent = { _ ->
                     Text(
-                        text = uiState.difficulty.label,
+                        text = uiState.difficulty.shortLabel,
                         color = colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,

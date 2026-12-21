@@ -351,71 +351,77 @@ fun GameHUD(
                 }
             }
 
-            // Middle Row: Digital Mines Counter, Smiley Reset, Digital Timer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-            ) {
-                if (showMinesCounter) {
-                    DigitalCounter(
-                        value = remainingMines,
-                        testTag = "counter_mines",
-                        label = "MINES",
-                        isWarning = remainingMines < 0,
-                        isOledMode = isOledMode,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = 7.dp)
-                    )
-                }
+            // Middle Row: Digital Mines Counter & Digital Timer
+            if (showMinesCounter || showTimer) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    if (showMinesCounter) {
+                        DigitalCounter(
+                            value = remainingMines,
+                            testTag = "counter_mines",
+                            label = "MINES",
+                            isWarning = remainingMines < 0,
+                            isOledMode = isOledMode,
+                            modifier = Modifier.align(Alignment.CenterStart)
+                        )
+                    }
 
-                GameResetButton(
-                    status = status,
-                    isOledMode = isOledMode,
-                    onClick = handleResetAction,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-
-                if (showTimer) {
-                    DigitalCounter(
-                        value = timerSeconds,
-                        testTag = "counter_timer",
-                        label = "TIME",
-                        isTimeFormat = true,
-                        isOledMode = isOledMode,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 7.dp)
-                    )
+                    if (showTimer) {
+                        DigitalCounter(
+                            value = timerSeconds,
+                            testTag = "counter_timer",
+                            label = "TIME",
+                            isTimeFormat = true,
+                            isOledMode = isOledMode,
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        )
+                    }
                 }
             }
 
-            // Sub Row: Active Difficulty, Zoom Chip & Dig/Flag Mode Toggle
+            // Sub Row: Active Difficulty, Centered Reset Button, Zoom Chip & Dig/Flag Cycle Button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .padding(top = 2.dp, bottom = 0.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${currentDifficulty.name} · ${currentDifficulty.cols}×${currentDifficulty.rows}",
-                    color = secondaryText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 6.dp)
-                        .testTag("minesweeper_difficulty_label")
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Text(
+                        text = currentDifficulty.name,
+                        color = secondaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .padding(start = 2.dp, end = 4.dp)
+                            .testTag("minesweeper_difficulty_label")
+                    )
+                }
+
+                Box(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GameResetButton(
+                        status = status,
+                        isOledMode = isOledMode,
+                        onClick = handleResetAction
+                    )
+                }
 
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
                 ) {
                     if (onCycleZoom != null) {
                         MinesweeperZoomChip(
@@ -489,14 +495,20 @@ private fun ModeToggleButton(
     isOledMode: Boolean = false,
     onToggle: () -> Unit
 ) {
+    val description = if (currentMode == InteractionMode.DIG) {
+        "Dig mode. Tap to switch to Flag mode"
+    } else {
+        "Flag mode. Tap to switch to Dig mode"
+    }
     Box(
         modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Toggle Dig or Flag mode",
+                onClickLabel = "Switch between Dig and Flag mode",
                 onClick = onToggle
             )
+            .semantics { contentDescription = description }
             .testTag("mode_toggle_button"),
         contentAlignment = Alignment.Center
     ) {
@@ -513,105 +525,48 @@ fun MinesweeperModeTogglePill(
     isOledMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalIsDarkTheme.current
-    val effectiveOled = isDark && isOledMode
-    val useDarkPalette = isDark || effectiveOled
     val isDig = currentMode == InteractionMode.DIG
-
-    val trackColor = when {
-        effectiveOled -> Color(0xFF161616)
-        isDark -> Color(0xFF0F172A)
-        else -> Color(0xFFE2E8F0)
-    }
-    val inactiveLabelColor = if (useDarkPalette) Color(0xFF94A3B8) else Color(0xFF64748B)
-
-    val digBg by animateColorAsState(
-        targetValue = if (isDig) Color(0xFF2563EB) else Color.Transparent,
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isDig) Color(0xFF2563EB) else Color(0xFFDC2626),
         animationSpec = tween(durationMillis = 180),
-        label = "dig_segment_bg"
-    )
-    val flagBg by animateColorAsState(
-        targetValue = if (!isDig) Color(0xFFDC2626) else Color.Transparent,
-        animationSpec = tween(durationMillis = 180),
-        label = "flag_segment_bg"
-    )
-    val digLabelColor by animateColorAsState(
-        targetValue = if (isDig) Color.White else inactiveLabelColor,
-        animationSpec = tween(durationMillis = 180),
-        label = "dig_label_color"
-    )
-    val flagLabelColor by animateColorAsState(
-        targetValue = if (!isDig) Color.White else inactiveLabelColor,
-        animationSpec = tween(durationMillis = 180),
-        label = "flag_label_color"
-    )
-    val digIconColor by animateColorAsState(
-        targetValue = if (isDig) Color.White else if (useDarkPalette) Color(0xFF60A5FA) else Color(0xFF2563EB),
-        animationSpec = tween(durationMillis = 180),
-        label = "dig_icon_color"
-    )
-    val flagIconColor by animateColorAsState(
-        targetValue = if (!isDig) Color.White else Color(0xFFEF4444),
-        animationSpec = tween(durationMillis = 180),
-        label = "flag_icon_color"
+        label = "mode_pill_bg"
     )
 
     Row(
         modifier = modifier
+            .defaultMinSize(minWidth = 64.dp)
             .clip(CircleShape)
-            .background(trackColor)
-            .padding(3.dp),
+            .background(backgroundColor)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(digBg)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                MinesweeperDigIcon(
-                    color = digIconColor,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = "DIG",
-                    color = digLabelColor,
-                    fontSize = 11.5.sp,
-                    letterSpacing = 0.4.sp,
-                    fontWeight = if (isDig) FontWeight.Bold else FontWeight.SemiBold
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(flagBg)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                MinesweeperFlagIcon(
-                    color = flagIconColor,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = "FLAG",
-                    color = flagLabelColor,
-                    fontSize = 11.5.sp,
-                    letterSpacing = 0.4.sp,
-                    fontWeight = if (!isDig) FontWeight.Bold else FontWeight.SemiBold
-                )
-            }
+        if (isDig) {
+            MinesweeperDigIcon(
+                color = Color.White,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = "DIG",
+                color = Color.White,
+                fontSize = 11.5.sp,
+                letterSpacing = 0.4.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        } else {
+            MinesweeperFlagIcon(
+                color = Color.White,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = "FLAG",
+                color = Color.White,
+                fontSize = 11.5.sp,
+                letterSpacing = 0.4.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

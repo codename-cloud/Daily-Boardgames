@@ -174,8 +174,8 @@ fun WordGuessScreen(
     val activeMode = uiState.game.activeMode
     val modeLabel = when {
         uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
-        uiState.game.isHardMode -> "5 Letters • Hard Mode"
-        else -> "5 Letters • Standard"
+        uiState.game.isHardMode -> "Hard"
+        else -> "Standard"
     }
     val activeGuessDisplay = when {
         uiState.game.isHurdleMode && uiState.game.hurdleRound == WordGuessEngine.HURDLE_ROUNDS -> {

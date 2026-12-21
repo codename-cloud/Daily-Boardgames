@@ -329,7 +329,14 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
         val plan = SpiderEngine.findAutoCompletePlan(state.game) ?: return
         if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
-        _uiState.update { it.copy(isAutoCompleting = true, selection = null, stockBlockedMessage = null) }
+        _uiState.update {
+            it.copy(
+                isAutoCompleting = true,
+                canAutoComplete = false,
+                selection = null,
+                stockBlockedMessage = null
+            )
+        }
         autoCompleteJob?.cancel()
         autoCompleteJob = viewModelScope.launch {
             for (step in plan) {
@@ -342,11 +349,48 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     targetCol = step.targetCol
                 ) ?: break
                 val completedRun = next.completedSuits.size > current.completedSuits.size
-                applyMove(next, isCardPlace = true, recordUndo = false, performHaptic = false)
-                if (next.isWon) break
-                delay(if (completedRun) 170L else 120L)
+                if (next.isWon) {
+                    val currentState = _uiState.value
+                    if (currentState.isSoundEnabled) {
+                        soundManager.playAscendingChime(
+                            (next.completedSuits.size - 1).coerceIn(0, 6) * 2
+                        )
+                    }
+                    if (currentState.isHapticsEnabled) {
+                        hapticManager.performCompletionHaptic()
+                    }
+                    _uiState.update {
+                        it.copy(
+                            game = next,
+                            selection = null,
+                            canUndo = false,
+                            canAutoComplete = false,
+                            stockBlockedMessage = null
+                        )
+                    }
+                    val (updatedStats, isNewBest, isFirstWinToday, streak) = recordWinStats(next)
+                    // Let the final cards finish sliding and the chime ring out before the fanfare.
+                    delay(260L)
+                    presentVictory(next, updatedStats, isNewBest, isFirstWinToday, streak)
+                    return@launch
+                }
+                applyMove(
+                    next = next,
+                    isCardPlace = true,
+                    recordUndo = false,
+                    performHaptic = false,
+                    isAutoFinishStep = true
+                )
+                // Match the 210ms card glide so each slide lands and sounds stay in sync.
+                delay(if (completedRun) 320L else 225L)
             }
-            _uiState.update { it.copy(isAutoCompleting = false) }
+            val finishedGame = _uiState.value.game
+            _uiState.update {
+                it.copy(
+                    isAutoCompleting = false,
+                    canAutoComplete = if (finishedGame.isWon) false else SpiderEngine.canAutoComplete(finishedGame)
+                )
+            }
             persistCurrentBoardState()
         }
     }
@@ -403,11 +447,74 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private data class RecordedWin(
+        val stats: Map<SpiderSuitMode, SpiderStats>,
+        val isNewBest: Boolean,
+        val isFirstWinToday: Boolean,
+        val streak: DailyStreak
+    )
+
+    private fun recordWinStats(wonState: SpiderGameState): RecordedWin {
+        timerJob?.cancel()
+        noticeJob?.cancel()
+        currentGameRecorded = true
+        statsRepository.clearInProgressGame()
+        val time = _uiState.value.timerSeconds
+        val updatedStats = statsRepository.recordGameFinished(
+            mode = _uiState.value.game.suitMode,
+            won = true,
+            timeSeconds = time,
+            moves = wonState.moves
+        )
+        val isNewBest = updatedStats.bestTimeSeconds == time
+        val isFirstWinToday = AppSettingsStore.recordDailyWin(
+            getApplication(),
+            GameDestination.SPIDER_SOLITAIRE
+        )
+        val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
+        return RecordedWin(
+            stats = statsRepository.getAllStats(),
+            isNewBest = isNewBest,
+            isFirstWinToday = isFirstWinToday,
+            streak = streak
+        )
+    }
+
+    private fun presentVictory(
+        wonState: SpiderGameState,
+        updatedStats: Map<SpiderSuitMode, SpiderStats>,
+        isNewBest: Boolean,
+        isFirstWinToday: Boolean,
+        streak: DailyStreak
+    ) {
+        if (_uiState.value.isSoundEnabled) {
+            soundManager.playVictory(viewModelScope)
+        }
+        _uiState.update {
+            it.copy(
+                game = wonState,
+                status = GameStatus.WON,
+                selection = null,
+                canUndo = false,
+                canAutoComplete = false,
+                isAutoCompleting = false,
+                stockBlockedMessage = null,
+                isPaused = false,
+                statsByMode = updatedStats,
+                isNewBestTime = isNewBest,
+                dailyStreak = streak,
+                showDailyStreakDialog = isFirstWinToday,
+                showVictoryDialog = true
+            )
+        }
+    }
+
     private fun applyMove(
         next: SpiderGameState,
         isCardPlace: Boolean,
         recordUndo: Boolean = true,
-        performHaptic: Boolean = true
+        performHaptic: Boolean = true,
+        isAutoFinishStep: Boolean = false
     ) {
         val currentState = _uiState.value
         if (recordUndo) {
@@ -434,45 +541,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (next.isWon) {
-            timerJob?.cancel()
-            noticeJob?.cancel()
-            currentGameRecorded = true
-            statsRepository.clearInProgressGame()
-            val time = _uiState.value.timerSeconds
-            val updatedStats = statsRepository.recordGameFinished(
-                mode = currentState.game.suitMode,
-                won = true,
-                timeSeconds = time,
-                moves = next.moves
-            )
-            val isNewBest = updatedStats.bestTimeSeconds == time
-            val isFirstWinToday = AppSettingsStore.recordDailyWin(
-                getApplication(),
-                GameDestination.SPIDER_SOLITAIRE
-            )
-            val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
-
-            if (currentState.isSoundEnabled) {
-                soundManager.playVictory(viewModelScope)
-            }
-
-            _uiState.update {
-                it.copy(
-                    game = next,
-                    status = GameStatus.WON,
-                    selection = null,
-                    canUndo = false,
-                    canAutoComplete = false,
-                    isAutoCompleting = false,
-                    stockBlockedMessage = null,
-                    isPaused = false,
-                    statsByMode = statsRepository.getAllStats(),
-                    isNewBestTime = isNewBest,
-                    dailyStreak = streak,
-                    showDailyStreakDialog = isFirstWinToday,
-                    showVictoryDialog = true
-                )
-            }
+            val recorded = recordWinStats(next)
+            presentVictory(next, recorded.stats, recorded.isNewBest, recorded.isFirstWinToday, recorded.streak)
         } else {
             noticeJob?.cancel()
             _uiState.update {
@@ -481,11 +551,13 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     status = GameStatus.RUNNING,
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
-                    canAutoComplete = SpiderEngine.canAutoComplete(next),
+                    canAutoComplete = if (isAutoFinishStep) false else SpiderEngine.canAutoComplete(next),
                     stockBlockedMessage = null
                 )
             }
-            persistCurrentBoardState()
+            if (!isAutoFinishStep) {
+                persistCurrentBoardState()
+            }
         }
     }
 

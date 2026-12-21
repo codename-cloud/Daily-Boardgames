@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
 enum class AppLauncherIcon(
     val label: String,
     val aliasClassName: String,
-    @DrawableRes val foregroundRes: Int
+    @param:DrawableRes val foregroundRes: Int
 ) {
     MEDALLION(
         label = "Circle Medallion",

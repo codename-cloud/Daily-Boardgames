@@ -1,0 +1,241 @@
+package com.example.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.common.DailyStreakBadge
+import com.example.common.rememberArcadeThemeColors
+import com.example.ui.theme.OutfitFontFamily
+
+@Composable
+internal fun GameSelectionCard(
+    entry: GameMenuEntry,
+    isOledMode: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    onStreakClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val shape = RoundedCornerShape(12.dp)
+    val isCompletedToday = entry.dailyStreak.isWinAwardedToday
+    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
+    val borderColor = if (isCompletedToday) {
+        if (isDark || isOledMode) {
+            Color(0xFF4ADE80).copy(alpha = 0.72f)
+        } else {
+            Color(0xFF16A34A).copy(alpha = 0.72f)
+        }
+    } else {
+        colors.cardBorder
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(entry.testTag)
+            .clip(shape)
+            .background(colors.cardBackground)
+            .then(
+                if (isCompletedToday) {
+                    Modifier.background(
+                        Color(0xFF22C55E).copy(alpha = if (isDark || isOledMode) 0.07f else 0.055f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .border(borderWidth, borderColor, shape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Play ${entry.title}",
+                onClick = onClick
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+        ) {
+            GameTileArtwork(
+                entry = entry,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            if (entry.isInProgress) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFF16A34A))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = "Resume",
+                        color = Color.White,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = entry.title,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.5.sp,
+                color = colors.primaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 6.dp)
+            )
+            DailyStreakBadge(
+                streak = entry.dailyStreak,
+                isOledMode = isOledMode,
+                isDark = isDark,
+                onClick = onStreakClick,
+                dimWhenUncompleted = true,
+                modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CompactGameRowCard(
+    entry: GameMenuEntry,
+    isOledMode: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    onStreakClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val shape = RoundedCornerShape(12.dp)
+    val isCompletedToday = entry.dailyStreak.isWinAwardedToday
+    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
+    val borderColor = if (isCompletedToday) {
+        if (isDark || isOledMode) {
+            Color(0xFF4ADE80).copy(alpha = 0.72f)
+        } else {
+            Color(0xFF16A34A).copy(alpha = 0.72f)
+        }
+    } else {
+        colors.cardBorder
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(entry.testTag)
+            .clip(shape)
+            .background(colors.cardBackground)
+            .then(
+                if (isCompletedToday) {
+                    Modifier.background(
+                        Color(0xFF22C55E).copy(alpha = if (isDark || isOledMode) 0.07f else 0.055f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .border(borderWidth, borderColor, shape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Play ${entry.title}",
+                onClick = onClick
+            )
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        GameTileArtwork(
+            entry = entry,
+            modifier = Modifier
+                .width(96.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp))
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = entry.title,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.5.sp,
+                color = colors.primaryText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (entry.isInProgress) {
+                Text(
+                    text = "Resume",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                    maxLines = 1
+                )
+            }
+        }
+
+        DailyStreakBadge(
+            streak = entry.dailyStreak,
+            isOledMode = isOledMode,
+            isDark = isDark,
+            onClick = onStreakClick,
+            dimWhenUncompleted = true,
+            modifier = Modifier.testTag("${entry.testTag}_streak_badge")
+        )
+    }
+}

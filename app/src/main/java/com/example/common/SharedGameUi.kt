@@ -233,6 +233,7 @@ fun ArcadeGameHUD(
     showTimer: Boolean = true,
     showLeftCounter: Boolean = true,
     leftCounterLabel: String = "LEFT",
+    leftCounterIsWarning: Boolean = false,
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowLeftContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowRightContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
@@ -344,6 +345,7 @@ fun ArcadeGameHUD(
                             value = leftCounterValue,
                             testTag = leftCounterTag,
                             label = leftCounterLabel,
+                            isWarning = leftCounterIsWarning,
                             isOledMode = isOledMode,
                             compact = true
                         )
@@ -503,6 +505,7 @@ fun ArcadeGameHUD(
                             value = leftCounterValue,
                             testTag = leftCounterTag,
                             label = leftCounterLabel,
+                            isWarning = leftCounterIsWarning,
                             isOledMode = isOledMode,
                             modifier = Modifier.align(Alignment.CenterStart)
                         )
@@ -599,6 +602,34 @@ fun ArcadeGameHUD(
                 onResetClick()
             },
             onDismiss = { showRestartConfirmDialog = false }
+        )
+    }
+}
+
+/**
+ * Shared confirmation dialog for switching difficulty or mode mid-game while
+ * [AppSettings.confirmRestartInProgress] is enabled.
+ */
+@Composable
+fun <T> ModeSwitchConfirmationDialog(
+    pendingTarget: T?,
+    gameTitle: String,
+    isOledMode: Boolean,
+    labelFor: (T) -> String,
+    onConfirmSwitch: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    pendingTarget?.let { target ->
+        RestartConfirmationDialog(
+            gameTitle = gameTitle,
+            isOledMode = isOledMode,
+            title = "Switch to ${labelFor(target)}?",
+            confirmLabel = "Switch",
+            onConfirm = {
+                onDismiss()
+                onConfirmSwitch(target)
+            },
+            onDismiss = onDismiss
         )
     }
 }

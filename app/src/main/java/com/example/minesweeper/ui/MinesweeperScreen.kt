@@ -45,12 +45,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
+import com.example.common.ModeSwitchConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
@@ -61,9 +64,10 @@ import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
-import com.example.minesweeper.ui.components.GameHUD
 import com.example.minesweeper.ui.components.GameOverDialog
 import com.example.minesweeper.ui.components.MinesweeperBoard
+import com.example.minesweeper.ui.components.MinesweeperModeToggleButton
+import com.example.minesweeper.ui.components.MinesweeperZoomChip
 import com.example.minesweeper.ui.components.StatsDialog
 import com.example.minesweeper.viewmodel.MinesweeperViewModel
 import com.example.ui.theme.LocalIsDarkTheme
@@ -126,6 +130,7 @@ fun MinesweeperScreen(
     }
 
     var showGameOverDialog by remember { mutableStateOf(false) }
+    var pendingDifficultySwitch by remember { mutableStateOf<Difficulty?>(null) }
 
     LaunchedEffect(uiState.status) {
         if (uiState.status == GameStatus.WON || uiState.status == GameStatus.LOST) {
@@ -161,31 +166,77 @@ fun MinesweeperScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
-                // Adaptive Game HUD (compact single-row in landscape, clean 3-row in portrait)
-                GameHUD(
-                    status = uiState.status,
-                    remainingMines = uiState.remainingMines,
+                ArcadeGameHUD(
+                    title = "Minesweeper",
+                    leftCounterValue = uiState.remainingMines,
+                    leftCounterTag = "counter_mines",
+                    leftCounterLabel = "MINES",
+                    leftCounterIsWarning = uiState.remainingMines < 0,
                     timerSeconds = uiState.timerSeconds,
-                    currentDifficulty = uiState.difficulty,
-                    interactionMode = uiState.interactionMode,
-                    isSoundEnabled = uiState.isSoundEnabled,
+                    status = uiState.status,
                     isOledMode = uiState.isOledMode,
-                    isPaused = uiState.isPaused,
-                    showTimer = showTimer,
-                    showMinesCounter = showMinesCounter,
                     boardTheme = boardTheme,
+                    isPaused = uiState.isPaused,
                     onTogglePause = { viewModel.togglePause() },
-                    zoomScale = boardZoomScale,
-                    onCycleZoom = { boardZoomScale = nextZoomScale },
+                    showTimer = showTimer,
+                    showLeftCounter = showMinesCounter,
+                    onBackClick = { onBackToHome?.invoke() },
                     onResetClick = { viewModel.startNewGame() },
-                    onSelectDifficulty = { viewModel.setDifficulty(it) },
-                    onToggleExpertOrientation = { viewModel.toggleOrientation() },
-                    onToggleInteractionMode = { viewModel.toggleInteractionMode() },
-                    onToggleSound = { viewModel.toggleSound() },
-                    onToggleOledMode = { viewModel.toggleOledMode() },
-                    onOpenHapticSettings = { viewModel.showHapticSettingsDialog(true) },
+                    onOpenSettings = { viewModel.showSettingsDialog(true) },
                     onOpenStats = { viewModel.showStatsDialog(true) },
-                    onBackToHome = onBackToHome
+                    landscapeActionsContent = {
+                        MinesweeperZoomChip(
+                            zoomScale = boardZoomScale,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { boardZoomScale = nextZoomScale }
+                        )
+                        MinesweeperModeToggleButton(
+                            currentMode = uiState.interactionMode,
+                            isOledMode = uiState.isOledMode,
+                            onToggle = { viewModel.toggleInteractionMode() }
+                        )
+                        Text(
+                            text = uiState.difficulty.name,
+                            color = colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 2.dp, end = 4.dp)
+                                .testTag("minesweeper_difficulty_label")
+                        )
+                    },
+                    subRowLeftContent = { _ ->
+                        Text(
+                            text = uiState.difficulty.name,
+                            color = colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 2.dp, end = 4.dp)
+                                .testTag("minesweeper_difficulty_label")
+                        )
+                    },
+                    subRowRightContent = { _ ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            MinesweeperZoomChip(
+                                zoomScale = boardZoomScale,
+                                isOledMode = uiState.isOledMode,
+                                onClick = { boardZoomScale = nextZoomScale }
+                            )
+                            MinesweeperModeToggleButton(
+                                currentMode = uiState.interactionMode,
+                                isOledMode = uiState.isOledMode,
+                                onToggle = { viewModel.toggleInteractionMode() }
+                            )
+                        }
+                    }
                 )
             }
 
@@ -308,7 +359,7 @@ fun MinesweeperScreen(
     }
 
     // Settings & Statistics Dialogs
-    if (uiState.showHapticSettingsDialog) {
+    if (uiState.showSettingsDialog) {
         SettingsDialog(
             isHapticsEnabled = uiState.isHapticsEnabled,
             isFlagHapticsEnabled = uiState.isFlagHapticsEnabled,
@@ -325,10 +376,10 @@ fun MinesweeperScreen(
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.MINESWEEPER, it) },
             onOpenTutorial = {
-                viewModel.showHapticSettingsDialog(false)
+                viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
             },
-            onDismiss = { viewModel.showHapticSettingsDialog(false) },
+            onDismiss = { viewModel.showSettingsDialog(false) },
             gameOptionsContent = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
@@ -347,12 +398,21 @@ fun MinesweeperScreen(
                                 .testTag("difficulty_row"),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            val onSelectDiff: (Difficulty) -> Unit = { target ->
+                                if (target.type != uiState.difficulty.type) {
+                                    if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                                        pendingDifficultySwitch = target
+                                    } else {
+                                        viewModel.setDifficulty(target)
+                                    }
+                                }
+                            }
                             ArcadePillButton(
                                 label = "Beginner",
                                 selected = uiState.difficulty.type == DifficultyType.BEGINNER,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
-                                onClick = { viewModel.setDifficulty(Difficulty.BEGINNER) },
+                                onClick = { onSelectDiff(Difficulty.BEGINNER) },
                                 modifier = Modifier.weight(1f),
                                 testTag = "diff_beginner"
                             )
@@ -361,7 +421,7 @@ fun MinesweeperScreen(
                                 selected = uiState.difficulty.type == DifficultyType.INTERMEDIATE,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
-                                onClick = { viewModel.setDifficulty(Difficulty.INTERMEDIATE) },
+                                onClick = { onSelectDiff(Difficulty.INTERMEDIATE) },
                                 modifier = Modifier.weight(1f),
                                 testTag = "diff_intermediate"
                             )
@@ -370,7 +430,7 @@ fun MinesweeperScreen(
                                 selected = uiState.difficulty.type == DifficultyType.EXPERT,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
-                                onClick = { viewModel.setDifficulty(Difficulty.EXPERT_PORTRAIT) },
+                                onClick = { onSelectDiff(Difficulty.EXPERT_PORTRAIT) },
                                 modifier = Modifier.weight(1f),
                                 testTag = "diff_expert"
                             )
@@ -440,4 +500,16 @@ fun MinesweeperScreen(
             }
         )
     }
+
+    ModeSwitchConfirmationDialog(
+        pendingTarget = pendingDifficultySwitch,
+        gameTitle = "Minesweeper",
+        isOledMode = uiState.isOledMode,
+        labelFor = { it.name },
+        onConfirmSwitch = { target ->
+            viewModel.showSettingsDialog(false)
+            viewModel.setDifficulty(target)
+        },
+        onDismiss = { pendingDifficultySwitch = null }
+    )
 }

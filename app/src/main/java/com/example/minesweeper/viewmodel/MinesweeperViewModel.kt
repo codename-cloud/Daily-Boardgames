@@ -45,8 +45,7 @@ data class MinesweeperUiState(
     val isExpertRotated: Boolean = false,
     val isPaused: Boolean = false,
     val showStatsDialog: Boolean = false,
-    val showHapticSettingsDialog: Boolean = false,
-    val showDifficultyDialog: Boolean = false,
+    val showSettingsDialog: Boolean = false,
     val isOledMode: Boolean = false,
     val dailyStreak: DailyStreak = DailyStreak(),
     val showDailyStreakDialog: Boolean = false,
@@ -314,10 +313,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         return newGrid.map { row -> row.filterNotNull() }
     }
 
-    fun toggleExpertOrientation() {
-        toggleOrientation()
-    }
-
     fun setBoardOrientation(toLandscape: Boolean) {
         val current = _uiState.value.difficulty
         if (current.rows == current.cols) return
@@ -339,41 +334,9 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         persistCurrentBoardState()
     }
 
-    fun setSoundEnabled(enabled: Boolean) {
-        com.example.common.AppSettingsStore.setSoundEnabled(getApplication(), enabled)
-        _uiState.update { it.copy(isSoundEnabled = enabled) }
-    }
-
-    fun toggleSound() { setSoundEnabled(!_uiState.value.isSoundEnabled) }
-
-    fun setHapticsEnabled(enabled: Boolean) {
-        com.example.common.AppSettingsStore.setHapticsEnabled(getApplication(), enabled)
-        _uiState.update { it.copy(isHapticsEnabled = enabled) }
-    }
-
-    fun toggleHaptics() { setHapticsEnabled(!_uiState.value.isHapticsEnabled) }
-
     fun setFlagHapticsEnabled(enabled: Boolean) {
         com.example.common.AppSettingsStore.setFlagHapticsEnabled(getApplication(), enabled)
         _uiState.update { it.copy(isFlagHapticsEnabled = enabled) }
-    }
-
-    fun setFillScreen(fill: Boolean) {
-        prefs.edit().putBoolean("fill_screen", fill).apply()
-        _uiState.update { it.copy(fillScreen = fill) }
-    }
-
-    fun toggleFillScreen() {
-        setFillScreen(!_uiState.value.fillScreen)
-    }
-
-    fun setOledMode(enabled: Boolean) {
-        com.example.common.AppSettingsStore.setOledMode(getApplication(), enabled)
-        _uiState.update { it.copy(isOledMode = enabled) }
-    }
-
-    fun toggleOledMode() {
-        setOledMode(!_uiState.value.isOledMode)
     }
 
     fun showStatsDialog(show: Boolean) {
@@ -381,8 +344,8 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(showStatsDialog = show) }
     }
 
-    fun showHapticSettingsDialog(show: Boolean) {
-        _uiState.update { it.copy(showHapticSettingsDialog = show) }
+    fun showSettingsDialog(show: Boolean) {
+        _uiState.update { it.copy(showSettingsDialog = show) }
     }
 
     fun showDailyStreakDialog(show: Boolean) {

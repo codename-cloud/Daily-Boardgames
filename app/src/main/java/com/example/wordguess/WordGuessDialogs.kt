@@ -1,0 +1,368 @@
+package com.example.wordguess
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.formatGameTime
+import com.example.common.rememberArcadeThemeColors
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
+
+@Composable
+internal fun WordGuessLossDialog(
+    targetWord: String,
+    hurdleRound: Int?,
+    solvedWords: List<String>,
+    isOledMode: Boolean,
+    onPlayAgain: () -> Unit,
+    onBackToHome: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = if (hurdleRound != null) {
+                    "Hurdle Failed (Round $hurdleRound/${WordGuessEngine.HURDLE_ROUNDS})"
+                } else {
+                    "Out of Guesses"
+                },
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = colors.primaryText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("wordguess_loss_dialog"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "The mystery word was:",
+                    fontSize = 14.sp,
+                    color = colors.secondaryText,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    targetWord.forEach { ch ->
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(CorrectTileColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = ch.toString(),
+                                color = Color.White,
+                                fontFamily = OutfitFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+                }
+                if (solvedWords.isNotEmpty()) {
+                    Text(
+                        text = "Solved: ${solvedWords.joinToString(" → ")}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 11.5.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = onBackToHome,
+                    modifier = Modifier.testTag("loss_home_button")
+                ) {
+                    Text("Games")
+                }
+                Button(
+                    onClick = onPlayAgain,
+                    modifier = Modifier.testTag("loss_play_again_button")
+                ) {
+                    Text("Play Again")
+                }
+            }
+        },
+        dismissButton = null
+    )
+}
+
+@Composable
+internal fun WordGuessStatsDialog(
+    stats: Map<WordGuessMode, WordGuessStats>,
+    activeMode: WordGuessMode,
+    highlightedGuess: Int?,
+    isOledMode: Boolean,
+    onReset: (WordGuessMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val effectiveOled = LocalIsDarkTheme.current && isOledMode
+    var selectedTab by remember(activeMode) { mutableStateOf(activeMode) }
+    var showResetConfirm by remember { mutableStateOf(false) }
+    val current = stats[selectedTab] ?: WordGuessStats()
+    val maxDist = (current.guessDistribution.maxOrNull() ?: 0).coerceAtLeast(1)
+    val cardContainer = if (effectiveOled) {
+        Color(0xFF1A1A1A)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = "Word Guess Statistics",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("wordguess_stats_dialog"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TabRow(
+                    selectedTabIndex = WordGuessMode.entries.indexOf(selectedTab).coerceAtLeast(0),
+                    containerColor = Color.Transparent
+                ) {
+                    WordGuessMode.entries.forEach { mode ->
+                        val isSelected = selectedTab == mode
+                        Tab(
+                            selected = isSelected,
+                            onClick = { selectedTab = mode }
+                        ) {
+                            Text(
+                                text = mode.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.primaryText else colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    SummaryStatBox("Played", current.played.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Win %", "${current.winPercentage}%", colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Streak", current.currentStreak.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox("Best", current.maxStreak.toString(), colors.primaryText, colors.secondaryText)
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = cardContainer)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Guess Distribution",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = colors.primaryText
+                        )
+                        current.guessDistribution.forEachIndexed { idx, count ->
+                            val guessNum = idx + 1
+                            val isHighlighted = selectedTab == activeMode && highlightedGuess == guessNum
+                            val barFraction = if (count == 0) 0.08f else (count.toFloat() / maxDist.toFloat()).coerceIn(0.12f, 1f)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = guessNum.toString(),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = colors.primaryText,
+                                    modifier = Modifier.width(14.dp)
+                                )
+                                Box(modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(barFraction)
+                                            .height(20.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(
+                                                if (isHighlighted) CorrectTileColor
+                                                else if (count > 0) Color(0xFF64748B)
+                                                else colors.pillInactiveBg
+                                            )
+                                            .padding(horizontal = 6.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Text(
+                                            text = count.toString(),
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            color = if (count > 0 || isHighlighted) Color.White else colors.secondaryText
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = cardContainer)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Best Time",
+                            fontSize = 14.sp,
+                            color = colors.secondaryText
+                        )
+                        Text(
+                            text = current.bestTimeSeconds?.let(::formatGameTime) ?: "—",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primaryText
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.testTag("reset_stats_button")
+                    ) {
+                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("close_stats_button")
+            ) {
+                Text("Close")
+            }
+        }
+    )
+
+    if (showResetConfirm) {
+        ResetStatsConfirmationDialog(
+            categoryLabel = selectedTab.label,
+            isOledMode = isOledMode,
+            onConfirm = {
+                showResetConfirm = false
+                onReset(selectedTab)
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
+}
+
+@Composable
+private fun SummaryStatBox(
+    label: String,
+    value: String,
+    valueColor: Color,
+    labelColor: Color
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 20.sp,
+            color = valueColor
+        )
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            color = labelColor
+        )
+    }
+}

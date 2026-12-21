@@ -97,6 +97,7 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ModeSwitchConfirmationDialog
 import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
@@ -151,6 +152,7 @@ fun SpiderScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    var pendingSuitModeSwitch by remember { mutableStateOf<SpiderSuitMode?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.SPIDER_SOLITAIRE)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SPIDER_SOLITAIRE)
     val colors = rememberArcadeThemeColors(uiState.isOledMode)
@@ -459,7 +461,15 @@ fun SpiderScreen(
                                     label = mode.label,
                                     selected = game.suitMode == mode,
                                     isOledMode = uiState.isOledMode,
-                                    onClick = { viewModel.setSuitMode(mode) },
+                                    onClick = {
+                                        if (mode != game.suitMode) {
+                                            if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                                                pendingSuitModeSwitch = mode
+                                            } else {
+                                                viewModel.setSuitMode(mode)
+                                            }
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f),
                                     testTag = "spider_suit_${mode.suitCount}_pill"
                                 )
@@ -526,6 +536,18 @@ fun SpiderScreen(
             }
         )
     }
+
+    ModeSwitchConfirmationDialog(
+        pendingTarget = pendingSuitModeSwitch,
+        gameTitle = "Spider Solitaire",
+        isOledMode = uiState.isOledMode,
+        labelFor = { it.label },
+        onConfirmSwitch = { target ->
+            viewModel.showSettingsDialog(false)
+            viewModel.setSuitMode(target)
+        },
+        onDismiss = { pendingSuitModeSwitch = null }
+    )
 }
 
 private data class SpiderCardEntry(

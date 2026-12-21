@@ -231,63 +231,218 @@ object SpiderEngine {
         )
     }
 
-    private fun hasOnlyCleanFaceUpRuns(state: SpiderGameState): Boolean {
+    data class SpiderAutoMove(
+        val sourceCol: Int,
+        val cardIndex: Int,
+        val targetCol: Int
+    )
+
+    private fun isEligibleForAutoComplete(state: SpiderGameState): Boolean {
         if (state.isWon || state.stock.isNotEmpty()) return false
         if (state.tableau.none { it.isNotEmpty() }) return false
-        return state.tableau.all { col ->
-            col.isEmpty() || (col.all { it.isFaceUp } && isValidMovableRun(col, 0))
+        return state.tableau.all { col -> col.all { it.isFaceUp } }
+    }
+
+    private fun tailRunStart(pile: List<SpiderCard>): Int {
+        var idx = pile.lastIndex
+        while (idx > 0) {
+            val prev = pile[idx - 1]
+            val curr = pile[idx]
+            if (prev.isFaceUp && curr.isFaceUp && prev.suit == curr.suit && prev.rank.value == curr.rank.value + 1) {
+                idx--
+            } else {
+                break
+            }
+        }
+        return idx
+    }
+
+    private fun canonicalAutoKey(state: SpiderGameState): String {
+        val cols = ArrayList<String>(state.tableau.size)
+        for (pile in state.tableau) {
+            if (pile.isEmpty()) continue
+            val sb = StringBuilder(pile.size * 2)
+            for (c in pile) {
+                sb.append(('A'.code + c.suit.ordinal).toChar())
+                sb.append(('a'.code + c.rank.value).toChar())
+            }
+            cols.add(sb.toString())
+        }
+        cols.sort()
+        return buildString {
+            append(state.completedSuits.size)
+            append('|')
+            for (c in cols) {
+                append(c)
+                append(',')
+            }
         }
     }
 
-    /**
-     * Returns true when the stock is empty, every tableau card is face-up, every non-empty
-     * column is already a single same-suit descending run, and repeated same-suit merges
-     * provably finish the entire deal.
-     */
-    fun canAutoComplete(state: SpiderGameState): Boolean {
-        if (!hasOnlyCleanFaceUpRuns(state)) return false
-
-        var sim = state
-        var steps = 0
-        while (!sim.isWon && steps < 40) {
-            sim = stepAutoComplete(sim) ?: return false
-            steps++
-        }
-        return sim.isWon
-    }
-
-    /**
-     * Performs one deterministic same-suit merge between clean descending runs toward winning.
-     */
-    fun stepAutoComplete(state: SpiderGameState): SpiderGameState? {
-        if (!hasOnlyCleanFaceUpRuns(state)) return null
-        val candidates = mutableListOf<Triple<Int, Int, Int>>() // srcCol, dstCol, runLeadRank
+    private fun sameSuitMergeCandidates(state: SpiderGameState): List<SpiderAutoMove> {
+        val candidates = mutableListOf<Pair<SpiderAutoMove, Int>>()
         for (srcCol in state.tableau.indices) {
             val srcPile = state.tableau[srcCol]
             if (srcPile.isEmpty()) continue
-            val lead = srcPile.first()
+            val srcStart = tailRunStart(srcPile)
+            val srcLen = srcPile.size - srcStart
+            val lead = srcPile[srcStart]
+            val exposedCard = if (srcStart > 0) srcPile[srcStart - 1] else null
+
             for (dstCol in state.tableau.indices) {
                 if (dstCol == srcCol) continue
                 val dstPile = state.tableau[dstCol]
-                if (dstPile.isEmpty() || !isValidMovableRun(dstPile, 0)) continue
+                if (dstPile.isEmpty()) continue
+                val dstStart = tailRunStart(dstPile)
+                val dstLen = dstPile.size - dstStart
                 val dstTop = dstPile.last()
                 if (dstTop.suit == lead.suit && dstTop.rank.value == lead.rank.value + 1) {
-                    candidates.add(Triple(srcCol, dstCol, lead.rank.value))
+                    val completesRun = srcLen + dstLen == 13
+                    val emptiesCol = srcStart == 0
+                    val exposesHelpful = exposedCard != null && state.tableau.indices.any { other ->
+                        other != srcCol && other != dstCol &&
+                            state.tableau[other].isNotEmpty() &&
+                            state.tableau[other].last().suit == exposedCard.suit &&
+                            (state.tableau[other].last().rank.value == exposedCard.rank.value + 1 ||
+                                state.tableau[other].first().rank.value == exposedCard.rank.value - 1)
+                    }
+                    // Score prioritizes completing a full 13-card run, then extending the longest run,
+                    // emptying a column, or uncovering a same-suit link.
+                    val score = (if (completesRun) 1_000_000 else 0) +
+                        (if (emptiesCol) 10_000 else 0) +
+                        (if (exposesHelpful) 5_000 else 0) +
+                        dstLen * 100 +
+                        lead.rank.value
+                    candidates.add(SpiderAutoMove(srcCol, srcStart, dstCol) to score)
                 }
             }
         }
-        val best = candidates.maxWithOrNull(
-            compareBy<Triple<Int, Int, Int>> { (src, dst, _) ->
-                // Prefer merges that immediately complete a full 13-card suit run.
-                if (state.tableau[src].size + state.tableau[dst].size == 13) 1 else 0
-            }.thenBy { (_, dst, _) ->
-                // Prefer extending the longest existing run (typically King down).
-                state.tableau[dst].size
-            }.thenBy { (_, _, leadRank) ->
-                leadRank
-            }
-        ) ?: return null
+        return candidates
+            .sortedByDescending { it.second }
+            .map { it.first }
+    }
 
-        return moveTableauToTableau(state, best.first, 0, best.second)
+    private fun unblockCandidates(state: SpiderGameState): List<SpiderAutoMove> {
+        val candidates = mutableListOf<Pair<SpiderAutoMove, Int>>()
+        val firstEmptyCol = state.tableau.indexOfFirst { it.isEmpty() }
+
+        for (srcCol in state.tableau.indices) {
+            val srcPile = state.tableau[srcCol]
+            if (srcPile.isEmpty()) continue
+            val srcStart = tailRunStart(srcPile)
+            if (srcStart == 0) continue // Whole column is already a single clean run.
+            val lead = srcPile[srcStart]
+            val exposed = srcPile[srcStart - 1]
+            val exposesSameSuit = state.tableau.indices.any { other ->
+                other != srcCol && state.tableau[other].isNotEmpty() && run {
+                    val otherPile = state.tableau[other]
+                    val otherTop = otherPile.last()
+                    val otherTailLead = otherPile[tailRunStart(otherPile)]
+                    (otherTop.suit == exposed.suit && otherTop.rank.value == exposed.rank.value + 1) ||
+                        (otherTailLead.suit == exposed.suit && otherTailLead.rank.value == exposed.rank.value - 1)
+                }
+            }
+
+            if (firstEmptyCol >= 0) {
+                val score = (if (exposesSameSuit) 20_000 else 1_000) + exposed.rank.value
+                candidates.add(SpiderAutoMove(srcCol, srcStart, firstEmptyCol) to score)
+            }
+
+            for (dstCol in state.tableau.indices) {
+                if (dstCol == srcCol) continue
+                val dstPile = state.tableau[dstCol]
+                if (dstPile.isEmpty()) continue
+                val dstTop = dstPile.last()
+                if (dstTop.suit != lead.suit && dstTop.rank.value == lead.rank.value + 1) {
+                    val score = (if (exposesSameSuit) 15_000 else 500) + exposed.rank.value
+                    candidates.add(SpiderAutoMove(srcCol, srcStart, dstCol) to score)
+                }
+            }
+        }
+        return candidates
+            .sortedByDescending { it.second }
+            .map { it.first }
+    }
+
+    /**
+     * Finds a deterministic winning sequence of legal moves once the stock is empty and every
+     * tableau card is face-up. Phase 1 tries greedy same-suit tail merges (handling clean
+     * columns and stacked runs with zero backtracking); Phase 2 runs a tightly bounded DFS with
+     * canonical state deduplication to handle short unblocking moves.
+     */
+    fun findAutoCompletePlan(state: SpiderGameState): List<SpiderAutoMove>? {
+        if (!isEligibleForAutoComplete(state)) return null
+
+        // Phase 1: fast greedy same-suit tail merges.
+        var sim = state
+        val greedyPlan = mutableListOf<SpiderAutoMove>()
+        val greedyVisited = HashSet<String>()
+        greedyVisited.add(canonicalAutoKey(sim))
+        while (!sim.isWon && greedyPlan.size < 48) {
+            val move = sameSuitMergeCandidates(sim).firstOrNull() ?: break
+            val next = moveTableauToTableau(sim, move.sourceCol, move.cardIndex, move.targetCol) ?: break
+            val key = canonicalAutoKey(next)
+            if (!greedyVisited.add(key)) break
+            greedyPlan.add(move)
+            sim = next
+        }
+        if (sim.isWon) return greedyPlan
+
+        // Phase 2: bounded DFS allowing unblocking moves (to empty columns or compatible suits).
+        val maxNodes = 350
+        val maxDepth = 40
+        var nodesVisited = 0
+        val visited = HashSet<String>()
+        val path = ArrayList<SpiderAutoMove>()
+
+        fun dfs(curr: SpiderGameState, depth: Int): Boolean {
+            if (curr.isWon) return true
+            if (depth >= maxDepth || nodesVisited >= maxNodes) return false
+            nodesVisited++
+
+            val key = canonicalAutoKey(curr)
+            if (!visited.add(key)) return false
+
+            val sameSuit = sameSuitMergeCandidates(curr)
+            val completingMove = sameSuit.firstOrNull { move ->
+                val srcLen = curr.tableau[move.sourceCol].size - move.cardIndex
+                val dstStart = tailRunStart(curr.tableau[move.targetCol])
+                val dstLen = curr.tableau[move.targetCol].size - dstStart
+                srcLen + dstLen == 13
+            }
+
+            val orderedMoves = if (completingMove != null) {
+                listOf(completingMove)
+            } else {
+                sameSuit + unblockCandidates(curr)
+            }
+
+            for (move in orderedMoves) {
+                val next = moveTableauToTableau(curr, move.sourceCol, move.cardIndex, move.targetCol)
+                    ?: continue
+                path.add(move)
+                if (dfs(next, depth + 1)) return true
+                path.removeAt(path.lastIndex)
+            }
+            return false
+        }
+
+        return if (dfs(state, 0)) path.toList() else null
+    }
+
+    /**
+     * Returns true when the stock is empty, every tableau card is face-up, and the board can be
+     * provably finished automatically by a short sequence of legal Spider moves.
+     */
+    fun canAutoComplete(state: SpiderGameState): Boolean {
+        return findAutoCompletePlan(state) != null
+    }
+
+    /**
+     * Performs the next step along the computed auto-finish plan toward winning.
+     */
+    fun stepAutoComplete(state: SpiderGameState): SpiderGameState? {
+        val move = findAutoCompletePlan(state)?.firstOrNull() ?: return null
+        return moveTableauToTableau(state, move.sourceCol, move.cardIndex, move.targetCol)
     }
 }

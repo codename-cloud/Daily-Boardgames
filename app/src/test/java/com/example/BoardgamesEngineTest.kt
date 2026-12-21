@@ -337,7 +337,7 @@ class BoardgamesEngineTest {
         assertFalse(SpiderEngine.canAutoComplete(withFaceDown))
         assertNull(SpiderEngine.stepAutoComplete(withFaceDown))
 
-        // Blocked if a column mixes suits
+        // Blocked if a column mixes suits in an unwinnable way
         val mixedSuit = readyState.copy(
             tableau = listOf(
                 topHalf.dropLast(1) + card(Suit.HEARTS, Rank.EIGHT),
@@ -347,6 +347,59 @@ class BoardgamesEngineTest {
             )
         )
         assertFalse(SpiderEngine.canAutoComplete(mixedSuit))
+
+        // Allowed when a column contains multiple separate face-up same-suit runs (e.g. K..Q with 4..A stacked below)
+        val splitColumn = SpiderGameState(
+            tableau = listOf(
+                listOf(card(Suit.SPADES, Rank.KING), card(Suit.SPADES, Rank.QUEEN)) +
+                    bottomHalf.drop(3), // 4..A stacked on top of Q
+                listOf(
+                    card(Suit.SPADES, Rank.JACK),
+                    card(Suit.SPADES, Rank.TEN),
+                    card(Suit.SPADES, Rank.NINE),
+                    card(Suit.SPADES, Rank.EIGHT),
+                    card(Suit.SPADES, Rank.SEVEN),
+                    card(Suit.SPADES, Rank.SIX),
+                    card(Suit.SPADES, Rank.FIVE)
+                ),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+            ),
+            completedSuits = List(7) { Suit.SPADES }
+        )
+        assertTrue(SpiderEngine.canAutoComplete(splitColumn))
+        val splitPlan = SpiderEngine.findAutoCompletePlan(splitColumn)
+        assertNotNull(splitPlan)
+        var splitSim = splitColumn
+        for (move in splitPlan!!) {
+            val next = SpiderEngine.moveTableauToTableau(splitSim, move.sourceCol, move.cardIndex, move.targetCol)
+            assertNotNull(next)
+            splitSim = next!!
+        }
+        assertTrue(splitSim.isWon)
+
+        // Allowed when a blocking card of another suit must move to an empty column to uncover a winning run
+        val spadesTop = descendingSpades.take(6).map { card(Suit.SPADES, it) } // K..8
+        val spadesBottom = descendingSpades.drop(6).map { card(Suit.SPADES, it) } // 7..A
+        val heartsFullExceptOne = descendingSpades.dropLast(1).map { card(Suit.HEARTS, it) } // K..2
+        val blockedByOtherSuit = SpiderGameState(
+            tableau = listOf(
+                spadesTop + card(Suit.HEARTS, Rank.ACE),
+                spadesBottom,
+                heartsFullExceptOne,
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+            ),
+            completedSuits = List(6) { Suit.SPADES }
+        )
+        assertTrue(SpiderEngine.canAutoComplete(blockedByOtherSuit))
+        val unblockPlan = SpiderEngine.findAutoCompletePlan(blockedByOtherSuit)
+        assertNotNull(unblockPlan)
+        var unblockSim = blockedByOtherSuit
+        for (move in unblockPlan!!) {
+            val next = SpiderEngine.moveTableauToTableau(unblockSim, move.sourceCol, move.cardIndex, move.targetCol)
+            assertNotNull(next)
+            unblockSim = next!!
+        }
+        assertTrue(unblockSim.isWon)
     }
 
     @Test

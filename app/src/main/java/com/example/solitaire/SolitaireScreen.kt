@@ -157,7 +157,7 @@ fun SolitaireScreen(
                 landscapeActionsContent = {
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
-                            label = "Auto",
+                            label = "Auto-Finish",
                             selected = true,
                             isOledMode = uiState.isOledMode,
                             accentColor = Color(0xFF16A34A),
@@ -188,11 +188,12 @@ fun SolitaireScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .padding(start = 4.dp)
+                                .weight(1f, fill = false)
                                 .testTag("solitaire_draw_mode_label")
                         )
                         if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
-                                label = "Auto",
+                                label = "Auto-Finish",
                                 selected = true,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = Color(0xFF16A34A),
@@ -206,7 +207,7 @@ fun SolitaireScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
-                                label = "Auto",
+                                label = "Auto-Finish",
                                 selected = true,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = Color(0xFF16A34A),

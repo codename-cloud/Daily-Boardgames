@@ -73,6 +73,7 @@ enum class TutorialVisualType {
     SPIDER_STACK,
     SPIDER_STOCK,
     SPIDER_MODES,
+    SPIDER_CONTROLS,
     SUDOKU_GRID,
     SUDOKU_PEERS,
     SUDOKU_NOTES,
@@ -135,7 +136,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
         ),
         TutorialStep(
             title = "Smart Moves & Auto-Finish",
-            description = "Tap a card to select it, then tap a destination—or tap Auto once all cards are face up to finish cleanly. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
+            description = "Tap a card to select it, then tap a destination—or tap Auto-Finish once all cards are face up to finish cleanly. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
             visualType = TutorialVisualType.SOL_CONTROLS
         )
     )
@@ -183,6 +184,11 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
             title = "Choose 1, 2, or 4 Suits",
             description = "Start relaxed with 1 Suit (all Spades), or challenge yourself with 2 Suits or 4 Suits anytime in Game Settings.",
             visualType = TutorialVisualType.SPIDER_MODES
+        ),
+        TutorialStep(
+            title = "Auto-Finish & Controls",
+            description = "Once the stock is empty and all cards are face up, tap Auto-Finish when it appears to wrap up a solved board. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
+            visualType = TutorialVisualType.SPIDER_CONTROLS
         )
     )
 

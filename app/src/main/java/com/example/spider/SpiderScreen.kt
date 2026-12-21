@@ -200,7 +200,7 @@ fun SpiderScreen(
                 landscapeActionsContent = {
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
-                            label = "Finish",
+                            label = "Auto-Finish",
                             selected = true,
                             isOledMode = uiState.isOledMode,
                             accentColor = Color(0xFF16A34A),
@@ -231,11 +231,12 @@ fun SpiderScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .padding(start = 4.dp)
+                                .weight(1f, fill = false)
                                 .testTag("spider_mode_label")
                         )
                         if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
-                                label = "Finish",
+                                label = "Auto-Finish",
                                 selected = true,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = Color(0xFF16A34A),
@@ -249,7 +250,7 @@ fun SpiderScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
-                                label = "Finish",
+                                label = "Auto-Finish",
                                 selected = true,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = Color(0xFF16A34A),

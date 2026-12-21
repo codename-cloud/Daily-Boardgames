@@ -225,13 +225,15 @@ internal fun TutorialIllustration(
             }
         }
 
-        TutorialVisualType.SOL_CONTROLS, TutorialVisualType.FC_CONTROLS -> Row(
+        TutorialVisualType.SOL_CONTROLS,
+        TutorialVisualType.FC_CONTROLS,
+        TutorialVisualType.SPIDER_CONTROLS -> Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (visualType == TutorialVisualType.SOL_CONTROLS) {
+            if (visualType == TutorialVisualType.SOL_CONTROLS || visualType == TutorialVisualType.SPIDER_CONTROLS) {
                 ArcadePillButton(
-                    label = "Auto",
+                    label = "Auto-Finish",
                     selected = true,
                     isOledMode = isOledMode,
                     accentColor = Color(0xFF16A34A),

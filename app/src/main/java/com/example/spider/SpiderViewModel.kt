@@ -327,13 +327,20 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     fun triggerAutoComplete() {
         val state = _uiState.value
         if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
+        val plan = SpiderEngine.findAutoCompletePlan(state.game) ?: return
         if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
         _uiState.update { it.copy(isAutoCompleting = true, selection = null, stockBlockedMessage = null) }
         autoCompleteJob?.cancel()
         autoCompleteJob = viewModelScope.launch {
-            while (isActive) {
+            for (step in plan) {
+                if (!isActive || _uiState.value.isPaused) break
                 val current = _uiState.value.game
-                val next = SpiderEngine.stepAutoComplete(current) ?: break
+                val next = SpiderEngine.moveTableauToTableau(
+                    state = current,
+                    sourceCol = step.sourceCol,
+                    cardIndex = step.cardIndex,
+                    targetCol = step.targetCol
+                ) ?: break
                 val completedRun = next.completedSuits.size > current.completedSuits.size
                 applyMove(next, isCardPlace = true, recordUndo = false, performHaptic = false)
                 if (next.isWon) break

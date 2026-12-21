@@ -1,5 +1,7 @@
 package com.example.common
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -77,8 +80,19 @@ fun GitHubUpdateDialog(
     val configuredRepo = settings.githubRepo
     var browserLaunchError by remember { mutableStateOf<String?>(null) }
     var installError by remember { mutableStateOf<String?>(null) }
+    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
+    var backupStatusIsError by remember { mutableStateOf(false) }
     var canInstallUnknownApps by remember {
         mutableStateOf(GitHubUpdateManager.canInstallPackages(context))
+    }
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = BackupRestoreManager.exportToUri(context, uri)
+            backupStatusMessage = result.message
+            backupStatusIsError = !result.success
+        }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
@@ -150,7 +164,7 @@ fun GitHubUpdateDialog(
                 Button(
                     onClick = {
                         browserLaunchError = null
-                        GitHubUpdateManager.checkForUpdates(configuredRepo)
+                        GitHubUpdateManager.checkForUpdates(configuredRepo, context)
                     },
                     enabled = configuredRepo.isNotBlank() && updateState.status !is GitHubCheckStatus.Checking,
                     modifier = Modifier
@@ -640,6 +654,47 @@ fun GitHubUpdateDialog(
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        backupStatusMessage = null
+                                        exportBackupLauncher.launch(BackupRestoreManager.suggestedFileName())
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("pre_update_backup_button"),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Save,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(end = 6.dp)
+                                            .size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Back Up Streaks & Stats",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+
+                                backupStatusMessage?.let { msg ->
+                                    Text(
+                                        text = msg,
+                                        fontSize = 11.5.sp,
+                                        color = if (backupStatusIsError) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            Color(0xFF22C55E)
+                                        },
+                                        modifier = Modifier.testTag("pre_update_backup_status")
+                                    )
                                 }
 
                                 TextButton(

@@ -291,6 +291,64 @@ class BoardgamesEngineTest {
     }
 
     @Test
+    fun testSpiderAutoComplete() {
+        var uid = 1
+        fun card(suit: Suit, rank: Rank, faceUp: Boolean = true) =
+            SpiderCard(uid = uid++, card = PlayingCard(suit = suit, rank = rank, isFaceUp = faceUp))
+
+        val descendingSpades = Rank.entries.sortedByDescending { it.value }
+        val topHalf = descendingSpades.take(6).map { card(Suit.SPADES, it) } // K..8
+        val bottomHalf = descendingSpades.drop(6).map { card(Suit.SPADES, it) } // 7..A
+
+        val readyState = SpiderGameState(
+            tableau = listOf(
+                topHalf,
+                bottomHalf.take(3), // 7..5
+                bottomHalf.drop(3), // 4..A
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+            ),
+            completedSuits = List(7) { Suit.SPADES }
+        )
+        assertTrue(SpiderEngine.canAutoComplete(readyState))
+
+        // Step until won
+        var current = readyState
+        var steps = 0
+        while (!current.isWon && steps < 10) {
+            val next = SpiderEngine.stepAutoComplete(current)
+            assertNotNull(next)
+            current = next!!
+            steps++
+        }
+        assertTrue(current.isWon)
+        assertEquals(2, steps)
+
+        // Blocked if stock is non-empty
+        val withStock = readyState.copy(stock = listOf(card(Suit.HEARTS, Rank.TWO, faceUp = false)))
+        assertFalse(SpiderEngine.canAutoComplete(withStock))
+        assertNull(SpiderEngine.stepAutoComplete(withStock))
+
+        // Blocked if any card is face-down
+        val withFaceDown = readyState.copy(
+            tableau = listOf(listOf(card(Suit.SPADES, Rank.KING, faceUp = false)) + topHalf.drop(1)) +
+                readyState.tableau.drop(1)
+        )
+        assertFalse(SpiderEngine.canAutoComplete(withFaceDown))
+        assertNull(SpiderEngine.stepAutoComplete(withFaceDown))
+
+        // Blocked if a column mixes suits
+        val mixedSuit = readyState.copy(
+            tableau = listOf(
+                topHalf.dropLast(1) + card(Suit.HEARTS, Rank.EIGHT),
+                bottomHalf.take(3),
+                bottomHalf.drop(3),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+            )
+        )
+        assertFalse(SpiderEngine.canAutoComplete(mixedSuit))
+    }
+
+    @Test
     fun testSudokuUnitCompletionDetection() {
         val solution = arrayOf(
             intArrayOf(5, 3, 4, 6, 7, 8, 9, 1, 2),

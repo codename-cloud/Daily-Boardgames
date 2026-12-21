@@ -112,6 +112,7 @@ fun MinesweeperScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.MINESWEEPER)
+    val showMinesCounter = appSettings.isLeftCounterEnabled(GameDestination.MINESWEEPER)
     val boardTheme = appSettings.minesweeperTheme
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && uiState.isOledMode
@@ -171,6 +172,7 @@ fun MinesweeperScreen(
                     isOledMode = uiState.isOledMode,
                     isPaused = uiState.isPaused,
                     showTimer = showTimer,
+                    showMinesCounter = showMinesCounter,
                     boardTheme = boardTheme,
                     onTogglePause = { viewModel.togglePause() },
                     zoomScale = boardZoomScale,
@@ -317,6 +319,9 @@ fun MinesweeperScreen(
             onSelectBoardTheme = {
                 AppSettingsStore.setGameBoardTheme(context, GameDestination.MINESWEEPER, it)
             },
+            isLeftCounterEnabled = showMinesCounter,
+            onToggleLeftCounter = { AppSettingsStore.setLeftCounterEnabled(context, GameDestination.MINESWEEPER, it) },
+            leftCounterSettingTitle = "Show Mines Counter",
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.MINESWEEPER, it) },
             onOpenTutorial = {

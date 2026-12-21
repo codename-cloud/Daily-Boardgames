@@ -721,7 +721,7 @@ class PerGameDailyStreakTest {
     }
 
     @Test
-    fun testPerGameLeftCounterToggleExcludesMinesweeperAndPersists() {
+    fun testPerGameLeftCounterToggleIncludesMinesweeperAndPersists() {
         val fakeContext = InMemoryPrefsContext()
         AppSettingsStore.init(fakeContext)
 
@@ -730,7 +730,7 @@ class PerGameDailyStreakTest {
             assertTrue(AppSettingsStore.settings.value.isLeftCounterEnabled(game))
         }
 
-        // Disable left counter for Word Connect and Solitaire; Minesweeper cannot be disabled
+        // Disable left counter for Word Connect, Solitaire, and Minesweeper
         AppSettingsStore.setLeftCounterEnabled(fakeContext, GameDestination.WORD_CONNECT, false)
         AppSettingsStore.setLeftCounterEnabled(fakeContext, GameDestination.SOLITAIRE, false)
         AppSettingsStore.setLeftCounterEnabled(fakeContext, GameDestination.MINESWEEPER, false)
@@ -738,7 +738,7 @@ class PerGameDailyStreakTest {
         val updated = AppSettingsStore.settings.value
         assertFalse(updated.isLeftCounterEnabled(GameDestination.WORD_CONNECT))
         assertFalse(updated.isLeftCounterEnabled(GameDestination.SOLITAIRE))
-        assertTrue(updated.isLeftCounterEnabled(GameDestination.MINESWEEPER))
+        assertFalse(updated.isLeftCounterEnabled(GameDestination.MINESWEEPER))
         assertTrue(updated.isLeftCounterEnabled(GameDestination.WORD_GUESS))
 
         // Persist across simulated restart
@@ -747,7 +747,7 @@ class PerGameDailyStreakTest {
         val reloaded = AppSettingsStore.settings.value
         assertFalse(reloaded.isLeftCounterEnabled(GameDestination.WORD_CONNECT))
         assertFalse(reloaded.isLeftCounterEnabled(GameDestination.SOLITAIRE))
-        assertTrue(reloaded.isLeftCounterEnabled(GameDestination.MINESWEEPER))
+        assertFalse(reloaded.isLeftCounterEnabled(GameDestination.MINESWEEPER))
         assertTrue(reloaded.isLeftCounterEnabled(GameDestination.SUDOKU))
     }
 

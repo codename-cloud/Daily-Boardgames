@@ -89,6 +89,7 @@ fun GameHUD(
     zoomScale: Float = 1f,
     onCycleZoom: (() -> Unit)? = null,
     showTimer: Boolean = true,
+    showMinesCounter: Boolean = true,
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     modifier: Modifier = Modifier
 ) {
@@ -186,14 +187,16 @@ fun GameHUD(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(horizontal = 6.dp)
                 ) {
-                    DigitalCounter(
-                        value = remainingMines,
-                        testTag = "counter_mines",
-                        label = "MINES",
-                        isWarning = remainingMines < 0,
-                        isOledMode = isOledMode,
-                        compact = true
-                    )
+                    if (showMinesCounter) {
+                        DigitalCounter(
+                            value = remainingMines,
+                            testTag = "counter_mines",
+                            label = "MINES",
+                            isWarning = remainingMines < 0,
+                            isOledMode = isOledMode,
+                            compact = true
+                        )
+                    }
                     GameResetButton(
                         status = status,
                         isOledMode = isOledMode,
@@ -354,16 +357,18 @@ fun GameHUD(
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                DigitalCounter(
-                    value = remainingMines,
-                    testTag = "counter_mines",
-                    label = "MINES",
-                    isWarning = remainingMines < 0,
-                    isOledMode = isOledMode,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(top = 7.dp)
-                )
+                if (showMinesCounter) {
+                    DigitalCounter(
+                        value = remainingMines,
+                        testTag = "counter_mines",
+                        label = "MINES",
+                        isWarning = remainingMines < 0,
+                        isOledMode = isOledMode,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 7.dp)
+                    )
+                }
 
                 GameResetButton(
                     status = status,

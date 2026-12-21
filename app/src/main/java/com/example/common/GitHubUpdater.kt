@@ -742,14 +742,14 @@ object GitHubUpdateManager {
 
     fun currentVersionSummary(): String = "v${BuildConfig.VERSION_NAME}"
 
-    fun autoCheckIfNeeded(repoInput: String) {
+    fun autoCheckIfNeeded(repoInput: String, context: Context? = null) {
         val normalized = normalizeGithubRepo(repoInput) ?: return
         if (hasAutoCheckedForRepo == normalized) return
         hasAutoCheckedForRepo = normalized
-        checkForUpdates(normalized)
+        checkForUpdates(normalized, context)
     }
 
-    fun checkForUpdates(repoInput: String) {
+    fun checkForUpdates(repoInput: String, context: Context? = null) {
         val normalized = normalizeGithubRepo(repoInput)
         if (normalized == null) {
             _uiState.update {
@@ -762,6 +762,7 @@ object GitHubUpdateManager {
             return
         }
 
+        val appContext = context?.applicationContext
         cancelDownload()
         _uiState.update {
             it.copy(
@@ -774,6 +775,11 @@ object GitHubUpdateManager {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 fetchCheckResult(normalized)
+            }
+            if (result is GitHubCheckStatus.UpToDate && appContext != null) {
+                withContext(Dispatchers.IO) {
+                    clearCachedUpdates(appContext)
+                }
             }
             _uiState.update { current ->
                 current.copy(
@@ -1087,7 +1093,18 @@ object GitHubUpdateManager {
         }.toSet()
     }
 
-    private fun clearCachedUpdates(context: Context) {
+    fun clearCachedUpdatesIfIdle(context: Context) {
+        val currentDownload = _uiState.value.downloadState
+        if (activeDownloadJob?.isActive == true || currentDownload is ApkDownloadState.Downloading) {
+            return
+        }
+        val appContext = context.applicationContext
+        scope.launch(Dispatchers.IO) {
+            clearCachedUpdates(appContext)
+        }
+    }
+
+    fun clearCachedUpdates(context: Context) {
         runCatching {
             val updatesDir = File(context.cacheDir, UPDATES_SUBDIR)
             if (updatesDir.exists()) {

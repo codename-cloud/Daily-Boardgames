@@ -111,8 +111,7 @@ data class AppSettings(
 ) {
     fun isTimerEnabled(game: GameDestination): Boolean = game in timerEnabledGames
 
-    fun isLeftCounterEnabled(game: GameDestination): Boolean =
-        game == GameDestination.MINESWEEPER || game in leftCounterEnabledGames
+    fun isLeftCounterEnabled(game: GameDestination): Boolean = game in leftCounterEnabledGames
 
     fun boardThemeFor(game: GameDestination): GameBoardTheme = when (game) {
         GameDestination.MINESWEEPER -> minesweeperTheme
@@ -337,8 +336,7 @@ object AppSettingsStore {
                 prefs.getBoolean(timerEnabledPrefKey(dest), true)
             }.toSet(),
             leftCounterEnabledGames = GameDestination.entries.filter { dest ->
-                dest == GameDestination.MINESWEEPER ||
-                    prefs.getBoolean(leftCounterEnabledPrefKey(dest), true)
+                prefs.getBoolean(leftCounterEnabledPrefKey(dest), true)
             }.toSet(),
             minesweeperTheme = loadBoardTheme("minesweeper_board_theme"),
             sudokuTheme = loadBoardTheme("sudoku_board_theme"),
@@ -751,7 +749,6 @@ object AppSettingsStore {
     }
 
     fun setLeftCounterEnabled(context: Context, game: GameDestination, enabled: Boolean) {
-        if (game == GameDestination.MINESWEEPER) return
         init(context)
         val current = _settings.value.leftCounterEnabledGames
         val updated = if (enabled) current + game else current - game

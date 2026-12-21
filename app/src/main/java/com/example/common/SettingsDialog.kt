@@ -323,22 +323,6 @@ fun SettingsDialog(
                                 hasPrevious = true
                             }
 
-                            if (onToggleSingleTapAutoMove != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                SettingsSwitchRow(
-                                    title = "Single-Tap Auto-Move",
-                                    subtitle = "Instantly move cards to foundations or tableau with a single tap",
-                                    checked = singleTapAutoMove,
-                                    onCheckedChange = onToggleSingleTapAutoMove,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    switchTestTag = "single_tap_auto_move_switch"
-                                )
-                                hasPrevious = true
-                            }
-
                             if (showAppIconSelector && onSelectAppIcon != null) {
                                 if (hasPrevious) {
                                     SettingsOptionDivider()
@@ -446,7 +430,25 @@ fun SettingsDialog(
                         }
                     }
                 } else {
+                    val hasGameplaySection = gameOptionsContent != null ||
+                        onToggleSingleTapAutoMove != null ||
+                        showFlagHapticsSection
+                    val hasDisplaySection = (isLeftCounterEnabled != null && onToggleLeftCounter != null) ||
+                        (isTimerEnabled != null && onToggleTimer != null)
+                    val hasAppearanceSection = onSelectCardBackTheme != null ||
+                        onSelectTableFelt != null ||
+                        onSelectBoardTheme != null ||
+                        showThemeSection ||
+                        (showCompactHomeCardsOption && onToggleCompactHomeCards != null) ||
+                        (showAppIconSelector && onSelectAppIcon != null)
                     var hasPreviousSection = false
+
+                    if (hasGameplaySection) {
+                        SettingsSectionHeader(
+                            title = "Gameplay",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
                     if (gameOptionsContent != null) {
                         gameOptionsContent()
@@ -487,6 +489,17 @@ fun SettingsDialog(
                         )
                     }
 
+                    if (hasDisplaySection) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        SettingsSectionHeader(
+                            title = "Display",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        hasPreviousSection = false
+                    }
+
                     if (isLeftCounterEnabled != null && onToggleLeftCounter != null) {
                         if (hasPreviousSection) {
                             SettingsOptionDivider()
@@ -517,6 +530,17 @@ fun SettingsDialog(
                             subTextColor = subTextColor,
                             switchTestTag = "game_timer_switch"
                         )
+                    }
+
+                    if (hasAppearanceSection) {
+                        if (hasPreviousSection || hasGameplaySection || hasDisplaySection) {
+                            SettingsOptionDivider()
+                        }
+                        SettingsSectionHeader(
+                            title = "Appearance",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        hasPreviousSection = false
                     }
 
                     if (onSelectCardBackTheme != null) {
@@ -832,4 +856,22 @@ fun SettingsDialog(
             onDismiss = { showInternalUpdateDialog = false }
         )
     }
+}
+
+@Composable
+private fun SettingsSectionHeader(
+    title: String,
+    color: Color
+) {
+    Text(
+        text = title.uppercase(),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.8.sp,
+        color = color,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 6.dp)
+            .testTag("settings_section_${title.lowercase()}")
+    )
 }

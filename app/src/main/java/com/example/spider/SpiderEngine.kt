@@ -230,4 +230,64 @@ object SpiderEngine {
             score = state.score + newlyCompleted.size * 100
         )
     }
+
+    private fun hasOnlyCleanFaceUpRuns(state: SpiderGameState): Boolean {
+        if (state.isWon || state.stock.isNotEmpty()) return false
+        if (state.tableau.none { it.isNotEmpty() }) return false
+        return state.tableau.all { col ->
+            col.isEmpty() || (col.all { it.isFaceUp } && isValidMovableRun(col, 0))
+        }
+    }
+
+    /**
+     * Returns true when the stock is empty, every tableau card is face-up, every non-empty
+     * column is already a single same-suit descending run, and repeated same-suit merges
+     * provably finish the entire deal.
+     */
+    fun canAutoComplete(state: SpiderGameState): Boolean {
+        if (!hasOnlyCleanFaceUpRuns(state)) return false
+
+        var sim = state
+        var steps = 0
+        while (!sim.isWon && steps < 40) {
+            sim = stepAutoComplete(sim) ?: return false
+            steps++
+        }
+        return sim.isWon
+    }
+
+    /**
+     * Performs one deterministic same-suit merge between clean descending runs toward winning.
+     */
+    fun stepAutoComplete(state: SpiderGameState): SpiderGameState? {
+        if (!hasOnlyCleanFaceUpRuns(state)) return null
+        val candidates = mutableListOf<Triple<Int, Int, Int>>() // srcCol, dstCol, runLeadRank
+        for (srcCol in state.tableau.indices) {
+            val srcPile = state.tableau[srcCol]
+            if (srcPile.isEmpty()) continue
+            val lead = srcPile.first()
+            for (dstCol in state.tableau.indices) {
+                if (dstCol == srcCol) continue
+                val dstPile = state.tableau[dstCol]
+                if (dstPile.isEmpty() || !isValidMovableRun(dstPile, 0)) continue
+                val dstTop = dstPile.last()
+                if (dstTop.suit == lead.suit && dstTop.rank.value == lead.rank.value + 1) {
+                    candidates.add(Triple(srcCol, dstCol, lead.rank.value))
+                }
+            }
+        }
+        val best = candidates.maxWithOrNull(
+            compareBy<Triple<Int, Int, Int>> { (src, dst, _) ->
+                // Prefer merges that immediately complete a full 13-card suit run.
+                if (state.tableau[src].size + state.tableau[dst].size == 13) 1 else 0
+            }.thenBy { (_, dst, _) ->
+                // Prefer extending the longest existing run (typically King down).
+                state.tableau[dst].size
+            }.thenBy { (_, _, leadRank) ->
+                leadRank
+            }
+        ) ?: return null
+
+        return moveTableauToTableau(state, best.first, 0, best.second)
+    }
 }

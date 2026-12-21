@@ -26,6 +26,8 @@ data class SpiderUiState(
     val timerSeconds: Int = 0,
     val selection: SpiderSelection? = null,
     val canUndo: Boolean = false,
+    val canAutoComplete: Boolean = false,
+    val isAutoCompleting: Boolean = false,
     val stockBlockedMessage: String? = null,
     val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
@@ -50,6 +52,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     private var initialDeal: SpiderGameState = SpiderGameState()
     private var timerJob: Job? = null
     private var noticeJob: Job? = null
+    private var autoCompleteJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(SpiderUiState())
@@ -83,6 +86,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             statsRepository.setPreferredSuitMode(saved.game.suitMode)
             timerJob?.cancel()
             noticeJob?.cancel()
+            autoCompleteJob?.cancel()
             undoStack.clear()
             currentGameRecorded = false
             initialDeal = saved.initialDeal
@@ -94,6 +98,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     timerSeconds = saved.timerSeconds.coerceIn(0, 999),
                     selection = null,
                     canUndo = false,
+                    canAutoComplete = SpiderEngine.canAutoComplete(saved.game),
+                    isAutoCompleting = false,
                     stockBlockedMessage = null,
                     isPaused = false,
                     isNewBestTime = false,
@@ -153,6 +159,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
         timerJob?.cancel()
         noticeJob?.cancel()
+        autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -166,6 +173,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                canAutoComplete = false,
+                isAutoCompleting = false,
                 stockBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -178,6 +187,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     fun restartCurrentDeal() {
         timerJob?.cancel()
         noticeJob?.cancel()
+        autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -189,6 +199,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                canAutoComplete = false,
+                isAutoCompleting = false,
                 stockBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -205,7 +217,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             startTimer()
         } else {
             timerJob?.cancel()
-            _uiState.update { it.copy(isPaused = true) }
+            autoCompleteJob?.cancel()
+            _uiState.update { it.copy(isPaused = true, isAutoCompleting = false) }
             persistCurrentBoardState()
         }
     }
@@ -294,7 +307,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun undo() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         val previous = undoStack.removeLastOrNull() ?: return
         if (state.isSoundEnabled) soundManager.playUndo()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -304,10 +317,31 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 game = previous,
                 selection = null,
                 canUndo = undoStack.isNotEmpty(),
+                canAutoComplete = SpiderEngine.canAutoComplete(previous),
                 stockBlockedMessage = null
             )
         }
         persistCurrentBoardState()
+    }
+
+    fun triggerAutoComplete() {
+        val state = _uiState.value
+        if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
+        if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
+        _uiState.update { it.copy(isAutoCompleting = true, selection = null, stockBlockedMessage = null) }
+        autoCompleteJob?.cancel()
+        autoCompleteJob = viewModelScope.launch {
+            while (isActive) {
+                val current = _uiState.value.game
+                val next = SpiderEngine.stepAutoComplete(current) ?: break
+                val completedRun = next.completedSuits.size > current.completedSuits.size
+                applyMove(next, isCardPlace = true, recordUndo = false, performHaptic = false)
+                if (next.isWon) break
+                delay(if (completedRun) 170L else 120L)
+            }
+            _uiState.update { it.copy(isAutoCompleting = false) }
+            persistCurrentBoardState()
+        }
     }
 
     fun setOledMode(enabled: Boolean) {
@@ -362,9 +396,16 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun applyMove(next: SpiderGameState, isCardPlace: Boolean) {
+    private fun applyMove(
+        next: SpiderGameState,
+        isCardPlace: Boolean,
+        recordUndo: Boolean = true,
+        performHaptic: Boolean = true
+    ) {
         val currentState = _uiState.value
-        undoStack.add(currentState.game)
+        if (recordUndo) {
+            undoStack.add(currentState.game)
+        }
         if (currentState.status == GameStatus.READY) {
             startTimer()
         }
@@ -377,7 +418,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 else -> soundManager.playCardSlide()
             }
         }
-        if (currentState.isHapticsEnabled) {
+        if (performHaptic && currentState.isHapticsEnabled) {
             if (completedSuitRun) {
                 hapticManager.performCompletionHaptic()
             } else {
@@ -414,6 +455,8 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     status = GameStatus.WON,
                     selection = null,
                     canUndo = false,
+                    canAutoComplete = false,
+                    isAutoCompleting = false,
                     stockBlockedMessage = null,
                     isPaused = false,
                     statsByMode = statsRepository.getAllStats(),
@@ -431,6 +474,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     status = GameStatus.RUNNING,
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
+                    canAutoComplete = SpiderEngine.canAutoComplete(next),
                     stockBlockedMessage = null
                 )
             }
@@ -457,6 +501,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         persistCurrentBoardState()
         timerJob?.cancel()
         noticeJob?.cancel()
+        autoCompleteJob?.cancel()
         soundManager.release()
     }
 }

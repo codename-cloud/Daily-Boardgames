@@ -204,10 +204,20 @@ fun SpiderScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
+                    if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                        ArcadePillButton(
+                            label = "Finish",
+                            selected = true,
+                            isOledMode = uiState.isOledMode,
+                            accentColor = Color(0xFF16A34A),
+                            onClick = { viewModel.triggerAutoComplete() },
+                            testTag = "spider_autocomplete_button"
+                        )
+                    }
                     ArcadePillButton(
                         label = "Undo",
                         selected = false,
-                        enabled = uiState.canUndo,
+                        enabled = uiState.canUndo && !uiState.isAutoCompleting,
                         isOledMode = uiState.isOledMode,
                         onClick = { viewModel.undo() },
                         testTag = "spider_undo_button"
@@ -220,25 +230,50 @@ fun SpiderScreen(
                         testTag = "spider_replay_button"
                     )
                 },
-                subRowLeftContent = { _ ->
-                    Text(
-                        text = game.suitMode.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .testTag("spider_mode_label")
-                    )
+                subRowLeftContent = { isCondensed ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = game.suitMode.label,
+                            color = colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .testTag("spider_mode_label")
+                        )
+                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Finish",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "spider_autocomplete_button"
+                            )
+                        }
+                    }
                 },
-                subRowRightContent = { _ ->
+                subRowRightContent = { isCondensed ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Finish",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "spider_autocomplete_button"
+                            )
+                        }
                         ArcadePillButton(
                             label = "Undo",
                             selected = false,
-                            enabled = uiState.canUndo,
+                            enabled = uiState.canUndo && !uiState.isAutoCompleting,
                             isOledMode = uiState.isOledMode,
                             onClick = { viewModel.undo() },
                             testTag = "spider_undo_button"

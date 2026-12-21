@@ -154,9 +154,13 @@ fun StartScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        GitHubUpdateManager.clearCachedUpdatesIfIdle(context)
+    }
+
     LaunchedEffect(settings.githubRepo) {
         if (settings.githubRepo.isNotBlank()) {
-            GitHubUpdateManager.autoCheckIfNeeded(settings.githubRepo)
+            GitHubUpdateManager.autoCheckIfNeeded(settings.githubRepo, context)
         }
     }
 

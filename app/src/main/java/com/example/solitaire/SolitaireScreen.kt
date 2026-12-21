@@ -58,7 +58,6 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ModeSwitchConfirmationDialog
-import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.formatGameTime
@@ -79,7 +78,6 @@ fun SolitaireScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
-    var showReplayConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         AppSettingsStore.init(context)
@@ -122,13 +120,6 @@ fun SolitaireScreen(
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val handleReplayClick = {
-        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
-            showReplayConfirmDialog = true
-        } else {
-            viewModel.restartCurrentDeal()
-        }
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -160,6 +151,7 @@ fun SolitaireScreen(
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
+                onReplayDeal = { viewModel.restartCurrentDeal() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
@@ -180,13 +172,6 @@ fun SolitaireScreen(
                         isOledMode = uiState.isOledMode,
                         onClick = { viewModel.undo() },
                         testTag = "solitaire_undo_button"
-                    )
-                    ArcadePillButton(
-                        label = "Replay",
-                        selected = false,
-                        isOledMode = uiState.isOledMode,
-                        onClick = handleReplayClick,
-                        testTag = "solitaire_replay_button"
                     )
                 },
                 subRowLeftContent = { isCondensed ->
@@ -236,13 +221,6 @@ fun SolitaireScreen(
                             isOledMode = uiState.isOledMode,
                             onClick = { viewModel.undo() },
                             testTag = "solitaire_undo_button"
-                        )
-                        ArcadePillButton(
-                            label = "Replay",
-                            selected = false,
-                            isOledMode = uiState.isOledMode,
-                            onClick = handleReplayClick,
-                            testTag = "solitaire_replay_button"
                         )
                     }
                 }
@@ -324,21 +302,6 @@ fun SolitaireScreen(
                     navigate(next)
                 }
             }
-        )
-    }
-
-    if (showReplayConfirmDialog) {
-        RestartConfirmationDialog(
-            gameTitle = "Solitaire",
-            isOledMode = uiState.isOledMode,
-            onConfirm = {
-                showReplayConfirmDialog = false
-                viewModel.restartCurrentDeal()
-            },
-            onDismiss = { showReplayConfirmDialog = false },
-            title = "Replay Current Deal?",
-            message = "Your current progress on this deal will be lost.",
-            confirmLabel = "Replay"
         )
     }
 

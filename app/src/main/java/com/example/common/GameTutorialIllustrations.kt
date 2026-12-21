@@ -238,8 +238,12 @@ internal fun TutorialIllustration(
                     onClick = {}
                 )
             }
+            GameResetButton(
+                status = GameStatus.RUNNING,
+                isOledMode = isOledMode,
+                onClick = {}
+            )
             ArcadePillButton(label = "Undo", selected = false, isOledMode = isOledMode, onClick = {})
-            ArcadePillButton(label = "Replay", selected = false, isOledMode = isOledMode, onClick = {})
         }
 
         TutorialVisualType.FC_TOP_CELLS -> Row(

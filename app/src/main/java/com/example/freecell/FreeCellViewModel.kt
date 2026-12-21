@@ -25,6 +25,7 @@ data class FreeCellUiState(
     val timerSeconds: Int = 0,
     val selection: FreeCellSelection? = null,
     val canUndo: Boolean = false,
+    val moveBlockedMessage: String? = null,
     val isAutoFoundationEnabled: Boolean = true,
     val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
@@ -47,6 +48,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     private val undoStack = mutableListOf<FreeCellGameState>()
     private var initialDeal: FreeCellGameState = FreeCellGameState()
     private var timerJob: Job? = null
+    private var noticeJob: Job? = null
     private var autoFoundationJob: Job? = null
     private var currentGameRecorded = false
 
@@ -78,6 +80,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         val saved = statsRepository.loadInProgressGame()
         if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
             timerJob?.cancel()
+            noticeJob?.cancel()
             autoFoundationJob?.cancel()
             undoStack.clear()
             currentGameRecorded = false
@@ -90,6 +93,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     timerSeconds = saved.timerSeconds.coerceIn(0, 999),
                     selection = null,
                     canUndo = false,
+                    moveBlockedMessage = null,
                     isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
                     isPaused = false,
                     isNewBestTime = false,
@@ -153,6 +157,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             )
         }
         timerJob?.cancel()
+        noticeJob?.cancel()
         autoFoundationJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
@@ -167,6 +172,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
@@ -177,6 +183,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun restartCurrentDeal() {
         timerJob?.cancel()
+        noticeJob?.cancel()
         autoFoundationJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
@@ -189,6 +196,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false
@@ -244,6 +252,11 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 applyMove(smart)
                 return
             }
+            val reason = FreeCellEngine.blockedReasonForSmartMove(state.game, potentialSel)
+            if (reason != null) {
+                showMoveBlockedNotice(reason, nextSelection = potentialSel)
+                return
+            }
         }
 
         if (sel != null) {
@@ -252,7 +265,12 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 if (smart != null) {
                     applyMove(smart)
                 } else {
-                    _uiState.update { it.copy(selection = null) }
+                    val reason = FreeCellEngine.blockedReasonForSmartMove(state.game, sel)
+                    if (reason != null) {
+                        showMoveBlockedNotice(reason, nextSelection = null)
+                    } else {
+                        _uiState.update { it.copy(selection = null) }
+                    }
                 }
                 return
             }
@@ -270,11 +288,22 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 applyMove(next)
                 return
             }
+            val blockedReason = FreeCellEngine.blockedReasonForFreeCellTarget(state.game, sel, cellIdx)
+            if (blockedReason != null) {
+                showMoveBlockedNotice(blockedReason, nextSelection = sel)
+                return
+            }
         }
 
         if (state.game.freeCells.getOrNull(cellIdx) != null) {
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-            _uiState.update { it.copy(selection = FreeCellSelection.FreeCell(cellIdx)) }
+            noticeJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    selection = FreeCellSelection.FreeCell(cellIdx),
+                    moveBlockedMessage = null
+                )
+            }
         } else {
             _uiState.update { it.copy(selection = null) }
         }
@@ -300,12 +329,23 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 applyMove(next)
                 return
             }
+            val blockedReason = FreeCellEngine.blockedReasonForFoundationTarget(state.game, sel, foundationIdx)
+            if (blockedReason != null) {
+                showMoveBlockedNotice(blockedReason, nextSelection = sel)
+                return
+            }
         }
 
         if (state.game.foundations.getOrNull(foundationIdx)?.isNotEmpty() == true) {
             val newSel = if (sel == FreeCellSelection.Foundation(foundationIdx)) null else FreeCellSelection.Foundation(foundationIdx)
             if (newSel != null && state.isHapticsEnabled) hapticManager.performRevealHaptic()
-            _uiState.update { it.copy(selection = newSel) }
+            noticeJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    selection = newSel,
+                    moveBlockedMessage = null
+                )
+            }
         } else {
             _uiState.update { it.copy(selection = null) }
         }
@@ -324,6 +364,11 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 applyMove(smart)
                 return
             }
+            val reason = FreeCellEngine.blockedReasonForSmartMove(state.game, potentialSel)
+            if (reason != null) {
+                showMoveBlockedNotice(reason, nextSelection = potentialSel)
+                return
+            }
         }
 
         if (sel != null) {
@@ -332,7 +377,12 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 if (smart != null) {
                     applyMove(smart)
                 } else {
-                    _uiState.update { it.copy(selection = null) }
+                    val reason = FreeCellEngine.blockedReasonForSmartMove(state.game, sel)
+                    if (reason != null) {
+                        showMoveBlockedNotice(reason, nextSelection = null)
+                    } else {
+                        _uiState.update { it.copy(selection = null) }
+                    }
                 }
                 return
             }
@@ -345,13 +395,38 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 applyMove(next)
                 return
             }
+            val blockedReason = FreeCellEngine.blockedReasonForTableauTarget(state.game, sel, col, cardIndex)
+            if (blockedReason != null) {
+                showMoveBlockedNotice(blockedReason, nextSelection = sel)
+                return
+            }
         }
 
         if (cardIndex in pile.indices && FreeCellEngine.isOrderedRun(pile, cardIndex)) {
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-            _uiState.update { it.copy(selection = FreeCellSelection.Tableau(col, cardIndex)) }
+            noticeJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    selection = FreeCellSelection.Tableau(col, cardIndex),
+                    moveBlockedMessage = null
+                )
+            }
+        } else if (cardIndex in pile.indices && cardIndex < pile.lastIndex) {
+            showMoveBlockedNotice("Only alternating descending runs can be moved", nextSelection = null)
         } else {
             _uiState.update { it.copy(selection = null) }
+        }
+    }
+
+    private fun showMoveBlockedNotice(message: String, nextSelection: FreeCellSelection?) {
+        val state = _uiState.value
+        if (state.isSoundEnabled) soundManager.playError()
+        if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
+        noticeJob?.cancel()
+        _uiState.update { it.copy(moveBlockedMessage = message, selection = nextSelection) }
+        noticeJob = viewModelScope.launch {
+            delay(2600)
+            _uiState.update { it.copy(moveBlockedMessage = null) }
         }
     }
 
@@ -359,6 +434,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         val state = _uiState.value
         if (state.isPaused || state.status == GameStatus.WON) return
         autoFoundationJob?.cancel()
+        noticeJob?.cancel()
         val prev = undoStack.removeLastOrNull() ?: return
         if (state.isSoundEnabled) soundManager.playUndo()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -366,7 +442,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             it.copy(
                 game = prev,
                 selection = null,
-                canUndo = undoStack.isNotEmpty()
+                canUndo = undoStack.isNotEmpty(),
+                moveBlockedMessage = null
             )
         }
         persistCurrentBoardState()
@@ -442,12 +519,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         if (next.isWon) {
             handleWin(next)
         } else {
+            noticeJob?.cancel()
             _uiState.update {
                 it.copy(
                     game = next,
                     status = GameStatus.RUNNING,
                     selection = null,
-                    canUndo = undoStack.isNotEmpty()
+                    canUndo = undoStack.isNotEmpty(),
+                    moveBlockedMessage = null
                 )
             }
             persistCurrentBoardState()
@@ -485,6 +564,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     private fun handleWin(wonState: FreeCellGameState) {
         timerJob?.cancel()
+        noticeJob?.cancel()
         autoFoundationJob?.cancel()
         currentGameRecorded = true
         statsRepository.clearInProgressGame()
@@ -509,6 +589,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 status = GameStatus.WON,
                 selection = null,
                 canUndo = false,
+                moveBlockedMessage = null,
                 isPaused = false,
                 stats = updatedStats,
                 isNewBestTime = isNewBest,
@@ -537,6 +618,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         persistCurrentBoardState()
         timerJob?.cancel()
+        noticeJob?.cancel()
         autoFoundationJob?.cancel()
         soundManager.release()
     }

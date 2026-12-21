@@ -135,7 +135,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
         ),
         TutorialStep(
             title = "Smart Moves & Auto-Finish",
-            description = "Tap a card to select it, then tap a destination—or tap Auto once all cards are face up to finish cleanly. Undo and Replay are always ready.",
+            description = "Tap a card to select it, then tap a destination—or tap Auto once all cards are face up to finish cleanly. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
             visualType = TutorialVisualType.SOL_CONTROLS
         )
     )
@@ -158,7 +158,7 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
         ),
         TutorialStep(
             title = "Undo & Replay",
-            description = "Stuck on a tricky deal? Use Undo to rewind moves or Replay to restart the exact numbered deal.",
+            description = "Stuck on a tricky deal? Use Undo to rewind moves, or tap the reset button to start a new deal or replay the exact numbered deal.",
             visualType = TutorialVisualType.FC_CONTROLS
         )
     )

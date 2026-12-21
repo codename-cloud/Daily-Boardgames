@@ -5,6 +5,7 @@ import com.example.cards.Rank
 import com.example.cards.Suit
 import com.example.freecell.FreeCellEngine
 import com.example.freecell.FreeCellGameState
+import com.example.freecell.FreeCellSelection
 import com.example.freecell.FreeCellSolver
 import com.example.solitaire.SolitaireDrawMode
 import com.example.solitaire.SolitaireEngine
@@ -414,5 +415,147 @@ class BoardgamesEngineTest {
 
         // 4. Already-completed row does not re-trigger on unrelated edit
         assertNull(detectNewlyCompletedUnits(afterRow, afterRow, placedRow = 0, placedCol = 4, burstId = 4L))
+    }
+
+    @Test
+    fun testFreeCellBlockedMoveReasons() {
+        fun card(suit: Suit, rank: Rank) = PlayingCard(suit, rank, isFaceUp = true)
+        val run = listOf(
+            card(Suit.SPADES, Rank.SEVEN),
+            card(Suit.HEARTS, Rank.SIX),
+            card(Suit.CLUBS, Rank.FIVE)
+        )
+        val state = FreeCellGameState(
+            freeCells = listOf(
+                card(Suit.DIAMONDS, Rank.KING),
+                card(Suit.CLUBS, Rank.QUEEN),
+                card(Suit.HEARTS, Rank.JACK),
+                card(Suit.SPADES, Rank.TEN)
+            ),
+            foundations = listOf(
+                emptyList(),
+                listOf(card(Suit.HEARTS, Rank.ACE)),
+                emptyList(),
+                emptyList()
+            ),
+            tableau = listOf(
+                run,
+                listOf(card(Suit.DIAMONDS, Rank.EIGHT)),
+                emptyList(),
+                listOf(card(Suit.CLUBS, Rank.EIGHT)),
+                listOf(card(Suit.HEARTS, Rank.NINE)),
+                listOf(card(Suit.SPADES, Rank.NINE)),
+                listOf(card(Suit.DIAMONDS, Rank.FOUR)),
+                listOf(card(Suit.CLUBS, Rank.THREE))
+            )
+        )
+
+        // Multi-card run onto empty Free Cell
+        val stateWithOpenCell = state.copy(freeCells = listOf(null) + state.freeCells.drop(1))
+        assertEquals(
+            "Free Cells hold only 1 card at a time",
+            FreeCellEngine.blockedReasonForFreeCellTarget(
+                stateWithOpenCell,
+                FreeCellSelection.Tableau(0, 0),
+                0
+            )
+        )
+
+        // Multi-card run onto Foundation
+        assertEquals(
+            "Foundations accept only 1 card at a time",
+            FreeCellEngine.blockedReasonForFoundationTarget(
+                state,
+                FreeCellSelection.Tableau(0, 0),
+                0
+            )
+        )
+
+        // Wrong card onto empty Foundation
+        assertEquals(
+            "Start a Foundation with an Ace (A)",
+            FreeCellEngine.blockedReasonForFoundationTarget(
+                state,
+                FreeCellSelection.Tableau(0, 2),
+                0
+            )
+        )
+
+        // Wrong card onto non-empty Foundation (Hearts A -> needs 2♥)
+        assertEquals(
+            "Need 2♥ on this Foundation",
+            FreeCellEngine.blockedReasonForFoundationTarget(
+                state,
+                FreeCellSelection.Tableau(0, 2),
+                1
+            )
+        )
+
+        // Foundation -> empty Free Cell
+        assertEquals(
+            "Can't move from Foundation to a Free Cell",
+            FreeCellEngine.blockedReasonForFreeCellTarget(
+                stateWithOpenCell,
+                FreeCellSelection.Foundation(1),
+                0
+            )
+        )
+
+        // Supermove limit onto non-empty matching column (0 open free cells, 1 empty col -> max 2)
+        assertEquals(
+            "Need more open spaces to move 3 cards (max 2)",
+            FreeCellEngine.blockedReasonForTableauTarget(
+                state,
+                FreeCellSelection.Tableau(0, 0),
+                1,
+                0
+            )
+        )
+
+        // Supermove limit onto empty column (0 open free cells, 0 usable empty cols -> max 1)
+        assertEquals(
+            "Can only move 1 card here — free up more space",
+            FreeCellEngine.blockedReasonForTableauTarget(
+                state,
+                FreeCellSelection.Tableau(0, 0),
+                2,
+                0
+            )
+        )
+
+        // Same color with right rank (7♠ onto 8♣)
+        assertEquals(
+            "Stack alternating colors (red on black, black on red)",
+            FreeCellEngine.blockedReasonForTableauTarget(
+                state,
+                FreeCellSelection.Tableau(0, 0),
+                3,
+                0
+            )
+        )
+
+        // Smart move failure reports capacity reason for blocked multi-card run
+        assertEquals(
+            "Need more open spaces to move 3 cards (max 2)",
+            FreeCellEngine.blockedReasonForSmartMove(
+                state,
+                FreeCellSelection.Tableau(0, 0)
+            )
+        )
+
+        // Non-ordered run selection gives clear reason
+        val unordered = state.copy(
+            tableau = listOf(listOf(card(Suit.SPADES, Rank.SEVEN), card(Suit.CLUBS, Rank.SIX))) +
+                state.tableau.drop(1)
+        )
+        assertEquals(
+            "Only alternating descending runs can be moved",
+            FreeCellEngine.blockedReasonForTableauTarget(
+                unordered,
+                FreeCellSelection.Tableau(0, 0),
+                1,
+                0
+            )
+        )
     }
 }

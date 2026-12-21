@@ -2,7 +2,11 @@ package com.example.freecell
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,7 +88,6 @@ import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.ResetStatsConfirmationDialog
-import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsSwitchRow
 import com.example.common.formatGameTime
@@ -106,7 +110,6 @@ fun FreeCellScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
-    var showReplayConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         AppSettingsStore.init(context)
@@ -148,13 +151,6 @@ fun FreeCellScreen(
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val handleReplayClick = {
-        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
-            showReplayConfirmDialog = true
-        } else {
-            viewModel.restartCurrentDeal()
-        }
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -186,6 +182,7 @@ fun FreeCellScreen(
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
                 onResetClick = { viewModel.startNewGame() },
+                onReplayDeal = { viewModel.restartCurrentDeal() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
@@ -197,32 +194,16 @@ fun FreeCellScreen(
                         onClick = { viewModel.undo() },
                         testTag = "freecell_undo_button"
                     )
-                    ArcadePillButton(
-                        label = "Replay",
-                        selected = false,
-                        isOledMode = uiState.isOledMode,
-                        onClick = handleReplayClick,
-                        testTag = "freecell_replay_button"
-                    )
                 },
                 subRowRightContent = { _ ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ArcadePillButton(
-                            label = "Undo",
-                            selected = false,
-                            enabled = uiState.canUndo,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.undo() },
-                            testTag = "freecell_undo_button"
-                        )
-                        ArcadePillButton(
-                            label = "Replay",
-                            selected = false,
-                            isOledMode = uiState.isOledMode,
-                            onClick = handleReplayClick,
-                            testTag = "freecell_replay_button"
-                        )
-                    }
+                    ArcadePillButton(
+                        label = "Undo",
+                        selected = false,
+                        enabled = uiState.canUndo,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.undo() },
+                        testTag = "freecell_undo_button"
+                    )
                 }
             )
             }
@@ -264,6 +245,41 @@ fun FreeCellScreen(
                         )
                     )
                 }
+
+                var lastMoveBlockedMessage by remember { mutableStateOf("") }
+                val activeMoveBlockedMessage = uiState.moveBlockedMessage
+                if (activeMoveBlockedMessage != null) {
+                    lastMoveBlockedMessage = activeMoveBlockedMessage
+                }
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = activeMoveBlockedMessage != null,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(220)),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(
+                            safeAreaInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                        )
+                        .padding(bottom = 12.dp, start = 16.dp, end = 16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF991B1B).copy(alpha = 0.94f))
+                            .border(1.dp, Color(0xFFFCA5A5).copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag("freecell_move_blocked_banner")
+                    ) {
+                        Text(
+                            text = activeMoveBlockedMessage ?: lastMoveBlockedMessage,
+                            color = Color.White,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         }
     }
@@ -299,21 +315,6 @@ fun FreeCellScreen(
                     navigate(next)
                 }
             }
-        )
-    }
-
-    if (showReplayConfirmDialog) {
-        RestartConfirmationDialog(
-            gameTitle = "FreeCell",
-            isOledMode = uiState.isOledMode,
-            onConfirm = {
-                showReplayConfirmDialog = false
-                viewModel.restartCurrentDeal()
-            },
-            onDismiss = { showReplayConfirmDialog = false },
-            title = "Replay Current Deal?",
-            message = "Your current progress on this deal will be lost.",
-            confirmLabel = "Replay"
         )
     }
 

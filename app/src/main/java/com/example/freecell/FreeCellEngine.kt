@@ -361,4 +361,170 @@ object FreeCellEngine {
         }
         return null
     }
+
+    fun blockedReasonForFreeCellTarget(
+        state: FreeCellGameState,
+        selection: FreeCellSelection,
+        cellIdx: Int
+    ): String? {
+        if (state.freeCells.getOrNull(cellIdx) != null) return null
+        return when (selection) {
+            is FreeCellSelection.Tableau -> {
+                val pile = state.tableau.getOrNull(selection.col) ?: return null
+                if (selection.cardIndex != pile.lastIndex) {
+                    "Free Cells hold only 1 card at a time"
+                } else {
+                    null
+                }
+            }
+            is FreeCellSelection.Foundation -> "Can't move from Foundation to a Free Cell"
+            is FreeCellSelection.FreeCell -> null
+        }
+    }
+
+    fun blockedReasonForFoundationTarget(
+        state: FreeCellGameState,
+        selection: FreeCellSelection,
+        foundationIdx: Int
+    ): String? {
+        val foundation = state.foundations.getOrNull(foundationIdx) ?: return null
+        val card = when (selection) {
+            is FreeCellSelection.FreeCell -> state.freeCells.getOrNull(selection.index) ?: return null
+            is FreeCellSelection.Tableau -> {
+                val pile = state.tableau.getOrNull(selection.col) ?: return null
+                if (selection.cardIndex != pile.lastIndex) {
+                    return "Foundations accept only 1 card at a time"
+                }
+                pile.lastOrNull() ?: return null
+            }
+            is FreeCellSelection.Foundation -> return null
+        }
+        val destTop = foundation.lastOrNull()
+        if (card.canStackOnFoundation(destTop)) return null
+        return when {
+            destTop == null -> "Start a Foundation with an Ace (A)"
+            destTop.rank.value >= 13 -> "This Foundation is complete"
+            else -> {
+                val nextRank = com.example.cards.Rank.entries
+                    .firstOrNull { it.value == destTop.rank.value + 1 }
+                    ?.label
+                if (nextRank != null) {
+                    "Need $nextRank${destTop.suit.symbol} on this Foundation"
+                } else {
+                    "Foundations build up by suit from Ace to King"
+                }
+            }
+        }
+    }
+
+    fun blockedReasonForTableauTarget(
+        state: FreeCellGameState,
+        selection: FreeCellSelection,
+        targetCol: Int,
+        cardIndex: Int
+    ): String? {
+        val destPile = state.tableau.getOrNull(targetCol) ?: return null
+        val destTop = destPile.lastOrNull()
+        val isTappingBottomCard = destPile.isEmpty() || cardIndex == destPile.lastIndex
+
+        when (selection) {
+            is FreeCellSelection.Tableau -> {
+                if (selection.col == targetCol) return null
+                val sourcePile = state.tableau.getOrNull(selection.col) ?: return null
+                if (!isOrderedRun(sourcePile, selection.cardIndex)) {
+                    return "Only alternating descending runs can be moved"
+                }
+                val movingStack = sourcePile.subList(selection.cardIndex, sourcePile.size)
+                val leadCard = movingStack.first()
+                val capacity = maxMovableCards(state, targetIsEmptyTableau = destPile.isEmpty())
+
+                if (destTop == null) {
+                    if (movingStack.size > capacity) {
+                        val noun = if (capacity == 1) "card" else "cards"
+                        return "Can only move $capacity $noun here — free up more space"
+                    }
+                    return null
+                }
+
+                if (leadCard.canStackOnTableau(destTop) && movingStack.size > capacity) {
+                    return "Need more open spaces to move ${movingStack.size} cards (max $capacity)"
+                }
+
+                if (isTappingBottomCard &&
+                    leadCard.isRed == destTop.isRed &&
+                    leadCard.rank.value == destTop.rank.value - 1
+                ) {
+                    return "Stack alternating colors (red on black, black on red)"
+                }
+                return null
+            }
+            is FreeCellSelection.FreeCell -> {
+                val card = state.freeCells.getOrNull(selection.index) ?: return null
+                if (isTappingBottomCard &&
+                    destTop != null &&
+                    card.isRed == destTop.isRed &&
+                    card.rank.value == destTop.rank.value - 1
+                ) {
+                    return "Stack alternating colors (red on black, black on red)"
+                }
+                return null
+            }
+            is FreeCellSelection.Foundation -> {
+                val card = state.foundations.getOrNull(selection.index)?.lastOrNull() ?: return null
+                if (isTappingBottomCard &&
+                    destTop != null &&
+                    card.isRed == destTop.isRed &&
+                    card.rank.value == destTop.rank.value - 1
+                ) {
+                    return "Stack alternating colors (red on black, black on red)"
+                }
+                return null
+            }
+        }
+    }
+
+    fun blockedReasonForSmartMove(
+        state: FreeCellGameState,
+        selection: FreeCellSelection
+    ): String? {
+        return when (selection) {
+            is FreeCellSelection.FreeCell -> {
+                val card = state.freeCells.getOrNull(selection.index) ?: return null
+                "No legal move for ${card.rank.label}${card.suit.symbol}"
+            }
+            is FreeCellSelection.Tableau -> {
+                val pile = state.tableau.getOrNull(selection.col) ?: return null
+                if (selection.cardIndex !in pile.indices) return null
+                val movingStack = pile.subList(selection.cardIndex, pile.size)
+                val leadCard = movingStack.first()
+                if (movingStack.size == 1) {
+                    return "No legal move for ${leadCard.rank.label}${leadCard.suit.symbol}"
+                }
+                val fitsNonEmptyTableau = state.tableau.indices.any { col ->
+                    col != selection.col &&
+                        state.tableau[col].lastOrNull()?.let { leadCard.canStackOnTableau(it) } == true
+                }
+                if (fitsNonEmptyTableau) {
+                    val capacity = maxMovableCards(state, targetIsEmptyTableau = false)
+                    if (movingStack.size > capacity) {
+                        return "Need more open spaces to move ${movingStack.size} cards (max $capacity)"
+                    }
+                }
+                val hasEmptyCol = state.tableau.indices.any { col ->
+                    col != selection.col && state.tableau[col].isEmpty()
+                }
+                if (hasEmptyCol) {
+                    val capacity = maxMovableCards(state, targetIsEmptyTableau = true)
+                    if (movingStack.size > capacity) {
+                        return "Need more open spaces to move ${movingStack.size} cards (max $capacity)"
+                    }
+                }
+                "No legal move for this stack"
+            }
+            is FreeCellSelection.Foundation -> {
+                val card = state.foundations.getOrNull(selection.index)?.lastOrNull() ?: return null
+                "No legal move for ${card.rank.label}${card.suit.symbol}"
+            }
+        }
+    }
 }

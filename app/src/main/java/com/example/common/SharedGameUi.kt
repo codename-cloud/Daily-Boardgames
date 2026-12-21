@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -227,6 +228,7 @@ fun ArcadeGameHUD(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     modifier: Modifier = Modifier,
+    onReplayDeal: (() -> Unit)? = null,
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     isPaused: Boolean = false,
     onTogglePause: (() -> Unit)? = null,
@@ -243,10 +245,10 @@ fun ArcadeGameHUD(
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     var showRestartConfirmDialog by remember { mutableStateOf(false) }
     val handleResetAction: () -> Unit = {
-        if (status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
-            showRestartConfirmDialog = true
-        } else {
-            onResetClick()
+        when {
+            onReplayDeal != null && status != GameStatus.READY -> showRestartConfirmDialog = true
+            status == GameStatus.RUNNING && appSettings.confirmRestartInProgress -> showRestartConfirmDialog = true
+            else -> onResetClick()
         }
     }
     val configuration = LocalConfiguration.current
@@ -594,15 +596,32 @@ fun ArcadeGameHUD(
     }
 
     if (showRestartConfirmDialog) {
-        RestartConfirmationDialog(
-            gameTitle = title,
-            isOledMode = isOledMode,
-            onConfirm = {
-                showRestartConfirmDialog = false
-                onResetClick()
-            },
-            onDismiss = { showRestartConfirmDialog = false }
-        )
+        if (onReplayDeal != null) {
+            DealResetDialog(
+                gameTitle = title,
+                isInProgress = status == GameStatus.RUNNING,
+                isOledMode = isOledMode,
+                onNewDeal = {
+                    showRestartConfirmDialog = false
+                    onResetClick()
+                },
+                onReplayDeal = {
+                    showRestartConfirmDialog = false
+                    onReplayDeal()
+                },
+                onDismiss = { showRestartConfirmDialog = false }
+            )
+        } else {
+            RestartConfirmationDialog(
+                gameTitle = title,
+                isOledMode = isOledMode,
+                onConfirm = {
+                    showRestartConfirmDialog = false
+                    onResetClick()
+                },
+                onDismiss = { showRestartConfirmDialog = false }
+            )
+        }
     }
 }
 
@@ -684,6 +703,87 @@ fun RestartConfirmationDialog(
                 Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         }
+    )
+}
+
+@Composable
+fun DealResetDialog(
+    gameTitle: String,
+    isInProgress: Boolean,
+    isOledMode: Boolean,
+    onNewDeal: () -> Unit,
+    onReplayDeal: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val title = if (isInProgress) "Reset $gameTitle?" else "New $gameTitle Deal?"
+    val message = if (isInProgress) {
+        "Your current progress on this deal will be lost. Start a new deal or replay this one from the beginning."
+    } else {
+        "Start a new deal or replay this one from the beginning."
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                fontSize = 14.sp,
+                color = colors.secondaryText,
+                modifier = Modifier.testTag("confirm_restart_dialog")
+            )
+        },
+        confirmButton = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onNewDeal,
+                    colors = if (isInProgress) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = Color.White
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_restart_accept_button")
+                ) {
+                    Text("New Deal", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = onReplayDeal,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_replay_deal_button")
+                ) {
+                    Text("Replay Current Deal", fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("cancel_restart_button")
+                ) {
+                    Text("Cancel")
+                }
+            }
+        },
+        dismissButton = null
     )
 }
 

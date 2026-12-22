@@ -138,7 +138,6 @@ fun AnimatedBoardCard(
         }
 
         val pileChanged = placement.pileKey != lastPileKey
-        val faceChanged = placement.card.isFaceUp != lastFaceUp
         val scrollDomainChanged = placement.applyTableauScroll != lastApplyScroll
         val isEntrance = !hasAnimatedEntrance && (placement.entranceOriginPx != null || placement.entranceFlip)
         hasAnimatedEntrance = true
@@ -175,10 +174,11 @@ fun AnimatedBoardCard(
             }
         }
 
-        if (faceChanged || (isEntrance && placement.entranceFlip)) {
+        val targetFlip = if (placement.card.isFaceUp) 0f else 180f
+        if (flipAnim.value != targetFlip) {
             launch(start = CoroutineStart.UNDISPATCHED) {
                 flipAnim.animateTo(
-                    targetValue = if (placement.card.isFaceUp) 0f else 180f,
+                    targetValue = targetFlip,
                     animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
                 )
             }

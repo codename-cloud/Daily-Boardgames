@@ -373,7 +373,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 val isFoundationMove = next.foundationCardCount > current.foundationCardCount
                 applyMove(next, isCardPlace = isFoundationMove, recordUndo = false, performHaptic = false)
                 if (next.isWon) break
-                delay(if (isFoundationMove) 85L else 65L)
+                delay(if (isFoundationMove) 95L else 120L)
             }
             _uiState.update { it.copy(isAutoCompleting = false) }
             persistCurrentBoardState()

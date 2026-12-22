@@ -27,23 +27,23 @@
 
 ### Card Games
 
-| Preview | Game | Modes & Highlights |
-| :---: | :--- | :--- |
-| <img src="docs/images/tiles/solitaire.svg" alt="Solitaire tile artwork" width="160" /> | **Solitaire** | Classic Klondike with **Draw 1** and **Draw 3**, undo, single-tap auto-move, smooth **Auto-Finish**, deal replay from the reset dialog, and customizable card backs and felt tables. |
-| <img src="docs/images/tiles/freecell.svg" alt="FreeCell tile artwork" width="160" /> | **FreeCell** | Open-board strategy with all cards visible, optional **Auto-Move to Foundation**, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt. |
-| <img src="docs/images/tiles/spider-solitaire.svg" alt="Spider Solitaire tile artwork" width="160" /> | **Spider Solitaire** | **1 Suit**, **2 Suits**, and **4 Suits** modes with undo, an intelligent two-phase **Auto-Finish** solver, smooth gliding animations, empty-column draw reminders, deal replay from the reset dialog, and custom card backs and felt. |
+| Game | Modes & Highlights |
+| :---: | :--- |
+| **Solitaire**<br /><img src="docs/images/tiles/solitaire.svg" alt="Solitaire tile artwork" width="240" /> | Classic Klondike with **Draw 1** and **Draw 3**, undo, single-tap auto-move, smooth **Auto-Finish**, deal replay from the reset dialog, and customizable card backs and felt tables. |
+| **FreeCell**<br /><img src="docs/images/tiles/freecell.svg" alt="FreeCell tile artwork" width="240" /> | Open-board strategy with all cards visible, optional **Auto-Move to Foundation**, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt. |
+| **Spider Solitaire**<br /><img src="docs/images/tiles/spider-solitaire.svg" alt="Spider Solitaire tile artwork" width="240" /> | **1 Suit**, **2 Suits**, and **4 Suits** modes with undo, an intelligent two-phase **Auto-Finish** solver, smooth gliding animations, empty-column draw reminders, deal replay from the reset dialog, and custom card backs and felt. |
 
 ---
 
 ### Logic & Word Puzzles
 
-| Preview | Game | Modes & Highlights |
-| :---: | :--- | :--- |
-| <img src="docs/images/tiles/minesweeper.svg" alt="Minesweeper tile artwork" width="160" /> | **Minesweeper** | Orientation-aware **Beginner** (`9×16` / `16×9`), **Intermediate** (`12×21` / `21×12`), **Expert** (`16×30` / `30×16`), and **Custom** boards, with optional satisfied-number dimming, neighbor highlighting, and over-flag warnings. |
-| <img src="docs/images/tiles/sudoku.svg" alt="Sudoku tile artwork" width="160" /> | **Sudoku** | **Easy**, **Medium**, **Hard**, and **Expert** puzzles featuring pencil notes, erase, undo, remaining digit counts, optional action swapping, and left/right-handed control layouts. |
-| <img src="docs/images/tiles/nonogram.svg" alt="Nonogram tile artwork" width="160" /> | **Nonogram** | **5×5 Easy**, **10×10 Medium**, and **15×15 Hard** picture-logic grids with Fill/Cross tool toggling, zoom controls, smooth drag-stroke input, satisfied-clue feedback, and optional mistake checking. |
-| <img src="docs/images/tiles/word-guess.svg" alt="Word Guess tile artwork" width="160" /> | **Word Guess** | **Standard**, **Hard**, and multi-round **Hurdle** modes with color-coded on-screen keyboard states and left/right-handed layout options. |
-| <img src="docs/images/tiles/word-connect.svg" alt="Word Connect tile artwork" width="160" /> | **Word Connect** | **Progressive** or fixed **4–8 letter** word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words. |
+| Game | Modes & Highlights |
+| :---: | :--- |
+| **Minesweeper**<br /><img src="docs/images/tiles/minesweeper.svg" alt="Minesweeper tile artwork" width="240" /> | Orientation-aware **Beginner** (`9×16` / `16×9`), **Intermediate** (`12×21` / `21×12`), **Expert** (`16×30` / `30×16`), and **Custom** boards, with optional satisfied-number dimming, neighbor highlighting, and over-flag warnings. |
+| **Sudoku**<br /><img src="docs/images/tiles/sudoku.svg" alt="Sudoku tile artwork" width="240" /> | **Easy**, **Medium**, **Hard**, and **Expert** puzzles featuring pencil notes, erase, undo, remaining digit counts, optional action swapping, and left/right-handed control layouts. |
+| **Nonogram**<br /><img src="docs/images/tiles/nonogram.svg" alt="Nonogram tile artwork" width="240" /> | **5×5 Easy**, **10×10 Medium**, and **15×15 Hard** picture-logic grids with Fill/Cross tool toggling, zoom controls, smooth drag-stroke input, satisfied-clue feedback, and optional mistake checking. |
+| **Word Guess**<br /><img src="docs/images/tiles/word-guess.svg" alt="Word Guess tile artwork" width="240" /> | **Standard**, **Hard**, and multi-round **Hurdle** modes with color-coded on-screen keyboard states and left/right-handed layout options. |
+| **Word Connect**<br /><img src="docs/images/tiles/word-connect.svg" alt="Word Connect tile artwork" width="240" /> | **Progressive** or fixed **4–8 letter** word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words. |
 
 ---
 

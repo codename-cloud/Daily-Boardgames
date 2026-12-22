@@ -11,7 +11,7 @@
 
 <br />
 
-<img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="280" />
+<img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="260" />
 
 </div>
 
@@ -27,54 +27,30 @@
 
 ### Card Games
 
-<p align="center">
-  <img src="docs/images/solitaire.png" alt="Solitaire in-game screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/freecell.png" alt="FreeCell in-game screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/spider-solitaire.png" alt="Spider Solitaire in-game screenshot" width="220" />
-</p>
-
-| Game | Modes & Highlights |
-| :--- | :--- |
-| **Solitaire** | Classic Klondike with **Draw 1** and **Draw 3**, undo, single-tap auto-move, smooth **Auto-Finish**, deal replay from the reset dialog, and customizable card backs and felt tables. |
-| **FreeCell** | Open-board strategy with all cards visible, optional **Auto-Move to Foundation**, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt. |
-| **Spider Solitaire** | **1 Suit**, **2 Suits**, and **4 Suits** modes with undo, an intelligent two-phase **Auto-Finish** solver, smooth gliding animations, empty-column draw reminders, deal replay from the reset dialog, and custom card backs and felt. |
+| Preview | Game | Modes & Highlights |
+| :---: | :--- | :--- |
+| <img src="docs/images/tiles/solitaire.svg" alt="Solitaire tile artwork" width="160" /> | **Solitaire** | Classic Klondike with **Draw 1** and **Draw 3**, undo, single-tap auto-move, smooth **Auto-Finish**, deal replay from the reset dialog, and customizable card backs and felt tables. |
+| <img src="docs/images/tiles/freecell.svg" alt="FreeCell tile artwork" width="160" /> | **FreeCell** | Open-board strategy with all cards visible, optional **Auto-Move to Foundation**, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt. |
+| <img src="docs/images/tiles/spider-solitaire.svg" alt="Spider Solitaire tile artwork" width="160" /> | **Spider Solitaire** | **1 Suit**, **2 Suits**, and **4 Suits** modes with undo, an intelligent two-phase **Auto-Finish** solver, smooth gliding animations, empty-column draw reminders, deal replay from the reset dialog, and custom card backs and felt. |
 
 ---
 
 ### Logic & Word Puzzles
 
-<p align="center">
-  <img src="docs/images/minesweeper-dark.png" alt="Minesweeper Expert dark mode screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/sudoku.png" alt="Sudoku in-game screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/nonogram.png" alt="Nonogram in-game screenshot" width="220" />
-</p>
-
-<p align="center">
-  <img src="docs/images/word-guess.png" alt="Word Guess in-game screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/word-connect.png" alt="Word Connect in-game screenshot" width="220" />
-  &nbsp;&nbsp;
-  <img src="docs/images/minesweeper-light.png" alt="Minesweeper Beginner light mode screenshot" width="220" />
-</p>
-
-| Game | Modes & Highlights |
-| :--- | :--- |
-| **Minesweeper** | Orientation-aware **Beginner** (`9×16` / `16×9`), **Intermediate** (`12×21` / `21×12`), **Expert** (`16×30` / `30×16`), and **Custom** boards, with optional satisfied-number dimming, neighbor highlighting, and over-flag warnings. |
-| **Sudoku** | **Easy**, **Medium**, **Hard**, and **Expert** puzzles featuring pencil notes, erase, undo, remaining digit counts, optional action swapping, and left/right-handed control layouts. |
-| **Nonogram** | **5×5 Easy**, **10×10 Medium**, and **15×15 Hard** picture-logic grids with Fill/Cross tool toggling, zoom controls, smooth drag-stroke input, satisfied-clue feedback, and optional mistake checking. |
-| **Word Guess** | **Standard**, **Hard**, and multi-round **Hurdle** modes with color-coded on-screen keyboard states and left/right-handed layout options. |
-| **Word Connect** | **Progressive** or fixed **4–8 letter** word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words. |
+| Preview | Game | Modes & Highlights |
+| :---: | :--- | :--- |
+| <img src="docs/images/tiles/minesweeper.svg" alt="Minesweeper tile artwork" width="160" /> | **Minesweeper** | Orientation-aware **Beginner** (`9×16` / `16×9`), **Intermediate** (`12×21` / `21×12`), **Expert** (`16×30` / `30×16`), and **Custom** boards, with optional satisfied-number dimming, neighbor highlighting, and over-flag warnings. |
+| <img src="docs/images/tiles/sudoku.svg" alt="Sudoku tile artwork" width="160" /> | **Sudoku** | **Easy**, **Medium**, **Hard**, and **Expert** puzzles featuring pencil notes, erase, undo, remaining digit counts, optional action swapping, and left/right-handed control layouts. |
+| <img src="docs/images/tiles/nonogram.svg" alt="Nonogram tile artwork" width="160" /> | **Nonogram** | **5×5 Easy**, **10×10 Medium**, and **15×15 Hard** picture-logic grids with Fill/Cross tool toggling, zoom controls, smooth drag-stroke input, satisfied-clue feedback, and optional mistake checking. |
+| <img src="docs/images/tiles/word-guess.svg" alt="Word Guess tile artwork" width="160" /> | **Word Guess** | **Standard**, **Hard**, and multi-round **Hurdle** modes with color-coded on-screen keyboard states and left/right-handed layout options. |
+| <img src="docs/images/tiles/word-connect.svg" alt="Word Connect tile artwork" width="160" /> | **Word Connect** | **Progressive** or fixed **4–8 letter** word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words. |
 
 ---
 
 ## Themes, Daily Streaks & Quality of Life
 
 <p align="center">
-  <img src="docs/images/daily-streak.png" alt="Daily streak dialog" width="220" />
+  <img src="docs/images/daily-streak.png" alt="16-Day Daily Sweep Streak dialog" width="240" />
 </p>
 
 - **Daily Wins & Sweep Streaks** — Track daily wins per game, choose which games count toward your **Daily Sweep**, jump straight to your next unfinished game, and tuck extra games into a collapsible **Other Games** folder.
@@ -138,4 +114,4 @@ This repository includes a GitHub Actions workflow (`.github/workflows/build-apk
 
 ## Documentation Assets
 
-All README screenshots live under [`docs/images/`](docs/images/) so they stay completely separate from Android app resources and do not increase APK size.
+All README images and tile artworks live under [`docs/images/`](docs/images/) so they stay completely separate from Android app resources and do not increase APK size.

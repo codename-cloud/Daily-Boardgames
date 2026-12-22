@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+
+<rect width="320" height="180" rx="18" fill="#111A2B"/>
+<rect x="129.19" y="20.37" width="111.60" height="25.67" fill="#172133" stroke="#334155" stroke-width="1.2"/>
+<rect x="129.19" y="20.37" width="22.32" height="25.67" fill="#172133"/>
+<text x="140.35" y="33.20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="middle" dominant-baseline="central">2</text>
+<rect x="151.51" y="20.37" width="22.32" height="25.67" fill="#1E293B"/>
+<text x="162.67" y="33.20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="middle" dominant-baseline="central">4</text>
+<rect x="173.83" y="20.37" width="22.32" height="25.67" fill="#172133"/>
+<text x="184.99" y="33.20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="middle" dominant-baseline="central">4</text>
+<rect x="196.15" y="20.37" width="22.32" height="25.67" fill="#1E293B"/>
+<text x="207.31" y="33.20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="middle" dominant-baseline="central">4</text>
+<rect x="218.47" y="20.37" width="22.32" height="25.67" fill="#172133"/>
+<text x="229.63" y="33.20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="middle" dominant-baseline="central">2</text>
+<rect x="79.21" y="48.03" width="47.99" height="111.60" fill="#172133" stroke="#334155" stroke-width="1.2"/>
+<rect x="79.21" y="48.03" width="47.99" height="22.32" fill="#172133"/>
+<text x="122.28" y="59.19" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="end" dominant-baseline="central">1 1</text>
+<rect x="79.21" y="70.35" width="47.99" height="22.32" fill="#1E293B"/>
+<text x="122.28" y="81.51" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="end" dominant-baseline="central">5</text>
+<rect x="79.21" y="92.67" width="47.99" height="22.32" fill="#172133"/>
+<text x="122.28" y="103.83" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="end" dominant-baseline="central">5</text>
+<rect x="79.21" y="114.99" width="47.99" height="22.32" fill="#1E293B"/>
+<text x="122.28" y="126.15" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="end" dominant-baseline="central">3</text>
+<rect x="79.21" y="137.31" width="47.99" height="22.32" fill="#172133"/>
+<text x="122.28" y="148.47" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.50" font-weight="700" fill="#F8FAFC" text-anchor="end" dominant-baseline="central">1</text>
+<rect x="129.19" y="48.03" width="111.60" height="111.60" fill="#1E293B"/>
+<rect x="152.85" y="49.37" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="197.49" y="49.37" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="130.53" y="71.69" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="152.85" y="71.69" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="175.17" y="71.69" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="197.49" y="71.69" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="219.81" y="71.69" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="130.53" y="94.01" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="152.85" y="94.01" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="175.17" y="94.01" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="197.49" y="94.01" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="219.81" y="94.01" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="152.85" y="116.33" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="175.17" y="116.33" width="19.64" height="19.64" fill="#10B981"/>
+<rect x="197.49" y="116.33" width="19.64" height="19.64" fill="#10B981"/>
+<line x1="135.44" y1="143.56" x2="145.26" y2="153.38" stroke="#64748B" stroke-width="2.46" stroke-linecap="round"/><line x1="145.26" y1="143.56" x2="135.44" y2="153.38" stroke="#64748B" stroke-width="2.46" stroke-linecap="round"/>
+<rect x="175.17" y="138.65" width="19.64" height="19.64" fill="#10B981"/>
+<line x1="224.72" y1="143.56" x2="234.54" y2="153.38" stroke="#64748B" stroke-width="2.46" stroke-linecap="round"/><line x1="234.54" y1="143.56" x2="224.72" y2="153.38" stroke="#64748B" stroke-width="2.46" stroke-linecap="round"/>
+<line x1="151.51" y1="48.03" x2="151.51" y2="159.63" stroke="#334155" stroke-width="1"/>
+<line x1="129.19" y1="70.35" x2="240.79" y2="70.35" stroke="#334155" stroke-width="1"/>
+<line x1="173.83" y1="48.03" x2="173.83" y2="159.63" stroke="#334155" stroke-width="1"/>
+<line x1="129.19" y1="92.67" x2="240.79" y2="92.67" stroke="#334155" stroke-width="1"/>
+<line x1="196.15" y1="48.03" x2="196.15" y2="159.63" stroke="#334155" stroke-width="1"/>
+<line x1="129.19" y1="114.99" x2="240.79" y2="114.99" stroke="#334155" stroke-width="1"/>
+<line x1="218.47" y1="48.03" x2="218.47" y2="159.63" stroke="#334155" stroke-width="1"/>
+<line x1="129.19" y1="137.31" x2="240.79" y2="137.31" stroke="#334155" stroke-width="1"/>
+<rect x="129.19" y="48.03" width="111.60" height="111.60" fill="none" stroke="#94A3B8" stroke-width="2.2"/>
+<rect x="0.75" y="0.75" width="318.5" height="178.5" rx="17.25" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+</svg>

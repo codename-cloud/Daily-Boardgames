@@ -53,6 +53,7 @@ import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
 import com.example.cards.CourtCardStyle
 import com.example.cards.Suit
+import com.example.cards.SuitSymbolCanvas
 import com.example.cards.cardInkColor
 import com.example.home.GameDestination
 import com.example.ui.theme.ColorblindCorrectOrange
@@ -293,11 +294,10 @@ internal fun FourColorDeckSettingRow(
                         .border(1.dp, Color(0xFF94A3B8).copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = suit.symbol,
+                    SuitSymbolCanvas(
+                        suit = suit,
                         color = ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
@@ -399,11 +399,10 @@ internal fun ColorblindModeSettingRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 previewSuits.forEach { suit ->
-                    Text(
-                        text = suit.symbol,
+                    SuitSymbolCanvas(
+                        suit = suit,
                         color = suit.cardInkColor(fourColorDeck = enabled),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }

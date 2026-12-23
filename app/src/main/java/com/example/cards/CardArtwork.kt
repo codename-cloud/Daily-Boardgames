@@ -586,13 +586,10 @@ internal fun MinimalistCourtCardArtwork(
 ) {
     val density = LocalDensity.current
     val isTiny = cardWidth < 30.dp
-    val frameCorner = (cardWidth * 0.07f).coerceIn(2.dp, 4.dp)
-    val frameShape = RoundedCornerShape(frameCorner)
-    val frameStroke = (cardWidth * 0.018f).coerceIn(0.6.dp, 1.1.dp)
     val monogramSize = with(density) {
-        (minOf(cardWidth * 0.44f, cardHeight * 0.30f)).toSp()
+        (minOf(cardWidth * 0.46f, cardHeight * 0.32f)).toSp()
     }
-    val suitPipSize = minOf(cardWidth * 0.28f, cardHeight * 0.19f)
+    val suitPipSize = minOf(cardWidth * 0.30f, cardHeight * 0.20f)
         .coerceAtLeast(if (isTiny) 5.dp else 8.dp)
     val crestWidth = (cardWidth * 0.34f).coerceIn(8.dp, 22.dp)
     val crestHeight = crestWidth * 0.56f
@@ -601,12 +598,9 @@ internal fun MinimalistCourtCardArtwork(
     Box(
         modifier = modifier
             .padding(
-                horizontal = (cardWidth * 0.055f).coerceAtLeast(1.dp),
-                vertical = (cardHeight * 0.018f).coerceIn(0.5.dp, 2.dp)
-            )
-            .clip(frameShape)
-            .background(inkColor.copy(alpha = 0.055f))
-            .border(frameStroke, inkColor.copy(alpha = 0.22f), frameShape),
+                horizontal = (cardWidth * 0.04f).coerceAtLeast(1.dp),
+                vertical = (cardHeight * 0.015f).coerceIn(0.5.dp, 2.dp)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Column(

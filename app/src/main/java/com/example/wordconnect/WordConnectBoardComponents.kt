@@ -44,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -74,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.example.common.ResolvedBoardThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -369,6 +372,7 @@ internal fun WordWheelDeck(
             },
             badgeText = hintBadgeText,
             progressFraction = hintBonusFraction,
+            progressStepCount = game.bonusWordsFound.size,
             isDimmed = outOfHints,
             isDark = isDark,
             isOledMode = isOledMode,
@@ -441,6 +445,7 @@ private fun WheelSideButton(
     accentColor: Color = WordConnectAccent,
     boardThemeColors: ResolvedBoardThemeColors? = null,
     progressFraction: Float? = null,
+    progressStepCount: Int = 0,
     isDimmed: Boolean = false,
     onClick: () -> Unit,
     testTag: String,
@@ -459,11 +464,40 @@ private fun WheelSideButton(
     }
     val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
     val labelColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressFraction ?: 0f,
-        animationSpec = tween(durationMillis = 280),
-        label = "hint_bonus_progress_ring"
-    )
+
+    val progressAnimatable = remember { Animatable(progressFraction ?: 0f) }
+    var lastProgressTarget by remember { mutableFloatStateOf(progressFraction ?: 0f) }
+    var lastStepCount by remember { mutableIntStateOf(progressStepCount) }
+
+    LaunchedEffect(progressFraction, progressStepCount) {
+        val target = progressFraction ?: 0f
+        val prevTarget = lastProgressTarget
+        val prevStep = lastStepCount
+        lastProgressTarget = target
+        lastStepCount = progressStepCount
+
+        if (progressFraction == null) {
+            progressAnimatable.snapTo(0f)
+        } else if (progressStepCount < prevStep) {
+            // New or skipped puzzle: reset immediately without animating backward
+            progressAnimatable.snapTo(target)
+        } else if (target == 0f && prevTarget > 0f && progressStepCount > prevStep) {
+            // Completed the 3rd bonus word: finish the circle counterclockwise, then snap to 0
+            progressAnimatable.animateTo(1f, tween(durationMillis = 280))
+            delay(180L)
+            progressAnimatable.snapTo(0f)
+        } else if (target > prevTarget) {
+            // If a rapid bonus word interrupted the completed-ring hold, restart from 0
+            if (progressAnimatable.value > target) {
+                progressAnimatable.snapTo(0f)
+            }
+            progressAnimatable.animateTo(target, tween(durationMillis = 280))
+        } else {
+            progressAnimatable.snapTo(target)
+        }
+    }
+
+    val animatedProgress = progressAnimatable.value
 
     Column(
         modifier = modifier,
@@ -485,7 +519,7 @@ private fun WheelSideButton(
                         drawArc(
                             color = accentColor,
                             startAngle = -90f,
-                            sweepAngle = animatedProgress * 360f,
+                            sweepAngle = -animatedProgress * 360f,
                             useCenter = false,
                             style = Stroke(width = strokePx, cap = StrokeCap.Round)
                         )

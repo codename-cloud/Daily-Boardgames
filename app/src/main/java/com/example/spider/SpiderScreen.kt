@@ -237,65 +237,46 @@ fun SpiderScreen(
                         testTag = "spider_undo_button"
                     )
                 },
-                subRowLeftContent = { isCondensed ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ArcadeModeQuickSwitchChip(
-                            label = game.suitMode.label,
-                            selected = game.suitMode,
-                            options = SpiderSuitMode.entries,
-                            optionLabel = { it.label },
-                            onSelect = { mode ->
-                                if (mode != game.suitMode) {
-                                    if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
-                                        pendingSuitModeSwitch = mode
-                                    } else {
-                                        viewModel.setSuitMode(mode)
-                                    }
+                subRowLeftContent = { _ ->
+                    ArcadeModeQuickSwitchChip(
+                        label = game.suitMode.label,
+                        selected = game.suitMode,
+                        options = SpiderSuitMode.entries,
+                        optionLabel = { it.label },
+                        onSelect = { mode ->
+                            if (mode != game.suitMode) {
+                                if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                                    pendingSuitModeSwitch = mode
+                                } else {
+                                    viewModel.setSuitMode(mode)
                                 }
-                            },
-                            isOledMode = uiState.isOledMode,
-                            accentColor = Color(0xFF7C3AED),
-                            contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
-                            testTag = "spider_mode_label"
-                        )
-                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "spider_autocomplete_button"
-                            )
-                        }
-                    }
+                            }
+                        },
+                        isOledMode = uiState.isOledMode,
+                        accentColor = Color(0xFF7C3AED),
+                        contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
+                        testTag = "spider_mode_label"
+                    )
                 },
-                subRowRightContent = { isCondensed ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "spider_autocomplete_button"
-                            )
-                        }
-                        ArcadePillButton(
-                            label = "Undo",
-                            selected = false,
-                            enabled = uiState.canUndo && !uiState.isAutoCompleting,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.undo() },
-                            testTag = "spider_undo_button"
-                        )
-                    }
+                subRowRightContent = { _ ->
+                    ArcadePillButton(
+                        label = "Undo",
+                        selected = false,
+                        enabled = uiState.canUndo && !uiState.isAutoCompleting,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.undo() },
+                        testTag = "spider_undo_button"
+                    )
                 }
             )
+            }
+
+            if (!isLandscape) {
+                com.example.common.CardAutoFinishBar(
+                    visible = uiState.canAutoComplete && !uiState.isAutoCompleting,
+                    onClick = { viewModel.triggerAutoComplete() },
+                    testTag = "spider_autocomplete_button"
+                )
             }
 
             Box(

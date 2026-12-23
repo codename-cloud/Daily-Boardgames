@@ -221,56 +221,37 @@ fun FreeCellScreen(
                         )
                     }
                 },
-                subRowLeftContent = { isCondensed ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ArcadeModeToggleChip(
-                            checked = uiState.isAutoFoundationEnabled,
-                            checkedLabel = "Auto-Move",
-                            uncheckedLabel = "Manual",
-                            onToggle = {
-                                viewModel.setAutoFoundationEnabled(!uiState.isAutoFoundationEnabled)
-                            },
-                            isOledMode = uiState.isOledMode,
-                            testTag = "freecell_mode_label"
-                        )
-                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "freecell_autocomplete_button"
-                            )
-                        }
-                    }
+                subRowLeftContent = { _ ->
+                    ArcadeModeToggleChip(
+                        checked = uiState.isAutoFoundationEnabled,
+                        checkedLabel = "Auto-Move",
+                        uncheckedLabel = "Manual",
+                        onToggle = {
+                            viewModel.setAutoFoundationEnabled(!uiState.isAutoFoundationEnabled)
+                        },
+                        isOledMode = uiState.isOledMode,
+                        testTag = "freecell_mode_label"
+                    )
                 },
-                subRowRightContent = { isCondensed ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "freecell_autocomplete_button"
-                            )
-                        }
-                        ArcadePillButton(
-                            label = "Undo",
-                            selected = false,
-                            enabled = uiState.canUndo && !uiState.isAutoCompleting,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.undo() },
-                            testTag = "freecell_undo_button"
-                        )
-                    }
+                subRowRightContent = { _ ->
+                    ArcadePillButton(
+                        label = "Undo",
+                        selected = false,
+                        enabled = uiState.canUndo && !uiState.isAutoCompleting,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.undo() },
+                        testTag = "freecell_undo_button"
+                    )
                 }
             )
+            }
+
+            if (!isLandscape) {
+                com.example.common.CardAutoFinishBar(
+                    visible = uiState.canAutoComplete && !uiState.isAutoCompleting,
+                    onClick = { viewModel.triggerAutoComplete() },
+                    testTag = "freecell_autocomplete_button"
+                )
             }
 
             Box(

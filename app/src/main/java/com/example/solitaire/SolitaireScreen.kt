@@ -194,56 +194,37 @@ fun SolitaireScreen(
                         testTag = "solitaire_undo_button"
                     )
                 },
-                subRowLeftContent = { isCondensed ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ArcadeModeQuickSwitchChip(
-                            label = game.drawMode.label,
-                            selected = game.drawMode,
-                            options = SolitaireDrawMode.entries,
-                            optionLabel = { it.label },
-                            onSelect = onSelectDrawMode,
-                            isOledMode = uiState.isOledMode,
-                            contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
-                            testTag = "solitaire_draw_mode_label"
-                        )
-                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "solitaire_autocomplete_button"
-                            )
-                        }
-                    }
+                subRowLeftContent = { _ ->
+                    ArcadeModeQuickSwitchChip(
+                        label = game.drawMode.label,
+                        selected = game.drawMode,
+                        options = SolitaireDrawMode.entries,
+                        optionLabel = { it.label },
+                        onSelect = onSelectDrawMode,
+                        isOledMode = uiState.isOledMode,
+                        contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
+                        testTag = "solitaire_draw_mode_label"
+                    )
                 },
-                subRowRightContent = { isCondensed ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
-                            ArcadePillButton(
-                                label = "Auto-Finish",
-                                selected = true,
-                                isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
-                                onClick = { viewModel.triggerAutoComplete() },
-                                testTag = "solitaire_autocomplete_button"
-                            )
-                        }
-                        ArcadePillButton(
-                            label = "Undo",
-                            selected = false,
-                            enabled = uiState.canUndo,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { viewModel.undo() },
-                            testTag = "solitaire_undo_button"
-                        )
-                    }
+                subRowRightContent = { _ ->
+                    ArcadePillButton(
+                        label = "Undo",
+                        selected = false,
+                        enabled = uiState.canUndo,
+                        isOledMode = uiState.isOledMode,
+                        onClick = { viewModel.undo() },
+                        testTag = "solitaire_undo_button"
+                    )
                 }
             )
+            }
+
+            if (!isLandscape) {
+                com.example.common.CardAutoFinishBar(
+                    visible = uiState.canAutoComplete && !uiState.isAutoCompleting,
+                    onClick = { viewModel.triggerAutoComplete() },
+                    testTag = "solitaire_autocomplete_button"
+                )
             }
 
             Box(

@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -44,7 +45,10 @@ import androidx.compose.ui.unit.sp
 import com.example.common.DailyStreak
 import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeThemeColors
+import com.example.ui.theme.ColorblindSuccessDark
+import com.example.ui.theme.ColorblindSuccessLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
@@ -66,11 +70,24 @@ fun DailyWinsDialog(
     val remainingCount = (totalCount - completedCount).coerceAtLeast(0)
     val progress = if (totalCount > 0) completedCount.toFloat() / totalCount.toFloat() else 0f
 
-    val greenAccent = Color(0xFF16A34A)
-    val greenText = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+    val colorblindMode = LocalColorblindMode.current
+    val greenAccent = when {
+        colorblindMode && isDark -> ColorblindSuccessDark
+        colorblindMode -> ColorblindSuccessLight
+        else -> Color(0xFF16A34A)
+    }
+    val greenText = when {
+        colorblindMode -> greenAccent
+        isDark -> Color(0xFF4ADE80)
+        else -> Color(0xFF15803D)
+    }
     val progressColor = if (allCompleted) greenAccent else MaterialTheme.colorScheme.primary
     val iconTint = when {
-        allCompleted -> if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+        allCompleted -> when {
+            colorblindMode -> greenAccent
+            isDark -> Color(0xFF22C55E)
+            else -> Color(0xFF15803D)
+        }
         else -> Color(0xFFF59E0B)
     }
     val badgeBg = when {
@@ -166,93 +183,124 @@ fun DailyWinsDialog(
                         .clip(RoundedCornerShape(4.dp))
                 )
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    trackedGames.forEach { entry ->
-                        val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        val wonToday = streak.isWinAwardedToday
-                        val rowBg = if (wonToday) {
-                            greenAccent.copy(alpha = if (isDark) 0.12f else 0.08f)
-                        } else {
-                            colors.cardBackground
-                        }
-                        val rowBorder = if (wonToday) {
-                            greenAccent.copy(alpha = if (isDark) 0.35f else 0.25f)
-                        } else {
-                            colors.cardBorder
-                        }
-                        val statusText = when {
-                            wonToday -> "Won today"
-                            entry.isInProgress -> "In progress"
-                            else -> "Not started"
-                        }
-                        val statusColor = when {
-                            wonToday -> greenText
-                            entry.isInProgress -> entry.accentColor
-                            else -> colors.secondaryText
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(rowBg)
-                                .border(1.dp, rowBorder, RoundedCornerShape(10.dp))
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = "${entry.title}: $statusText. Open game",
-                                    onClick = { onSelectGame(entry.destination) }
-                                )
-                                .padding(horizontal = 12.dp, vertical = 9.dp)
-                                .testTag("daily_wins_item_${entry.destination.name.lowercase()}"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (wonToday) {
-                                    Icons.Default.CheckCircle
-                                } else {
-                                    Icons.Default.RadioButtonUnchecked
-                                },
-                                contentDescription = if (wonToday) "Completed" else "Incomplete",
-                                tint = if (wonToday) greenAccent else entry.accentColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = entry.title,
-                                    fontFamily = OutfitFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = colors.primaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = statusText,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (wonToday || entry.isInProgress) FontWeight.Medium else FontWeight.Normal,
-                                    color = statusColor,
-                                    maxLines = 1
-                                )
+                val listScrollState = rememberScrollState()
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp)
+                            .verticalScroll(listScrollState),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        trackedGames.forEach { entry ->
+                            val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                            val wonToday = streak.isWinAwardedToday
+                            val rowBg = if (wonToday) {
+                                greenAccent.copy(alpha = if (isDark) 0.12f else 0.08f)
+                            } else {
+                                colors.cardBackground
+                            }
+                            val rowBorder = if (wonToday) {
+                                greenAccent.copy(alpha = if (isDark) 0.35f else 0.25f)
+                            } else {
+                                colors.cardBorder
+                            }
+                            val statusText = when {
+                                wonToday -> "Won today"
+                                entry.isInProgress -> "In progress"
+                                else -> "Not started"
+                            }
+                            val statusColor = when {
+                                wonToday -> greenText
+                                entry.isInProgress -> entry.accentColor
+                                else -> colors.secondaryText
                             }
 
-                            if (!wonToday) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(rowBg)
+                                    .border(1.dp, rowBorder, RoundedCornerShape(10.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = "${entry.title}: $statusText. Open game",
+                                        onClick = { onSelectGame(entry.destination) }
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                    .testTag("daily_wins_item_${entry.destination.name.lowercase()}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = colors.secondaryText,
+                                    imageVector = if (wonToday) {
+                                        Icons.Default.CheckCircle
+                                    } else {
+                                        Icons.Default.RadioButtonUnchecked
+                                    },
+                                    contentDescription = if (wonToday) "Completed" else "Incomplete",
+                                    tint = if (wonToday) greenAccent else entry.accentColor,
                                     modifier = Modifier.size(20.dp)
                                 )
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.title,
+                                        fontFamily = OutfitFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = colors.primaryText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = statusText,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (wonToday || entry.isInProgress) FontWeight.Medium else FontWeight.Normal,
+                                        color = statusColor,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                if (!wonToday) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = colors.secondaryText,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
+                    }
+
+                    if (listScrollState.canScrollBackward) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .height(20.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(colors.dialogSurface, Color.Transparent)
+                                    )
+                                )
+                        )
+                    }
+
+                    if (listScrollState.canScrollForward) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(24.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, colors.dialogSurface)
+                                    )
+                                )
+                        )
                     }
                 }
 

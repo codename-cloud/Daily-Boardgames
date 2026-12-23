@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +28,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.cards.LocalCourtCardStyle
+import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
+import com.example.common.GameBoardTheme
 import com.example.common.GameStatus
 import com.example.freecell.FreeCellScreen
 import com.example.freecell.FreeCellViewModel
@@ -46,6 +50,7 @@ import com.example.spider.SpiderScreen
 import com.example.spider.SpiderViewModel
 import com.example.sudoku.SudokuScreen
 import com.example.sudoku.SudokuViewModel
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.MyApplicationTheme
 import com.example.wordconnect.WordConnectScreen
 import com.example.wordconnect.WordConnectViewModel
@@ -121,7 +126,16 @@ class MainActivity : ComponentActivity() {
                 applyStatusBarVisibility()
             }
 
-            MyApplicationTheme(darkTheme = effectiveIsDark) {
+            val activeBoardTheme = activeGame?.let { appSettings.boardThemeFor(it) } ?: GameBoardTheme.DEFAULT
+            MyApplicationTheme(
+                darkTheme = effectiveIsDark,
+                accentTheme = activeBoardTheme
+            ) {
+                CompositionLocalProvider(
+                    LocalColorblindMode provides appSettings.colorblindMode,
+                    LocalFourColorDeck provides (appSettings.fourColorDeck || appSettings.colorblindMode),
+                    LocalCourtCardStyle provides appSettings.courtCardStyle
+                ) {
                 DisposableEffect(shouldKeepScreenOn) {
                     if (shouldKeepScreenOn) {
                         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -208,6 +222,7 @@ class MainActivity : ComponentActivity() {
                         selectedIcon = appSettings.appLauncherIcon,
                         onFinished = { showSplash = false }
                     )
+                }
                 }
             }
         }

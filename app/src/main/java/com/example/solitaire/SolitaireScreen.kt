@@ -50,6 +50,7 @@ import com.example.cards.CardTableFelt
 import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -137,6 +138,15 @@ fun SolitaireScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val onSelectDrawMode: (SolitaireDrawMode) -> Unit = { mode ->
+                    if (mode != game.drawMode) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingDrawModeSwitch = mode
+                        } else {
+                            viewModel.setDrawMode(mode)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                 title = "Solitaire",
                 leftCounterValue = game.moves,
@@ -155,6 +165,16 @@ fun SolitaireScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
+                    ArcadeModeQuickSwitchChip(
+                        label = game.drawMode.label,
+                        selected = game.drawMode,
+                        options = SolitaireDrawMode.entries,
+                        optionLabel = { it.label },
+                        onSelect = onSelectDrawMode,
+                        isOledMode = uiState.isOledMode,
+                        contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
+                        testTag = "solitaire_draw_mode_label"
+                    )
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
                             label = "Auto-Finish",
@@ -179,17 +199,15 @@ fun SolitaireScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = game.drawMode.label,
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .weight(1f, fill = false)
-                                .testTag("solitaire_draw_mode_label")
+                        ArcadeModeQuickSwitchChip(
+                            label = game.drawMode.label,
+                            selected = game.drawMode,
+                            options = SolitaireDrawMode.entries,
+                            optionLabel = { it.label },
+                            onSelect = onSelectDrawMode,
+                            isOledMode = uiState.isOledMode,
+                            contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
+                            testTag = "solitaire_draw_mode_label"
                         )
                         if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
@@ -320,6 +338,14 @@ fun SolitaireScreen(
             tableFelt = appSettings.solitaireTableFelt,
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.SOLITAIRE, it)
+            },
+            fourColorDeck = appSettings.fourColorDeck,
+            onToggleFourColorDeck = {
+                AppSettingsStore.setFourColorDeck(context, it)
+            },
+            courtCardStyle = appSettings.courtCardStyle,
+            onSelectCourtCardStyle = {
+                AppSettingsStore.setCourtCardStyle(context, it)
             },
             isTimerEnabled = showTimer,
             onToggleTimer = {

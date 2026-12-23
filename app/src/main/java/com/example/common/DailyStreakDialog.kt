@@ -18,11 +18,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -164,9 +168,11 @@ fun DailyStreakBadge(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(
-                text = "🔥",
-                fontSize = 13.sp
+            Icon(
+                imageVector = Icons.Default.LocalFireDepartment,
+                contentDescription = null,
+                tint = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF64748B),
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = "${count}d",
@@ -249,7 +255,7 @@ fun DailyStreakDialog(
                         StreakFlameBadge(
                             isOledMode = effectiveOled,
                             badgeSize = 58.dp,
-                            emojiSize = 30.sp
+                            iconSize = 32.dp
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         if (gameLabel != null) {
@@ -290,6 +296,14 @@ fun DailyStreakDialog(
                             isOledMode = effectiveOled,
                             compact = true
                         )
+                        if (streak.maxFreezes > 0) {
+                            StreakFreezeCard(
+                                streak = streak,
+                                isDark = isDark,
+                                isOledMode = effectiveOled,
+                                compact = true
+                            )
+                        }
                         Text(
                             text = resetCountdownText,
                             fontFamily = JetBrainsMonoFontFamily,
@@ -325,7 +339,7 @@ fun DailyStreakDialog(
                     StreakFlameBadge(
                         isOledMode = effectiveOled,
                         badgeSize = 80.dp,
-                        emojiSize = 42.sp
+                        iconSize = 44.dp
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -368,6 +382,16 @@ fun DailyStreakDialog(
                         compact = false
                     )
 
+                    if (streak.maxFreezes > 0) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        StreakFreezeCard(
+                            streak = streak,
+                            isDark = isDark,
+                            isOledMode = effectiveOled,
+                            compact = false
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
@@ -395,7 +419,7 @@ fun DailyStreakDialog(
 private fun StreakFlameBadge(
     isOledMode: Boolean,
     badgeSize: Dp,
-    emojiSize: TextUnit
+    iconSize: Dp
 ) {
     val badgeGradient = if (isOledMode) {
         Brush.radialGradient(
@@ -425,9 +449,11 @@ private fun StreakFlameBadge(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "🔥",
-            fontSize = emojiSize
+        Icon(
+            imageVector = Icons.Default.LocalFireDepartment,
+            contentDescription = null,
+            tint = Color(0xFFFF9800),
+            modifier = Modifier.size(iconSize)
         )
     }
 }
@@ -470,12 +496,23 @@ private fun StreakStatsCard(
                     color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = "🔥 $count ${if (count == 1) "day" else "days"}",
-                    fontSize = if (compact) 16.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFB74D)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = Color(0xFFFF9800),
+                        modifier = Modifier.size(if (compact) 17.dp else 19.dp)
+                    )
+                    Text(
+                        text = "$count ${if (count == 1) "day" else "days"}",
+                        fontSize = if (compact) 16.sp else 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFB74D)
+                    )
+                }
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -485,13 +522,128 @@ private fun StreakStatsCard(
                     color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = "🏆 ${streak.longestStreak} ${if (streak.longestStreak == 1) "day" else "days"}",
-                    fontSize = if (compact) 16.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFD54F)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = Color(0xFFF59E0B),
+                        modifier = Modifier.size(if (compact) 17.dp else 19.dp)
+                    )
+                    Text(
+                        text = "${streak.longestStreak} ${if (streak.longestStreak == 1) "day" else "days"}",
+                        fontSize = if (compact) 16.sp else 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFD54F)
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StreakFreezeCard(
+    streak: DailyStreak,
+    isDark: Boolean,
+    isOledMode: Boolean,
+    compact: Boolean
+) {
+    val iceAccent = Color(0xFF38BDF8)
+    val cardBg = when {
+        streak.freezeUsedDate != null -> iceAccent.copy(alpha = if (isDark || isOledMode) 0.16f else 0.12f)
+        isOledMode -> Color(0xFF161B22)
+        isDark -> Color(0xFF0F172A)
+        else -> Color(0xFFF0F9FF)
+    }
+    val cardBorder = if (streak.freezeUsedDate != null) {
+        iceAccent.copy(alpha = 0.55f)
+    } else {
+        iceAccent.copy(alpha = if (isDark || isOledMode) 0.30f else 0.38f)
+    }
+    val titleTextColor = if (isDark || isOledMode) Color(0xFFE0F2FE) else Color(0xFF0C4A6E)
+    val subTextColor = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569)
+    val statusText = when {
+        streak.freezeUsedDate != null ->
+            "Grace day saved your streak! Sweep today to keep it alive."
+        streak.freezesAvailable >= streak.maxFreezes ->
+            "Max freezes banked · 1 earned per 7-day sweep"
+        else -> {
+            val d = streak.daysUntilNextFreeze
+            val dayWord = if (d == 1) "day" else "days"
+            "Next freeze in $d $dayWord (1 per 7-day sweep)"
+        }
+    }
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, cardBorder, RoundedCornerShape(12.dp))
+            .testTag("streak_freeze_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 12.dp else 14.dp,
+                    vertical = if (compact) 8.dp else 10.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AcUnit,
+                        contentDescription = null,
+                        tint = iceAccent,
+                        modifier = Modifier.size(if (compact) 15.dp else 16.dp)
+                    )
+                    Text(
+                        text = "Streak Freeze",
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = titleTextColor
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    repeat(streak.maxFreezes) { idx ->
+                        val active = idx < streak.freezesAvailable
+                        Icon(
+                            imageVector = Icons.Default.AcUnit,
+                            contentDescription = null,
+                            tint = if (active) iceAccent else subTextColor.copy(alpha = 0.28f),
+                            modifier = Modifier.size(if (compact) 14.dp else 15.dp)
+                        )
+                    }
+                    Text(
+                        text = "${streak.freezesAvailable}/${streak.maxFreezes}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = if (compact) 11.sp else 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (streak.freezesAvailable > 0) iceAccent else subTextColor
+                    )
+                }
+            }
+            Text(
+                text = statusText,
+                fontSize = if (compact) 10.5.sp else 11.5.sp,
+                lineHeight = if (compact) 13.sp else 15.sp,
+                color = if (streak.freezeUsedDate != null) titleTextColor else subTextColor
+            )
         }
     }
 }

@@ -1,0 +1,480 @@
+ABLE|adj|Having the skill, means, or power to do something.
+ABLEST|adj|Superlative of able; most capable or skillful.
+ABOUT|prep|Concerning, on the subject of, or approximately.
+ABSOLUTE|adj|Complete, total, and without exception.
+ABUSE|v|To misuse or treat cruelly or unfairly.
+ACCEPT|v|To receive willingly or agree to.
+ACE|n|A playing card with one pip, or an expert.
+ACED|v|Past tense of ace; performed exceptionally well on.
+ACHE|n|A dull, continuous pain.
+ACID|n|A sour, corrosive chemical substance with low pH.
+ACME|n|The highest point or peak of achievement.
+ACNE|n|A skin condition causing pimples or blemishes.
+ACRE|n|A unit of land area equal to 43,560 square feet.
+ACT|v|To take action or perform a role.
+ACTION|n|The process of doing something to achieve an aim.
+ACTIVE|adj|Engaged in physical or mental activity; energetic.
+ACTOR|n|A person who performs in plays, films, or TV.
+ADD|v|To join or combine to increase a total.
+ADO|n|Fuss, excitement, or unnecessary trouble.
+ADS|n|Short for advertisements promoting goods or services.
+AERO|adj|Relating to air, aircraft, or aerodynamics.
+AFT|adv|Toward or at the rear of a ship or aircraft.
+AGE|n|The length of time a person or thing has existed.
+AGENT|n|A person who acts on behalf of another.
+AGO|adv|In the past, before the present time.
+AHA|int|An exclamation of sudden realization or triumph.
+AHEM|int|A throat-clearing sound to attract attention.
+AID|v|To help, assist, or support.
+AIDE|n|An assistant to an important person.
+AIL|v|To trouble or cause illness or discomfort.
+AIM|v|To point or direct toward a target or goal.
+AIR|n|The invisible mixture of gases we breathe.
+AIRPORT|n|A complex with runways where aircraft take off and land.
+AIRY|adj|Spacious, well-ventilated, or lighthearted.
+ALAS|int|An expression of grief, pity, or regret.
+ALBUM|n|A collection of songs, photos, or stamps.
+ALE|n|A type of brewed beer with a malty flavor.
+ALERT|adj|Watchful, attentive, and ready to act.
+ALIEN|n|A foreigner or a being from another world.
+ALIGN|v|To place or arrange in a straight line or agreement.
+ALIVE|adj|Living; not dead or inactive.
+ALL|det|The whole quantity or every member of a group.
+ALLURE|n|The quality of being powerfully attractive.
+ALOE|n|A succulent plant used in soothing skincare.
+ALP|n|A high mountain peak, especially in the Alps.
+ALSO|adv|In addition; besides; too.
+ALT|n|An alternative option, or a keyboard modifier key.
+ALUM|n|A crystalline salt used in cooking and dyeing.
+AMBER|n|Fossilized golden tree resin used in jewelry.
+AMEN|int|Said at the end of a prayer to mean so be it.
+AMOUNT|n|A quantity or total sum of something.
+ANCHOR|n|A heavy device dropped to moor a ship.
+AND|conj|Used to connect words, phrases, or clauses.
+ANGEL|n|A spiritual messenger or very kind person.
+ANGER|n|A strong feeling of displeasure or hostility.
+ANGLE|n|The space between two intersecting lines or surfaces.
+ANKLE|n|The joint connecting the foot to the lower leg.
+ANKLET|n|A decorative chain worn around the ankle.
+ANOINT|v|To rub or smear with oil, often ceremonially.
+ANT|n|A small social insect that lives in colonies.
+ANTHEM|n|A rousing song representing a nation or group.
+ANTHER|n|The pollen-producing part of a flower's stamen.
+ANTICS|n|Playful, foolish, or mischievous behavior.
+ANTLER|n|A branched horn grown by deer and related animals.
+ANY|det|One or some of a thing, no matter which.
+APE|n|A large tailless primate such as a gorilla or chimp.
+APT|adj|Suitable, appropriate, or quick to learn.
+ARC|n|A curved segment of a circle or electrical discharge.
+ARCADE|n|A covered walkway or venue with video games.
+ARCANE|adj|Understood by only a few; mysterious or obscure.
+ARCH|n|A curved structure spanning an opening.
+ARCTIC|adj|Relating to the region around the North Pole.
+ARE|v|Present plural and second-person form of be.
+AREA|n|A region, space, or surface measurement.
+ARENA|n|A venue for sports, concerts, or public events.
+ARGENT|n|Silver or silvery white, especially in heraldry.
+ARGUE|v|To give reasons or disagree verbally.
+ARK|n|A large vessel or sacred chest in tradition.
+ARM|n|The upper limb from shoulder to hand.
+ARMY|n|An organized military force trained for land combat.
+AROMA|n|A distinctive, usually pleasant smell.
+ARREST|v|To seize someone by legal authority or stop motion.
+ART|n|Creative expression through visual, musical, or written work.
+ARTFUL|adj|Clever, skillful, or subtly crafty.
+ARTICLE|n|A written piece in a publication, or a distinct item.
+ARTY|adj|Pretentiously or noticeably artistic.
+ASCEND|v|To rise, climb, or move upward.
+ASCENT|n|A climb or upward movement or slope.
+ASH|n|The powdery residue left after burning.
+ASIDE|adv|To one side; out of the way.
+ASK|v|To request information, help, or an action.
+ASLANT|adv|At an angle; diagonally.
+ASP|n|A small venomous snake of Africa and Europe.
+ASTOUND|v|To shock or greatly surprise someone.
+ATE|v|Past tense of eat; consumed food.
+ATLAS|n|A bound collection of maps or charts.
+ATOM|n|The basic building block of a chemical element.
+ATOMIC|adj|Relating to atoms or nuclear energy.
+AUNT|n|The sister of one's parent, or an uncle's wife.
+AUSTERE|adj|Strict, plain, and without unnecessary ornament.
+AUTO|n|Short for automobile, or automatic.
+AVE|n|Abbreviation for avenue, or a traditional greeting.
+AVER|v|To state or assert confidently as a fact.
+AVERTS|v|Third-person singular of avert; turns away or prevents.
+AWE|n|A feeling of reverent respect mixed with wonder.
+AWL|n|A small pointed tool for piercing holes in leather or wood.
+AYE|adv|Yes, especially in voting or nautical speech.
+BACK|n|The rear surface of the body or an object.
+BACKYARD|n|An enclosed grassy or paved area behind a house.
+BAD|adj|Of poor quality, unpleasant, or harmful.
+BAH|int|An exclamation of contempt or dismissal.
+BAIT|n|Food or a lure used to attract fish or prey.
+BAKE|v|To cook food using dry heat in an oven.
+BAKERY|n|A shop where bread and pastries are baked and sold.
+BALANCE|n|An even distribution of weight or steady stability.
+BALD|adj|Having little or no hair on the scalp.
+BALE|n|A large tightly bound bundle of hay, straw, or cotton.
+BALL|n|A round object used in games and sports.
+BALLOT|n|A paper or system used for casting a vote.
+BALM|n|A fragrant ointment that soothes pain or irritation.
+BAN|v|To officially prohibit or forbid something.
+BANK|n|A financial institution, or the sloping side of a river.
+BAR|n|A rigid rod, a counter serving drinks, or a musical measure.
+BARE|adj|Uncovered, naked, or plain without additions.
+BARN|n|A large farm building for storing grain or housing livestock.
+BASE|n|The bottom support, foundation, or headquarters.
+BASKET|n|A woven container with handles for carrying items.
+BAT|n|A flying nocturnal mammal, or a club used in sports.
+BATH|n|A washing or soaking of the body in water.
+BAY|n|A broad coastal inlet, or the bark of a hunting hound.
+BEACH|n|A sandy or pebbly shore beside a sea or lake.
+BEACON|n|A guiding light or signal on a hill or coast.
+BEAD|n|A small round piece of glass, wood, or stone with a hole.
+BEAK|n|A bird's hard, projecting jaw or bill.
+BEAM|n|A long sturdy bar, or a ray of light.
+BEAN|n|An edible seed growing in pods on climbing plants.
+BEAR|n|A large heavy mammal with thick fur; also to endure.
+BEARD|n|Hair growing on the chin and lower face.
+BEAST|n|A large, fierce, or wild animal.
+BEAT|v|To strike repeatedly, defeat, or keep musical rhythm.
+BED|n|A piece of furniture used for sleeping or resting.
+BEE|n|A flying insect that gathers nectar and makes honey.
+BEER|n|A fermented alcoholic drink brewed from grain.
+BEG|v|To ask earnestly or humbly for something.
+BELL|n|A hollow metal instrument that rings when struck.
+BELT|n|A strip worn around the waist, or a continuous moving band.
+BENT|adj|Curved or angled; also a natural inclination or talent.
+BEST|adj|Of the highest quality or most suitable.
+BET|v|To risk money or something of value on an outcome.
+BID|v|To offer a price, or to issue a greeting or command.
+BIG|adj|Of considerable size, extent, or importance.
+BIN|n|A large container for storage or waste.
+BIND|v|To tie, fasten together, or obligate by promise.
+BIO|n|Short for biography, a summary of someone's life.
+BIRD|n|A warm-blooded feathered vertebrate that usually flies.
+BIRTH|n|The emergence of a baby or the beginning of something.
+BIRTHDAY|n|The anniversary of the day someone was born.
+BIT|n|A small piece, a brief time, or a binary digit.
+BITE|v|To cut or grip with the teeth.
+BLADE|n|The flat cutting edge of a knife, tool, or grass leaf.
+BLAME|v|To assign responsibility for a fault or mistake.
+BLANK|adj|Unmarked, empty, or lacking expression.
+BLANKET|n|A large warm cloth cover used on a bed.
+BLAST|n|A strong gust, explosion, or loud sudden sound.
+BLEAK|adj|Cold, bare, and unwelcoming; offering little hope.
+BLEATS|v|Makes the wavering cry of a sheep or goat.
+BLIND|adj|Unable to see; also a window covering.
+BLOATS|v|Swells with fluid, air, or excessive fullness.
+BLOT|n|A stain or spot of ink; also to dry gently.
+BLOUSE|n|A loose-fitting upper garment or shirt.
+BLUE|n|A primary color like a clear daytime sky.
+BLUEST|adj|Superlative of blue; deepest or most blue.
+BLUR|v|To make or become unclear or indistinct.
+BOA|n|A large constricting snake, or a fluffy scarf.
+BOARD|n|A flat wooden plank, committee, or game surface.
+BOAST|v|To speak with excessive pride about achievements.
+BOAT|n|A small vessel built to travel on water.
+BODY|n|The physical structure of a person or animal.
+BOLT|n|A metal fastener, door lock, or sudden dash.
+BONE|n|A rigid white tissue forming the skeleton.
+BOO|int|A shout of disapproval, or a playful scare.
+BOOK|n|A bound set of printed or written pages.
+BOOT|n|A sturdy shoe covering the ankle or lower leg.
+BOP|v|To dance lightly, or give a gentle tap.
+BORE|v|To drill a hole, or make someone feel uninterested.
+BORN|v|Brought into life by birth.
+BOT|n|An automated software program performing tasks online.
+BOW|n|A curved weapon, ribbon knot, or ship's front end.
+BOY|n|A male child or youth.
+BRA|n|A supportive undergarment worn over the chest.
+BRAIN|n|The organ inside the skull controlling thought and motion.
+BRAKE|n|A device used to slow or stop a vehicle.
+BRAN|n|The outer fibrous layer separated from milled grain.
+BRANCH|n|A limb growing from a tree trunk, or a local division.
+BRAVE|adj|Ready to face danger or pain with courage.
+BREAD|n|A staple food baked from flour, water, and yeast.
+BREAK|v|To separate into pieces or pause from activity.
+BRIDE|n|A woman on her wedding day or just married.
+BRIDGE|n|A structure carrying a road or path across an obstacle.
+BRIGHT|adj|Giving out much light; vivid or intelligent.
+BRIM|n|The upper edge or rim of a cup, hat, or vessel.
+BRO|n|Informal short form of brother or close friend.
+BROAD|adj|Wide in extent, distance, or scope.
+BROKE|v|Past tense of break; also having no money.
+BROW|n|The forehead or the ridge of hair above an eye.
+BROWN|n|A warm earth color like wood or soil.
+BUD|n|A compact growth on a plant that opens into a leaf or flower.
+BUG|n|A small insect, or an error in software.
+BUILD|v|To construct by assembling parts or materials.
+BULL|n|An adult male bovine animal.
+BUM|n|An idle person; also informal for poor quality.
+BUN|n|A small round bread roll, or hair coiled at the back.
+BUR|n|A prickly seed pod that clings to fur or clothing.
+BUS|n|A large road vehicle carrying paying passengers.
+BUST|v|To break or arrest; also a sculpted head and shoulders.
+BUSTLE|v|To move busily and energetically; lively activity.
+BUT|conj|Introducing a contrast or exception.
+BUTLER|n|The chief household servant overseeing dining and service.
+BYE|int|A short farewell, or a free advance in a tournament.
+CAB|n|A taxi, or the driver's compartment of a truck or train.
+CABIN|n|A small wooden house, or a compartment on a ship or plane.
+CABINET|n|A cupboard with shelves, or a group of senior advisors.
+CABLE|n|A thick rope of wire or insulated electrical wires.
+CADETS|n|Young trainees at a military or police academy.
+CAFE|n|A small restaurant serving coffee and light meals.
+CAGE|n|An enclosure made of bars or wire for birds or animals.
+CALENDAR|n|A chart showing days, weeks, and months of a year.
+CALM|adj|Peaceful, quiet, and free from agitation.
+CAM|n|A rotating machine part, or short for camera.
+CAME|v|Past tense of come; arrived or approached.
+CAMEL|n|A large desert mammal with one or two humps.
+CAMP|n|A temporary site with tents or cabins outdoors.
+CAN|v|To be able to; also a cylindrical metal container.
+CANAL|n|An artificial waterway built for boats or irrigation.
+CANARD|n|A false or misleading rumor or story.
+CANDIES|n|Plural of candy; sweet confections made with sugar.
+CANDLE|n|A stick of wax with a wick burned for light.
+CANE|n|A walking stick, or the hollow stem of tall grass.
+CANTER|n|A smooth three-beat gait of a horse slower than a gallop.
+CANTOR|n|An official who leads singing in a church or synagogue.
+CAP|n|A soft flat hat with a visor, or a bottle lid.
+CAPE|n|A sleeveless cloak, or land jutting into the sea.
+CAPRICE|n|A sudden, unaccountable change of mood or whim.
+CAPTAIN|n|The leader of a ship, aircraft, team, or unit.
+CAR|n|A four-wheeled road vehicle powered by an engine.
+CARD|n|A thick paper rectangle for games, greetings, or data.
+CARE|n|Serious attention, caution, or protective concern.
+CARGO|n|Goods carried by a ship, plane, or truck.
+CARNET|n|An official customs pass or ticket booklet.
+CARP|n|A freshwater fish; also to complain pettily.
+CARPET|n|A thick woven floor covering.
+CART|n|A wheeled vehicle pushed, pulled, or drawn for loads.
+CARTEL|n|An association formed to control supply and prices.
+CARTON|n|A lightweight cardboard box for holding goods.
+CARVE|v|To cut carefully into shapes or slices.
+CASE|n|An instance, container, or legal matter.
+CASH|n|Money in the form of physical bills or coins.
+CAST|v|To throw, shed light, or select actors for a role.
+CASTLE|n|A large fortified medieval residence.
+CAT|n|A small domesticated feline mammal kept as a pet.
+CATNAP|n|A short, light sleep during the day.
+CATNIP|n|An aromatic herb that attracts and excites cats.
+CAUSE|n|A reason, motive, or origin of an effect.
+CAVE|n|A natural underground hollow in rock or earth.
+CEDAR|n|A tall evergreen tree with fragrant durable wood.
+CEIL|v|To line or cover the ceiling of a room.
+CENT|n|One hundredth of a dollar or euro.
+CHAIN|n|A series of connected metal links or related items.
+CHAMP|n|Short for champion; a winner of a competition.
+CHAMPION|n|A person who wins first place or defends a cause.
+CHANGE|v|To make or become different; also coins returned.
+CHANT|n|A rhythmic, repeated phrase or song.
+CHAPTER|n|A main numbered division of a book or organization.
+CHARM|n|A pleasing quality, spell, or tiny trinket.
+CHART|n|A visual graph, table, or nautical map.
+CHASE|v|To pursue quickly in order to catch.
+CHAT|v|To talk in a friendly, informal way.
+CHEAP|adj|Low in cost or inferior in quality.
+CHEAT|v|To act dishonestly to gain an unfair advantage.
+CHEER|n|A shout of joy, encouragement, or good spirits.
+CHEST|n|The upper front torso, or a sturdy storage box.
+CHILD|n|A young human being below adulthood.
+CHILDREN|n|Plural of child; young boys and girls.
+CHIN|n|The lowest front part of the face below the mouth.
+CHINA|n|Fine porcelain tableware, or a country in East Asia.
+CHIP|n|A small broken piece, crisp snack, or silicon circuit.
+CHOP|v|To cut into pieces with sharp blows.
+CHORD|n|A group of musical notes played together harmoniously.
+CIDER|n|A beverage pressed from apples.
+CINDER|n|A small piece of partly burned coal or wood.
+CITE|v|To quote or mention as evidence or authority.
+CITRON|n|A large fragrant citrus fruit with a thick rind.
+CITRUS|n|Juicy acidic fruits like oranges, lemons, and limes.
+CITY|n|A large, densely populated urban area.
+CLAIM|v|To assert as true or demand as one's right.
+CLAM|n|A marine bivalve mollusk with hinged shells.
+CLAN|n|A close-knit group of interrelated families.
+CLAP|v|To strike the palms together to show applause.
+CLARET|n|A dry red wine, especially from Bordeaux.
+CLAY|n|Stiff, sticky earth used for pottery and bricks.
+CLEAN|adj|Free from dirt, marks, or impurities.
+CLEAR|adj|Transparent, unobstructed, or easy to understand.
+CLEATS|n|Studs on athletic shoes that improve grip on turf.
+CLIP|n|A fastener, or a short excerpt of video or audio.
+COAT|n|An outer garment with sleeves, or a layer of paint.
+COB|n|The core of an ear of corn, or a sturdy horse.
+COD|n|A popular white-fleshed saltwater food fish.
+CODE|n|A system of symbols, rules, or computer instructions.
+CODERS|n|People who write computer software programs.
+COG|n|A tooth on the rim of a gear wheel.
+COIN|n|A flat, usually round piece of metal used as money.
+COME|v|To move toward or arrive at a place.
+COMET|n|An icy space object with a glowing tail near the sun.
+COMPASS|n|A navigation tool showing magnetic north.
+COMPUTER|n|An electronic device that processes data and programs.
+CON|n|A disadvantage, or a scheme to deceive someone.
+CONCERT|n|A live musical performance before an audience.
+CONE|n|A solid tapering from a circular base to a point.
+COP|n|Informal word for a police officer.
+COPE|v|To deal effectively with something difficult.
+CORD|n|A thin flexible rope or insulated electric wire.
+CORE|n|The tough central part of a fruit or object.
+CORNET|n|A brass musical instrument resembling a trumpet.
+COSINE|n|A trigonometric ratio of adjacent side to hypotenuse.
+COST|n|The price or effort required to obtain something.
+COT|n|A light, narrow, often folding bed.
+COUGAR|n|A large tawny wildcat native to the Americas.
+COUNT|v|To determine the total number in sequence.
+COUNTRY|n|A nation with its own government, or rural areas.
+COUNTY|n|An administrative division of a state or country.
+COUP|n|A sudden seizure of power, or a brilliant success.
+COURAGE|n|The ability to confront fear, pain, or uncertainty.
+COURT|n|A legal tribunal, royal household, or sports area.
+COVE|n|A small sheltered coastal bay or inlet.
+COW|n|A fully grown female domesticated bovine.
+COY|adj|Shy, modest, or playfully reluctant to reveal.
+CRAB|n|A sea crustacean with a broad shell and pincers.
+CRADLE|n|A small rocking bed for an infant.
+CRAFT|n|Skill in making things by hand, or a boat or aircraft.
+CRANE|n|A tall wading bird, or a machine for lifting heavy loads.
+CRASH|v|To collide violently or fail suddenly.
+CRATE|n|A sturdy slatted wooden or plastic shipping box.
+CRAY|n|Informal for crayfish; also slang for crazy.
+CREAM|n|The rich fatty top layer of milk, or a soft lotion.
+CREATE|v|To bring something new into existence.
+CREATIVE|adj|Having original ideas and artistic imagination.
+CRED|n|Short for credibility or street respect.
+CREDOS|n|Statements of core beliefs or guiding principles.
+CREST|n|The top of a hill, wave, or bird's feathered tuft.
+CRIES|v|Sheds tears or calls out loudly.
+CRIM|n|Informal shorthand for criminal.
+CROP|n|A cultivated plant harvested for food or fiber.
+CROSS|n|A shape of two intersecting lines; also to move over.
+CROW|n|A large intelligent black bird with a harsh call.
+CROWN|n|An ornamental headpiece worn by a monarch.
+CRUISE|n|A leisurely voyage by ship for pleasure.
+CRUST|n|The hard outer layer of bread, pie, or a planet.
+CRUSTY|adj|Having a crisp outer layer, or gruff in manner.
+CRY|v|To shed tears or shout aloud.
+CRYSTAL|n|A clear symmetrical mineral or fine glass.
+CUE|n|A signal to act, or a stick used in billiards.
+CUP|n|A small open container for drinking, or a trophy.
+CURE|n|A remedy that restores health or solves a problem.
+CURTSY|n|A polite greeting made by bending the knees.
+CUT|v|To divide or slice with a sharp tool.
+CUTE|adj|Attractive in a pretty, endearing, or charming way.
+DAB|v|To press lightly with a cloth or finger.
+DAD|n|An informal word for father.
+DAIRY|n|A facility or product related to milk and cheese.
+DAM|n|A barrier built across a river to hold back water.
+DANCE|v|To move rhythmically to music.
+DANGER|n|The possibility of suffering harm, injury, or loss.
+DARE|v|To have the courage to do, or challenge someone.
+DARK|adj|With little or no light; deep in shade.
+DARN|v|To mend a hole in knitted fabric by weaving.
+DART|n|A small pointed missile thrown in a game or quickly moved.
+DASH|v|To run swiftly; also a small amount or horizontal mark.
+DATE|n|A specific calendar day, social outing, or sweet fruit.
+DAUGHTER|n|A female child in relation to her parents.
+DAUNTS|v|Makes someone feel intimidated or discouraged.
+DAWN|n|The first appearance of daylight in the morning.
+DAY|n|A 24-hour period or the hours of daylight.
+DEAN|n|The head of a university faculty or church chapter.
+DEAR|adj|Deeply loved, cherished, or expensive.
+DEARTH|n|A scarcity or severe lack of something.
+DEATH|n|The permanent end of life.
+DECANT|v|To pour liquid gently from one vessel to another.
+DECOR|n|The furnishing and decorative style of a room.
+DEER|n|A graceful hoofed mammal; males typically grow antlers.
+DEFORM|v|To distort or alter the normal shape of something.
+DEIGNS|v|Considers it beneath oneself yet reluctantly stoops to do.
+DELI|n|A shop selling sliced meats, cheeses, and sandwiches.
+DEMO|n|A sample demonstration of a product or song.
+DEN|n|A wild animal's lair, or a cozy home study.
+DENT|n|A slight hollow made in a surface by a blow or pressure.
+DERBY|n|A horse race, rivalry match, or bowler hat.
+DESCANT|n|A decorative higher melody sung above a main tune.
+DESIGN|n|A plan, pattern, or intentional arrangement.
+DETAIN|v|To hold back or keep someone in custody.
+DEW|n|Tiny water droplets formed on cool surfaces overnight.
+DIAL|n|A circular numbered face or control knob.
+DIAMOND|n|A precious sparkling gemstone of pure carbon.
+DIARY|n|A personal daily record of thoughts and events.
+DICE|n|Small numbered cubes thrown in games of chance.
+DID|v|Past tense of do; performed or completed.
+DIE|v|To stop living; also a singular cube of dice.
+DIET|n|The usual foods a person or animal eats.
+DIG|v|To break up and move earth with a tool or hands.
+DIGIT|n|A single numerical symbol (0–9), or a finger or toe.
+DIM|adj|Faintly lit; not bright or clear.
+DINE|v|To eat dinner or take a formal meal.
+DIP|v|To plunge briefly into liquid, or slope downward.
+DIRT|n|Loose earth, soil, dust, or grime.
+DIS|v|Informal to show disrespect to; also a prefix meaning apart.
+DISC|n|A flat, thin circular plate or storage medium.
+DISCOVER|v|To find or learn something unexpectedly or for the first time.
+DISH|n|A shallow serving container, or a prepared food.
+DISTANCE|n|The length of space between two points.
+DIVE|v|To plunge headfirst into water or descend sharply.
+DIVORCE|n|The legal ending of a marriage.
+DOC|n|Informal short form for doctor.
+DOE|n|A female deer, rabbit, or kangaroo.
+DOG|n|A loyal domesticated canine mammal.
+DOGE|n|A playful internet slang term for a Shiba Inu dog.
+DOLPHIN|n|An intelligent social marine mammal with a beak.
+DOMAIN|n|An area of control, knowledge, or a web address.
+DOME|n|A rounded roof or vault shaped like half a sphere.
+DON|v|To put on clothing; also a university fellow.
+DONE|adj|Completed, finished, or thoroughly cooked.
+DONUTS|n|Plural of donut; sweet fried rings of dough.
+DOSE|n|A measured quantity of medicine taken at one time.
+DOT|n|A tiny round mark or point.
+DOVE|n|A gentle white or gray pigeon symbolizing peace.
+DOWN|adv|Toward a lower place; also soft fine feathers.
+DOWNLOAD|v|To copy data or files from a network to a device.
+DRAG|v|To pull along forcefully; also resistance to motion.
+DRAIN|v|To draw off liquid gradually; an outlet pipe.
+DRAW|v|To sketch with a pencil, pull, or tie a game.
+DRAWN|adj|Sketched, pulled tight, or looking tired.
+DREAM|n|Images and stories experienced during sleep, or an ambition.
+DRENCH|v|To soak thoroughly with water or liquid.
+DREW|v|Past tense of draw; sketched or pulled.
+DRIES|v|Removes moisture or becomes free of liquid.
+DRIP|v|To fall in small drops of liquid.
+DRIVE|v|To operate a vehicle, or push forward with determination.
+DRONE|n|A humming sound, male bee, or pilotless aircraft.
+DROVE|v|Past tense of drive; also a large moving group.
+DROWN|v|To suffocate underwater or overwhelm completely.
+DRUG|n|A chemical substance used as medicine or stimulant.
+DRY|adj|Free from moisture or liquid; also subtly witty.
+DUB|v|To give a nickname, or add a new audio soundtrack.
+DUE|adj|Owed, expected, or scheduled to arrive.
+DUEL|n|A formal contest or combat between two opponents.
+DUET|n|A musical piece performed by two players or singers.
+DUG|v|Past tense of dig; excavated earth.
+DUN|adj|Dull grayish-brown; also to demand payment.
+DUNE|n|A mound or ridge of wind-blown sand.
+DUO|n|A pair of people or performers working together.
+DUST|n|Fine dry particles of earth or debris.
+DUTIES|n|Plural of duty; required tasks or obligations.
+DYE|n|A substance used to change the color of fabric or hair.
+ADRENAL|adj|Relating to the glands above the kidneys producing adrenaline.
+ALTERING|v|Changing or adjusting slightly in shape, size, or form.
+AMP|n|Short for ampere (electric current unit) or amplifier.
+CLIMATE|n|The typical weather patterns of a region over long periods.
+COVER|v|To place something over, protect, or report on a topic.
+DEAL|n|An agreement or bargain; also to distribute playing cards.
+DIVER|n|A person who plunges or swims underwater, often with gear.
+EPIC|n|A long heroic story; also impressively grand in scale.
+FAT|n|Oily or greasy tissue storing energy in animals and foods.
+GEAR|n|A toothed wheel in machinery, or equipment for an activity.
+HOLDER|n|A device, container, or person that holds or owns something.
+HUNTER|n|A person or animal that pursues game or searches intently.
+HUT|n|A small simple dwelling or shelter built of wood or thatch.
+OIL|n|A viscous liquid fuel, lubricant, or cooking fat.
+PLASTIC|n|A lightweight moldable synthetic polymer material.
+RAG|n|A small torn piece of old cloth used for cleaning.
+RATING|n|A score, rank, or evaluation of quality or popularity.
+REMEMBER|v|To recall or keep a memory, fact, or promise in mind.
+WOO|v|To seek the affection, favor, or support of someone.

@@ -45,6 +45,7 @@ import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
@@ -59,6 +60,7 @@ internal fun WordGuessLossDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val correctColor = resolveCorrectTileColor(LocalColorblindMode.current)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -101,7 +103,7 @@ internal fun WordGuessLossDialog(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(CorrectTileColor),
+                                .background(correctColor),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -159,6 +161,7 @@ internal fun WordGuessStatsDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val correctColor = resolveCorrectTileColor(LocalColorblindMode.current)
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
     var selectedTab by remember(activeMode) { mutableStateOf(activeMode) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -261,7 +264,7 @@ internal fun WordGuessStatsDialog(
                                             .height(20.dp)
                                             .clip(RoundedCornerShape(4.dp))
                                             .background(
-                                                if (isHighlighted) CorrectTileColor
+                                                if (isHighlighted) correctColor
                                                 else if (count > 0) Color(0xFF64748B)
                                                 else colors.pillInactiveBg
                                             )

@@ -63,6 +63,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -82,14 +84,27 @@ import kotlin.math.sin
 internal fun CrosswordGridBoard(
     puzzle: CrosswordPuzzle,
     revealedCells: Set<GridCoord>,
+    foundWords: Set<String> = emptySet(),
     isDark: Boolean,
     isOledMode: Boolean,
     accentColor: Color = WordConnectAccent,
-    boardThemeColors: ResolvedBoardThemeColors? = null
+    boardThemeColors: ResolvedBoardThemeColors? = null,
+    onSolvedWordsTapped: ((List<String>) -> Unit)? = null
 ) {
     val rows = puzzle.rows.coerceAtLeast(1)
     val cols = puzzle.cols.coerceAtLeast(1)
     val effectiveOled = isDark && isOledMode
+    val coordToSolvedWords = remember(puzzle, foundWords) {
+        buildMap<GridCoord, MutableList<String>> {
+            puzzle.placedWords.forEach { placed ->
+                if (placed.word in foundWords) {
+                    placed.coords().forEach { coord ->
+                        getOrPut(coord) { mutableListOf() }.add(placed.word)
+                    }
+                }
+            }
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -137,6 +152,11 @@ internal fun CrosswordGridBoard(
                                 else -> Color(0xFF94A3B8)
                             }
 
+                            val solvedWordsAtCell = coordToSolvedWords[coord]
+                            val canDefine = onSolvedWordsTapped != null &&
+                                isRevealed &&
+                                !solvedWordsAtCell.isNullOrEmpty()
+
                             Box(
                                 modifier = Modifier
                                     .size(tileSize)
@@ -150,6 +170,22 @@ internal fun CrosswordGridBoard(
                                         width = 1.25.dp,
                                         color = tileBorder,
                                         shape = RoundedCornerShape(cornerRadius)
+                                    )
+                                    .then(
+                                        if (canDefine) {
+                                            Modifier
+                                                .semantics {
+                                                    contentDescription = "Define ${solvedWordsAtCell!!.joinToString(" or ")}"
+                                                }
+                                                .clickable(
+                                                    role = Role.Button,
+                                                    onClickLabel = "See definition"
+                                                ) {
+                                                    onSolvedWordsTapped?.invoke(solvedWordsAtCell!!.distinct())
+                                                }
+                                        } else {
+                                            Modifier
+                                        }
                                     )
                                     .testTag("wordconnect_cell_${r}_${c}"),
                                 contentAlignment = Alignment.Center
@@ -285,7 +321,11 @@ internal fun WordWheelDeck(
     modifier: Modifier = Modifier
 ) {
     val wheelSize = maxWheelDiameter
-    val hintBadgeText = if (game.unlimitedHints) "∞" else game.hintsRemaining.toString()
+    val hintBadgeText = when {
+        game.unlimitedHints -> "∞"
+        game.hintsRemaining > 0 -> game.hintsRemaining.toString()
+        else -> null
+    }
 
     Box(
         modifier = modifier
@@ -346,7 +386,7 @@ internal fun WordWheelDeck(
             icon = Icons.Default.MenuBook,
             label = "Bonus",
             contentDescription = "Bonus Words (${game.bonusWordsFound.size})",
-            badgeText = game.bonusWordsFound.size.toString(),
+            badgeText = game.bonusWordsFound.size.takeIf { it > 0 }?.toString(),
             isDark = isDark,
             isOledMode = isOledMode,
             accentColor = accentColor,

@@ -8,8 +8,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.example.common.GameBoardTheme
 
 val LocalIsDarkTheme = compositionLocalOf { false }
+val LocalColorblindMode = compositionLocalOf { false }
+
+// High-contrast Okabe-Ito-inspired tokens for protanopia, deuteranopia, and tritanopia
+val ColorblindCorrectOrange = Color(0xFFF5793A)
+val ColorblindPresentBlue = Color(0xFF3898EC)
+val ColorblindSuccessDark = Color(0xFF38BDF8)
+val ColorblindSuccessLight = Color(0xFF0369A1)
+val ColorblindAlertDark = Color(0xFFFF8A4C)
+val ColorblindAlertLight = Color(0xFFC2410C)
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF64B5F6),
@@ -52,9 +63,31 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accentTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = if (accentTheme == GameBoardTheme.DEFAULT) {
+        baseScheme
+    } else if (darkTheme) {
+        val primary = accentTheme.darkInkAccent
+        val container = accentTheme.darkSolidAccent
+        baseScheme.copy(
+            primary = primary,
+            onPrimary = if (primary.luminance() > 0.45f) Color(0xFF0F172A) else Color.White,
+            primaryContainer = container,
+            onPrimaryContainer = if (container.luminance() > 0.45f) Color(0xFF0F172A) else Color.White
+        )
+    } else {
+        val primary = accentTheme.lightSolidAccent
+        val container = accentTheme.lightPeerBg
+        baseScheme.copy(
+            primary = primary,
+            onPrimary = if (primary.luminance() > 0.45f) Color(0xFF0F172A) else Color.White,
+            primaryContainer = container,
+            onPrimaryContainer = accentTheme.lightInkAccent
+        )
+    }
     CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
         MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
     }

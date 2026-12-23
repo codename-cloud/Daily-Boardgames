@@ -2,11 +2,20 @@ package com.example.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -22,7 +31,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.OutfitFontFamily
 
 /**
  * Draws crisp vector playing-card suit symbols (Spade, Heart, Club, Diamond)
@@ -553,3 +570,188 @@ internal fun CourtCardArtwork(
                 }
     )
 }
+
+/**
+ * Draws a sleek minimalist typographic court card (J / Q / K) tinted in [inkColor]
+ * so 4-color deck hues carry cleanly through the monogram, emblem, and suit pip.
+ */
+@Composable
+internal fun MinimalistCourtCardArtwork(
+    rank: Rank,
+    suit: Suit,
+    inkColor: Color,
+    cardWidth: Dp,
+    cardHeight: Dp,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val isTiny = cardWidth < 30.dp
+    val frameCorner = (cardWidth * 0.07f).coerceIn(2.dp, 4.dp)
+    val frameShape = RoundedCornerShape(frameCorner)
+    val frameStroke = (cardWidth * 0.018f).coerceIn(0.6.dp, 1.1.dp)
+    val monogramSize = with(density) {
+        (minOf(cardWidth * 0.44f, cardHeight * 0.30f)).toSp()
+    }
+    val suitPipSize = minOf(cardWidth * 0.28f, cardHeight * 0.19f)
+        .coerceAtLeast(if (isTiny) 5.dp else 8.dp)
+    val crestWidth = (cardWidth * 0.34f).coerceIn(8.dp, 22.dp)
+    val crestHeight = crestWidth * 0.56f
+    val verticalGap = (cardHeight * 0.025f).coerceIn(1.dp, 3.dp)
+
+    Box(
+        modifier = modifier
+            .padding(
+                horizontal = (cardWidth * 0.055f).coerceAtLeast(1.dp),
+                vertical = (cardHeight * 0.018f).coerceIn(0.5.dp, 2.dp)
+            )
+            .clip(frameShape)
+            .background(inkColor.copy(alpha = 0.055f))
+            .border(frameStroke, inkColor.copy(alpha = 0.22f), frameShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = (cardHeight * 0.03f).coerceIn(1.dp, 4.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (!isTiny) {
+                MinimalistRankCrest(
+                    rank = rank,
+                    color = inkColor.copy(alpha = 0.80f),
+                    modifier = Modifier.size(width = crestWidth, height = crestHeight)
+                )
+                Spacer(modifier = Modifier.height(verticalGap))
+            }
+
+            Text(
+                text = rank.label,
+                color = inkColor,
+                style = TextStyle(
+                    fontSize = monogramSize,
+                    lineHeight = monogramSize,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.Both
+                    )
+                ),
+                maxLines = 1,
+                softWrap = false
+            )
+
+            Spacer(modifier = Modifier.height(verticalGap))
+
+            if (!isTiny) {
+                Spacer(
+                    modifier = Modifier
+                        .size(width = (cardWidth * 0.42f).coerceIn(10.dp, 28.dp), height = 2.dp)
+                        .drawWithCache {
+                            val lineColor = inkColor.copy(alpha = 0.28f)
+                            val dotColor = inkColor.copy(alpha = 0.65f)
+                            val cy = size.height / 2f
+                            val cx = size.width / 2f
+                            val strokeW = (size.height * 0.42f).coerceAtLeast(1f)
+                            onDrawBehind {
+                                val gap = size.height * 1.45f
+                                if (cx - gap > 0f) {
+                                    drawLine(
+                                        color = lineColor,
+                                        start = Offset(0f, cy),
+                                        end = Offset(cx - gap, cy),
+                                        strokeWidth = strokeW,
+                                        cap = StrokeCap.Round
+                                    )
+                                    drawLine(
+                                        color = lineColor,
+                                        start = Offset(cx + gap, cy),
+                                        end = Offset(size.width, cy),
+                                        strokeWidth = strokeW,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                                val r = size.height * 0.55f
+                                val diamond = Path().apply {
+                                    moveTo(cx, cy - r)
+                                    lineTo(cx + r, cy)
+                                    lineTo(cx, cy + r)
+                                    lineTo(cx - r, cy)
+                                    close()
+                                }
+                                drawPath(diamond, color = dotColor, style = Fill)
+                            }
+                        }
+                )
+                Spacer(modifier = Modifier.height(verticalGap))
+            }
+
+            SuitSymbolCanvas(
+                suit = suit,
+                color = inkColor,
+                modifier = Modifier.size(suitPipSize)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MinimalistRankCrest(
+    rank: Rank,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Spacer(
+        modifier = modifier.drawWithCache {
+            val w = size.width
+            val h = size.height
+            val path = Path().apply {
+                when (rank) {
+                    Rank.KING -> {
+                        moveTo(0.10f * w, 0.88f * h)
+                        lineTo(0.06f * w, 0.28f * h)
+                        lineTo(0.32f * w, 0.54f * h)
+                        lineTo(0.50f * w, 0.08f * h)
+                        lineTo(0.68f * w, 0.54f * h)
+                        lineTo(0.94f * w, 0.28f * h)
+                        lineTo(0.90f * w, 0.88f * h)
+                        close()
+                    }
+                    Rank.QUEEN -> {
+                        moveTo(0.14f * w, 0.88f * h)
+                        lineTo(0.08f * w, 0.40f * h)
+                        lineTo(0.33f * w, 0.60f * h)
+                        lineTo(0.50f * w, 0.22f * h)
+                        lineTo(0.67f * w, 0.60f * h)
+                        lineTo(0.92f * w, 0.40f * h)
+                        lineTo(0.86f * w, 0.88f * h)
+                        close()
+                    }
+                    else -> {
+                        // Sleek geometric chevron crest for Jack
+                        moveTo(0.50f * w, 0.14f * h)
+                        lineTo(0.84f * w, 0.62f * h)
+                        lineTo(0.68f * w, 0.86f * h)
+                        lineTo(0.50f * w, 0.60f * h)
+                        lineTo(0.32f * w, 0.86f * h)
+                        lineTo(0.16f * w, 0.62f * h)
+                        close()
+                    }
+                }
+            }
+            val dotRadius = (w * 0.08f).coerceAtLeast(1.2f)
+            onDrawBehind {
+                drawPath(path = path, color = color, style = Fill)
+                if (rank == Rank.QUEEN) {
+                    drawCircle(color = color, radius = dotRadius, center = Offset(0.50f * w, 0.12f * h))
+                    drawCircle(color = color, radius = dotRadius * 0.85f, center = Offset(0.10f * w, 0.30f * h))
+                    drawCircle(color = color, radius = dotRadius * 0.85f, center = Offset(0.90f * w, 0.30f * h))
+                }
+            }
+        }
+    )
+}
+

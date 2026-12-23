@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -150,6 +151,15 @@ fun SudokuScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val onQuickSelectDifficulty: (SudokuDifficulty) -> Unit = { diff ->
+                    if (diff != uiState.difficulty) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingDifficultySwitch = diff
+                        } else {
+                            viewModel.startNewGame(diff)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                 title = "Sudoku",
                 leftCounterValue = uiState.remainingEmptyCells,
@@ -168,12 +178,17 @@ fun SudokuScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    Text(
-                        text = uiState.difficulty.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(end = 6.dp)
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.label,
+                        selected = uiState.difficulty,
+                        options = SudokuDifficulty.entries,
+                        optionLabel = { it.label },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = boardThemeColors?.solidAccent,
+                        contentDescriptionLabel = "Switch Sudoku difficulty: ${uiState.difficulty.label}",
+                        modifier = Modifier.padding(end = 6.dp),
+                        testTag = "sudoku_difficulty_label"
                     )
                     Text(
                         text = "Mistakes: ${uiState.mistakes}/3",
@@ -185,14 +200,16 @@ fun SudokuScreen(
                     )
                 },
                 subRowLeftContent = { _ ->
-                    Text(
-                        text = uiState.difficulty.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("sudoku_difficulty_label")
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.label,
+                        selected = uiState.difficulty,
+                        options = SudokuDifficulty.entries,
+                        optionLabel = { it.label },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = boardThemeColors?.solidAccent,
+                        contentDescriptionLabel = "Switch Sudoku difficulty: ${uiState.difficulty.label}",
+                        testTag = "sudoku_difficulty_label"
                     )
                 },
                 subRowRightContent = { _ ->

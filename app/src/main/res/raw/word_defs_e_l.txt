@@ -1,0 +1,471 @@
+EACH|det|Every one of two or more considered separately.
+EAR|n|The organ of hearing and balance on each side of the head.
+EARFUL|n|A lengthy reprimand, or lots of news or gossip.
+EARL|n|A British nobleman ranking between marquis and viscount.
+EARLY|adj|Happening near the beginning or before expected.
+EARN|v|To gain money or praise through work or effort.
+EARNEST|adj|Serious, sincere, and determined in purpose.
+EARTH|n|The planet we live on, or soil and ground.
+EARWIG|n|A small slender insect with pincer-like tail appendages.
+EASE|n|Absence of difficulty or effort; comfort.
+EAST|n|The direction where the sun rises.
+EASTERN|adj|Located in or characteristic of the east.
+EAT|v|To chew and swallow food for nourishment.
+ECLAIR|n|An oblong pastry filled with cream and topped with icing.
+EDICTS|n|Official orders or decrees issued by authority.
+EDIT|v|To revise, correct, or prepare text or media.
+EEL|n|A long, snake-like fish with smooth skin.
+EGG|n|A rounded reproductive body laid by birds and reptiles.
+EGO|n|A person's sense of self-esteem or importance.
+ELDER|adj|Older in age, or a respected senior community member.
+ELEMENT|n|A fundamental component or basic chemical substance.
+ELEPHANT|n|A huge mammal with a trunk, tusks, and large ears.
+ELEVEN|n|The number equal to ten plus one.
+ELF|n|A small mythical woodland creature with pointed ears.
+ELK|n|A large species of deer with wide antlers.
+ELM|n|A tall deciduous shade tree with serrated leaves.
+ELSE|adv|In addition, otherwise, or different.
+EMBER|n|A small glowing piece of coal or wood in a dying fire.
+EMIT|v|To send out light, heat, sound, or gas.
+EMO|n|An expressive rock style, or openly emotional aesthetic.
+EMPIRE|n|A vast group of lands ruled by a single authority.
+EMU|n|A large flightless bird native to Australia.
+ENACTS|v|Passes into law or acts out a role.
+END|n|The final part, limit, or conclusion of something.
+ENJOY|v|To take delight or pleasure in something.
+ENLIST|v|To enroll in military service or gather support.
+ENRICH|v|To improve the quality, value, or flavor of something.
+ENTAIL|v|To involve as a necessary consequence or part.
+ENTER|v|To go or come into a place or submit information.
+ENTRAP|v|To catch in a trap or trick into a difficult position.
+ENVELOP|v|To wrap up, cover, or surround completely.
+ENVELOPE|n|A flat folded paper container for a letter.
+EON|n|An indefinitely long period of time.
+ERA|n|A distinct period of history marked by notable events.
+ERASE|v|To rub out, delete, or wipe away completely.
+ERASURE|n|The act of removing writing, data, or a mark.
+ERECTS|v|Builds, constructs, or sets upright.
+ERR|v|To make a mistake or be mistaken.
+ERRANT|adj|Straying from the proper course or standard.
+ERUPT|v|To burst forth violently, like a volcano.
+ETCH|v|To engrave lines into metal, glass, or stone.
+ETHIC|n|A moral principle guiding conduct and decisions.
+ETHNIC|adj|Relating to a shared cultural or ancestral group.
+EVE|n|The evening or day before a special occasion.
+EVEN|adj|Flat, level, equal, or divisible by two.
+EVER|adv|At any time, or continuously always.
+EVIL|adj|Profoundly immoral, harmful, or wicked.
+EWE|n|An adult female sheep.
+FAB|adj|Informal for fabulous; wonderful or stylish.
+FACE|n|The front part of the head; also to confront.
+FACT|n|Something proven or known to be true.
+FAIL|v|To be unsuccessful in achieving a goal.
+FAINT|adj|Barely perceptible, weak, or dizzy.
+FALL|v|To drop downward under gravity; also autumn.
+FALSE|adj|Not true, inaccurate, or artificial.
+FALTER|v|To hesitate, stumble, or lose strength.
+FAME|n|The state of being widely known and talked about.
+FAN|n|A device that moves air, or an enthusiastic supporter.
+FAR|adv|At or to a great distance.
+FARE|n|The price of travel, or a range of food.
+FARM|n|Land used for growing crops and raising animals.
+FAST|adj|Moving quickly; also to abstain from food.
+FATE|n|Events believed to be beyond a person's control.
+FAULT|n|A mistake, defect, or fracture in Earth's crust.
+FAVE|adj|Informal short form of favorite.
+FEAR|n|An unpleasant emotion caused by perceived danger.
+FEAST|n|A large, celebratory meal with abundant food.
+FEAT|n|An achievement showing great courage or skill.
+FED|v|Past tense of feed; gave food to.
+FEE|n|A payment charged for a service or admission.
+FEED|v|To give food to, or supply continuously.
+FELT|n|Dense matted wool fabric; also past tense of feel.
+FERN|n|A flowerless leafy plant with feathery fronds.
+FESTIVAL|n|A celebratory day or period of music, food, or culture.
+FEW|det|A small number of; not many.
+FIESTA|n|A lively festival or party, especially in Spanish tradition.
+FIG|n|A soft sweet fruit filled with tiny edible seeds.
+FIGHT|v|To struggle physically or contest fiercely.
+FILE|n|A folder for documents, digital data, or a smoothing tool.
+FIN|n|A flat wing-like limb used by fish for swimming.
+FIND|v|To discover or locate something lost or sought.
+FINE|adj|Of high quality, delicate, or well; also a monetary penalty.
+FIR|n|An evergreen conifer tree with flat needles.
+FIRE|n|Combustion producing heat, light, and flame.
+FIREWORK|n|An explosive device producing colorful sparks in the sky.
+FIST|n|A hand tightly closed with fingers curled in.
+FIT|adj|In good physical shape, or the proper size and form.
+FIVE|n|The number equal to four plus one.
+FLAG|n|A cloth emblem representing a nation or signal.
+FLAME|n|The hot glowing gaseous part of a fire.
+FLAP|n|A hinged or loose flat piece; also to wave up and down.
+FLARE|n|A sudden bright burst of flame or light.
+FLAT|adj|Level and smooth without curves or bumps.
+FLEA|n|A tiny wingless jumping parasitic insect.
+FLEW|v|Past tense of fly; traveled through the air.
+FLIES|n|Small winged insects; also present verb of fly.
+FLIGHT|n|The act of flying, a plane journey, or a set of stairs.
+FLOAT|v|To rest on a liquid surface or drift gently in air.
+FLORA|n|The plant life characteristic of a region or era.
+FLOW|v|To move smoothly and continuously like water.
+FLU|n|Short for influenza, a contagious viral illness.
+FLUTE|n|A slender woodwind instrument played sideways.
+FOAM|n|A mass of tiny bubbles formed in a liquid.
+FOE|n|An enemy, rival, or opponent.
+FONT|n|A style and design of printed or digital letters.
+FOOL|n|A person acting unwisely; also to trick.
+FOOT|n|The lower extremity used for standing, or 12 inches.
+FOOTBALL|n|A team sport played with a ball on a lined field.
+FOR|prep|In support of, intended for, or during a period.
+FORD|n|A shallow river crossing; also to wade across.
+FOREST|n|A large area densely covered with trees.
+FORK|n|A pronged utensil for eating, or a split in a path.
+FORM|n|The visible shape, a document to fill out, or to create.
+FORMAL|adj|Following established conventions; official or dressy.
+FORMAT|n|The layout, arrangement, or digital structure of something.
+FORT|n|A strong fortified building for defense.
+FORTUNE|n|Great wealth, good luck, or future destiny.
+FOSTER|v|To encourage growth, or care for a child temporarily.
+FOUNTAIN|n|An ornamental structure sending up jets of water.
+FOUR|n|The number equal to three plus one.
+FRAG|n|Informal short form of fragment.
+FRAME|n|A rigid border supporting a picture, window, or body.
+FREE|adj|Not restricted or imprisoned; costing nothing.
+FREEDOM|n|The power to act, speak, or think without restraint.
+FRESH|adj|Recently made, clean, crisp, or newly picked.
+FRETS|v|Worries anxiously; also ridges on a guitar neck.
+FRIEND|n|A person with whom one shares affection and trust.
+FROM|prep|Indicating the starting point or source.
+FRONT|n|The forward-facing side or leading position.
+FROST|n|A thin white layer of ice crystals on cold surfaces.
+FUEL|n|Material burned or used to produce energy or power.
+FUN|n|Enjoyment, amusement, or lighthearted pleasure.
+FUR|n|The thick soft hair covering many mammals.
+FUSE|n|A safety wire that melts under overload, or to join together.
+GAG|n|A joke, or something blocking the mouth.
+GAIN|v|To obtain, acquire, or increase in value or weight.
+GAITS|n|Plural of gait; distinct ways of walking or running.
+GAL|n|Informal word for a girl or young woman.
+GALA|n|A festive celebration or formal social event.
+GALE|n|A very strong wind storm.
+GALL|n|Bold impudence; also bitter bile secreted by the liver.
+GANDER|n|An adult male goose; also a quick look.
+GANG|n|A group of people working or socializing together.
+GAP|n|An open space, break, or difference between things.
+GAPE|v|To stare with the mouth wide open in wonder.
+GARDEN|n|A cultivated plot for growing flowers or vegetables.
+GARNET|n|A deep red semiprecious gemstone.
+GAS|n|An airy fluid substance, or fuel for engines.
+GATE|n|A hinged barrier closing an opening in a fence or wall.
+GATHER|v|To bring together into a group or collect.
+GAUGE|n|A measuring instrument, or the thickness of wire.
+GAVE|v|Past tense of give; transferred freely.
+GEE|int|A mild exclamation of surprise or enthusiasm.
+GEL|n|A thick jelly-like semi-solid substance.
+GELATIN|n|A clear protein substance used to thicken jellies.
+GELD|v|To deprive of strength or vigor; to neuter.
+GENTS|n|Informal plural of gentleman.
+GET|v|To receive, obtain, or become.
+GHETTO|n|A distinct, often historically disadvantaged city district.
+GIANT|n|An unusually huge person, creature, or organization.
+GIFT|n|Something given freely without expectation of payment.
+GIG|n|A live musical performance or short-term job.
+GIN|n|A clear distilled spirit flavored with juniper berries.
+GIRL|n|A female child or young woman.
+GIT|n|Informal slang for a foolish person, or a version-control tool.
+GIVE|v|To hand over freely or provide.
+GLARE|n|A harsh blinding light, or an angry stare.
+GLEN|n|A narrow, secluded valley.
+GLUE|n|An adhesive substance used to stick things together.
+GNAT|n|A tiny two-winged biting fly.
+GNAW|v|To chew or bite steadily on something tough.
+GOAT|n|A hardy horned mammal related to sheep.
+GOD|n|A supreme being or deity worshipped in religion.
+GOES|v|Third-person singular of go; moves or travels.
+GOLD|n|A precious yellow metallic element.
+GOLDEN|adj|Made of gold, shining yellow, or especially favorable.
+GONE|adj|No longer present; departed or used up.
+GORE|v|To pierce with horns or tusks; also bloodshed.
+GOT|v|Past tense of get; obtained or became.
+GOWN|n|A long flowing dress or ceremonial robe.
+GRACE|n|Smooth elegance, kindness, or unmerited goodwill.
+GRAD|n|Short for graduate of a school or college.
+GRADE|n|A level of quality, school year, or slope steepness.
+GRAIN|n|A small hard seed of wheat, rice, or corn.
+GRAN|n|Informal affectionate term for grandmother.
+GRAND|adj|Magnificent, imposing, or large in scale.
+GRANITE|n|A very hard, coarse-grained igneous rock.
+GRANT|v|To agree to give or allow; also a sum of funding.
+GRAPE|n|A small juicy berry growing in clusters on vines.
+GRATE|n|A metal frame of bars; also to shred or irritate.
+GRATEFUL|adj|Feeling or showing thankfulness and appreciation.
+GREAT|adj|Exceptionally large, important, or enjoyable.
+GREET|v|To welcome or address politely upon meeting.
+GREW|v|Past tense of grow; increased in size.
+GRID|n|A network of crossing horizontal and vertical lines.
+GRIM|adj|Forbidding, gloomy, or uninvitingly serious.
+GRIN|n|A broad, cheerful smile showing the teeth.
+GRIND|v|To crush into fine particles or work relentlessly.
+GRIP|n|A firm hold, grasp, or traction.
+GRIT|n|Tiny rough particles of sand, or stubborn courage.
+GROAN|n|A deep sound expressing pain, dismay, or effort.
+GROSS|adj|Total before deductions; also unpleasant or twelve dozen.
+GROUND|n|The solid surface of the earth; also finely crushed.
+GROW|v|To increase in size, develop, or cultivate plants.
+GROWN|adj|Fully developed or adult.
+GUARD|v|To watch over and protect from harm.
+GUILD|n|An association of artisans or people with shared interests.
+GUILT|n|Remorse for having committed a wrong or mistake.
+GULF|n|A large inlet of sea partly enclosed by land.
+GUN|n|A ranged weapon that fires projectiles.
+GUSH|v|To flow out swiftly or speak with excessive enthusiasm.
+GUST|n|A sudden strong rush of wind.
+GUT|n|The digestive tract, or instinctive courage.
+HABIT|n|A regular, often automatic behavior pattern.
+HAD|v|Past tense of have; possessed or experienced.
+HAG|n|A frightening or sharp-featured old woman in folklore.
+HAIL|n|Frozen pellets of rain; also to greet or call out.
+HAIR|n|Fine strands growing from the skin of mammals.
+HALO|n|A glowing ring of light around a head, sun, or moon.
+HALT|v|To stop movement or progress abruptly.
+HAM|n|Salted or smoked meat from the upper leg of a pig.
+HAND|n|The grasping part at the end of the arm.
+HANDOUT|n|Free printed info, or charity given to someone in need.
+HANG|v|To suspend from above or attach loosely.
+HARBOR|n|A sheltered body of water where ships dock safely.
+HARD|adj|Solid and firm, or difficult to accomplish.
+HARDY|adj|Robust, tough, and able to endure harsh conditions.
+HARE|n|A fast long-eared mammal related to the rabbit.
+HARM|n|Physical or emotional injury or damage.
+HARMONY|n|Pleasing agreement of sounds, colors, or people.
+HARP|n|A large triangular stringed instrument plucked by hand.
+HARVEST|n|The gathering of ripe crops from the fields.
+HAS|v|Third-person singular present of have.
+HASTE|n|Excessive speed or urgency of movement or action.
+HAT|n|A shaped covering worn on the head.
+HATE|v|To feel intense dislike or hostility toward.
+HATRED|n|Intense and lasting dislike or hostility.
+HATTER|n|A maker or seller of hats.
+HAUNT|v|To visit repeatedly, as a ghost or memory.
+HAVE|v|To possess, own, or experience.
+HAY|n|Dried grass cut and stored as animal fodder.
+HEAD|n|The upper part of the body holding brain and senses.
+HEAL|v|To restore to health or mend a wound.
+HEAP|n|An untidy pile or mound of things.
+HEAR|v|To perceive sound through the ears.
+HEARD|v|Past tense of hear; perceived a sound.
+HEART|n|The muscular organ pumping blood; symbol of love.
+HEAT|n|Warmth or thermal energy transferring between bodies.
+HECTARE|n|A metric area equal to 10,000 square meters.
+HEEL|n|The rounded back part of the foot or shoe.
+HEIR|n|A person legally entitled to inherit property or rank.
+HELD|v|Past tense of hold; grasped or supported.
+HELM|n|A ship's steering wheel or position of leadership.
+HELP|v|To assist, aid, or make easier.
+HEM|n|The folded and sewn edge of a garment.
+HEN|n|An adult female chicken or bird.
+HER|pron|Belonging to or referring to a female person.
+HERD|n|A large group of grazing animals moving together.
+HERE|adv|In, at, or to this present place.
+HERO|n|A person admired for courage or noble deeds.
+HERON|n|A tall long-legged wading bird with a sharp bill.
+HEW|v|To chop or cut wood or stone with heavy blows.
+HID|v|Past tense of hide; concealed from view.
+HIDE|v|To keep out of sight; also the tough skin of an animal.
+HIKE|n|A long brisk walk, usually in nature.
+HILT|n|The handle of a sword, dagger, or knife.
+HIM|pron|Objective form of he; referring to a male person.
+HINT|n|A subtle clue or indirect suggestion.
+HIP|n|The side joint between waist and thigh; also trendy.
+HIRE|v|To employ someone or rent temporarily.
+HIS|pron|Belonging to a male person.
+HISS|n|A sharp sibilant sound like steam or a snake.
+HISTORY|n|The study and record of past human events.
+HIT|v|To strike forcefully or achieve popularity.
+HOE|n|A long-handled garden tool for weeding soil.
+HOG|n|A domesticated pig, or someone taking too much.
+HOIST|v|To lift something heavy using ropes or a pulley.
+HOLD|v|To grasp, support, contain, or delay.
+HOLE|n|A hollow opening or gap through a surface.
+HOLP|v|Archaic past tense of help.
+HON|n|Affectionate short form of honey.
+HONEST|adj|Truthful, sincere, and free of deceit.
+HONOR|n|High respect, integrity, and moral reputation.
+HOOK|n|A curved piece for catching, hanging, or fastening.
+HOOP|n|A rigid circular band or basketball rim.
+HOP|v|To jump lightly on one foot or make short leaps.
+HORA|n|A lively traditional circle dance.
+HORIZON|n|The apparent line where earth or sea meets the sky.
+HORN|n|A hard pointed growth on animals, or a brass instrument.
+HORNET|n|A large stinging wasp living in papery nests.
+HORSE|n|A large hoofed mammal used for riding and racing.
+HOSE|n|A flexible tube carrying water or other fluid.
+HOSPITAL|n|A medical center providing treatment and patient care.
+HOST|n|A person receiving guests, or an organism supporting another.
+HOT|adj|Having a high temperature; also spicy or popular.
+HOUND|n|A hunting dog with keen scent or sight.
+HOUR|n|A period of time equal to sixty minutes.
+HOUSE|n|A building serving as a human dwelling.
+HOW|adv|In what way, manner, or to what extent.
+HUE|n|A particular shade or tint of a color.
+HUG|v|To hold someone tightly in the arms as affection.
+HUGE|adj|Extremely large or enormous in size.
+HULA|n|A traditional Hawaiian dance with flowing movements.
+HUNG|v|Past tense of hang; suspended from above.
+HUNT|v|To pursue wild animals or search intently for.
+HURDLE|n|A barrier to jump over, or a difficult obstacle.
+HURL|v|To throw with great force.
+HURT|v|To cause physical pain or emotional distress.
+HUSTLING|v|Moving hurriedly or working with energetic effort.
+HYBRID|n|A blend of two different species, systems, or styles.
+HYMN|n|A religious or solemn song of praise.
+ICE|n|Water frozen solid by cold temperature.
+ICED|adj|Chilled with ice, or coated in sweet frosting.
+ICON|n|A recognizable symbol, image, or celebrated figure.
+ICY|adj|Covered with ice, bitterly cold, or unfriendly.
+IDEA|n|A thought, concept, or mental plan.
+IDLE|adj|Not working, inactive, or moving slowly.
+IDOL|n|A worshipped image or greatly admired celebrity.
+ILL|adj|Not in good health; sick or harmful.
+IMP|n|A small mischievous sprite or playful child.
+IMPOSE|v|To establish forcefully or place an unwanted burden.
+INCH|n|A unit of length equal to one twelfth of a foot.
+INFANT|n|A very young child or baby.
+INFO|n|Short for information; facts or details.
+INGRATE|n|An ungrateful person who shows no thanks.
+INK|n|Colored fluid used for writing, drawing, or printing.
+INN|n|A small cozy hotel or lodging for travelers.
+INQUEST|n|A formal inquiry to determine facts or cause.
+INSTEAD|adv|As an alternative or substitute.
+INSULT|v|To speak to with disrespect or scorn.
+INTEGRAL|adj|Essential and necessary to make a whole complete.
+INTO|prep|To the inside of, or indicating transformation.
+INWARD|adj|Directed toward the inside or one's own mind.
+ION|n|An atom or molecule carrying an electric charge.
+IRK|v|To irritate, annoy, or bother mildly.
+IRON|n|A strong gray metal; also a tool for pressing clothes.
+ISLAND|n|A landmass completely surrounded by water.
+ISLE|n|A small island, often poetic in use.
+ISSUE|n|An important topic, problem, or published edition.
+ITCH|n|An irritating tickling feeling that makes you scratch.
+ITEM|n|An individual article, unit, or entry in a list.
+ITS|pron|Belonging to or associated with a thing.
+ITSELF|pron|Reflexive form of it; emphasizing the same thing.
+IVORY|n|Hard creamy material from tusks; a pale off-white color.
+IVY|n|An evergreen climbing vine with dark glossy leaves.
+JOURNEY|n|A long trip or passage from one place to another.
+JOY|n|A feeling of great pleasure, happiness, or delight.
+JURY|n|A sworn group of citizens deciding a legal verdict.
+KALE|n|A nutritious leafy green cabbage variety.
+KART|n|A small low-slung motorized racing vehicle.
+KEY|n|A shaped tool for locks, piano bar, or essential clue.
+KEYBOARD|n|A panel of keys for typing or playing music.
+KID|n|A child, or a young goat.
+KIN|n|One's family members and blood relatives.
+KIND|adj|Considerate and generous; also a type or category.
+KING|n|A male sovereign ruler of a kingdom.
+KINGDOM|n|A realm ruled by a king or queen.
+KIT|n|A set of tools, supplies, or parts for a task.
+KITCHEN|n|A room equipped for preparing and cooking meals.
+KITE|n|A light frame flown on a string in the wind.
+KNIT|v|To interlock yarn loops with needles to make fabric.
+KNOB|n|A rounded handle or rotary dial control.
+KNOT|n|A fastening tied in rope, string, or thread.
+KNOW|v|To be aware of, understand, or be familiar with.
+LAB|n|Short for laboratory, a room for scientific work.
+LABEL|n|An attached tag giving details or a category.
+LACE|n|Delicate patterned fabric; also a cord for tying shoes.
+LACY|adj|Resembling or trimmed with delicate lace.
+LAD|n|A boy or young man.
+LAG|v|To fall behind in speed, progress, or timing.
+LAID|v|Past tense of lay; placed gently down.
+LAIN|v|Past participle of lie; rested flat.
+LAIR|n|A wild animal's resting den or secret hideout.
+LAKE|n|A large inland body of water surrounded by land.
+LAMB|n|A young sheep, or a gentle innocent person.
+LAME|adj|Unable to walk easily; also unconvincing or dull.
+LAMP|n|A device that produces light from electricity or oil.
+LANCE|n|A long wooden spear used by mounted knights.
+LAND|n|Dry solid earth, a nation, or to touch down.
+LANE|n|A narrow road, alley, or marked traffic strip.
+LANGUAGE|n|A structured system of spoken or written communication.
+LANTERN|n|A portable lamp with a protective transparent case.
+LAP|n|One full circuit of a track; also to drink with the tongue.
+LARD|n|Rendered white pig fat used in baking and cooking.
+LARGE|adj|Of great size, extent, or capacity.
+LASH|v|To strike sharply, tie fast, or an eyelash.
+LAST|adj|Coming after all others; also to endure or continue.
+LATE|adj|Happening after the expected or usual time.
+LATRINE|n|A communal or field toilet facility.
+LAUGH|v|To make sounds expressing amusement or joy.
+LAUGHTER|n|The sound or act of laughing heartily.
+LAUREL|n|An evergreen shrub whose leaves symbolize honor.
+LAW|n|A rule established by authority to regulate society.
+LAWN|n|An area of short, neatly mown grass.
+LAY|v|To put down gently or place flat.
+LEAD|v|To guide or direct; also a heavy soft gray metal.
+LEAF|n|A flat green outgrowth on a plant stem.
+LEAN|v|To incline or rest against; also slim with little fat.
+LEAP|v|To jump high or far with force.
+LEARN|v|To acquire knowledge or skill through study or practice.
+LEAST|adj|Smallest in amount, degree, or importance.
+LED|v|Past tense of lead; guided or headed.
+LEE|n|The sheltered side protected from the wind.
+LEFT|adj|On the opposite side from right; also departed.
+LEG|n|A limb used for standing and walking.
+LEGAL|adj|Allowed by or relating to the law.
+LEND|v|To give temporarily expecting return.
+LENS|n|A curved clear piece that focuses light rays.
+LENT|v|Past tense of lend; gave for temporary use.
+LET|v|To allow, permit, or rent out.
+LIAR|n|A person who tells falsehoods.
+LICENSE|n|Official permission to do, own, or operate something.
+LID|n|A removable or hinged cover for a container.
+LIE|v|To rest flat, or to make an untrue statement.
+LIED|v|Past tense of lie; told a falsehood.
+LIFE|n|The condition distinguishing living beings from matter.
+LIFT|v|To raise upward; also an elevator or ride.
+LIGHT|n|Visible radiant energy; also not heavy or pale.
+LIME|n|A tart green citrus fruit, or a white mineral powder.
+LIMP|v|To walk unevenly due to injury; also lacking stiffness.
+LINE|n|A long narrow mark, queue, or spoken phrase.
+LINGER|v|To stay longer than expected or delay leaving.
+LINT|n|Tiny soft fibers that collect on clothes.
+LION|n|A large powerful tawny wildcat living in prides.
+LIP|n|Either fleshy edge of the mouth, or a container rim.
+LISP|n|A speech trait pronouncing s sounds like th.
+LIST|n|A series of items written or grouped in order.
+LISTEN|v|To give careful attention to sound or speech.
+LIT|v|Past tense of light; illuminated or ignited.
+LIVE|v|To be alive, reside, or broadcast in real time.
+LOAD|n|A heavy weight carried, or a burden.
+LOAF|n|A shaped mass of baked bread; also to idle lazily.
+LOAM|n|Rich fertile soil blending sand, silt, and clay.
+LOAN|n|Money or an item lent to be repaid later.
+LOB|v|To throw or hit something in a high gentle arc.
+LOBE|n|A rounded projecting part, such as an earlobe.
+LOBO|n|A gray wolf of the western United States.
+LODGE|n|A rustic cabin, or to stay or become stuck.
+LOFT|n|An upper room or open attic directly under a roof.
+LOG|n|A thick cut tree trunk, or a written record of events.
+LONE|adj|Solitary; having no companions.
+LONG|adj|Measuring a great distance or lasting much time.
+LOON|n|A diving waterbird known for its haunting call.
+LOOT|n|Valuable goods stolen or collected as treasure.
+LOP|v|To cut off branches or parts briskly.
+LORD|n|A ruler, nobleman, or person of authority.
+LORE|n|A body of traditional knowledge, myths, or facts.
+LOSE|v|To fail to keep, misplace, or be defeated.
+LOST|adj|Unable to find one's way; no longer possessed.
+LOT|n|A large number, a plot of land, or one's fortune.
+LOTION|n|A smooth liquid cream applied to soften skin.
+LOUD|adj|Producing a great volume of sound.
+LOVE|n|Deep affection, devotion, or strong liking.
+LOW|adj|Close to the ground, small in level, or quiet.
+LUG|v|To carry or drag something heavy with effort.
+LUMBER|n|Timber sawn into planks; also to move clumsily.
+LUNG|n|Either spongy organ used for breathing air.
+LURE|v|To tempt or attract using bait or appeal.
+LUSH|adj|Richly green, abundant, and luxurious.
+LUST|n|Strong passionate desire or craving.
+LUTE|n|A pear-shaped plucked stringed instrument.

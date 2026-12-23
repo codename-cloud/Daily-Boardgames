@@ -89,6 +89,7 @@ import com.example.cards.computeTableauCascadeOffsets
 import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -198,6 +199,25 @@ fun SpiderScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
+                    ArcadeModeQuickSwitchChip(
+                        label = game.suitMode.label,
+                        selected = game.suitMode,
+                        options = SpiderSuitMode.entries,
+                        optionLabel = { it.label },
+                        onSelect = { mode ->
+                            if (mode != game.suitMode) {
+                                if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                                    pendingSuitModeSwitch = mode
+                                } else {
+                                    viewModel.setSuitMode(mode)
+                                }
+                            }
+                        },
+                        isOledMode = uiState.isOledMode,
+                        accentColor = Color(0xFF7C3AED),
+                        contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
+                        testTag = "spider_mode_label"
+                    )
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
                             label = "Auto-Finish",
@@ -222,17 +242,24 @@ fun SpiderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = game.suitMode.label,
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .weight(1f, fill = false)
-                                .testTag("spider_mode_label")
+                        ArcadeModeQuickSwitchChip(
+                            label = game.suitMode.label,
+                            selected = game.suitMode,
+                            options = SpiderSuitMode.entries,
+                            optionLabel = { it.label },
+                            onSelect = { mode ->
+                                if (mode != game.suitMode) {
+                                    if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                                        pendingSuitModeSwitch = mode
+                                    } else {
+                                        viewModel.setSuitMode(mode)
+                                    }
+                                }
+                            },
+                            isOledMode = uiState.isOledMode,
+                            accentColor = Color(0xFF7C3AED),
+                            contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
+                            testTag = "spider_mode_label"
                         )
                         if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
@@ -389,6 +416,14 @@ fun SpiderScreen(
             tableFelt = appSettings.spiderTableFelt,
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.SPIDER_SOLITAIRE, it)
+            },
+            fourColorDeck = appSettings.fourColorDeck,
+            onToggleFourColorDeck = {
+                AppSettingsStore.setFourColorDeck(context, it)
+            },
+            courtCardStyle = appSettings.courtCardStyle,
+            onSelectCourtCardStyle = {
+                AppSettingsStore.setCourtCardStyle(context, it)
             },
             isTimerEnabled = showTimer,
             onToggleTimer = {

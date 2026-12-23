@@ -9,6 +9,7 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
+import com.example.cards.CourtCardStyle
 import com.example.home.GameDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,6 +98,9 @@ data class AppSettings(
     val freecellTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     val spiderCardBackTheme: CardBackTheme = CardBackTheme.PURPLE,
     val spiderTableFelt: CardTableFelt = CardTableFelt.DEFAULT,
+    val fourColorDeck: Boolean = false,
+    val courtCardStyle: CourtCardStyle = CourtCardStyle.CLASSIC,
+    val colorblindMode: Boolean = false,
     val minesweeperDimSatisfiedNumbers: Boolean = true,
     val minesweeperOverFlagWarning: Boolean = true,
     val minesweeperHighlightNeighbors: Boolean = true,
@@ -172,7 +176,11 @@ object AppSettingsStore {
                 GameDestination.WORD_CONNECT to DailyStreakManager(appContext, "word_connect_daily_streak_prefs"),
                 GameDestination.NONOGRAM to DailyStreakManager(appContext, "nonogram_daily_streak_prefs")
             )
-            dailySweepStreakManager = DailyStreakManager(appContext, "daily_sweep_streak_prefs")
+            dailySweepStreakManager = DailyStreakManager(
+                context = appContext,
+                prefsName = "daily_sweep_streak_prefs",
+                enableFreeze = true
+            )
             reloadFromPrefs()
             initialized = true
         }
@@ -321,6 +329,9 @@ object AppSettingsStore {
                 default = CardBackTheme.PURPLE
             ),
             spiderTableFelt = loadCardTableFelt("spider_table_felt"),
+            fourColorDeck = prefs.getBoolean("four_color_deck", false),
+            courtCardStyle = loadCourtCardStyle("court_card_style"),
+            colorblindMode = prefs.getBoolean("colorblind_mode", false),
             minesweeperDimSatisfiedNumbers = prefs.getBoolean("minesweeper_dim_satisfied_numbers", true),
             minesweeperOverFlagWarning = prefs.getBoolean("minesweeper_over_flag_warning", true),
             minesweeperHighlightNeighbors = prefs.getBoolean("minesweeper_highlight_neighbors", true),
@@ -381,6 +392,15 @@ object AppSettingsStore {
             CardTableFelt.valueOf(raw)
         } catch (_: Exception) {
             CardTableFelt.DEFAULT
+        }
+    }
+
+    private fun loadCourtCardStyle(key: String): CourtCardStyle {
+        val raw = prefs.getString(key, CourtCardStyle.CLASSIC.name) ?: CourtCardStyle.CLASSIC.name
+        return try {
+            CourtCardStyle.valueOf(raw)
+        } catch (_: Exception) {
+            CourtCardStyle.CLASSIC
         }
     }
 
@@ -691,6 +711,24 @@ object AppSettingsStore {
             }
             else -> Unit
         }
+    }
+
+    fun setFourColorDeck(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("four_color_deck", enabled).apply()
+        _settings.update { it.copy(fourColorDeck = enabled) }
+    }
+
+    fun setCourtCardStyle(context: Context, style: CourtCardStyle) {
+        init(context)
+        prefs.edit().putString("court_card_style", style.name).apply()
+        _settings.update { it.copy(courtCardStyle = style) }
+    }
+
+    fun setColorblindMode(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("colorblind_mode", enabled).apply()
+        _settings.update { it.copy(colorblindMode = enabled) }
     }
 
     fun setGameBoardTheme(context: Context, game: GameDestination, theme: GameBoardTheme) {

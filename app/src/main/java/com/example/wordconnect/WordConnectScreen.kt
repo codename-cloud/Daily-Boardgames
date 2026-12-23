@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -96,6 +97,7 @@ fun WordConnectScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showTutorialDialog by rememberSaveable { mutableStateOf(false) }
+    var definitionWords by remember { mutableStateOf<List<String>?>(null) }
 
     LaunchedEffect(Unit) {
         AppSettingsStore.init(context)
@@ -187,6 +189,15 @@ fun WordConnectScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val onQuickSelectDifficulty: (WordConnectDifficulty) -> Unit = { diff ->
+                    if (diff != uiState.difficulty) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingDifficultySwitch = diff
+                        } else {
+                            viewModel.setDifficulty(diff)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                 title = "Word Connect",
                 leftCounterValue = uiState.game.wordsRemaining,
@@ -205,13 +216,17 @@ fun WordConnectScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    Text(
-                        text = uiState.difficulty.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(end = 6.dp)
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.label,
+                        selected = uiState.difficulty,
+                        options = WordConnectDifficulty.entries,
+                        optionLabel = { it.label },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = themeAccent,
+                        contentDescriptionLabel = "Switch Word Connect difficulty: ${uiState.difficulty.label}",
+                        modifier = Modifier.padding(end = 6.dp),
+                        testTag = "wordconnect_difficulty_label"
                     )
                     Text(
                         text = puzzleMetaLabel,
@@ -223,14 +238,16 @@ fun WordConnectScreen(
                     )
                 },
                 subRowLeftContent = { _ ->
-                    Text(
-                        text = uiState.difficulty.label,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("wordconnect_difficulty_label")
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.label,
+                        selected = uiState.difficulty,
+                        options = WordConnectDifficulty.entries,
+                        optionLabel = { it.label },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = themeAccent,
+                        contentDescriptionLabel = "Switch Word Connect difficulty: ${uiState.difficulty.label}",
+                        testTag = "wordconnect_difficulty_label"
                     )
                 },
                 subRowRightContent = { _ ->
@@ -265,10 +282,12 @@ fun WordConnectScreen(
                             CrosswordGridBoard(
                                 puzzle = puzzle,
                                 revealedCells = uiState.game.revealedCells,
+                                foundWords = uiState.game.foundWords,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = themeAccent,
-                                boardThemeColors = boardThemeColors
+                                boardThemeColors = boardThemeColors,
+                                onSolvedWordsTapped = { words -> definitionWords = words }
                             )
                         }
                     }
@@ -339,10 +358,12 @@ fun WordConnectScreen(
                             CrosswordGridBoard(
                                 puzzle = puzzle,
                                 revealedCells = uiState.game.revealedCells,
+                                foundWords = uiState.game.foundWords,
                                 isDark = isDark,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = themeAccent,
-                                boardThemeColors = boardThemeColors
+                                boardThemeColors = boardThemeColors,
+                                onSolvedWordsTapped = { words -> definitionWords = words }
                             )
                         }
 
@@ -435,6 +456,15 @@ fun WordConnectScreen(
             isOledMode = uiState.isOledMode,
             accentColor = themeAccent,
             onDismiss = { viewModel.showBonusWordsDialog(false) }
+        )
+    }
+
+    definitionWords?.let { words ->
+        WordDefinitionDialog(
+            words = words,
+            isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
+            onDismiss = { definitionWords = null }
         )
     }
 

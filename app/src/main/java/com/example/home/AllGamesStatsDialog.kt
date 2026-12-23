@@ -19,11 +19,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.width
@@ -46,6 +49,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 import java.text.SimpleDateFormat
@@ -58,6 +62,7 @@ fun AllGamesStatsDialog(
     dailyStreaks: Map<GameDestination, DailyStreak>,
     dailySweepStreak: DailyStreak,
     isOledMode: Boolean,
+    trackedGameDestinations: Set<GameDestination> = games.map { it.destination }.toSet(),
     onSelectGame: (GameDestination) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -67,6 +72,9 @@ fun AllGamesStatsDialog(
     val totalWins = games.sumOf { it.statsSummary.won }
     val totalPlayed = games.sumOf { it.statsSummary.played }
     val wonTodayCount = games.count { (dailyStreaks[it.destination] ?: it.dailyStreak).isWinAwardedToday }
+    val trackedGames = games.filter { it.destination in trackedGameDestinations }.ifEmpty { games }
+    val wonTrackedToday = trackedGames.count { (dailyStreaks[it.destination] ?: it.dailyStreak).isWinAwardedToday }
+    val hasUntrackedGames = trackedGames.size < games.size
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -113,15 +121,19 @@ fun AllGamesStatsDialog(
                     )
                     SummaryMetricCard(
                         label = "Won Today",
-                        value = "$wonTodayCount/${games.size}",
-                        subLabel = "active games",
+                        value = if (hasUntrackedGames) "$wonTrackedToday/${trackedGames.size}" else "$wonTodayCount/${games.size}",
+                        subLabel = if (hasUntrackedGames) "sweep · $wonTodayCount/${games.size} total" else "active games",
                         colors = colors,
                         modifier = Modifier.weight(1f)
                     )
                     SummaryMetricCard(
                         label = "Daily Sweep",
                         value = "${dailySweepStreak.currentStreak}d",
-                        subLabel = "Best ${dailySweepStreak.longestStreak}d",
+                        subLabel = if (dailySweepStreak.freezesAvailable > 0) {
+                            "Best ${dailySweepStreak.longestStreak}d · ${dailySweepStreak.freezesAvailable} saved"
+                        } else {
+                            "Best ${dailySweepStreak.longestStreak}d"
+                        },
                         colors = colors,
                         modifier = Modifier.weight(1f)
                     )
@@ -130,6 +142,7 @@ fun AllGamesStatsDialog(
                 // Compact 7-day activity calendar
                 SevenDayActivityCard(
                     games = games,
+                    trackedGameDestinations = trackedGameDestinations,
                     dailyStreaks = dailyStreaks,
                     dailySweepStreak = dailySweepStreak,
                     colors = colors,
@@ -372,6 +385,7 @@ private data class CalendarDayInfo(
 @Composable
 private fun SevenDayActivityCard(
     games: List<GameMenuEntry>,
+    trackedGameDestinations: Set<GameDestination>,
     dailyStreaks: Map<GameDestination, DailyStreak>,
     dailySweepStreak: DailyStreak,
     colors: com.example.common.ArcadeThemeColors,
@@ -479,8 +493,10 @@ private fun SevenDayActivityCard(
                 modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                val colorblindMode = LocalColorblindMode.current
                 days.forEach { day ->
                     val swept = day.dateKey in dailySweepStreak.recentWinDates
+                    val frozen = !swept && day.dateKey in dailySweepStreak.frozenDates
                     val someWon = games.any { entry ->
                         val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
                         day.dateKey in streak.recentWinDates
@@ -492,6 +508,7 @@ private fun SevenDayActivityCard(
                             .background(
                                 when {
                                     swept -> sweepGold
+                                    frozen -> Color(0xFF38BDF8)
                                     someWon -> sweepGold.copy(alpha = if (isDark) 0.30f else 0.28f)
                                     else -> emptyCellColor
                                 }
@@ -506,42 +523,119 @@ private fun SevenDayActivityCard(
                                 } else {
                                     Modifier
                                 }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (frozen) {
+                            Icon(
+                                imageVector = Icons.Default.AcUnit,
+                                contentDescription = "Streak Freeze used",
+                                tint = Color.White,
+                                modifier = Modifier.size(9.dp)
                             )
-                    )
+                        } else if (colorblindMode && swept) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Daily Sweep completed",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        // Per-game rows
-        games.forEach { entry ->
-            val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+        // Per-game rows (tracked Daily Sweep games first, then optional Other Games divider)
+        val sweepGames = games.filter { it.destination in trackedGameDestinations }.ifEmpty { games }
+        val otherGames = games.filter { it.destination !in trackedGameDestinations }
+            .takeIf { sweepGames.size < games.size }
+            .orEmpty()
+
+        sweepGames.forEach { entry ->
+            HeatmapGameRow(
+                entry = entry,
+                days = days,
+                dailyStreaks = dailyStreaks,
+                emptyCellColor = emptyCellColor,
+                labelColor = colors.secondaryText
+            )
+        }
+
+        if (otherGames.isNotEmpty()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 3.dp, bottom = 1.dp)
+                    .testTag("all_stats_heatmap_other_divider"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = entry.title,
-                    fontSize = 10.5.sp,
-                    color = colors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 6.dp)
+                HorizontalDivider(
+                    color = colors.cardBorder,
+                    thickness = 1.dp,
+                    modifier = Modifier.weight(1f)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    days.forEach { day ->
-                        val won = day.dateKey in streak.recentWinDates
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(
-                                    if (won) entry.accentColor else emptyCellColor
-                                )
+                Text(
+                    text = "Other Games",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.secondaryText,
+                    maxLines = 1
+                )
+                HorizontalDivider(
+                    color = colors.cardBorder,
+                    thickness = 1.dp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            otherGames.forEach { entry ->
+                HeatmapGameRow(
+                    entry = entry,
+                    days = days,
+                    dailyStreaks = dailyStreaks,
+                    emptyCellColor = emptyCellColor,
+                    labelColor = colors.secondaryText
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeatmapGameRow(
+    entry: GameMenuEntry,
+    days: List<CalendarDayInfo>,
+    dailyStreaks: Map<GameDestination, DailyStreak>,
+    emptyCellColor: Color,
+    labelColor: Color
+) {
+    val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = entry.title,
+            fontSize = 10.5.sp,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 6.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            days.forEach { day ->
+                val won = day.dateKey in streak.recentWinDates
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (won) entry.accentColor else emptyCellColor
                         )
-                    }
-                }
+                )
             }
         }
     }

@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
@@ -162,6 +163,15 @@ fun NonogramScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val onQuickSelectDifficulty: (NonogramDifficulty) -> Unit = { diff ->
+                    if (diff != uiState.difficulty) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingDifficultySwitch = diff
+                        } else {
+                            viewModel.startNewGame(diff)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                 title = "Nonogram",
                 leftCounterValue = uiState.remainingCellsToFill,
@@ -180,12 +190,17 @@ fun NonogramScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    Text(
-                        text = uiState.difficulty.shortLabel,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(end = 6.dp)
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.shortLabel,
+                        selected = uiState.difficulty,
+                        options = NonogramDifficulty.entries,
+                        optionLabel = { "${it.shortLabel} · ${it.label}" },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = accent,
+                        contentDescriptionLabel = "Switch Nonogram size: ${uiState.difficulty.shortLabel}",
+                        modifier = Modifier.padding(end = 6.dp),
+                        testTag = "nonogram_difficulty_label"
                     )
                     if (uiState.checkMistakes) {
                         Text(
@@ -199,14 +214,16 @@ fun NonogramScreen(
                     }
                 },
                 subRowLeftContent = { _ ->
-                    Text(
-                        text = uiState.difficulty.shortLabel,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("nonogram_difficulty_label")
+                    ArcadeModeQuickSwitchChip(
+                        label = uiState.difficulty.shortLabel,
+                        selected = uiState.difficulty,
+                        options = NonogramDifficulty.entries,
+                        optionLabel = { "${it.shortLabel} · ${it.label}" },
+                        onSelect = onQuickSelectDifficulty,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = accent,
+                        contentDescriptionLabel = "Switch Nonogram size: ${uiState.difficulty.shortLabel}",
+                        testTag = "nonogram_difficulty_label"
                     )
                 },
                 subRowRightContent = { _ ->

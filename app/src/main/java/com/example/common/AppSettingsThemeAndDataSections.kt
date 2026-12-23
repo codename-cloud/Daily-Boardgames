@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -50,8 +51,14 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
+import com.example.cards.CourtCardStyle
+import com.example.cards.Suit
+import com.example.cards.cardInkColor
 import com.example.home.GameDestination
+import com.example.ui.theme.ColorblindCorrectOrange
+import com.example.ui.theme.ColorblindPresentBlue
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
 
 @Composable
 internal fun CardBackThemeSelectorSection(
@@ -239,6 +246,291 @@ internal fun CardTableFeltSelectorSection(
                     }
                     if (rowFelts.size < 2) {
                         Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FourColorDeckSettingRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val previewSuits = remember { listOf(Suit.HEARTS, Suit.DIAMONDS, Suit.CLUBS, Suit.SPADES) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("four_color_deck_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SettingsSwitchRow(
+            title = "4-Color Deck",
+            subtitle = "Blue diamonds and green clubs for faster scanning across card games",
+            checked = enabled,
+            onCheckedChange = onToggle,
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            switchTestTag = "four_color_deck_switch"
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            previewSuits.forEach { suit ->
+                val ink = suit.cardInkColor(fourColorDeck = enabled)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFF94A3B8).copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = suit.symbol,
+                        color = ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ColorblindModeSettingRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val previewSuits = remember { listOf(Suit.HEARTS, Suit.DIAMONDS, Suit.CLUBS, Suit.SPADES) }
+    val correctColor = if (enabled) ColorblindCorrectOrange else Color(0xFF16A34A)
+    val presentColor = if (enabled) ColorblindPresentBlue else Color(0xFFCA8A04)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("colorblind_mode_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SettingsSwitchRow(
+            title = "Colorblind / High Contrast",
+            subtitle = "Orange/blue Word Guess tiles, 4-color card suits, and shape markers",
+            checked = enabled,
+            onCheckedChange = onToggle,
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            switchTestTag = "colorblind_mode_switch"
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(correctColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "A",
+                    color = Color.White,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp
+                )
+                if (enabled) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(2.dp)
+                            .size(8.dp)
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(presentColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "B",
+                    color = Color.White,
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp
+                )
+                if (enabled) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(2.5.dp)
+                            .size(6.5.dp)
+                            .border(1.3.dp, Color.White, CircleShape)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.White)
+                    .border(1.dp, Color(0xFF94A3B8).copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                previewSuits.forEach { suit ->
+                    Text(
+                        text = suit.symbol,
+                        color = suit.cardInkColor(fourColorDeck = enabled),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CourtCardStyleSelectorSection(
+    selectedStyle: CourtCardStyle,
+    fourColorDeck: Boolean,
+    onSelectStyle: (CourtCardStyle) -> Unit,
+    effectiveOledMode: Boolean,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("court_card_style_section"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = "Court Card Style",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = "Choose illustrated or minimalist J, Q, and K faces across card games",
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CourtCardStyle.entries.forEach { style ->
+                val isSelected = selectedStyle == style
+                val chipBg = if (effectiveOledMode) {
+                    if (isSelected) Color(0xFF222222) else Color(0xFF161616)
+                } else {
+                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                }
+                val chipBorder = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else if (effectiveOledMode) {
+                    Color(0xFF333333)
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                }
+                val previewInk = Suit.DIAMONDS.cardInkColor(fourColorDeck)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(chipBg)
+                        .border(if (isSelected) 1.5.dp else 1.dp, chipBorder, RoundedCornerShape(10.dp))
+                        .clickable { onSelectStyle(style) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("court_style_option_${style.name.lowercase()}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (style == CourtCardStyle.CLASSIC) {
+                        Box(
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(Color.White)
+                                .border(1.dp, Color(0xFF64748B).copy(alpha = 0.55f), RoundedCornerShape(3.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(2.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color(0xFFFDE68A), Color(0xFFDC2626))
+                                        )
+                                    )
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .width(20.dp)
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(Color.White)
+                                .border(1.dp, previewInk.copy(alpha = 0.55f), RoundedCornerShape(3.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "K",
+                                color = previewInk,
+                                fontSize = 13.sp,
+                                fontFamily = OutfitFontFamily,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = style.label,
+                            fontSize = 13.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = titleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (style == CourtCardStyle.CLASSIC) "Illustrated" else "Typographic",
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            color = subTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

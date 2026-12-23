@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-16A34A?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Material 3](https://img.shields.io/badge/UI-Material%20Design%203-1D4ED8?style=flat-square)](https://m3.material.io)
-[![Version](https://img.shields.io/badge/Version-3.2.x-F59E0B?style=flat-square)](version.properties)
+[![Version](https://img.shields.io/badge/Version-3.3.x-F59E0B?style=flat-square)](version.properties)
 
 <br />
 
@@ -17,35 +17,70 @@
   <p><strong>App &amp; Dialogs</strong></p>
   <table>
     <tr>
-      <td align="center"><img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="220" /><br /><sub>Home Screen</sub></td>
-      <td align="center"><img src="docs/images/daily-streak.png" alt="17-Day Daily Sweep Streak dialog" width="220" /><br /><sub>Sweep Streak</sub></td>
-      <td align="center"><img src="docs/images/daily-wins.png" alt="Daily Wins checklist dialog" width="220" /><br /><sub>Daily Wins</sub></td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/home-screen.png" alt="Home Screen" width="180" height="376" /><br />
+        <sub><strong>Home Screen</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/daily-streak.png" alt="Daily Sweep Streak dialog" width="180" height="376" /><br />
+        <sub><strong>Daily Sweep Streak</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/daily-wins.png" alt="Daily Wins dialog" width="180" height="376" /><br />
+        <sub><strong>Daily Wins</strong></sub>
+      </td>
     </tr>
   </table>
   <table>
     <tr>
-      <td align="center"><img src="docs/images/all-stats.png" alt="All Statistics overview dialog" width="220" /><br /><sub>All Statistics</sub></td>
-      <td align="center"><img src="docs/images/game-settings.png" alt="Game Settings dialog" width="220" /><br /><sub>Game Settings</sub></td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/all-stats.png" alt="All Statistics dialog" width="180" height="376" /><br />
+        <sub><strong>All Statistics</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/game-settings.png" alt="Game Settings dialog" width="180" height="376" /><br />
+        <sub><strong>Game Settings</strong></sub>
+      </td>
     </tr>
   </table>
   <br />
   <p><strong>Games</strong></p>
   <table>
     <tr>
-      <td align="center"><img src="docs/images/solitaire.png" alt="Solitaire gameplay" width="220" /><br /><sub>Solitaire</sub></td>
-      <td align="center"><img src="docs/images/freecell.png" alt="FreeCell gameplay" width="220" /><br /><sub>FreeCell</sub></td>
-      <td align="center"><img src="docs/images/spider-solitaire.png" alt="Spider Solitaire gameplay" width="220" /><br /><sub>Spider Solitaire</sub></td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/solitaire.png" alt="Solitaire gameplay" width="180" height="376" /><br />
+        <sub><strong>Solitaire</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/freecell.png" alt="FreeCell gameplay" width="180" height="376" /><br />
+        <sub><strong>FreeCell</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/spider-solitaire.png" alt="Spider Solitaire gameplay" width="180" height="376" /><br />
+        <sub><strong>Spider Solitaire</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/minesweeper.png" alt="Minesweeper gameplay" width="180" height="376" /><br />
+        <sub><strong>Minesweeper</strong></sub>
+      </td>
     </tr>
     <tr>
-      <td align="center"><img src="docs/images/minesweeper.png" alt="Minesweeper gameplay" width="220" /><br /><sub>Minesweeper</sub></td>
-      <td align="center"><img src="docs/images/sudoku.png" alt="Sudoku gameplay" width="220" /><br /><sub>Sudoku</sub></td>
-      <td align="center"><img src="docs/images/nonogram.png" alt="Nonogram gameplay" width="220" /><br /><sub>Nonogram</sub></td>
-    </tr>
-  </table>
-  <table>
-    <tr>
-      <td align="center"><img src="docs/images/word-guess.png" alt="Word Guess gameplay" width="220" /><br /><sub>Word Guess</sub></td>
-      <td align="center"><img src="docs/images/word-connect.png" alt="Word Connect gameplay" width="220" /><br /><sub>Word Connect</sub></td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/sudoku.png" alt="Sudoku gameplay" width="180" height="376" /><br />
+        <sub><strong>Sudoku</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/nonogram.png" alt="Nonogram gameplay" width="180" height="376" /><br />
+        <sub><strong>Nonogram</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/word-guess.png" alt="Word Guess gameplay" width="180" height="376" /><br />
+        <sub><strong>Word Guess</strong></sub>
+      </td>
+      <td align="center" valign="top" width="208">
+        <img src="docs/images/word-connect.png" alt="Word Connect gameplay" width="180" height="376" /><br />
+        <sub><strong>Word Connect</strong></sub>
+      </td>
     </tr>
   </table>
 </details>

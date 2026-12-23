@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -80,12 +81,23 @@ import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
+import com.example.ui.theme.ColorblindAlertDark
+import com.example.ui.theme.ColorblindAlertLight
+import com.example.ui.theme.ColorblindCorrectOrange
+import com.example.ui.theme.ColorblindPresentBlue
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
 internal val CorrectTileColor = Color(0xFF16A34A)
 internal val PresentTileColor = Color(0xFFCA8A04)
+
+internal fun resolveCorrectTileColor(colorblindMode: Boolean): Color =
+    if (colorblindMode) ColorblindCorrectOrange else CorrectTileColor
+
+internal fun resolvePresentTileColor(colorblindMode: Boolean): Color =
+    if (colorblindMode) ColorblindPresentBlue else PresentTileColor
 
 @Composable
 fun WordGuessScreen(
@@ -209,6 +221,15 @@ fun WordGuessScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val onQuickSelectMode: (WordGuessMode) -> Unit = { mode ->
+                    if (mode != activeMode) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingModeSwitch = mode
+                        } else {
+                            viewModel.setMode(mode)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                 title = "Word Guess",
                 leftCounterValue = uiState.game.guessesRemaining,
@@ -227,21 +248,23 @@ fun WordGuessScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    val hudModeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                        Color(0xFFF43F5E)
-                    } else {
-                        colors.secondaryText
-                    }
-                    Text(
-                        text = when {
+                    val isElevatedMode = uiState.game.isHurdleMode || uiState.game.isHardMode
+                    ArcadeModeQuickSwitchChip(
+                        label = when {
                             uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/5"
                             uiState.game.isHardMode -> "Hard"
                             else -> "Standard"
                         },
-                        color = hudModeColor,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(end = 6.dp)
+                        selected = activeMode,
+                        options = WordGuessMode.entries,
+                        optionLabel = { it.label },
+                        onSelect = onQuickSelectMode,
+                        isOledMode = uiState.isOledMode,
+                        accentColor = themeInkAccent,
+                        isHighlighted = isElevatedMode,
+                        contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                        modifier = Modifier.padding(end = 6.dp),
+                        testTag = "wordguess_mode_label"
                     )
                     Text(
                         text = activeGuessDisplay,
@@ -252,22 +275,21 @@ fun WordGuessScreen(
                     )
                 },
                 subRowLeftContent = { isCondensed ->
-                    val modeColor = if (uiState.game.isHurdleMode || uiState.game.isHardMode) {
-                        Color(0xFFF43F5E)
-                    } else {
-                        colors.secondaryText
-                    }
+                    val isElevatedMode = uiState.game.isHurdleMode || uiState.game.isHardMode
                     val hudNeutralInactive = if (isDark || uiState.isOledMode) Color(0xFF334155) else Color(0xFFE2E8F0)
                     if (isCondensed && uiState.game.isHurdleMode) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                text = modeLabel,
-                                color = modeColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.testTag("wordguess_mode_label")
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            ArcadeModeQuickSwitchChip(
+                                label = modeLabel,
+                                selected = activeMode,
+                                options = WordGuessMode.entries,
+                                optionLabel = { it.label },
+                                onSelect = onQuickSelectMode,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = themeInkAccent,
+                                isHighlighted = isElevatedMode,
+                                contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                                testTag = "wordguess_mode_label"
                             )
                             HurdleRoundProgressPills(
                                 currentRound = uiState.game.hurdleRound,
@@ -280,14 +302,17 @@ fun WordGuessScreen(
                             )
                         }
                     } else {
-                        Text(
-                            text = modeLabel,
-                            color = modeColor,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.testTag("wordguess_mode_label")
+                        ArcadeModeQuickSwitchChip(
+                            label = modeLabel,
+                            selected = activeMode,
+                            options = WordGuessMode.entries,
+                            optionLabel = { it.label },
+                            onSelect = onQuickSelectMode,
+                            isOledMode = uiState.isOledMode,
+                            accentColor = themeInkAccent,
+                            isHighlighted = isElevatedMode,
+                            contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                            testTag = "wordguess_mode_label"
                         )
                     }
                 },
@@ -546,6 +571,10 @@ fun WordGuessScreen(
             onSelectBoardTheme = { theme ->
                 AppSettingsStore.setGameBoardTheme(context, GameDestination.WORD_GUESS, theme)
             },
+            colorblindMode = appSettings.colorblindMode,
+            onToggleColorblindMode = { enabled ->
+                AppSettingsStore.setColorblindMode(context, enabled)
+            },
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -684,24 +713,46 @@ private fun HurdleRoundProgressPills(
     inactiveColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val colorblindMode = LocalColorblindMode.current
+    val isDark = LocalIsDarkTheme.current
+    val correctColor = resolveCorrectTileColor(colorblindMode)
+    val lostColor = if (colorblindMode) {
+        if (isDark) ColorblindAlertDark else ColorblindAlertLight
+    } else {
+        Color(0xFFEF4444)
+    }
+
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         for (round in 1..WordGuessEngine.HURDLE_ROUNDS) {
+            val isCleared = round < currentRound || (round == currentRound && (isRoundCleared || isWon))
+            val isCurrentLost = round == currentRound && isLost
             val pillColor = when {
-                round < currentRound -> CorrectTileColor
-                round == currentRound && (isRoundCleared || isWon) -> CorrectTileColor
-                round == currentRound && isLost -> Color(0xFFEF4444)
+                isCleared -> correctColor
+                isCurrentLost -> lostColor
                 round == currentRound -> activeAccentColor
                 else -> inactiveColor
             }
+            val pillHeight = when {
+                colorblindMode && isCleared -> 8.dp
+                colorblindMode && isCurrentLost -> 4.dp
+                else -> 6.dp
+            }
             Box(
                 modifier = Modifier
-                    .size(width = 14.dp, height = 6.dp)
+                    .size(width = 14.dp, height = pillHeight)
                     .clip(RoundedCornerShape(3.dp))
                     .background(pillColor)
+                    .then(
+                        if (colorblindMode && round == currentRound && !isCleared && !isCurrentLost) {
+                            Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
+                        } else {
+                            Modifier
+                        }
+                    )
             )
         }
     }

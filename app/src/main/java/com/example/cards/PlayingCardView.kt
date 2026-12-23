@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +71,27 @@ enum class CardTableFelt(
     TEAL("Ocean Teal", Color(0xFF0F4C5C), Color(0xFF0F4C5C), Color(0xFF0F4C5C)),
     BURGUNDY("Royal Burgundy", Color(0xFF5B1928), Color(0xFF5B1928), Color(0xFF5B1928)),
     CHARCOAL("Warm Charcoal", Color(0xFF2E2D32), Color(0xFF2E2D32), Color(0xFF2E2D32))
+}
+
+enum class CourtCardStyle(val label: String) {
+    CLASSIC("Classic"),
+    MINIMAL("Minimal")
+}
+
+val LocalFourColorDeck = compositionLocalOf { false }
+val LocalCourtCardStyle = compositionLocalOf { CourtCardStyle.CLASSIC }
+
+fun Suit.cardInkColor(fourColorDeck: Boolean): Color {
+    return if (fourColorDeck) {
+        when (this) {
+            Suit.HEARTS -> Color(0xFFDC2626)
+            Suit.DIAMONDS -> Color(0xFF1D4ED8)
+            Suit.CLUBS -> Color(0xFF15803D)
+            Suit.SPADES -> Color(0xFF111827)
+        }
+    } else {
+        if (isRed) Color(0xFFEB1414) else Color(0xFF111111)
+    }
 }
 
 @Composable
@@ -223,9 +245,11 @@ private fun PlayingCardContent(
     cornerRadius: Dp
 ) {
     val density = LocalDensity.current
+    val fourColorDeck = LocalFourColorDeck.current
+    val courtCardStyle = LocalCourtCardStyle.current
 
     if (card.isFaceUp) {
-        val inkColor = if (card.isRed) Color(0xFFEB1414) else Color(0xFF111111)
+        val inkColor = card.suit.cardInkColor(fourColorDeck)
         val isCourt = card.rank.value >= 11
         val isTen = card.rank == Rank.TEN
 
@@ -279,16 +303,26 @@ private fun PlayingCardContent(
                     .padding(
                         start = if (isCourt) hPad else 2.dp,
                         end = if (isCourt) hPad else 2.dp,
-                        bottom = if (isCourt) 0.dp else 3.dp
+                        bottom = if (isCourt && courtCardStyle == CourtCardStyle.CLASSIC) 0.dp else 3.dp
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 if (isCourt) {
-                    CourtCardArtwork(
-                        rank = card.rank,
-                        suit = card.suit,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    when (courtCardStyle) {
+                        CourtCardStyle.CLASSIC -> CourtCardArtwork(
+                            rank = card.rank,
+                            suit = card.suit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        CourtCardStyle.MINIMAL -> MinimalistCourtCardArtwork(
+                            rank = card.rank,
+                            suit = card.suit,
+                            inkColor = inkColor,
+                            cardWidth = cardWidth,
+                            cardHeight = cardHeight,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 } else {
                     val centerPipSize = minOf(cardWidth * 0.72f, cardHeight * 0.50f)
                     SuitSymbolCanvas(

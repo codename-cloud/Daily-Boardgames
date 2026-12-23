@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
@@ -76,7 +77,10 @@ import com.example.common.SettingsDialog
 import com.example.common.SoundManager
 import com.example.common.WelcomeTutorialDialog
 import com.example.common.rememberArcadeThemeColors
+import com.example.ui.theme.ColorblindSuccessDark
+import com.example.ui.theme.ColorblindSuccessLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
@@ -371,23 +375,37 @@ fun StartScreen(
                             colors.secondaryText
                         }
 
+                        val colorblindMode = LocalColorblindMode.current
+                        val sweepAccent = when {
+                            colorblindMode && isDark -> ColorblindSuccessDark
+                            colorblindMode -> ColorblindSuccessLight
+                            else -> Color(0xFF16A34A)
+                        }
                         val sweepBg = if (allCompleted) {
-                            Color(0xFF16A34A).copy(alpha = if (isDark) 0.18f else 0.12f)
+                            sweepAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
                         } else {
                             colors.pillInactiveBg
                         }
                         val sweepBorder = if (allCompleted) {
-                            Color(0xFF16A34A).copy(alpha = if (isDark) 0.5f else 0.35f)
+                            sweepAccent.copy(alpha = if (isDark) 0.55f else 0.38f)
                         } else {
                             colors.cardBorder
                         }
                         val sweepIconTint = if (allCompleted) {
-                            if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+                            when {
+                                colorblindMode -> sweepAccent
+                                isDark -> Color(0xFF22C55E)
+                                else -> Color(0xFF15803D)
+                            }
                         } else {
                             colors.secondaryText
                         }
                         val sweepTextColor = if (allCompleted) {
-                            if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                            when {
+                                colorblindMode -> sweepAccent
+                                isDark -> Color(0xFF4ADE80)
+                                else -> Color(0xFF15803D)
+                            }
                         } else {
                             colors.primaryText
                         }
@@ -437,6 +455,28 @@ fun StartScreen(
                                         maxLines = 1,
                                         softWrap = false
                                     )
+                                    if (dailySweepStreak.freezesAvailable > 0) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.AcUnit,
+                                                contentDescription = "${dailySweepStreak.freezesAvailable} streak freezes available",
+                                                tint = Color(0xFF38BDF8),
+                                                modifier = Modifier.size((pillIconSize.value - 1f).dp)
+                                            )
+                                            Text(
+                                                text = dailySweepStreak.freezesAvailable.toString(),
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = (pillTextSize.value - 0.5f).sp,
+                                                color = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -768,6 +808,7 @@ fun StartScreen(
             dailyStreaks = dailyStreaks,
             dailySweepStreak = dailySweepStreak,
             isOledMode = settings.isOledMode,
+            trackedGameDestinations = trackedGames.map { it.destination }.toSet(),
             onSelectGame = { dest ->
                 showAllStatsDialog = false
                 onSelectGame(dest)
@@ -810,6 +851,8 @@ fun StartScreen(
             showCompactHomeCardsOption = true,
             compactHomeCards = settings.compactHomeCards,
             onToggleCompactHomeCards = { AppSettingsStore.setCompactHomeCards(context, it) },
+            colorblindMode = settings.colorblindMode,
+            onToggleColorblindMode = { AppSettingsStore.setColorblindMode(context, it) },
             useCategorizedAppLanding = true,
             showAppIconSelector = true,
             selectedAppIcon = settings.appLauncherIcon,

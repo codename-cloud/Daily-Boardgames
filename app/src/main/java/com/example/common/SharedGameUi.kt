@@ -35,12 +35,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +52,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -676,6 +681,214 @@ fun ArcadePillButton(
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+fun <T> ArcadeModeQuickSwitchChip(
+    label: String,
+    selected: T,
+    options: List<T>,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    isOledMode: Boolean,
+    modifier: Modifier = Modifier,
+    isOptionSelected: (T) -> Boolean = { it == selected },
+    accentColor: Color? = null,
+    isHighlighted: Boolean = false,
+    enabled: Boolean = true,
+    contentDescriptionLabel: String = "Switch mode: $label",
+    testTag: String? = null
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val isDark = LocalIsDarkTheme.current
+    var expanded by remember { mutableStateOf(false) }
+
+    val resolvedAccent = accentColor ?: MaterialTheme.colorScheme.primary
+    val pillBg = when {
+        isHighlighted -> resolvedAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
+        else -> colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f)
+    }
+    val pillBorder = when {
+        isHighlighted -> resolvedAccent.copy(alpha = if (isDark) 0.55f else 0.42f)
+        isOledMode -> Color(0xFF2D3748)
+        else -> colors.cardBorder
+    }
+    val textColor = when {
+        !enabled -> colors.secondaryText.copy(alpha = 0.45f)
+        isHighlighted -> resolvedAccent
+        else -> colors.primaryText
+    }
+    val chevronTint = when {
+        !enabled -> colors.secondaryText.copy(alpha = 0.4f)
+        isHighlighted -> resolvedAccent.copy(alpha = 0.9f)
+        else -> colors.secondaryText
+    }
+
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(
+                    enabled = enabled,
+                    role = Role.DropdownList,
+                    onClickLabel = contentDescriptionLabel,
+                    onClick = { expanded = true }
+                ),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(14.dp))
+                    .padding(start = 10.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = label,
+                    color = textColor,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = chevronTint,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.dialogSurface
+        ) {
+            options.forEach { option ->
+                val isCurrent = isOptionSelected(option)
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = optionLabel(option),
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isCurrent) resolvedAccent else colors.primaryText
+                        )
+                    },
+                    trailingIcon = if (isCurrent) {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Selected",
+                                tint = resolvedAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        if (!isCurrent) {
+                            onSelect(option)
+                        }
+                    },
+                    modifier = Modifier.testTag(
+                        "${testTag ?: "mode_chip"}_option_${optionLabel(option).lowercase().replace(" ", "_")}"
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ArcadeModeToggleChip(
+    checked: Boolean,
+    checkedLabel: String,
+    uncheckedLabel: String,
+    onToggle: () -> Unit,
+    isOledMode: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    activeColor: Color = Color(0xFF16A34A),
+    testTag: String? = null
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val isDark = LocalIsDarkTheme.current
+
+    val label = if (checked) checkedLabel else uncheckedLabel
+    val bgColor = when {
+        checked -> activeColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+        else -> colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f)
+    }
+    val borderColor = when {
+        checked -> activeColor.copy(alpha = if (isDark) 0.55f else 0.42f)
+        isOledMode -> Color(0xFF2D3748)
+        else -> colors.cardBorder
+    }
+    val fgColor = when {
+        !enabled -> colors.secondaryText.copy(alpha = 0.45f)
+        checked -> if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+        else -> colors.secondaryText
+    }
+    val dotColor = when {
+        !enabled -> colors.secondaryText.copy(alpha = 0.35f)
+        checked -> if (isDark) Color(0xFF4ADE80) else activeColor
+        else -> Color.Transparent
+    }
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                enabled = enabled,
+                role = Role.Switch,
+                onClickLabel = "Toggle $checkedLabel (${if (checked) "On" else "Off"})",
+                onClick = onToggle
+            ),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(bgColor)
+                .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+                    .then(
+                        if (!checked) {
+                            Modifier.border(1.5.dp, colors.secondaryText.copy(alpha = 0.7f), CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+            )
+            Text(
+                text = label,
+                color = fgColor,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

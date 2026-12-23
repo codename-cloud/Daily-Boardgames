@@ -1,0 +1,623 @@
+SAD|adj|Feeling sorrowful, downcast, or unhappy.
+SAFE|adj|Protected from harm or danger; also a locked vault.
+SAG|v|To sink or droop downward under weight or weakness.
+SAGE|n|A wise person, or a fragrant silvery cooking herb.
+SAID|v|Past tense of say; spoke or stated.
+SAIL|n|A large fabric sheet catching wind to move a boat.
+SAILOR|n|A person who works aboard a ship or sails boats.
+SAINT|n|A person recognized for exceptional holiness or kindness.
+SAKE|n|Purpose or benefit; also a Japanese rice wine.
+SALE|n|An exchange for money, or goods offered at reduced price.
+SALT|n|A crystalline mineral used to season and preserve food.
+SALTY|adj|Containing or tasting strongly of salt.
+SALUTE|n|A formal gesture of respect or greeting.
+SAME|adj|Identical; not different or changed.
+SAND|n|Fine loose grains of weathered rock on beaches or deserts.
+SANDWICH|n|Food layered between two slices of bread.
+SANE|adj|Of sound mind; rational and sensible.
+SANG|v|Past tense of sing; performed vocally.
+SANS|prep|Without; lacking.
+SAP|n|The sugary fluid circulating inside plants and trees.
+SAT|v|Past tense of sit; rested seated.
+SATE|v|To satisfy an appetite or desire completely.
+SAUCE|n|A liquid or thickened topping adding flavor to food.
+SAVE|v|To rescue from harm, keep for later, or store a file.
+SAW|n|A toothed cutting blade; also past tense of see.
+SAY|v|To speak words aloud or express an opinion.
+SCALE|n|A weighing device, ratio, musical sequence, or fish plate.
+SCAMS|n|Plural of scam; dishonest schemes to steal money.
+SCAN|v|To examine closely, read quickly, or digitize an image.
+SCAR|n|A lasting mark left on skin after a wound heals.
+SCARE|v|To frighten or cause sudden fear.
+SCARF|n|A length of fabric worn around the neck for warmth.
+SCARY|adj|Causing fear, alarm, or nervous unease.
+SCENE|n|A location of action, or a dramatic segment of a play.
+SCENT|n|A distinctive smell, especially a pleasant fragrance.
+SCISSOR|v|To cut with scissors or move blades across each other.
+SCORE|n|Points earned in a game, written music, or twenty items.
+SCOT|n|A native or inhabitant of Scotland.
+SEA|n|A vast expanse of salt water covering much of Earth.
+SEAL|n|A sleek marine mammal; also a tight closure or stamp.
+SEALANT|n|A substance applied to block leaks or moisture.
+SEAM|n|A line where two pieces of fabric or metal join.
+SEAR|v|To scorch or brown a surface quickly with intense heat.
+SEARCH|v|To look carefully in order to find someone or something.
+SEASON|n|One of the four divisions of the year; to add flavor.
+SEAT|n|Something designed for sitting on, like a chair or bench.
+SEC|n|Informal short form of second; also dry wine.
+SECRET|adj|Kept hidden from others; confidential.
+SECT|n|A smaller distinct subgroup within a religion or philosophy.
+SECTION|n|A distinct part or division of a larger whole.
+SECURITY|n|The state of being protected against danger or theft.
+SEE|v|To perceive with the eyes, understand, or visit.
+SEEN|v|Past participle of see; observed or noticed.
+SEEP|v|To flow or leak slowly through tiny openings.
+SEER|n|A person said to foresee future events.
+SELF|n|One's own individual identity and character.
+SEMI|n|Short for semifinal, semitrailer, or half-detached house.
+SENATE|n|An upper legislative assembly in many governments.
+SEND|v|To cause to go or be delivered to a destination.
+SENT|v|Past tense of send; dispatched or mailed.
+SENTENCE|n|A complete grammatical thought, or a court penalty.
+SEQUIN|n|A tiny shiny disc sewn onto clothing for sparkle.
+SERMON|n|A religious or moral talk delivered to an audience.
+SERPENT|n|A large snake, especially in myth or literature.
+SET|v|To place in position; also a group of related items.
+SEW|v|To join or mend fabric using a needle and thread.
+SHADOW|n|A dark shape cast when an object blocks light.
+SHARE|v|To divide and distribute, or use jointly with others.
+SHAVE|v|To cut hair close to the skin with a razor.
+SHE|pron|Referring to a previously mentioned female person.
+SHEAR|v|To clip wool or trim cleanly with large blades.
+SHED|n|A small garden storage building; also to cast off.
+SHEET|n|A large rectangular piece of cloth, paper, or glass.
+SHELTER|n|A place offering protection from weather or danger.
+SHIELD|n|A broad protective barrier held against blows.
+SHIN|n|The front part of the leg between knee and ankle.
+SHINE|v|To emit or reflect bright light; to excel.
+SHIP|n|A large oceangoing vessel; also to send goods.
+SHIRE|n|A traditional British county or rural district.
+SHIRT|n|A sleeved garment worn on the upper body.
+SHOE|n|A protective outer covering worn on the foot.
+SHOO|int|Said to chase away birds or small animals.
+SHOP|n|A store selling goods or services; to browse and buy.
+SHORE|n|The land along the edge of a sea, lake, or river.
+SHORT|adj|Small in length, height, or duration; not tall.
+SHORTEN|v|To make or become shorter in length or time.
+SHOT|n|A fired projectile, medical injection, photo, or attempt.
+SHOULD|v|Used to express obligation, advice, or likelihood.
+SHOUT|v|To call out or speak very loudly.
+SHOW|v|To display visibly, demonstrate, or a performance.
+SHROUD|n|A covering cloth, or anything that conceals from view.
+SHUNS|v|Deliberately avoids or rejects someone or something.
+SHUT|v|To close firmly or stop operating.
+SHY|adj|Nervous, reserved, or timid around other people.
+SIDE|n|A surface or edge left, right, or outer of an object.
+SIFT|v|To pass through a sieve to separate fine particles.
+SIGH|v|To let out a long audible breath from relief or weariness.
+SIGHT|n|The sense of vision, or a striking view or landmark.
+SIGN|n|An indicator, printed notice, or gesture conveying meaning.
+SIGNAL|n|A gesture, sound, or wave conveying information.
+SILENCE|n|The complete absence of sound or speech.
+SILENT|adj|Completely quiet; making no audible sound.
+SILO|n|A tall cylindrical tower used for storing grain.
+SILT|n|Fine sand and clay sediment carried by running water.
+SILVER|n|A shiny precious white metal; second-place medal.
+SIMPLE|adj|Easy to understand or do; plain and uncomplicated.
+SIN|n|An offense against moral or religious principles.
+SINCE|prep|From a past time until now, or because.
+SING|v|To produce musical tones and melodies with the voice.
+SINGLE|adj|Only one; individual or unmarried.
+SIP|v|To drink slowly in tiny mouthfuls.
+SIR|n|A polite formal title for a man.
+SIREN|n|A loud warning whistle, or a mythical sea temptress.
+SIS|n|Informal short form of sister.
+SIT|v|To rest the body supported on the hips and chair.
+SITE|n|A specific physical location or web page address.
+SKATE|n|A shoe fitted with a steel blade or wheels for gliding.
+SKETCH|n|A rough rapid drawing, or a short comedy scene.
+SKI|n|A long narrow runner worn for gliding over snow.
+SKIRT|n|A garment hanging downward from the waist.
+SKIT|n|A short humorous theatrical scene or parody.
+SLAB|n|A large thick flat slice of stone, concrete, or cake.
+SLAP|v|To strike swiftly with an open palm.
+SLAT|n|A thin narrow strip of wood, metal, or plastic.
+SLATE|n|Fine-grained gray rock; also a list of candidates.
+SLAY|v|To kill violently; also slang to perform amazingly well.
+SLED|n|A runner-mounted frame for sliding over snow.
+SLEET|n|Rain mixed with snow or tiny falling ice pellets.
+SLICE|n|A thin broad piece cut from bread, fruit, or pizza.
+SLID|v|Past tense of slide; glided smoothly.
+SLIDE|v|To glide smoothly along a surface; a playground chute.
+SLIGHT|adj|Small in degree, slender, or minor.
+SLIM|adj|Gracefully thin; small in probability or margin.
+SLIME|n|A thick, slippery, gooey liquid substance.
+SLING|n|A looped strap supporting an injured arm or hurling stones.
+SLIP|v|To lose footing and slide accidentally; a small error.
+SLIT|n|A long narrow cut, opening, or slot.
+SLIVER|n|A very thin narrow piece split or shaved off.
+SLOP|n|Spilled liquid, watery food, or messy waste.
+SLOT|n|A narrow opening for coins, cards, or a scheduled time.
+SLOTH|n|A slow-moving tree mammal; also extreme laziness.
+SLUG|n|A shell-less mollusk, heavy punch, or metal bullet.
+SLUR|v|To speak words indistinctly; also an insulting remark.
+SLY|adj|Cleverly cunning, mischievous, or secretive.
+SMART|adj|Intelligent, sharp, well-dressed; also to sting sharply.
+SMILE|n|A pleased facial expression curving the mouth upward.
+SNAIL|n|A slow soft mollusk carrying a spiral shell.
+SNAP|v|To break sharply with a crack, or take a quick photo.
+SNARE|n|A wire trap for small game, or a crisp drum type.
+SNARL|n|A fierce growl baring teeth, or a tangled knot.
+SNIP|v|To cut briskly with small quick scissor strokes.
+SNORE|v|To breathe loudly and roughly while asleep.
+SNUG|adj|Warm, cozy, and comfortably tight-fitting.
+SOAP|n|A cleansing substance used with water to wash away dirt.
+SOAR|v|To fly high effortlessly, or rise rapidly.
+SOB|v|To cry noisily with gasping breaths.
+SODA|n|A fizzy sweetened beverage or sparkling water.
+SOFT|adj|Easy to mold or press; gentle in texture or sound.
+SOIL|n|The upper earth layer in which plants grow roots.
+SOLAR|adj|Relating to or powered by energy from the Sun.
+SOLD|v|Past tense of sell; exchanged for money.
+SOLDIER|n|A person serving in an army or military force.
+SOLE|adj|Only and single; also the bottom of a foot or shoe.
+SOLID|adj|Firm and stable in shape; reliable and sturdy.
+SOLO|n|A performance or flight done alone by one person.
+SOLUTION|n|A way to solve a problem, or a dissolved liquid mixture.
+SOME|det|An unspecified amount or number of.
+SON|n|A male child in relation to his parents.
+SONG|n|A musical piece with sung lyrics or melody.
+SONIC|adj|Relating to sound waves or the speed of sound.
+SOON|adv|In or after a short time; promptly.
+SOOT|n|Fine black powdery carbon left by incomplete burning.
+SORE|adj|Painful, aching, or tender from use or injury.
+SORT|n|A category or type; also to arrange neatly in order.
+SOUL|n|The spiritual or emotional core of a person.
+SOUND|n|Vibrations heard by the ear; also healthy and reliable.
+SOUR|adj|Having a sharp acidic taste like lemon.
+SOUTH|n|The compass direction opposite north.
+SOUTHERN|adj|Located in, facing, or characteristic of the south.
+SOW|v|To scatter seeds in soil; also an adult female pig.
+SOY|n|A protein-rich bean used for tofu and savory sauce.
+SPA|n|A wellness center offering baths, steam, or massages.
+SPACE|n|The vast expanse beyond Earth, or open room between items.
+SPAM|n|Unsolicited bulk messages, or canned spiced ham.
+SPAN|n|The full extent or distance from end to end.
+SPAR|v|To box lightly in practice; also a stout ship pole.
+SPARE|adj|Extra beyond what is needed; also to refrain from harming.
+SPARK|n|A tiny glowing flash of fire or sudden burst of inspiration.
+SPAT|n|A brief petty argument; also past tense of spit.
+SPEAR|n|A long thrusting weapon with a sharp pointed tip.
+SPECIAL|adj|Distinctive, exceptional, or better than usual.
+SPECTRUM|n|A full band of colors or range of related qualities.
+SPENT|v|Past tense of spend; used up money, time, or energy.
+SPEW|v|To pour or expel out forcefully in large amounts.
+SPICE|n|An aromatic dried plant seasoning like cinnamon or pepper.
+SPIES|n|Plural of spy; secret intelligence agents.
+SPIN|v|To rotate rapidly around a central axis.
+SPIRE|n|A tall slender tapering church steeple or peak.
+SPIRIT|n|The inner vitality, mood, or nonphysical essence.
+SPIT|v|To eject saliva; also a narrow strip of land or roasting rod.
+SPLICE|v|To join ropes, wires, or film ends smoothly together.
+SPLIT|v|To divide or break into two or more parts.
+SPOIL|v|To decay, ruin, or indulge overly much.
+SPOT|n|A small mark, stain, or specific location; to notice.
+SPREE|n|A brief period of unrestrained fun or spending.
+SPRING|n|The season after winter, a coiled wire, or a natural water source.
+SPUR|n|A metal heel spike, mountain ridge, or sudden incentive.
+SQUINT|v|To narrow the eyes partly to focus against glare.
+STAB|v|To pierce sharply with a pointed object.
+STABLE|adj|Steady and unlikely to fail; also a horse barn.
+STAG|n|An adult male deer with large antlers.
+STAGE|n|A raised platform for performers, or a phase of progress.
+STAIN|n|A stubborn colored mark or discoloration.
+STAIR|n|One step in a connected flight rising between floors.
+STAKE|n|A pointed post driven into ground, or a risky share.
+STALE|adj|No longer fresh, crisp, or original.
+STANCE|n|A standing posture, or a stated position on an issue.
+STAND|v|To rise upright on one's feet, or endure patiently.
+STAPLE|n|A U-shaped paper fastener, or a basic everyday food.
+STAR|n|A giant glowing sphere of plasma shining in the night sky.
+STARE|v|To look fixedly with eyes wide open.
+STARLING|n|A dark iridescent gregarious songbird.
+STARVE|v|To suffer severely from lack of food.
+STAT|n|Short for statistic; also urgently right away.
+STATION|n|A stopping point for trains or buses, or assigned post.
+STAY|v|To remain in the same place or condition.
+STEAK|n|A thick slice of meat, especially beef, cut for grilling.
+STEAL|v|To take something secretly without permission.
+STEAM|n|Hot water vapor rising from boiling liquid.
+STEEL|n|A strong hard alloy of iron and carbon.
+STEEP|adj|Rising or falling sharply at a high angle.
+STEER|v|To guide the direction of a vehicle or boat.
+STEM|n|The main rising stalk of a plant; also to hold back.
+STEP|n|A foot movement in walking, stair tread, or action stage.
+STERN|adj|Serious and strict; also the rear end of a ship.
+STEW|n|A slow-simmered hearty dish of meat and vegetables.
+STIFLE|v|To suppress, hold back, or make hard to breathe.
+STING|n|A sharp prick from an insect, or brief smarting pain.
+STINT|n|A fixed period spent doing a particular job or activity.
+STIR|v|To mix a liquid or mixture by moving a spoon round.
+STOIC|adj|Enduring pain or hardship calmly without complaint.
+STOLE|v|Past tense of steal; also a long decorative scarf.
+STONE|n|Solid natural rock material, or a hard fruit pit.
+STOOL|n|A simple backless seat, or a short stepping bench.
+STOP|v|To halt movement, cease an action, or prevent.
+STORAGE|n|The keeping of goods or data for future use.
+STORE|n|A retail shop; also to keep safely until needed.
+STORM|n|Violent weather with heavy rain, wind, or thunder.
+STORY|n|A spoken or written narrative, or one building floor.
+STRAIN|v|To exert greatly, filter liquid, or injure a muscle.
+STRAND|n|A single thread, hair, or beach shore; to leave stuck.
+STRANGE|adj|Unusual, surprising, or unfamiliar.
+STRAY|v|To wander off course; also a lost domestic animal.
+STREAM|n|A small flowing river, or live digital media broadcast.
+STRENGTH|n|The quality of being physically or mentally strong.
+STRIKE|v|To hit sharply, stop work in protest, or discover.
+STRING|n|A thin twisted cord, guitar wire, or text sequence.
+STRIP|n|A long narrow flat piece; also to remove a layer.
+STRONG|adj|Possessing great power, force, or resilience.
+STUB|n|A short remaining stump of a pencil, ticket, or toe.
+STUD|n|An upright wall framing post, or small round earring.
+STUDENT|n|A person formally enrolled in a school or college.
+STUDIO|n|An artist's workspace, or a recording and film facility.
+STUMP|n|The base left after cutting a tree; also to baffle.
+STUN|v|To shock, astonish, or briefly knock senseless.
+STUNG|v|Past tense of sting; hurt by a sharp prick.
+STUNT|n|A daring athletic feat; also to hinder growth.
+SUB|n|Informal for submarine, sandwich, or substitute.
+SUBLET|v|To rent out a leased home or room to another tenant.
+SUBTLE|adj|Delicate, understated, and hard to notice at first.
+SUE|v|To initiate legal proceedings against someone.
+SUER|n|A person who brings a lawsuit or formal plea.
+SUIT|n|A matching jacket and trousers, or a playing-card family.
+SUITE|n|A set of connected hotel rooms or matching furniture.
+SUM|n|The total amount resulting from adding numbers.
+SUN|n|The central star giving Earth light and warmth.
+SUNG|v|Past participle of sing; performed in song.
+SUNLIGHT|n|Natural bright light coming directly from the Sun.
+SUNSHINE|n|Direct warm rays of sunlight; cheerful brightness.
+SUP|v|To eat dinner or drink slowly.
+SURE|adj|Completely certain, confident, or reliable.
+SURETY|n|Certainty, or a guarantee securing an obligation.
+SURF|n|Breaking foaming sea waves; to ride waves or browse web.
+SURFACE|n|The outermost top layer or boundary of an object.
+SURPRISE|n|An unexpected event causing wonder or astonishment.
+SWAN|n|A large graceful white waterbird with a long curved neck.
+SWEET|adj|Pleasantly sugary in taste, or kind and endearing.
+SWIM|v|To propel oneself through water using limbs.
+SWIMMING|n|The sport or activity of moving through water.
+SWING|v|To sway smoothly back and forth on a hanging seat.
+TAB|n|A small projecting flap, browser page, or bill owed.
+TABLE|n|A flat-topped piece of furniture, or an organized data grid.
+TACK|n|A short broad-headed nail, or sailing course change.
+TACO|n|A folded tortilla filled with meat, salsa, or veggies.
+TAD|n|A tiny amount or small degree.
+TAG|n|An identifying label, or a playground chasing game.
+TAGLINE|n|A catchy slogan summarizing a film or brand.
+TAIL|n|The flexible rear appendage of many animals.
+TAKE|v|To grasp, carry away, accept, or require time.
+TAKEN|v|Past participle of take; captured or occupied.
+TALA|n|A rhythmic cycle pattern in classical Indian music.
+TALC|n|A very soft silicate mineral used in soothing powder.
+TALE|n|A story, narrative, or imaginative account.
+TALK|v|To speak words aloud in conversation.
+TALL|adj|Of greater than average height; high.
+TAM|n|A flat round Scottish wool cap.
+TAME|adj|Gentle and unafraid of humans; domesticated.
+TAMP|v|To pack down firmly with light repeated taps.
+TAN|adj|A warm light brown color darkened by sunlight.
+TANG|n|A sharp zesty flavor or distinctive strong taste.
+TANGLE|n|A twisted knotted mass of hair, yarn, or cords.
+TANK|n|A large liquid container, or armored tracked vehicle.
+TAP|v|To knock lightly; also a faucet controlling water flow.
+TAPE|n|A narrow sticky strip, or magnetic recording ribbon.
+TAR|n|A thick dark sticky substance distilled from wood or coal.
+TARDY|adj|Delaying or arriving later than scheduled.
+TARE|n|The empty weight of a container subtracted on a scale.
+TARGET|n|An intended object, mark, or goal aimed at.
+TARNS|n|Small steep-banked mountain lakes or pools.
+TARP|n|Short for tarpaulin, a heavy waterproof canvas sheet.
+TART|adj|Pleasantly sharp or sour in taste; a small open pie.
+TASK|n|A specific piece of work assigned to be completed.
+TEA|n|An aromatic drink brewed by steeping dried leaves.
+TEACH|v|To impart knowledge, explain concepts, or train skills.
+TEAK|n|A durable golden-brown tropical hardwood for furniture.
+TEAL|n|A rich blue-green color, or a small freshwater duck.
+TEAM|n|A group working or playing together toward one goal.
+TEAR|n|A drop of liquid from the eye; also to rip apart.
+TEARFUL|adj|Crying or brimming with emotional tears.
+TEASE|v|To playfully poke fun at, or gently comb hair.
+TECH|n|Short for technology or a skilled technician.
+TED|v|To spread and turn cut grass to help it dry into hay.
+TEDIOUS|adj|Too long, slow, or dull; tiresomely repetitive.
+TEE|n|A small peg holding a golf ball, or a T-shirt.
+TEEM|v|To be overflowing or swarming with life.
+TEEN|n|Short for teenager, aged thirteen through nineteen.
+TEETH|n|Plural of tooth; hard biting structures in the mouth.
+TEMP|n|Informal short form of temperature or temporary worker.
+TEMPLE|n|A sacred building for worship; side of the forehead.
+TEMPO|n|The speed or pace of music or activity.
+TEN|n|The number equal to nine plus one.
+TEND|v|To care for regularly, or be likely to behave a way.
+TENSE|adj|Stretched tight, anxious, or a verb's time form.
+TENT|n|A portable cloth shelter supported by poles and ropes.
+TENTH|adj|Coming at position ten in a sequence; one of ten parts.
+TERM|n|A fixed period, academic session, or specialized word.
+TERRA|n|Latin-rooted word meaning earth or land.
+TEST|n|An evaluation or trial measuring knowledge or function.
+TETHER|n|A rope or leash limiting movement; to tie securely.
+THAN|conj|Used to introduce the second element in a comparison.
+THAT|pron|Referring to a specific person, thing, or idea.
+THAW|v|To melt slowly from frozen back into liquid or soft.
+THE|det|Definite article specifying a particular noun.
+THEATER|n|A venue where live plays or films are presented.
+THEE|pron|Archaic or poetic objective form of thou (you).
+THEM|pron|Objective plural pronoun referring to people or things.
+THEN|adv|At that time, next in sequence, or therefore.
+THERE|adv|In, at, or to that place.
+THERMAL|adj|Relating to, retaining, or driven by heat.
+THESE|det|Plural demonstrative identifying nearby items.
+THICK|adj|Measuring a large distance between opposite sides.
+THICKEN|v|To make or become denser or more viscous.
+THIN|adj|Small in thickness, slender, or dilute.
+THING|n|An object, item, event, or matter.
+THINK|v|To direct the mind to reason, imagine, or remember.
+THIRD|adj|Coming at position three in a sequence.
+THIS|det|Identifying a specific nearby person or thing.
+THORN|n|A sharp stiff spike on a rose or shrub stem.
+THOSE|det|Plural demonstrative referring to distant items.
+THOU|pron|Archaic or poetic singular word for you.
+THOUSAND|n|The number equal to ten hundreds (1,000).
+THREAD|n|A thin twisted strand used for sewing; linked messages.
+THREAT|n|A stated intention to cause harm or a sign of danger.
+THREE|n|The number equal to two plus one.
+THREW|v|Past tense of throw; propelled through the air.
+THRONE|n|A ceremonial ornate chair for a monarch.
+THUD|n|A dull heavy sound made by something dropping.
+THUG|n|A violent, rough, or intimidating wrongdoer.
+THUS|adv|As a result; in this manner.
+TICK|n|A tiny tapping sound, checkmark, or parasitic arachnid.
+TIDE|n|The regular rise and fall of ocean sea levels.
+TIDY|adj|Neatly arranged, clean, and well organized.
+TIE|n|A neck strip, knot, or equal game score; to fasten.
+TIED|adj|Fastened with a knot, or level in score.
+TIER|n|One stacked row or level among several.
+TIGER|n|A large powerful orange-striped wildcat of Asia.
+TILE|n|A flat square slab of ceramic, stone, or digital icon.
+TIMBER|n|Wood prepared for building, or standing forest trees.
+TIME|n|The ongoing sequence of events measured in hours and days.
+TIMID|adj|Showing shyness or a lack of confidence or courage.
+TIN|n|A soft silvery metal, or a sealed metal food can.
+TINGLE|v|To feel a slight prickling, stinging, or thrilled feeling.
+TINSEL|n|Shiny metallic strips used as festive decoration.
+TINTS|n|Plural of tint; delicate pale shades of color.
+TIP|n|The pointed end, a helpful hint, or extra gratuity.
+TIRE|n|A rubber rim covering a wheel; also to grow weary.
+TOAD|n|A sturdy rough-skinned amphibian related to frogs.
+TOAST|n|Sliced bread browned by heat; a celebratory drink raised.
+TOE|n|Any of the five digits at the front of the foot.
+TOFU|n|Soft high-protein food made from curdled soy milk.
+TOGA|n|A loose draped outer garment worn in ancient Rome.
+TOGETHER|adv|With or close to another; jointly as one.
+TOIL|v|To work extremely hard and continuously.
+TOKEN|n|A symbolic keepsake, transit coin, or digital key.
+TOLL|n|A fee paid for a road or bridge, or slow bell chime.
+TOM|n|A male cat or male turkey.
+TOMORROW|n|The calendar day immediately after today.
+TON|n|A heavy weight unit equal to 2,000 pounds (US).
+TONE|n|A musical pitch, color shade, or speaker's attitude.
+TONGS|n|A hinged gripping tool for picking up hot items.
+TONIC|n|A refreshing medicinal drink, or sparkling quinine water.
+TONSIL|n|Small lymphoid tissue pads at the back of the throat.
+TOO|adv|To an excessive degree, or in addition.
+TOOK|v|Past tense of take; grasped or accepted.
+TOOL|n|A handheld device used to carry out a task or repair.
+TOP|n|The highest point, surface, lid, or spinning toy.
+TOPI|n|A pith helmet, or a large African antelope.
+TOPSAIL|n|A square or triangular sail set high above a main sail.
+TORE|v|Past tense of tear; ripped apart.
+TORN|adj|Ripped apart, or conflicted between two choices.
+TOSH|n|Informal British slang meaning nonsense.
+TOT|n|A very young child or toddler.
+TOUR|n|A guided visit or journey across multiple stops.
+TOW|v|To pull a vehicle or boat along using a rope or chain.
+TOWN|n|A settled community larger than a village, smaller than a city.
+TOY|n|An object designed for playful amusement or children.
+TRACE|v|To copy outlines, track down, or a tiny remaining sign.
+TRACK|n|A path, railway line, raceway, or recorded song.
+TRADE|n|Buying and selling goods, or a skilled craft occupation.
+TRAIL|n|A beaten path through woods or mountains; to lag behind.
+TRAIN|n|Linked rail cars on tracks; also to practice and coach.
+TRAIT|n|A distinguishing quality or genetic characteristic.
+TRAITOR|n|A person who betrays trust, friends, or country.
+TRAM|n|A streetcar running along urban rail tracks.
+TRAMP|v|To walk heavily and loudly; a long hike.
+TRANCE|n|A dreamlike half-conscious or deeply absorbed state.
+TRAP|n|A device for catching animals, or a clever trick.
+TRASH|n|Discarded waste, rubbish, or junk.
+TRAVEL|v|To journey from one place to another.
+TRAY|n|A flat shallow raised-edge carrier for food or items.
+TREAD|v|To walk upon; also the grooved pattern of a tire.
+TREASURE|n|A valuable hoard of gold, gems, or deeply cherished item.
+TREAT|n|A special delight or sweet; also to care for or pay.
+TREE|n|A tall woody perennial plant with trunk and branches.
+TREK|n|A long challenging journey, often on foot.
+TRENCH|n|A long deep narrow ditch dug in the ground.
+TRIAGE|n|Sorting patients or tasks by urgent priority.
+TRIAL|n|A formal court hearing, or a test run of something new.
+TRIANGLE|n|A three-sided geometric polygon.
+TRIBE|n|A close social group linked by ancestry or shared culture.
+TRIES|v|Makes an attempt or effort; also tests.
+TRIM|v|To cut away neatly to make even; also neat and tidy.
+TRIO|n|A set or musical group of three.
+TRIP|n|A journey or excursion; also to stumble over.
+TROT|v|To move at a brisk steady pace faster than walking.
+TROUBLE|n|Difficulty, worry, inconvenience, or misfortune.
+TROY|n|A precious-metal weight system, or famed ancient city.
+TRUCE|n|A temporary agreed pause in fighting or argument.
+TRUDGE|v|To walk slowly and heavily with effort.
+TRUE|adj|In accordance with fact, reality, or loyalty.
+TRUMP|n|A winning suit in card games; to outdo decisively.
+TRY|v|To make an effort or attempt; to sample or test.
+TUB|n|A large open round container or bathtub.
+TUBA|n|The largest lowest-pitched brass wind instrument.
+TUBE|n|A long hollow cylinder for pipes, paint, or subways.
+TUG|v|To pull hard and sharply with a jerk.
+TUMOR|n|An abnormal swelling or growth of body tissue.
+TUNA|n|A large fast saltwater fish widely eaten as food.
+TUNE|n|A catchy melody; also to adjust pitch or an engine.
+TURBO|adj|Boosted by a turbine compressor for extra power.
+TURF|n|Grass and surface soil, or a defended territory.
+TURN|v|To rotate, change direction, or take a move in order.
+TWANG|n|A sharp resonant plucked sound or nasal accent.
+TWIG|n|A small thin woody branch growing from a limb.
+TWIN|n|Either of two children born at the same birth.
+TWINE|n|Strong cord made of twisted natural fibers.
+TWINGE|n|A sudden sharp brief pain or pang of emotion.
+TWO|n|The number equal to one plus one.
+ULTRA|adj|Going beyond usual limits; extreme or intense.
+UMBRA|n|The darkest central core of a shadow or eclipse.
+UMBRELLA|n|A folding canopy held overhead for rain or sun shade.
+UNDO|v|To reverse, unfasten, or cancel the previous action.
+UNFIT|adj|Not suitable, unqualified, or out of physical shape.
+UNHORSE|v|To throw a rider off from horseback.
+UNION|n|The act of joining together, or an organized labor group.
+UNIT|n|A single item, standard measurement, or cohesive team.
+UNITE|v|To join together as one for a common purpose.
+UNTIL|prep|Up to the specific point in time or event.
+UNTO|prep|Archaic or formal word meaning to or toward.
+UPSET|adj|Worried, disappointed, or knocked over; surprising win.
+URGE|v|To strongly encourage or persuade; a sudden impulse.
+URNS|n|Plural of urn; decorative vases or tall spouted vessels.
+USE|v|To employ for a purpose or consume a resource.
+USED|adj|Not new; previously owned or accustomed to.
+USER|n|A person who operates a device, app, or service.
+USHER|n|Someone who guides people to their seats; to lead in.
+USING|v|Present participle of use; employing actively.
+VAC|n|Informal short form of vacuum cleaner.
+VACATION|n|An extended break from work spent resting or traveling.
+VAIN|adj|Excessively proud of appearance; producing no result.
+VALES|n|Plural of vale; broad scenic valleys.
+VALISE|n|A small portable traveling suitcase or bag.
+VAN|n|A boxy vehicle for transporting goods or passengers.
+VASE|n|A decorative container used to hold cut flowers.
+VAST|adj|Immense in area, quantity, or extent.
+VEAL|n|Tender meat from a young calf.
+VEER|v|To change direction suddenly or swerve.
+VEIL|n|A sheer face covering, or something hiding truth.
+VERB|n|A word expressing an action, occurrence, or state.
+VERT|n|Green heraldic color, or vertical riding ramp style.
+VERTICAL|adj|Standing straight up and down at right angles to level.
+VEST|n|A sleeveless close-fitting jacket or waistcoat.
+VET|n|Short for veterinarian, an animal doctor; to examine.
+VIAL|n|A tiny glass container holding medicine or perfume.
+VICE|n|Immoral habit; also a gripping clamp or deputy rank.
+VICTOR|n|The winner of a contest, race, or battle.
+VICTORY|n|Success in winning a game, struggle, or challenge.
+VIDEO|n|Recorded moving visual images with or without audio.
+VILLA|n|A spacious country house or luxury vacation home.
+VILLAGE|n|A small community smaller than a town in rural areas.
+VIRAL|adj|Spreading rapidly like a virus, or widely online.
+VISA|n|An official passport stamp allowing travel entry.
+VISE|n|A mechanical screw clamp holding workpieces firmly.
+VISOR|n|A projecting brim or shield protecting eyes from glare.
+VISTA|n|A broad pleasing distant view, often framed by trees.
+VITAL|adj|Absolutely necessary to life, success, or function.
+VOICE|n|The sound produced by vocal cords; expressed opinion.
+VOID|n|A completely empty space; legally invalid.
+WAD|n|A compressed soft mass or rolled bundle of bills.
+WADE|v|To walk through shallow water or mud with effort.
+WAG|v|To swing rapidly from side to side like a dog's tail.
+WAGE|n|Regular pay earned for labor; also to carry on a war.
+WAIT|v|To stay in place expecting something to happen.
+WAND|n|A slender magic rod or handheld scanning stick.
+WANE|v|To decrease gradually in size, brightness, or power.
+WANT|v|To desire, wish for, or lack something needed.
+WAR|n|An organized armed conflict between nations or groups.
+WARD|n|A hospital division, city district, or protected minor.
+WARDEN|n|An official supervising a prison, park, or reserve.
+WARE|n|Manufactured articles of a type, like silverware.
+WARN|v|To alert someone in advance of potential danger.
+WART|n|A small harmless rough growth on the skin.
+WAS|v|Past tense singular of be.
+WASH|v|To clean thoroughly with water and usually soap.
+WATER|n|The clear odorless liquid essential to all life.
+WEAR|v|To have clothing on the body; to erode slowly.
+WEATHER|n|Atmospheric conditions like sun, rain, wind, or snow.
+WED|v|To marry or unite closely.
+WEER|adj|Dialect or poetic comparative meaning smaller.
+WEES|v|Tiny amounts, or informal to urinate.
+WEND|v|To go slowly or indirectly along a route.
+WENT|v|Past tense of go; traveled or departed.
+ERE|prep|Poetic word meaning before in time.
+WERE|v|Past plural and second-person form of be.
+WEST|n|The compass direction where the sun sets.
+WESTERN|adj|Located in, facing, or characteristic of the west.
+WET|adj|Covered or soaked with water or another liquid.
+WHAT|pron|Asking for information specifying something.
+WHEAT|n|A widely grown cereal grain ground into flour.
+WHERE|adv|In or to what place or position.
+WHET|v|To sharpen a blade, or stimulate appetite or interest.
+WHIP|n|A flexible lash; also to whisk cream rapidly.
+WHIRS|v|Makes a soft continuous buzzing or fluttering sound.
+WHISPER|v|To speak very softly using breath instead of voice.
+WHO|pron|Asking which person or people.
+WHOA|int|A command to stop, or expression of surprise.
+WIFE|n|A married woman in relation to her spouse.
+WIG|n|A covering of real or synthetic hair worn on the head.
+WIN|v|To finish first, succeed, or earn a prize.
+WINCH|n|A cranked hauling device winding rope or cable.
+WIND|n|Moving air in the atmosphere; also to twist or coil.
+WINE|n|An alcoholic beverage fermented from grapes.
+WING|n|A feathered or mechanical limb enabling flight.
+WINK|v|To close and open one eye briefly as a signal.
+WINO|n|Informal slang for a heavy wine drinker.
+WINTER|n|The coldest season of the year between autumn and spring.
+WIPE|v|To clean or dry a surface by rubbing softly.
+WIRE|n|A thin flexible metal strand carrying current or loads.
+WISE|adj|Showing sound judgment, insight, and experience.
+WISH|n|A strong desire or hope for something to happen.
+WISP|n|A small thin delicate tuft or curling puff.
+WIT|n|Quick clever humor, or keen mental sharpness.
+WOE|n|Great sorrow, grief, or serious distress.
+WOK|n|A large bowl-shaped pan used for stir-frying.
+WOKE|v|Past tense of wake; stopped sleeping.
+WOLF|n|A large wild canine predator living and hunting in packs.
+WON|v|Past tense of win; achieved victory.
+WONDER|n|A feeling of amazement; also to think curiously.
+WOOD|n|The hard fibrous material inside trees used as timber.
+WOODLAND|n|Land largely covered with trees and forest growth.
+WOOL|n|The soft thick curly fleece of sheep.
+WORD|n|A single distinct meaningful unit of language.
+WORE|v|Past tense of wear; had on one's body.
+WORK|n|Activity involving mental or physical effort; a job.
+WORKSHOP|n|A room for crafting repairs, or an interactive class.
+WORM|n|A slender soft-bodied legless invertebrate.
+WORN|adj|Damaged or faded from long use; exhausted.
+WRATH|n|Extreme, intense, or fierce anger.
+WREATH|n|A circular ring of woven flowers or evergreen leaves.
+WREATHE|v|To encircle or wrap closely around something.
+WREN|n|A tiny plump brown songbird with an upturned tail.
+WREST|v|To pull away forcibly with twisting effort.
+WRING|v|To squeeze and twist tightly to force out liquid.
+WRIT|n|A formal written court order commanding an action.
+WRITE|v|To form letters or words on paper or screen.
+WRONG|adj|Not correct, mistaken, or morally unjust.
+YAK|n|A shaggy long-haired Tibetan ox; to chatter endlessly.
+YAM|n|A starchy sweet edible tuberous root vegetable.
+YAP|v|To give sharp shrill barks, or chatter annoyingly.
+YARD|n|Three feet, or grassy ground surrounding a house.
+YARN|n|Spun fiber thread for knitting; also an entertaining tale.
+YEAR|n|A period of 365 days (366 in a leap year).
+YELP|n|A short sharp cry of pain, alarm, or excitement.
+YEN|n|Japanese currency unit, or a strong longing.
+YEP|int|Informal word meaning yes.
+YES|int|Used to give an affirmative response or agree.
+YET|adv|Up to now; nevertheless or still.
+YETI|n|A legendary shaggy ape-like creature of the Himalayas.
+YOKE|n|A wooden crossbar coupling draft oxen; burden or tie.
+YOU|pron|Referring to the person or people being addressed.
+YOUR|pron|Belonging to or associated with the listener.
+YURT|n|A round portable felt-covered tent of Central Asia.
+ZOO|n|A park where live animals are kept for public viewing and care.

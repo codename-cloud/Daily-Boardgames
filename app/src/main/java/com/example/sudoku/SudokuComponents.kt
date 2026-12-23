@@ -61,7 +61,10 @@ import com.example.common.ResolvedBoardThemeColors
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberGameBoardThemeColors
+import com.example.ui.theme.ColorblindAlertDark
+import com.example.ui.theme.ColorblindAlertLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
 
 @Composable
@@ -74,6 +77,12 @@ internal fun SudokuBoardView(
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     onCellClick: (Int, Int) -> Unit
 ) {
+    val colorblindMode = LocalColorblindMode.current
+    val errorColor = if (colorblindMode) {
+        if (isDark) ColorblindAlertDark else ColorblindAlertLight
+    } else {
+        Color(0xFFEF4444)
+    }
     val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
         rememberGameBoardThemeColors(boardTheme, isOledMode)
     } else {
@@ -159,7 +168,7 @@ internal fun SudokuBoardView(
                                 } else {
                                     if (isDark) Color(0xFF1D4ED8).copy(alpha = 0.45f) else Color(0xFF93C5FD)
                                 }
-                                cell.isError -> Color(0xFFEF4444).copy(alpha = 0.28f)
+                                cell.isError -> errorColor.copy(alpha = if (colorblindMode) 0.30f else 0.28f)
                                 isSameDigit -> if (themeColors != null) {
                                     themeColors.solidAccent.copy(alpha = if (isDark) 0.24f else 0.16f)
                                 } else {
@@ -174,7 +183,7 @@ internal fun SudokuBoardView(
                             }
 
                             val textColor = when {
-                                cell.isError -> Color(0xFFEF4444)
+                                cell.isError -> errorColor
                                 cell.isGiven -> if (isDark) Color.White else Color(0xFF0F172A)
                                 else -> themeColors?.inkAccent
                                     ?: if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
@@ -215,6 +224,25 @@ internal fun SudokuBoardView(
                                     .testTag("sudoku_cell_${r}_${c}"),
                                 contentAlignment = Alignment.Center
                             ) {
+                                if (colorblindMode && cell.isError) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(1.5.dp)
+                                            .size((cellSide * 0.25f).coerceIn(7.dp, 11.dp))
+                                            .clip(CircleShape)
+                                            .background(errorColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "!",
+                                            color = Color.White,
+                                            fontSize = (cellSide.value * 0.18f).coerceIn(5.5f, 8.sp.value).sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            lineHeight = (cellSide.value * 0.18f).coerceIn(5.5f, 8.sp.value).sp
+                                        )
+                                    }
+                                }
                                 if (cell.value != 0) {
                                     Text(
                                         text = cell.value.toString(),

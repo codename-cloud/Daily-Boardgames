@@ -139,7 +139,7 @@ fun NonogramBoardView(
         else -> Color(0xFFE8EEF5)
     }
     val clueActiveText = if (isDark || effectiveOled) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-    val clueSatisfiedText = if (isDark || effectiveOled) Color(0xFF475569) else Color(0xFF94A3B8)
+    val clueSatisfiedText = if (isDark || effectiveOled) Color(0xFF7D90A8) else Color(0xFF94A3B8)
 
     val cellBaseBg = when {
         themeColors != null -> themeColors.surfaceBackground

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
+import com.example.cards.CourtCardStyle
 import com.example.home.GameDestination
 import com.example.ui.theme.LocalIsDarkTheme
 
@@ -97,6 +98,12 @@ fun SettingsDialog(
     onSelectCardBackTheme: ((CardBackTheme) -> Unit)? = null,
     tableFelt: CardTableFelt = CardTableFelt.DEFAULT,
     onSelectTableFelt: ((CardTableFelt) -> Unit)? = null,
+    fourColorDeck: Boolean = false,
+    onToggleFourColorDeck: ((Boolean) -> Unit)? = null,
+    courtCardStyle: CourtCardStyle = CourtCardStyle.CLASSIC,
+    onSelectCourtCardStyle: ((CourtCardStyle) -> Unit)? = null,
+    colorblindMode: Boolean = false,
+    onToggleColorblindMode: ((Boolean) -> Unit)? = null,
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     onSelectBoardTheme: ((GameBoardTheme) -> Unit)? = null,
     useCategorizedAppLanding: Boolean = false,
@@ -280,6 +287,19 @@ fun SettingsDialog(
                                 hasPrevious = true
                             }
 
+                            if (onToggleColorblindMode != null) {
+                                if (hasPrevious) {
+                                    SettingsOptionDivider()
+                                }
+                                ColorblindModeSettingRow(
+                                    enabled = colorblindMode,
+                                    onToggle = onToggleColorblindMode,
+                                    titleColor = titleColor,
+                                    subTextColor = subTextColor
+                                )
+                                hasPrevious = true
+                            }
+
                             if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
                                 if (hasPrevious) {
                                     SettingsOptionDivider()
@@ -437,6 +457,9 @@ fun SettingsDialog(
                         (isTimerEnabled != null && onToggleTimer != null)
                     val hasAppearanceSection = onSelectCardBackTheme != null ||
                         onSelectTableFelt != null ||
+                        onToggleFourColorDeck != null ||
+                        onSelectCourtCardStyle != null ||
+                        onToggleColorblindMode != null ||
                         onSelectBoardTheme != null ||
                         showThemeSection ||
                         (showCompactHomeCardsOption && onToggleCompactHomeCards != null) ||
@@ -566,6 +589,47 @@ fun SettingsDialog(
                             selectedFelt = tableFelt,
                             onSelectFelt = onSelectTableFelt,
                             effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
+                    }
+
+                    if (onToggleFourColorDeck != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        FourColorDeckSettingRow(
+                            enabled = fourColorDeck,
+                            onToggle = onToggleFourColorDeck,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
+                    }
+
+                    if (onSelectCourtCardStyle != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        CourtCardStyleSelectorSection(
+                            selectedStyle = courtCardStyle,
+                            fourColorDeck = fourColorDeck,
+                            onSelectStyle = onSelectCourtCardStyle,
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
+                    }
+
+                    if (onToggleColorblindMode != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        ColorblindModeSettingRow(
+                            enabled = colorblindMode,
+                            onToggle = onToggleColorblindMode,
                             titleColor = titleColor,
                             subTextColor = subTextColor
                         )

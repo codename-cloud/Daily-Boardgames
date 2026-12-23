@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.Handedness
 import com.example.common.ResolvedBoardThemeColors
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
 
@@ -212,16 +215,20 @@ private fun WordGuessTileView(
         else -> Color(0xFFF8FAFC)
     }
 
+    val colorblindMode = LocalColorblindMode.current
+    val correctColor = resolveCorrectTileColor(colorblindMode)
+    val presentColor = resolvePresentTileColor(colorblindMode)
+
     val bg = when (effectiveEval) {
-        LetterEvaluation.CORRECT -> CorrectTileColor
-        LetterEvaluation.PRESENT -> PresentTileColor
+        LetterEvaluation.CORRECT -> correctColor
+        LetterEvaluation.PRESENT -> presentColor
         LetterEvaluation.ABSENT -> absentBg
         LetterEvaluation.TYPED, LetterEvaluation.EMPTY -> emptyBg
     }
 
     val borderColor = when (effectiveEval) {
-        LetterEvaluation.CORRECT -> CorrectTileColor
-        LetterEvaluation.PRESENT -> PresentTileColor
+        LetterEvaluation.CORRECT -> correctColor
+        LetterEvaluation.PRESENT -> presentColor
         LetterEvaluation.ABSENT -> when {
             boardThemeColors != null && effectiveOled -> boardThemeColors.borderColor
             effectiveOled -> Color(0xFF334155)
@@ -272,6 +279,29 @@ private fun WordGuessTileView(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = fontSize,
                 textAlign = TextAlign.Center
+            )
+        }
+        if (colorblindMode && effectiveEval == LetterEvaluation.CORRECT) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Correct position",
+                tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(3.dp)
+                    .size((tileSize * 0.22f).coerceIn(8.dp, 13.dp))
+            )
+        } else if (colorblindMode && effectiveEval == LetterEvaluation.PRESENT) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(3.5.dp)
+                    .size((tileSize * 0.17f).coerceIn(6.dp, 10.dp))
+                    .border(
+                        width = 1.6.dp,
+                        color = Color.White.copy(alpha = 0.92f),
+                        shape = CircleShape
+                    )
             )
         }
     }
@@ -440,29 +470,30 @@ private fun LetterKey(
     val effectiveOled = isDark && isOledMode
     val defaultBg = when {
         boardThemeColors != null -> boardThemeColors.coveredCellBackground
-        effectiveOled -> Color(0xFF272B36)
-        isDark -> Color(0xFF475569)
+        effectiveOled -> Color(0xFF3A4252)
+        isDark -> Color(0xFF4F5E73)
         else -> Color(0xFFCBD5E1)
     }
     val absentBg = when {
         boardThemeColors != null && (isDark || effectiveOled) -> boardThemeColors.surfaceBackground
         boardThemeColors != null -> boardThemeColors.majorBorderColor
-        effectiveOled -> Color(0xFF13161C)
+        effectiveOled -> Color(0xFF141820)
         isDark -> Color(0xFF1E293B)
         else -> Color(0xFF64748B)
     }
 
+    val colorblindMode = LocalColorblindMode.current
     val bg = when (evaluation) {
-        LetterEvaluation.CORRECT -> CorrectTileColor
-        LetterEvaluation.PRESENT -> PresentTileColor
+        LetterEvaluation.CORRECT -> resolveCorrectTileColor(colorblindMode)
+        LetterEvaluation.PRESENT -> resolvePresentTileColor(colorblindMode)
         LetterEvaluation.ABSENT -> absentBg
         else -> defaultBg
     }
 
     val textColor = when (evaluation) {
         LetterEvaluation.CORRECT,
-        LetterEvaluation.PRESENT,
-        LetterEvaluation.ABSENT -> Color.White
+        LetterEvaluation.PRESENT -> Color.White
+        LetterEvaluation.ABSENT -> if (isDark) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.85f)
         else -> if (isDark) Color.White else Color(0xFF0F172A)
     }
 
@@ -486,6 +517,29 @@ private fun LetterKey(
             fontWeight = FontWeight.Bold,
             fontSize = if (height < 48.dp) 15.sp else 18.sp
         )
+        if (colorblindMode && evaluation == LetterEvaluation.CORRECT) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(9.dp)
+            )
+        } else if (colorblindMode && evaluation == LetterEvaluation.PRESENT) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(3.dp)
+                    .size(6.5.dp)
+                    .border(
+                        width = 1.4.dp,
+                        color = Color.White.copy(alpha = 0.92f),
+                        shape = CircleShape
+                    )
+            )
+        }
     }
 }
 
@@ -503,11 +557,12 @@ private fun ActionKey(
     content: @Composable () -> Unit
 ) {
     val effectiveOled = isDark && isOledMode
+    val colorblindMode = LocalColorblindMode.current
     val bg = when {
-        isAccent -> boardThemeColors?.solidAccent ?: Color(0xFFE11D48)
+        isAccent -> boardThemeColors?.solidAccent ?: resolveCorrectTileColor(colorblindMode)
         boardThemeColors != null -> boardThemeColors.coveredCellBackground
-        effectiveOled -> Color(0xFF272B36)
-        isDark -> Color(0xFF475569)
+        effectiveOled -> Color(0xFF3A4252)
+        isDark -> Color(0xFF4F5E73)
         else -> Color(0xFFCBD5E1)
     }
 

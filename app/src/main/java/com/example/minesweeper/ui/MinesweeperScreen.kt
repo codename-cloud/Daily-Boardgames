@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -166,6 +167,20 @@ fun MinesweeperScreen(
                     .background(colors.hudBackground)
                     .gameHudInsetsPadding()
             ) {
+                val difficultyOptions = listOf(
+                    Difficulty.BEGINNER,
+                    Difficulty.INTERMEDIATE,
+                    Difficulty.EXPERT_PORTRAIT
+                )
+                val onQuickSelectDifficulty: (Difficulty) -> Unit = { target ->
+                    if (target.type != uiState.difficulty.type) {
+                        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+                            pendingDifficultySwitch = target
+                        } else {
+                            viewModel.setDifficulty(target)
+                        }
+                    }
+                }
                 ArcadeGameHUD(
                     title = "Minesweeper",
                     leftCounterValue = uiState.remainingMines,
@@ -195,29 +210,30 @@ fun MinesweeperScreen(
                             isOledMode = uiState.isOledMode,
                             onToggle = { viewModel.toggleInteractionMode() }
                         )
-                        Text(
-                            text = uiState.difficulty.name,
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .padding(start = 2.dp, end = 4.dp)
-                                .testTag("minesweeper_difficulty_label")
+                        ArcadeModeQuickSwitchChip(
+                            label = uiState.difficulty.name,
+                            selected = uiState.difficulty,
+                            options = difficultyOptions,
+                            optionLabel = { it.name },
+                            isOptionSelected = { it.type == uiState.difficulty.type },
+                            onSelect = onQuickSelectDifficulty,
+                            isOledMode = uiState.isOledMode,
+                            contentDescriptionLabel = "Switch Minesweeper difficulty: ${uiState.difficulty.name}",
+                            modifier = Modifier.padding(start = 2.dp),
+                            testTag = "minesweeper_difficulty_label"
                         )
                     },
                     subRowLeftContent = { _ ->
-                        Text(
-                            text = uiState.difficulty.name,
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .padding(start = 2.dp, end = 4.dp)
-                                .testTag("minesweeper_difficulty_label")
+                        ArcadeModeQuickSwitchChip(
+                            label = uiState.difficulty.name,
+                            selected = uiState.difficulty,
+                            options = difficultyOptions,
+                            optionLabel = { it.name },
+                            isOptionSelected = { it.type == uiState.difficulty.type },
+                            onSelect = onQuickSelectDifficulty,
+                            isOledMode = uiState.isOledMode,
+                            contentDescriptionLabel = "Switch Minesweeper difficulty: ${uiState.difficulty.name}",
+                            testTag = "minesweeper_difficulty_label"
                         )
                     },
                     subRowRightContent = { _ ->

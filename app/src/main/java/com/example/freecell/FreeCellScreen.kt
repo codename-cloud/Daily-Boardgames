@@ -81,6 +81,7 @@ import com.example.cards.computeTableauCascadeOffsets
 import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
+import com.example.common.ArcadeModeToggleChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
@@ -186,7 +187,20 @@ fun FreeCellScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ArcadeModeToggleChip(
+                            checked = uiState.isAutoFoundationEnabled,
+                            checkedLabel = "Auto-Move",
+                            uncheckedLabel = "Manual",
+                            onToggle = {
+                                viewModel.setAutoFoundationEnabled(!uiState.isAutoFoundationEnabled)
+                            },
+                            isOledMode = uiState.isOledMode,
+                            testTag = "freecell_mode_label"
+                        )
                         if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
                                 label = "Auto-Finish",
@@ -212,17 +226,15 @@ fun FreeCellScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = if (uiState.isAutoFoundationEnabled) "Auto-Move" else "Manual",
-                            color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .weight(1f, fill = false)
-                                .testTag("freecell_mode_label")
+                        ArcadeModeToggleChip(
+                            checked = uiState.isAutoFoundationEnabled,
+                            checkedLabel = "Auto-Move",
+                            uncheckedLabel = "Manual",
+                            onToggle = {
+                                viewModel.setAutoFoundationEnabled(!uiState.isAutoFoundationEnabled)
+                            },
+                            isOledMode = uiState.isOledMode,
+                            testTag = "freecell_mode_label"
                         )
                         if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
                             ArcadePillButton(
@@ -381,6 +393,14 @@ fun FreeCellScreen(
             tableFelt = appSettings.freecellTableFelt,
             onSelectTableFelt = {
                 AppSettingsStore.setTableFelt(context, GameDestination.FREECELL, it)
+            },
+            fourColorDeck = appSettings.fourColorDeck,
+            onToggleFourColorDeck = {
+                AppSettingsStore.setFourColorDeck(context, it)
+            },
+            courtCardStyle = appSettings.courtCardStyle,
+            onSelectCourtCardStyle = {
+                AppSettingsStore.setCourtCardStyle(context, it)
             },
             isTimerEnabled = showTimer,
             onToggleTimer = {

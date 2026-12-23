@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -64,6 +65,9 @@ import androidx.compose.ui.unit.sp
 import com.example.common.GameBoardTheme
 import com.example.common.rememberGameBoardThemeColors
 import com.example.minesweeper.model.Cell
+import com.example.ui.theme.ColorblindAlertDark
+import com.example.ui.theme.ColorblindAlertLight
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -481,7 +485,13 @@ fun CellView(
     onLongClick: (() -> Unit)?
 ) {
     val isDark = LocalIsDarkTheme.current
+    val colorblindMode = LocalColorblindMode.current
     val effectiveOled = isDark && isOledMode
+    val alertColor = if (colorblindMode) {
+        if (isDark) ColorblindAlertDark else ColorblindAlertLight
+    } else {
+        Color(0xFFEF4444)
+    }
     val themeColors = if (boardTheme != GameBoardTheme.DEFAULT) {
         rememberGameBoardThemeColors(boardTheme, isOledMode)
     } else {
@@ -491,7 +501,7 @@ fun CellView(
     // In OLED mode, give revealed cells an ultra-deep charcoal surface (#0A0E17) so empty regions
     // remain distinct from pure-black screen margins while staying OLED-friendly.
     val baseBg = when {
-        cell.isExploded -> Color(0xFFEF4444)
+        cell.isExploded -> alertColor
         cell.isRevealed -> when {
             themeColors != null -> themeColors.surfaceBackground
             effectiveOled -> Color(0xFF0A0E17)
@@ -505,7 +515,12 @@ fun CellView(
         }
     }
     val backgroundColor = when {
-        isOverFlagged -> if (isDark) Color(0xFF3B151E) else Color(0xFFFEE2E2)
+        isOverFlagged -> when {
+            colorblindMode && isDark -> Color(0xFF422111)
+            colorblindMode -> Color(0xFFFFEDD5)
+            isDark -> Color(0xFF3B151E)
+            else -> Color(0xFFFEE2E2)
+        }
         isHighlightedNeighbor && !cell.isRevealed && !cell.isFlagged ->
             if (isDark) Color(0xFF284878) else Color(0xFF93C5FD)
         isHighlightedNeighbor && cell.isFlagged ->
@@ -524,8 +539,8 @@ fun CellView(
             .then(
                 when {
                     isOverFlagged -> Modifier.border(
-                        1.2.dp,
-                        Color(0xFFEF4444).copy(alpha = if (isDark) 0.7f else 0.65f)
+                        if (colorblindMode) 1.6.dp else 1.2.dp,
+                        alertColor.copy(alpha = if (isDark) 0.85f else 0.78f)
                     )
                     isHighlightCenter -> Modifier.border(
                         1.5.dp,
@@ -553,7 +568,8 @@ fun CellView(
                     )
                 } else {
                     MinesweeperFlagIcon(
-                        modifier = Modifier.size(side * 0.62f)
+                        modifier = Modifier.size(side * 0.62f),
+                        color = alertColor
                     )
                 }
             }
@@ -564,10 +580,16 @@ fun CellView(
                 )
             }
             cell.isRevealed && cell.adjacentMines > 0 -> {
-                val baseNumberColor = getNumberColor(cell.adjacentMines, isDark)
+                val baseNumberColor = getNumberColor(cell.adjacentMines, isDark, colorblindMode)
                 val numberColor = when {
-                    isOverFlagged -> if (isDark) Color(0xFFFB7185) else Color(0xFFDC2626)
-                    isSatisfied -> baseNumberColor.copy(alpha = 0.36f)
+                    isOverFlagged -> if (colorblindMode) alertColor else if (isDark) Color(0xFFFB7185) else Color(0xFFDC2626)
+                    isSatisfied -> baseNumberColor.copy(
+                        alpha = when {
+                            effectiveOled -> 0.54f
+                            isDark -> 0.50f
+                            else -> 0.45f
+                        }
+                    )
                     else -> baseNumberColor
                 }
                 Text(
@@ -579,10 +601,42 @@ fun CellView(
                 )
             }
         }
+        if (colorblindMode && isOverFlagged) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(1.dp)
+                    .size((side * 0.28f).coerceIn(7.dp, 11.dp))
+                    .clip(CircleShape)
+                    .background(alertColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "!",
+                    color = Color.White,
+                    fontSize = (side.value * 0.20f).coerceIn(5.5f, 8.5f).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = (side.value * 0.20f).coerceIn(5.5f, 8.5f).sp
+                )
+            }
+        }
     }
 }
 
-private fun getNumberColor(count: Int, isDark: Boolean): Color {
+private fun getNumberColor(count: Int, isDark: Boolean, colorblindMode: Boolean): Color {
+    if (colorblindMode) {
+        return when (count) {
+            1 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8) // Strong Blue
+            2 -> if (isDark) Color(0xFF38BDF8) else Color(0xFF0369A1) // Sky / Deep Cyan
+            3 -> if (isDark) Color(0xFFFB923C) else Color(0xFFC2410C) // Bright Orange / Burnt Orange
+            4 -> if (isDark) Color(0xFFC084FC) else Color(0xFF6D28D9) // Violet
+            5 -> if (isDark) Color(0xFFFACC15) else Color(0xFF854D0E) // Yellow / Dark Ochre
+            6 -> if (isDark) Color(0xFFF472B6) else Color(0xFF9D174D) // Magenta / Rose
+            7 -> if (isDark) Color(0xFFF1F5F9) else Color(0xFF0F172A) // High-contrast Slate
+            8 -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569) // Neutral Gray
+            else -> Color.Gray
+        }
+    }
     return when (count) {
         1 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB) // Blue
         2 -> if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A) // Green

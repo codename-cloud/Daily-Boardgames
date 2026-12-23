@@ -132,6 +132,7 @@ fun StartScreen(
 
     var selectedStreakEntry by remember { mutableStateOf<GameMenuEntry?>(null) }
     var showDailySweepStreakDialog by remember { mutableStateOf(false) }
+    var showDailyWinsDialog by remember { mutableStateOf(false) }
     var showAllStatsDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
@@ -448,11 +449,11 @@ fun StartScreen(
                                     .clickable(
                                         role = Role.Button,
                                         onClickLabel = if (allCompleted) {
-                                            "Daily Sweep completed! View streak"
+                                            "Daily Sweep completed! View today's wins"
                                         } else {
-                                            "$remainingToday daily games left. View Daily Sweep streak"
+                                            "$remainingToday daily games left. View today's wins"
                                         },
-                                        onClick = { showDailySweepStreakDialog = true }
+                                        onClick = { showDailyWinsDialog = true }
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -745,6 +746,19 @@ fun StartScreen(
             gameLabel = "Daily Sweep",
             isDailySweep = true,
             onDismiss = { showDailySweepStreakDialog = false }
+        )
+    }
+
+    if (showDailyWinsDialog) {
+        DailyWinsDialog(
+            trackedGames = trackedGames,
+            dailyStreaks = dailyStreaks,
+            isOledMode = settings.isOledMode,
+            onSelectGame = { dest ->
+                showDailyWinsDialog = false
+                onSelectGame(dest)
+            },
+            onDismiss = { showDailyWinsDialog = false }
         )
     }
 

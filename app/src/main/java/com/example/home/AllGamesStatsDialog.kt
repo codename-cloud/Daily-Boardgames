@@ -434,7 +434,7 @@ private fun SevenDayActivityCard(
         }
         val resetLabel = remember { formatTimeUntilMidnight() }
         Text(
-            text = "Resets in $resetLabel",
+            text = resetLabel,
             fontFamily = JetBrainsMonoFontFamily,
             fontSize = 10.sp,
             color = colors.secondaryText,

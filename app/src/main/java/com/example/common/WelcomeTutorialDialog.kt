@@ -75,7 +75,7 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
     ),
     WelcomeTutorialStep(
         title = "Chase the Daily Sweep",
-        description = "Win once a day in each tracked game to light up its streak flame. Complete every tracked game in the same day to earn a Daily Sweep!",
+        description = "Win once a day in each tracked game to light up its flame. The trophy pill tracks how many are left—tap it for today's checklist, or tap the streak pill for your Daily Sweep streak.",
         visualType = WelcomeTutorialVisualType.DAILY_SWEEP
     ),
     WelcomeTutorialStep(
@@ -298,98 +298,128 @@ private fun WelcomeTutorialIllustration(
     when (visualType) {
         WelcomeTutorialVisualType.DAILY_SWEEP -> {
             Column(
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.cardBackground)
-                        .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Daily Wins",
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = colors.primaryText
-                    )
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFF16A34A).copy(alpha = if (isDark) 0.22f else 0.14f))
-                            .border(
-                                1.dp,
-                                Color(0xFF16A34A).copy(alpha = if (isDark) 0.55f else 0.35f),
-                                RoundedCornerShape(7.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.cardBackground)
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFEA580C).copy(alpha = 0.16f))
+                                .border(1.dp, Color(0xFFEA580C).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = Color(0xFFF97316),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "7d Streak",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                color = if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                         Text(
-                            text = "4 / 4",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                            text = "Sweep streak",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.secondaryText,
+                            maxLines = 1
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.cardBackground)
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(colors.pillInactiveBg)
+                                .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "2 left",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                color = colors.primaryText,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Text(
+                            text = "Today's wins",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.secondaryText,
+                            maxLines = 1
                         )
                     }
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF16A34A).copy(alpha = if (isDark) 0.18f else 0.12f))
+                        .border(1.dp, Color(0xFF16A34A).copy(alpha = if (isDark) 0.5f else 0.35f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFEA580C).copy(alpha = 0.16f))
-                            .border(1.dp, Color(0xFFEA580C).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocalFireDepartment,
-                            contentDescription = null,
-                            tint = Color(0xFFF97316),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "7d Streak",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF16A34A).copy(alpha = 0.16f))
-                            .border(1.dp, Color(0xFF16A34A).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = null,
-                            tint = Color(0xFF22C55E),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "Daily Sweep!",
-                            fontFamily = OutfitFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = if (isDark) Color(0xFF22C55E) else Color(0xFF15803D),
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "0 left → Daily Sweep!",
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }

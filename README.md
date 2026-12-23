@@ -11,7 +11,13 @@
 
 <br />
 
-<img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="260" />
+<details>
+  <summary><strong>Screenshots</strong></summary>
+  <br />
+  <img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/images/daily-streak.png" alt="17-Day Daily Sweep Streak dialog" width="260" />
+</details>
 
 </div>
 
@@ -88,10 +94,6 @@
 ---
 
 ## Themes, Daily Streaks & Quality of Life
-
-<p align="center">
-  <img src="docs/images/daily-streak.png" alt="16-Day Daily Sweep Streak dialog" width="240" />
-</p>
 
 - **Daily Wins & Sweep Streaks** — Track daily wins per game, choose which games count toward your **Daily Sweep**, jump straight to your next unfinished game, and tuck extra games into a collapsible **Other Games** folder.
 - **Six Curated Board Themes** — Switch between **Classic Slate**, **Warm Paper**, **Sage Meadow**, **Ocean Breeze**, **Midnight Indigo**, and **Velvet Berry**, paired with **System**, **Light**, **Dark**, and true **OLED Black** modes.

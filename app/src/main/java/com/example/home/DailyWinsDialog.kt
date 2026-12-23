@@ -1,0 +1,294 @@
+package com.example.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.common.DailyStreak
+import com.example.common.formatTimeUntilMidnight
+import com.example.common.rememberArcadeThemeColors
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
+
+@Composable
+fun DailyWinsDialog(
+    trackedGames: List<GameMenuEntry>,
+    dailyStreaks: Map<GameDestination, DailyStreak>,
+    isOledMode: Boolean,
+    onSelectGame: (GameDestination) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val isDark = LocalIsDarkTheme.current
+    val totalCount = trackedGames.size
+    val completedCount = trackedGames.count { entry ->
+        (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
+    }
+    val allCompleted = totalCount > 0 && completedCount >= totalCount
+    val remainingCount = (totalCount - completedCount).coerceAtLeast(0)
+    val progress = if (totalCount > 0) completedCount.toFloat() / totalCount.toFloat() else 0f
+
+    val greenAccent = Color(0xFF16A34A)
+    val greenText = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+    val progressColor = if (allCompleted) greenAccent else MaterialTheme.colorScheme.primary
+    val iconTint = when {
+        allCompleted -> if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+        else -> Color(0xFFF59E0B)
+    }
+    val badgeBg = when {
+        allCompleted -> greenAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
+        else -> colors.pillInactiveBg
+    }
+    val badgeBorder = when {
+        allCompleted -> greenAccent.copy(alpha = if (isDark) 0.5f else 0.35f)
+        else -> colors.cardBorder
+    }
+    val resetLabel = remember { formatTimeUntilMidnight() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(iconTint.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (allCompleted) "Daily Sweep!" else "Daily Wins",
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp,
+                        color = colors.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (allCompleted) {
+                            "All tracked games won today"
+                        } else {
+                            "$remainingCount ${if (remainingCount == 1) "game" else "games"} left today"
+                        },
+                        fontSize = 12.sp,
+                        color = colors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(badgeBg)
+                        .border(1.dp, badgeBorder, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$completedCount / $totalCount",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = if (allCompleted) greenText else colors.primaryText,
+                        modifier = Modifier.testTag("daily_wins_dialog_counter")
+                    )
+                }
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("daily_wins_dialog"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    color = progressColor,
+                    trackColor = if (isDark) Color(0xFF1F2937) else Color(0xFFE2E8F0),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    trackedGames.forEach { entry ->
+                        val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                        val wonToday = streak.isWinAwardedToday
+                        val rowBg = if (wonToday) {
+                            greenAccent.copy(alpha = if (isDark) 0.12f else 0.08f)
+                        } else {
+                            colors.cardBackground
+                        }
+                        val rowBorder = if (wonToday) {
+                            greenAccent.copy(alpha = if (isDark) 0.35f else 0.25f)
+                        } else {
+                            colors.cardBorder
+                        }
+                        val statusText = when {
+                            wonToday -> "Won today"
+                            entry.isInProgress -> "In progress"
+                            else -> "Not started"
+                        }
+                        val statusColor = when {
+                            wonToday -> greenText
+                            entry.isInProgress -> entry.accentColor
+                            else -> colors.secondaryText
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(rowBg)
+                                .border(1.dp, rowBorder, RoundedCornerShape(10.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "${entry.title}: $statusText. Open game",
+                                    onClick = { onSelectGame(entry.destination) }
+                                )
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
+                                .testTag("daily_wins_item_${entry.destination.name.lowercase()}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (wonToday) {
+                                    Icons.Default.CheckCircle
+                                } else {
+                                    Icons.Default.RadioButtonUnchecked
+                                },
+                                contentDescription = if (wonToday) "Completed" else "Incomplete",
+                                tint = if (wonToday) greenAccent else entry.accentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = entry.title,
+                                    fontFamily = OutfitFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = colors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = statusText,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (wonToday || entry.isInProgress) FontWeight.Medium else FontWeight.Normal,
+                                    color = statusColor,
+                                    maxLines = 1
+                                )
+                            }
+
+                            if (!wonToday) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = colors.secondaryText,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = resetLabel,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontSize = 11.5.sp,
+                    color = colors.secondaryText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("daily_wins_reset_countdown")
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = if (allCompleted) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = greenAccent,
+                        contentColor = Color.White
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("close_daily_wins_dialog")
+            ) {
+                Text(
+                    text = if (allCompleted) "Awesome!" else "Close",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
+}

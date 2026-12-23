@@ -253,19 +253,24 @@ private fun PlayingCardContent(
         val isCourt = card.rank.value >= 11
         val isTen = card.rank == Rank.TEN
 
-        val headerHeight = cardHeight * 0.26f
-        val hPad = (cardWidth * 0.045f).coerceAtLeast(if (cardWidth < 30.dp) 1.dp else 1.5.dp)
-        val rankFontDp = if (isTen) cardWidth * 0.265f else cardWidth * 0.34f
+        val isTiny = cardWidth < 30.dp
+        val headerHeight = cardHeight * 0.265f
+        val artHPad = (cardWidth * 0.045f).coerceAtLeast(if (isTiny) 1.dp else 1.5.dp)
+        val headerStartPad = (cardWidth * 0.095f).coerceAtLeast(if (isTiny) 1.6.dp else 3.2.dp)
+        // SuitSymbolCanvas has ~7% internal side margin, so slightly tighter end padding keeps left/right visually balanced.
+        val headerEndPad = (cardWidth * 0.08f).coerceAtLeast(if (isTiny) 1.4.dp else 2.7.dp)
+        val headerTopPad = (cardHeight * 0.025f).coerceAtLeast(if (isTiny) 0.5.dp else 1.dp)
+        val rankFontDp = if (isTen) cardWidth * 0.255f else cardWidth * 0.31f
         val rankFontSize = with(density) { rankFontDp.toSp() }
-        val topSuitSize = (if (isTen) cardWidth * 0.235f else cardWidth * 0.26f)
-            .coerceAtLeast(if (cardWidth < 30.dp) 4.5.dp else 8.5.dp)
+        val topSuitSize = (if (isTen) cardWidth * 0.225f else cardWidth * 0.25f)
+            .coerceAtLeast(if (isTiny) 4.5.dp else 8.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(headerHeight)
-                    .padding(start = hPad, end = hPad, top = 0.5.dp),
+                    .padding(start = headerStartPad, end = headerEndPad, top = headerTopPad),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -286,7 +291,7 @@ private fun PlayingCardContent(
                     ),
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.wrapContentSize(unbounded = true)
+                    modifier = Modifier.wrapContentSize(align = Alignment.CenterStart, unbounded = true)
                 )
 
                 SuitSymbolCanvas(
@@ -301,8 +306,8 @@ private fun PlayingCardContent(
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(
-                        start = if (isCourt) hPad else 2.dp,
-                        end = if (isCourt) hPad else 2.dp,
+                        start = if (isCourt) artHPad else 2.dp,
+                        end = if (isCourt) artHPad else 2.dp,
                         bottom = if (isCourt && courtCardStyle == CourtCardStyle.CLASSIC) 0.dp else 3.dp
                     ),
                 contentAlignment = Alignment.Center

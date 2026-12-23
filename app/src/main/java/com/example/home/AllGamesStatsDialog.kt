@@ -71,10 +71,7 @@ fun AllGamesStatsDialog(
 
     val totalWins = games.sumOf { it.statsSummary.won }
     val totalPlayed = games.sumOf { it.statsSummary.played }
-    val wonTodayCount = games.count { (dailyStreaks[it.destination] ?: it.dailyStreak).isWinAwardedToday }
-    val trackedGames = games.filter { it.destination in trackedGameDestinations }.ifEmpty { games }
-    val wonTrackedToday = trackedGames.count { (dailyStreaks[it.destination] ?: it.dailyStreak).isWinAwardedToday }
-    val hasUntrackedGames = trackedGames.size < games.size
+    val overallWinRatePercent = if (totalPlayed > 0) (totalWins * 100) / totalPlayed else 0
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -107,37 +104,14 @@ fun AllGamesStatsDialog(
                     .testTag("all_games_stats_dialog"),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Overall summary cards
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    SummaryMetricCard(
-                        label = "Total Wins",
-                        value = totalWins.toString(),
-                        subLabel = "$totalPlayed played",
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryMetricCard(
-                        label = "Won Today",
-                        value = if (hasUntrackedGames) "$wonTrackedToday/${trackedGames.size}" else "$wonTodayCount/${games.size}",
-                        subLabel = if (hasUntrackedGames) "sweep · $wonTodayCount/${games.size} total" else "active games",
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SummaryMetricCard(
-                        label = "Daily Sweep",
-                        value = "${dailySweepStreak.currentStreak}d",
-                        subLabel = if (dailySweepStreak.freezesAvailable > 0) {
-                            "Best ${dailySweepStreak.longestStreak}d · ${dailySweepStreak.freezesAvailable} saved"
-                        } else {
-                            "Best ${dailySweepStreak.longestStreak}d"
-                        },
-                        colors = colors,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                // Compact lifetime stats hero banner
+                LifetimeStatsHeroBanner(
+                    totalWins = totalWins,
+                    totalPlayed = totalPlayed,
+                    winRatePercent = overallWinRatePercent,
+                    colors = colors,
+                    isDark = isDark
+                )
 
                 // Compact 7-day activity calendar
                 SevenDayActivityCard(
@@ -308,43 +282,88 @@ fun AllGamesStatsDialog(
 }
 
 @Composable
-private fun SummaryMetricCard(
-    label: String,
-    value: String,
-    subLabel: String,
+private fun LifetimeStatsHeroBanner(
+    totalWins: Int,
+    totalPlayed: Int,
+    winRatePercent: Int,
     colors: com.example.common.ArcadeThemeColors,
-    modifier: Modifier = Modifier
+    isDark: Boolean
 ) {
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        modifier = modifier
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
             .clip(shape)
-            .background(colors.pillInactiveBg)
+            .background(colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f))
             .border(1.dp, colors.cardBorder, shape)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("all_stats_hero_banner"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HeroStatSegment(
+            value = totalWins.toString(),
+            label = "Total Wins",
+            valueColor = colors.primaryText,
+            labelColor = colors.secondaryText,
+            emphasize = true,
+            modifier = Modifier.weight(1.1f)
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(28.dp)
+                .background(colors.cardBorder)
+        )
+        HeroStatSegment(
+            value = totalPlayed.toString(),
+            label = "Played",
+            valueColor = colors.primaryText,
+            labelColor = colors.secondaryText,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(28.dp)
+                .background(colors.cardBorder)
+        )
+        HeroStatSegment(
+            value = if (totalPlayed > 0) "$winRatePercent%" else "—",
+            label = "Win Rate",
+            valueColor = if (totalPlayed > 0) MaterialTheme.colorScheme.primary else colors.secondaryText,
+            labelColor = colors.secondaryText,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun HeroStatSegment(
+    value: String,
+    label: String,
+    valueColor: Color,
+    labelColor: Color,
+    modifier: Modifier = Modifier,
+    emphasize: Boolean = false
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Text(
             text = value,
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 16.sp,
-            color = colors.primaryText,
+            fontSize = if (emphasize) 18.sp else 16.sp,
+            color = valueColor,
             maxLines = 1
         )
-        Spacer(modifier = Modifier.height(1.dp))
         Text(
             text = label,
             fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.primaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = subLabel,
-            fontSize = 9.5.sp,
-            color = colors.secondaryText,
+            fontWeight = FontWeight.Medium,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

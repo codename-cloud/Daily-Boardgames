@@ -14,9 +14,40 @@
 <details>
   <summary><strong>Screenshots</strong></summary>
   <br />
-  <img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="260" />
-  &nbsp;&nbsp;
-  <img src="docs/images/daily-streak.png" alt="17-Day Daily Sweep Streak dialog" width="260" />
+  <p><strong>App &amp; Dialogs</strong></p>
+  <table>
+    <tr>
+      <td align="center"><img src="docs/images/home-screen.png" alt="Daily Boardgames home screen" width="220" /><br /><sub>Home Screen</sub></td>
+      <td align="center"><img src="docs/images/daily-streak.png" alt="17-Day Daily Sweep Streak dialog" width="220" /><br /><sub>Sweep Streak</sub></td>
+      <td align="center"><img src="docs/images/daily-wins.png" alt="Daily Wins checklist dialog" width="220" /><br /><sub>Daily Wins</sub></td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <td align="center"><img src="docs/images/all-stats.png" alt="All Statistics overview dialog" width="220" /><br /><sub>All Statistics</sub></td>
+      <td align="center"><img src="docs/images/game-settings.png" alt="Game Settings dialog" width="220" /><br /><sub>Game Settings</sub></td>
+    </tr>
+  </table>
+  <br />
+  <p><strong>Games</strong></p>
+  <table>
+    <tr>
+      <td align="center"><img src="docs/images/solitaire.png" alt="Solitaire gameplay" width="220" /><br /><sub>Solitaire</sub></td>
+      <td align="center"><img src="docs/images/freecell.png" alt="FreeCell gameplay" width="220" /><br /><sub>FreeCell</sub></td>
+      <td align="center"><img src="docs/images/spider-solitaire.png" alt="Spider Solitaire gameplay" width="220" /><br /><sub>Spider Solitaire</sub></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/images/minesweeper.png" alt="Minesweeper gameplay" width="220" /><br /><sub>Minesweeper</sub></td>
+      <td align="center"><img src="docs/images/sudoku.png" alt="Sudoku gameplay" width="220" /><br /><sub>Sudoku</sub></td>
+      <td align="center"><img src="docs/images/nonogram.png" alt="Nonogram gameplay" width="220" /><br /><sub>Nonogram</sub></td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <td align="center"><img src="docs/images/word-guess.png" alt="Word Guess gameplay" width="220" /><br /><sub>Word Guess</sub></td>
+      <td align="center"><img src="docs/images/word-connect.png" alt="Word Connect gameplay" width="220" /><br /><sub>Word Connect</sub></td>
+    </tr>
+  </table>
 </details>
 
 </div>

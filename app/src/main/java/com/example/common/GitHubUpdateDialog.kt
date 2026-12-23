@@ -1,7 +1,5 @@
 package com.example.common
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,19 +25,15 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,7 +58,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.BuildConfig
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
 import java.io.File
@@ -80,19 +75,8 @@ fun GitHubUpdateDialog(
     val configuredRepo = settings.githubRepo
     var browserLaunchError by remember { mutableStateOf<String?>(null) }
     var installError by remember { mutableStateOf<String?>(null) }
-    var backupStatusMessage by remember { mutableStateOf<String?>(null) }
-    var backupStatusIsError by remember { mutableStateOf(false) }
     var canInstallUnknownApps by remember {
         mutableStateOf(GitHubUpdateManager.canInstallPackages(context))
-    }
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            val result = BackupRestoreManager.exportToUri(context, uri)
-            backupStatusMessage = result.message
-            backupStatusIsError = !result.success
-        }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
@@ -142,51 +126,69 @@ fun GitHubUpdateDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .testTag("github_update_dialog"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = GitHubUpdateManager.currentVersionSummary(),
-                    onValueChange = {},
-                    readOnly = true,
-                    enabled = false,
-                    label = { Text("Installed Build") },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = colors.primaryText,
-                        disabledBorderColor = colors.cardBorder,
-                        disabledLabelColor = colors.secondaryText
-                    ),
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("installed_build_field")
-                )
-
-                Button(
-                    onClick = {
-                        browserLaunchError = null
-                        GitHubUpdateManager.checkForUpdates(configuredRepo, context)
-                    },
-                    enabled = configuredRepo.isNotBlank() && updateState.status !is GitHubCheckStatus.Checking,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("check_github_updates_button"),
-                    shape = RoundedCornerShape(8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isOledMode) Color(0xFF0A0D14) else colors.screenBackground.copy(alpha = 0.7f))
+                        .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                        .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
+                    Column(
                         modifier = Modifier
-                            .padding(end = 6.dp)
-                            .size(18.dp)
-                    )
-                    Text(
-                        text = if (updateState.status is GitHubCheckStatus.Checking) {
-                            "Checking GitHub..."
-                        } else {
-                            "Check for Updates"
+                            .weight(1f)
+                            .testTag("installed_build_field")
+                    ) {
+                        Text(
+                            text = "Installed",
+                            fontSize = 10.5.sp,
+                            color = colors.secondaryText
+                        )
+                        Text(
+                            text = GitHubUpdateManager.currentVersionSummary(),
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = colors.primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            browserLaunchError = null
+                            GitHubUpdateManager.checkForUpdates(configuredRepo, context)
                         },
-                        fontWeight = FontWeight.SemiBold
-                    )
+                        enabled = configuredRepo.isNotBlank() && updateState.status !is GitHubCheckStatus.Checking,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("check_github_updates_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(16.dp)
+                        )
+                        Text(
+                            text = if (updateState.status is GitHubCheckStatus.Checking) {
+                                "Checking…"
+                            } else {
+                                "Check"
+                            },
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            maxLines = 1
+                        )
+                    }
                 }
 
                 when (val status = updateState.status) {
@@ -557,9 +559,9 @@ fun GitHubUpdateDialog(
                                         )
                                     }
 
-                                    Column(
+                                    Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
@@ -569,24 +571,26 @@ fun GitHubUpdateDialog(
                                                 }
                                             },
                                             modifier = Modifier
-                                                .fillMaxWidth()
+                                                .weight(1f)
                                                 .heightIn(min = 48.dp)
+                                                .semantics { contentDescription = "Download APK in browser" }
                                                 .testTag("open_github_update_button"),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                                                 contentDescription = null,
                                                 modifier = Modifier
-                                                    .padding(end = 6.dp)
-                                                    .size(16.dp)
+                                                    .padding(end = 5.dp)
+                                                    .size(15.dp)
                                             )
                                             Text(
-                                                text = "Download APK in Browser",
+                                                text = "Browser",
                                                 maxLines = 1,
+                                                softWrap = false,
                                                 overflow = TextOverflow.Ellipsis,
-                                                fontSize = 13.sp,
+                                                fontSize = 12.5.sp,
                                                 fontWeight = FontWeight.Medium
                                             )
                                         }
@@ -598,24 +602,26 @@ fun GitHubUpdateDialog(
                                                 }
                                             },
                                             modifier = Modifier
-                                                .fillMaxWidth()
+                                                .weight(1f)
                                                 .heightIn(min = 48.dp)
+                                                .semantics { contentDescription = "View changes on GitHub" }
                                                 .testTag("view_github_release_button"),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Description,
                                                 contentDescription = null,
                                                 modifier = Modifier
-                                                    .padding(end = 6.dp)
-                                                    .size(16.dp)
+                                                    .padding(end = 5.dp)
+                                                    .size(15.dp)
                                             )
                                             Text(
-                                                text = "View Release Notes on GitHub",
+                                                text = "Changes",
                                                 maxLines = 1,
+                                                softWrap = false,
                                                 overflow = TextOverflow.Ellipsis,
-                                                fontSize = 13.sp,
+                                                fontSize = 12.5.sp,
                                                 fontWeight = FontWeight.Medium
                                             )
                                         }
@@ -656,47 +662,6 @@ fun GitHubUpdateDialog(
                                     }
                                 }
 
-                                OutlinedButton(
-                                    onClick = {
-                                        backupStatusMessage = null
-                                        exportBackupLauncher.launch(BackupRestoreManager.suggestedFileName())
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                        .testTag("pre_update_backup_button"),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Save,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .padding(end = 6.dp)
-                                            .size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Back Up Streaks & Stats",
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-
-                                backupStatusMessage?.let { msg ->
-                                    Text(
-                                        text = msg,
-                                        fontSize = 11.5.sp,
-                                        color = if (backupStatusIsError) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            Color(0xFF22C55E)
-                                        },
-                                        modifier = Modifier.testTag("pre_update_backup_status")
-                                    )
-                                }
-
                                 TextButton(
                                     onClick = {
                                         installError = null
@@ -704,12 +669,14 @@ fun GitHubUpdateDialog(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .testTag("ignore_github_update_button")
                                 ) {
                                     Text(
                                         text = "Ignore This Update",
                                         color = colors.secondaryText,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.sp
                                     )
                                 }
                             }
@@ -751,9 +718,9 @@ fun GitHubUpdateDialog(
                 }
 
                 Text(
-                    text = "Downloads release APKs directly from GitHub into app cache and launches Android's installer. Updated APKs must use the same signing key as this install.",
+                    text = "Downloads APKs from GitHub into cache and launches Android's installer.",
                     fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 14.sp,
                     color = colors.secondaryText
                 )
             }

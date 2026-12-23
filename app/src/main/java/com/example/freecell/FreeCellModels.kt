@@ -8,11 +8,6 @@ sealed interface FreeCellSelection {
     data class Foundation(val index: Int) : FreeCellSelection
 }
 
-data class FreeCellHint(
-    val source: FreeCellSelection,
-    val description: String
-)
-
 data class FreeCellGameState(
     val dealNumber: Int = 1,
     val freeCells: List<PlayingCard?> = List(4) { null },

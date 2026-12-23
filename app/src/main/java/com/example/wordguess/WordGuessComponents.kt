@@ -285,6 +285,7 @@ internal fun WordGuessKeyboard(
     isOledMode: Boolean,
     compactHeight: Boolean,
     boardThemeColors: ResolvedBoardThemeColors? = null,
+    canSubmit: Boolean = true,
     onLetterClick: (Char) -> Unit,
     onEnterClick: () -> Unit,
     onBackspaceClick: () -> Unit,
@@ -349,12 +350,17 @@ internal fun WordGuessKeyboard(
             horizontalArrangement = Arrangement.spacedBy(keyGap)
         ) {
             val enterKey: @Composable () -> Unit = {
+                val enterTextColor = when {
+                    canSubmit -> Color.White
+                    isDark -> Color.White.copy(alpha = 0.55f)
+                    else -> Color(0xFF0F172A).copy(alpha = 0.55f)
+                }
                 ActionKey(
                     label = "ENTER",
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
-                    isAccent = true,
+                    isAccent = canSubmit,
                     boardThemeColors = boardThemeColors,
                     onClick = onEnterClick,
                     testTag = "wordguess_key_enter",
@@ -362,7 +368,7 @@ internal fun WordGuessKeyboard(
                 ) {
                     Text(
                         text = "ENTER",
-                        color = Color.White,
+                        color = enterTextColor,
                         fontFamily = OutfitFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = if (compactHeight) 11.sp else 12.5.sp,

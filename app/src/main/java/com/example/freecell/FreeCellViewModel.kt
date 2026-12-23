@@ -25,6 +25,8 @@ data class FreeCellUiState(
     val timerSeconds: Int = 0,
     val selection: FreeCellSelection? = null,
     val canUndo: Boolean = false,
+    val canAutoComplete: Boolean = false,
+    val isAutoCompleting: Boolean = false,
     val moveBlockedMessage: String? = null,
     val isAutoFoundationEnabled: Boolean = true,
     val isPaused: Boolean = false,
@@ -50,6 +52,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     private var timerJob: Job? = null
     private var noticeJob: Job? = null
     private var autoFoundationJob: Job? = null
+    private var autoCompleteJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(FreeCellUiState())
@@ -82,6 +85,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             timerJob?.cancel()
             noticeJob?.cancel()
             autoFoundationJob?.cancel()
+            autoCompleteJob?.cancel()
             undoStack.clear()
             currentGameRecorded = false
             initialDeal = saved.initialDeal
@@ -93,6 +97,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     timerSeconds = saved.timerSeconds.coerceIn(0, 999),
                     selection = null,
                     canUndo = false,
+                    canAutoComplete = FreeCellEngine.canAutoFinish(saved.game),
+                    isAutoCompleting = false,
                     moveBlockedMessage = null,
                     isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
                     isPaused = false,
@@ -127,6 +133,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     fun onScreenPaused() {
         timerJob?.cancel()
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
+        if (_uiState.value.isAutoCompleting) {
+            _uiState.update {
+                it.copy(
+                    isAutoCompleting = false,
+                    canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                )
+            }
+        }
         persistCurrentBoardState()
     }
 
@@ -159,6 +174,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -172,6 +188,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                canAutoComplete = FreeCellEngine.canAutoFinish(initialDeal),
+                isAutoCompleting = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -185,6 +203,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -196,6 +215,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
+                canAutoComplete = FreeCellEngine.canAutoFinish(initialDeal),
+                isAutoCompleting = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -216,7 +237,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         } else {
             timerJob?.cancel()
             autoFoundationJob?.cancel()
-            _uiState.update { it.copy(isPaused = true) }
+            autoCompleteJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    isPaused = true,
+                    isAutoCompleting = false,
+                    canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                )
+            }
             persistCurrentBoardState()
         }
     }
@@ -242,7 +270,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun onFreeCellClick(cellIdx: Int) {
         val state = _uiState.value
-        if (state.status == GameStatus.WON) return
+        if (state.status == GameStatus.WON || state.isAutoCompleting) return
         val sel = state.selection
         val singleTap = AppSettingsStore.settings.value.freecellSingleTapAutoMove
         if (singleTap && sel == null && state.game.freeCells.getOrNull(cellIdx) != null) {
@@ -311,7 +339,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun onFoundationClick(foundationIdx: Int) {
         val state = _uiState.value
-        if (state.status == GameStatus.WON) return
+        if (state.status == GameStatus.WON || state.isAutoCompleting) return
         val sel = state.selection
 
         if (sel != null) {
@@ -353,7 +381,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     fun onTableauCardClick(col: Int, cardIndex: Int) {
         val state = _uiState.value
-        if (state.status == GameStatus.WON) return
+        if (state.status == GameStatus.WON || state.isAutoCompleting) return
         val pile = state.game.tableau.getOrNull(col) ?: return
         val sel = state.selection
         val singleTap = AppSettingsStore.settings.value.freecellSingleTapAutoMove
@@ -434,6 +462,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         val state = _uiState.value
         if (state.isPaused || state.status == GameStatus.WON) return
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
         noticeJob?.cancel()
         val prev = undoStack.removeLastOrNull() ?: return
         if (state.isSoundEnabled) soundManager.playUndo()
@@ -443,6 +472,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 game = prev,
                 selection = null,
                 canUndo = undoStack.isNotEmpty(),
+                canAutoComplete = FreeCellEngine.canAutoFinish(prev),
+                isAutoCompleting = false,
                 moveBlockedMessage = null
             )
         }
@@ -526,6 +557,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     status = GameStatus.RUNNING,
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
+                    canAutoComplete = FreeCellEngine.canAutoFinish(next),
                     moveBlockedMessage = null
                 )
             }
@@ -536,13 +568,76 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun triggerAutoComplete() {
+        val state = _uiState.value
+        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
+        if (!FreeCellEngine.canAutoFinish(state.game)) return
+
+        autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
+        noticeJob?.cancel()
+        if (state.status == GameStatus.READY) {
+            startTimer()
+        }
+        _uiState.update {
+            it.copy(
+                status = GameStatus.RUNNING,
+                selection = null,
+                moveBlockedMessage = null,
+                isAutoCompleting = true,
+                canAutoComplete = false
+            )
+        }
+
+        autoCompleteJob = viewModelScope.launch {
+            while (isActive) {
+                val current = _uiState.value
+                if (current.isPaused || current.status == GameStatus.WON) break
+                val next = FreeCellEngine.findAutoFinishMove(current.game)
+                if (next == null) {
+                    _uiState.update {
+                        it.copy(
+                            isAutoCompleting = false,
+                            canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                        )
+                    }
+                    break
+                }
+
+                val movedFoundationSize = next.foundations.indices
+                    .firstOrNull { idx -> next.foundations[idx].size > current.game.foundations[idx].size }
+                    ?.let { idx -> next.foundations[idx].size }
+                    ?: 1
+
+                if (current.isSoundEnabled && !next.isWon) {
+                    soundManager.playAscendingChime(movedFoundationSize - 1)
+                }
+                if (current.isHapticsEnabled) {
+                    if (movedFoundationSize == 13) {
+                        hapticManager.performCompletionHaptic()
+                    } else {
+                        hapticManager.performRevealHaptic()
+                    }
+                }
+
+                if (next.isWon) {
+                    handleWin(next)
+                    break
+                } else {
+                    _uiState.update { it.copy(game = next) }
+                    delay(95L)
+                }
+            }
+        }
+    }
+
     private fun scheduleAutoFoundations() {
         autoFoundationJob?.cancel()
         autoFoundationJob = viewModelScope.launch {
             while (isActive) {
                 delay(90)
                 val current = _uiState.value
-                if (current.isPaused || current.status == GameStatus.WON || !current.isAutoFoundationEnabled) break
+                if (current.isPaused || current.status == GameStatus.WON || current.isAutoCompleting || !current.isAutoFoundationEnabled) break
                 val step = FreeCellEngine.stepSafeAutoFoundation(current.game) ?: break
                 if (step.isWon) {
                     handleWin(step)
@@ -555,7 +650,12 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                             ?: 1
                         soundManager.playAscendingChime(movedFoundationSize - 1)
                     }
-                    _uiState.update { it.copy(game = step) }
+                    _uiState.update {
+                        it.copy(
+                            game = step,
+                            canAutoComplete = FreeCellEngine.canAutoFinish(step)
+                        )
+                    }
                 }
             }
             persistCurrentBoardState()
@@ -566,6 +666,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
         currentGameRecorded = true
         statsRepository.clearInProgressGame()
         val time = _uiState.value.timerSeconds
@@ -589,6 +690,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 status = GameStatus.WON,
                 selection = null,
                 canUndo = false,
+                canAutoComplete = false,
+                isAutoCompleting = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 stats = updatedStats,
@@ -620,6 +723,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
         soundManager.release()
     }
 }

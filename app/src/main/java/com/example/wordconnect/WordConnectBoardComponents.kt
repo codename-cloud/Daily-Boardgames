@@ -50,6 +50,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -311,11 +312,24 @@ internal fun WordWheelDeck(
         )
 
         // Top-Right: Hint
+        val hintBonusFraction = if (game.unlimitedHints) {
+            null
+        } else {
+            (game.bonusProgressTowardHint.toFloat() / WordConnectEngine.BONUS_WORDS_PER_HINT.toFloat())
+                .coerceIn(0f, 1f)
+        }
+        val outOfHints = !game.unlimitedHints && game.hintsRemaining == 0
         WheelSideButton(
             icon = Icons.Default.Lightbulb,
             label = "Hint",
-            contentDescription = "Reveal Letter Hint ($hintBadgeText remaining)",
+            contentDescription = if (game.unlimitedHints) {
+                "Reveal Letter Hint (unlimited remaining)"
+            } else {
+                "Reveal Letter Hint (${game.hintsRemaining} remaining, ${game.bonusProgressTowardHint} of ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words toward next hint)"
+            },
             badgeText = hintBadgeText,
+            progressFraction = hintBonusFraction,
+            isDimmed = outOfHints,
             isDark = isDark,
             isOledMode = isOledMode,
             accentColor = accentColor,
@@ -386,6 +400,8 @@ private fun WheelSideButton(
     isOledMode: Boolean,
     accentColor: Color = WordConnectAccent,
     boardThemeColors: ResolvedBoardThemeColors? = null,
+    progressFraction: Float? = null,
+    isDimmed: Boolean = false,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
@@ -403,6 +419,11 @@ private fun WheelSideButton(
     }
     val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
     val labelColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progressFraction ?: 0f,
+        animationSpec = tween(durationMillis = 280),
+        label = "hint_bonus_progress_ring"
+    )
 
     Column(
         modifier = modifier,
@@ -413,12 +434,34 @@ private fun WheelSideButton(
             modifier = Modifier.size(54.dp),
             contentAlignment = Alignment.Center
         ) {
+            if (progressFraction != null) {
+                Canvas(modifier = Modifier.size(52.dp)) {
+                    val strokePx = 2.5.dp.toPx()
+                    drawCircle(
+                        color = borderColor.copy(alpha = 0.55f),
+                        style = Stroke(width = strokePx)
+                    )
+                    if (animatedProgress > 0.005f) {
+                        drawArc(
+                            color = accentColor,
+                            startAngle = -90f,
+                            sweepAngle = animatedProgress * 360f,
+                            useCenter = false,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
                     .background(bg)
-                    .border(1.5.dp, borderColor, CircleShape)
+                    .border(
+                        width = if (progressFraction != null) 1.dp else 1.5.dp,
+                        color = borderColor,
+                        shape = CircleShape
+                    )
                     .clickable(
                         role = Role.Button,
                         onClickLabel = contentDescription,
@@ -431,7 +474,9 @@ private fun WheelSideButton(
                     imageVector = icon,
                     contentDescription = contentDescription,
                     tint = iconTint,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier
+                        .size(22.dp)
+                        .alpha(if (isDimmed) 0.45f else 1f)
                 )
             }
 

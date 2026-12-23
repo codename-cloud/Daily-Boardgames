@@ -611,4 +611,54 @@ class BoardgamesEngineTest {
             )
         )
     }
+
+    @Test
+    fun testFreeCellAutoFinishDetectionAndCascade() {
+        fun card(suit: Suit, rank: Rank) = PlayingCard(suit, rank, isFaceUp = true)
+
+        // Ascending pair blocks auto-finish
+        val blocked = FreeCellGameState(
+            tableau = listOf(
+                listOf(card(Suit.SPADES, Rank.TWO), card(Suit.HEARTS, Rank.THREE)),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+            )
+        )
+        assertFalse(FreeCellEngine.canAutoFinish(blocked))
+
+        // Build a complete descending board for all 4 suits (ranks 1..13) with a couple cards in free cells
+        val suitOrder = listOf(Suit.SPADES, Suit.HEARTS, Suit.DIAMONDS, Suit.CLUBS)
+        val foundations = suitOrder.map { suit ->
+            Rank.entries.filter { it.value <= 10 }.map { rank -> card(suit, rank) }
+        }
+        var ready = FreeCellGameState(
+            freeCells = listOf(card(Suit.SPADES, Rank.JACK), null, null, null),
+            foundations = foundations,
+            tableau = listOf(
+                listOf(card(Suit.SPADES, Rank.KING), card(Suit.SPADES, Rank.QUEEN)),
+                listOf(card(Suit.HEARTS, Rank.KING), card(Suit.HEARTS, Rank.QUEEN), card(Suit.HEARTS, Rank.JACK)),
+                listOf(card(Suit.DIAMONDS, Rank.KING), card(Suit.DIAMONDS, Rank.QUEEN), card(Suit.DIAMONDS, Rank.JACK)),
+                listOf(card(Suit.CLUBS, Rank.KING), card(Suit.CLUBS, Rank.QUEEN), card(Suit.CLUBS, Rank.JACK)),
+                emptyList(), emptyList(), emptyList(), emptyList()
+            )
+        )
+        assertTrue(FreeCellEngine.canAutoFinish(ready))
+
+        // Step until won; verify lowest eligible rank is selected first (Jack = 11)
+        var steps = 0
+        while (!ready.isWon && steps < 20) {
+            val next = FreeCellEngine.findAutoFinishMove(ready)
+            assertNotNull("Expected auto-finish move at step $steps", next)
+            val prevCount = ready.foundationCount
+            assertEquals(prevCount + 1, next!!.foundationCount)
+            if (steps == 0) {
+                assertEquals(11, next.foundations.first { it.size == 11 }.last().rank.value)
+            }
+            ready = next
+            steps++
+        }
+        assertTrue(ready.isWon)
+        assertEquals(12, steps)
+        assertFalse(FreeCellEngine.canAutoFinish(ready))
+    }
 }
+

@@ -230,10 +230,11 @@ private fun PlayingCardContent(
         val isTen = card.rank == Rank.TEN
 
         val headerHeight = cardHeight * 0.26f
-        val hPad = (cardWidth * 0.055f).coerceAtLeast(if (cardWidth < 30.dp) 1.dp else 2.dp)
-        val rankFontDp = if (isTen) cardWidth * 0.295f else cardWidth * 0.35f
+        val hPad = (cardWidth * 0.045f).coerceAtLeast(if (cardWidth < 30.dp) 1.dp else 1.5.dp)
+        val rankFontDp = if (isTen) cardWidth * 0.265f else cardWidth * 0.34f
         val rankFontSize = with(density) { rankFontDp.toSp() }
-        val topSuitSize = (cardWidth * 0.27f).coerceAtLeast(if (cardWidth < 30.dp) 4.5.dp else 9.dp)
+        val topSuitSize = (if (isTen) cardWidth * 0.235f else cardWidth * 0.26f)
+            .coerceAtLeast(if (cardWidth < 30.dp) 4.5.dp else 8.5.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -251,8 +252,8 @@ private fun PlayingCardContent(
                         fontSize = rankFontSize,
                         lineHeight = rankFontSize,
                         fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = if (isTen) (-0.9).sp else (-0.2).sp,
+                        fontWeight = if (isTen) FontWeight.SemiBold else FontWeight.Medium,
+                        letterSpacing = if (isTen) (-1.3).sp else (-0.2).sp,
                         platformStyle = PlatformTextStyle(includeFontPadding = false),
                         lineHeightStyle = LineHeightStyle(
                             alignment = LineHeightStyle.Alignment.Center,

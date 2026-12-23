@@ -41,7 +41,7 @@
     </tr>
     <tr>
       <td align="center"><strong>FreeCell</strong><br /><img src="docs/images/tiles/freecell.svg" alt="FreeCell tile artwork" width="240" /></td>
-      <td>Open-board strategy with all cards visible, optional <strong>Auto-Move to Foundation</strong>, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt.</td>
+      <td>Open-board strategy with all cards visible, optional <strong>Auto-Move to Foundation</strong>, one-tap <strong>Auto-Finish</strong> when the board is solved, single-tap auto-move, undo, clear toast feedback explaining blocked moves, deal replay from the reset dialog, and customizable table felt.</td>
     </tr>
     <tr>
       <td align="center"><strong>Spider Solitaire</strong><br /><img src="docs/images/tiles/spider-solitaire.svg" alt="Spider Solitaire tile artwork" width="240" /></td>

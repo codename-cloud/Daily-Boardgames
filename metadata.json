@@ -1,6 +1,6 @@
 {
   "name": "Daily Boardgames",
-  "description": "Classic tabletop game collection featuring Minesweeper, Klondike Solitaire, FreeCell, and Sudoku.",
+  "description": "Classic tabletop and puzzle collection featuring Klondike Solitaire, FreeCell, Spider Solitaire, Minesweeper, Sudoku, Nonogram, Word Guess, and Word Connect with daily streaks.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

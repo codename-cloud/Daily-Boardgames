@@ -278,6 +278,7 @@ fun NonogramScreen(
                 "Zoom ${roundedZoomTenths / 10f}×"
             }
             val isZoomed = boardZoomScale > 1.02f
+            val showZoomButton = (uiState.puzzle?.size ?: 0) > 5
             val zoomIcon = if (boardZoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn
 
             val isFillSelected = uiState.activeTool == NonogramTool.FILL
@@ -377,20 +378,22 @@ fun NonogramScreen(
                             .defaultMinSize(minHeight = 48.dp)
                         renderTools(toolMod, toolMod)
 
-                        NonogramSecondaryActionButton(
-                            label = zoomLabelText,
-                            icon = zoomIcon,
-                            selected = isZoomed,
-                            accentColor = accent,
-                            isOledMode = uiState.isOledMode,
-                            boardThemeColors = boardThemeColors,
-                            onClick = { boardZoomScale = nextZoomScale },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .semantics { contentDescription = "Cycle Nonogram board zoom" }
-                                .testTag("nonogram_zoom_button")
-                        )
+                        if (showZoomButton) {
+                            NonogramSecondaryActionButton(
+                                label = zoomLabelText,
+                                icon = zoomIcon,
+                                selected = isZoomed,
+                                accentColor = accent,
+                                isOledMode = uiState.isOledMode,
+                                boardThemeColors = boardThemeColors,
+                                onClick = { boardZoomScale = nextZoomScale },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .semantics { contentDescription = "Cycle Nonogram board zoom" }
+                                    .testTag("nonogram_zoom_button")
+                            )
+                        }
                     }
                 }
 
@@ -460,20 +463,22 @@ fun NonogramScreen(
                         .defaultMinSize(minHeight = 48.dp)
                     renderTools(toolMod, toolMod)
 
-                    NonogramSecondaryActionButton(
-                        label = zoomLabelText,
-                        icon = zoomIcon,
-                        selected = isZoomed,
-                        accentColor = accent,
-                        isOledMode = uiState.isOledMode,
-                        boardThemeColors = boardThemeColors,
-                        onClick = { boardZoomScale = nextZoomScale },
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .semantics { contentDescription = "Cycle Nonogram board zoom" }
-                            .testTag("nonogram_zoom_button")
-                    )
+                    if (showZoomButton) {
+                        NonogramSecondaryActionButton(
+                            label = zoomLabelText,
+                            icon = zoomIcon,
+                            selected = isZoomed,
+                            accentColor = accent,
+                            isOledMode = uiState.isOledMode,
+                            boardThemeColors = boardThemeColors,
+                            onClick = { boardZoomScale = nextZoomScale },
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .semantics { contentDescription = "Cycle Nonogram board zoom" }
+                                .testTag("nonogram_zoom_button")
+                        )
+                    }
                 }
             }
                 }

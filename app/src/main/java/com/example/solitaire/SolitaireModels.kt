@@ -13,11 +13,6 @@ sealed interface SolitaireSelection {
     data class Foundation(val index: Int) : SolitaireSelection
 }
 
-data class SolitaireHint(
-    val source: SolitaireSelection,
-    val description: String
-)
-
 data class SolitaireGameState(
     val stock: List<PlayingCard> = emptyList(),
     val waste: List<PlayingCard> = emptyList(),

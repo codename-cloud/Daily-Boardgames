@@ -186,24 +186,77 @@ fun FreeCellScreen(
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 landscapeActionsContent = {
-                    ArcadePillButton(
-                        label = "Undo",
-                        selected = false,
-                        enabled = uiState.canUndo,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.undo() },
-                        testTag = "freecell_undo_button"
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Auto-Finish",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "freecell_autocomplete_button"
+                            )
+                        }
+                        ArcadePillButton(
+                            label = "Undo",
+                            selected = false,
+                            enabled = uiState.canUndo && !uiState.isAutoCompleting,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { viewModel.undo() },
+                            testTag = "freecell_undo_button"
+                        )
+                    }
                 },
-                subRowRightContent = { _ ->
-                    ArcadePillButton(
-                        label = "Undo",
-                        selected = false,
-                        enabled = uiState.canUndo,
-                        isOledMode = uiState.isOledMode,
-                        onClick = { viewModel.undo() },
-                        testTag = "freecell_undo_button"
-                    )
+                subRowLeftContent = { isCondensed ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (uiState.isAutoFoundationEnabled) "Auto-Move" else "Manual",
+                            color = colors.secondaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .weight(1f, fill = false)
+                                .testTag("freecell_mode_label")
+                        )
+                        if (isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Auto-Finish",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "freecell_autocomplete_button"
+                            )
+                        }
+                    }
+                },
+                subRowRightContent = { isCondensed ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!isCondensed && uiState.canAutoComplete && !uiState.isAutoCompleting) {
+                            ArcadePillButton(
+                                label = "Auto-Finish",
+                                selected = true,
+                                isOledMode = uiState.isOledMode,
+                                accentColor = Color(0xFF16A34A),
+                                onClick = { viewModel.triggerAutoComplete() },
+                                testTag = "freecell_autocomplete_button"
+                            )
+                        }
+                        ArcadePillButton(
+                            label = "Undo",
+                            selected = false,
+                            enabled = uiState.canUndo && !uiState.isAutoCompleting,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { viewModel.undo() },
+                            testTag = "freecell_undo_button"
+                        )
+                    }
                 }
             )
             }

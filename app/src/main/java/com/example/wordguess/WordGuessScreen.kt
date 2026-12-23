@@ -353,6 +353,7 @@ fun WordGuessScreen(
                                 isOledMode = uiState.isOledMode,
                                 compactHeight = true,
                                 boardThemeColors = boardThemeColors,
+                                canSubmit = uiState.game.currentInput.length == WordGuessEngine.WORD_LENGTH,
                                 onLetterClick = viewModel::onLetterClick,
                                 onEnterClick = viewModel::onEnterClick,
                                 onBackspaceClick = viewModel::onBackspaceClick
@@ -395,6 +396,7 @@ fun WordGuessScreen(
                             isOledMode = uiState.isOledMode,
                             compactHeight = false,
                             boardThemeColors = boardThemeColors,
+                            canSubmit = uiState.game.currentInput.length == WordGuessEngine.WORD_LENGTH,
                             onLetterClick = viewModel::onLetterClick,
                             onEnterClick = viewModel::onEnterClick,
                             onBackspaceClick = viewModel::onBackspaceClick,

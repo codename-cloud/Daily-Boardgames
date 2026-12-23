@@ -305,69 +305,6 @@ object SolitaireEngine {
         return null
     }
 
-    fun findHint(state: SolitaireGameState): SolitaireHint? {
-        // 1. Check Waste -> Foundation
-        val wasteTop = state.waste.lastOrNull()
-        if (wasteTop != null) {
-            for (f in 0..3) {
-                if (wasteTop.canStackOnFoundation(state.foundations[f].lastOrNull())) {
-                    return SolitaireHint(
-                        SolitaireSelection.Waste,
-                        "Move ${wasteTop.rank.label}${wasteTop.suit.symbol} to Foundation"
-                    )
-                }
-            }
-        }
-        // 2. Check Tableau top -> Foundation
-        for (col in 0..6) {
-            val pile = state.tableau[col]
-            val top = pile.lastOrNull() ?: continue
-            for (f in 0..3) {
-                if (top.canStackOnFoundation(state.foundations[f].lastOrNull())) {
-                    return SolitaireHint(
-                        SolitaireSelection.Tableau(col, pile.lastIndex),
-                        "Move ${top.rank.label}${top.suit.symbol} to Foundation"
-                    )
-                }
-            }
-        }
-        // 3. Check Tableau -> Tableau that uncovers a face-down card or frees a column
-        for (col in 0..6) {
-            val pile = state.tableau[col]
-            val firstFaceUpIdx = pile.indexOfFirst { it.isFaceUp }
-            if (firstFaceUpIdx < 0) continue
-            val lead = pile[firstFaceUpIdx]
-            for (targetCol in 0..6) {
-                if (targetCol == col) continue
-                if (firstFaceUpIdx == 0 && lead.rank == Rank.KING && state.tableau[targetCol].isEmpty()) continue
-                if (canPlaceOnTableau(lead, state.tableau[targetCol])) {
-                    if (firstFaceUpIdx > 0 || (state.tableau[targetCol].isNotEmpty() && firstFaceUpIdx == 0)) {
-                        return SolitaireHint(
-                            SolitaireSelection.Tableau(col, firstFaceUpIdx),
-                            "Move ${lead.rank.label}${lead.suit.symbol} to column ${targetCol + 1}"
-                        )
-                    }
-                }
-            }
-        }
-        // 4. Check Waste -> Tableau
-        if (wasteTop != null) {
-            for (col in 0..6) {
-                if (canPlaceOnTableau(wasteTop, state.tableau[col])) {
-                    return SolitaireHint(
-                        SolitaireSelection.Waste,
-                        "Move ${wasteTop.rank.label}${wasteTop.suit.symbol} to column ${col + 1}"
-                    )
-                }
-            }
-        }
-        // 5. Stock draw
-        if (state.stock.isNotEmpty() || state.waste.isNotEmpty()) {
-            return SolitaireHint(SolitaireSelection.Waste, "Draw from Stock")
-        }
-        return null
-    }
-
     private fun canPlaceOnTableau(card: PlayingCard, destPile: List<PlayingCard>): Boolean {
         val top = destPile.lastOrNull()
         return if (top == null) {

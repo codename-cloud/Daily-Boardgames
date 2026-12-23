@@ -283,83 +283,59 @@ object FreeCellEngine {
         return null
     }
 
-    fun findHint(state: FreeCellGameState): FreeCellHint? {
-        // 1. Foundation moves from tableau or free cells
+    /**
+     * Returns true when every non-empty tableau column is strictly descending in rank
+     * from top to bottom. By induction, the lowest remaining card of every suit is
+     * guaranteed to be unobstructed on a tableau top or free cell, so all remaining
+     * cards can safely cascade straight to their foundations.
+     */
+    fun canAutoFinish(state: FreeCellGameState): Boolean {
+        if (state.isWon || state.remainingCards == 0) return false
+        return state.tableau.all { pile ->
+            pile.zipWithNext().all { (upper, lower) -> upper.rank.value > lower.rank.value }
+        }
+    }
+
+    /**
+     * Picks the lowest-rank legal card from any free cell or tableau top that can
+     * move immediately to a foundation pile, returning the updated game state.
+     */
+    fun findAutoFinishMove(state: FreeCellGameState): FreeCellGameState? {
+        if (state.isWon) return null
+        var bestRank = Int.MAX_VALUE
+        var bestNextState: FreeCellGameState? = null
+
         for (i in 0..3) {
             val card = state.freeCells[i] ?: continue
+            if (card.rank.value >= bestRank) continue
             for (f in 0..3) {
                 if (card.canStackOnFoundation(state.foundations[f].lastOrNull())) {
-                    return FreeCellHint(
-                        FreeCellSelection.FreeCell(i),
-                        "Move ${card.rank.label}${card.suit.symbol} to Foundation"
-                    )
+                    val moved = moveFreeCellToFoundation(state, i, f)
+                    if (moved != null) {
+                        bestRank = card.rank.value
+                        bestNextState = moved
+                    }
+                    break
                 }
             }
         }
+
         for (col in 0..7) {
-            val pile = state.tableau[col]
-            val top = pile.lastOrNull() ?: continue
+            val top = state.tableau[col].lastOrNull() ?: continue
+            if (top.rank.value >= bestRank) continue
             for (f in 0..3) {
                 if (top.canStackOnFoundation(state.foundations[f].lastOrNull())) {
-                    return FreeCellHint(
-                        FreeCellSelection.Tableau(col, pile.lastIndex),
-                        "Move ${top.rank.label}${top.suit.symbol} to Foundation"
-                    )
-                }
-            }
-        }
-        // 2. FreeCell -> non-empty Tableau
-        for (i in 0..3) {
-            val card = state.freeCells[i] ?: continue
-            for (col in 0..7) {
-                val destTop = state.tableau[col].lastOrNull() ?: continue
-                if (card.canStackOnTableau(destTop)) {
-                    return FreeCellHint(
-                        FreeCellSelection.FreeCell(i),
-                        "Move ${card.rank.label}${card.suit.symbol} onto ${destTop.rank.label}${destTop.suit.symbol}"
-                    )
-                }
-            }
-        }
-        // 3. Tableau run -> non-empty Tableau
-        for (col in 0..7) {
-            val pile = state.tableau[col]
-            if (pile.isEmpty()) continue
-            for (startIdx in pile.indices) {
-                if (!isOrderedRun(pile, startIdx)) continue
-                val lead = pile[startIdx]
-                // Skip breaking an existing valid sequence unless it sits on another card or frees something
-                if (startIdx > 0 && isOrderedRun(pile, startIdx - 1)) continue
-                for (targetCol in 0..7) {
-                    if (targetCol == col) continue
-                    val destTop = state.tableau[targetCol].lastOrNull() ?: continue
-                    if (lead.canStackOnTableau(destTop)) {
-                        val capacity = maxMovableCards(state, targetIsEmptyTableau = false)
-                        if (pile.size - startIdx <= capacity) {
-                            return FreeCellHint(
-                                FreeCellSelection.Tableau(col, startIdx),
-                                "Move ${lead.rank.label}${lead.suit.symbol} onto ${destTop.rank.label}${destTop.suit.symbol}"
-                            )
-                        }
+                    val moved = moveTableauToFoundation(state, col, f)
+                    if (moved != null) {
+                        bestRank = top.rank.value
+                        bestNextState = moved
                     }
+                    break
                 }
             }
         }
-        // 4. Move blocking card to empty FreeCell
-        val emptyFree = state.freeCells.indexOfFirst { it == null }
-        if (emptyFree >= 0) {
-            for (col in 0..7) {
-                val pile = state.tableau[col]
-                if (pile.size >= 2) {
-                    val top = pile.last()
-                    return FreeCellHint(
-                        FreeCellSelection.Tableau(col, pile.lastIndex),
-                        "Move ${top.rank.label}${top.suit.symbol} to an open Free Cell"
-                    )
-                }
-            }
-        }
-        return null
+
+        return bestNextState
     }
 
     fun blockedReasonForFreeCellTarget(

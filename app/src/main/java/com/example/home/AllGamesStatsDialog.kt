@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.DailyStreak
 import com.example.common.formatGameTime
+import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -431,6 +432,14 @@ private fun SevenDayActivityCard(
                 }
             )
         }
+        val resetLabel = remember { formatTimeUntilMidnight() }
+        Text(
+            text = "Resets in $resetLabel",
+            fontFamily = JetBrainsMonoFontFamily,
+            fontSize = 10.sp,
+            color = colors.secondaryText,
+            modifier = Modifier.testTag("all_games_reset_countdown")
+        )
 
         // Weekday headers
         Row(

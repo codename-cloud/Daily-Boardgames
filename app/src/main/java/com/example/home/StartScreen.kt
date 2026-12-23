@@ -338,204 +338,157 @@ fun StartScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Daily Wins summary strip across top
+                    // Daily Sweep status & quick-play pill row across top
                     item(span = { GridItemSpan(columns) }) {
                         val allCompleted = totalTrackedGames > 0 && completedTodayCount >= totalTrackedGames
-                        val counterBg = when {
-                            allCompleted -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.18f else 0.12f)
-                            else -> colors.pillInactiveBg
+                        val remainingToday = (totalTrackedGames - completedTodayCount).coerceAtLeast(0)
+                        val counterPulseScale by animateFloatAsState(
+                            targetValue = if (showDailySweepCelebration) 1.14f else 1f,
+                            animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
+                            label = "daily_sweep_pill_pulse"
+                        )
+
+                        val hasSweepStreak = dailySweepStreak.currentStreak > 0
+                        val streakBg = if (hasSweepStreak) {
+                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.12f)
+                        } else {
+                            colors.pillInactiveBg
                         }
-                        val counterBorder = when {
-                            allCompleted -> Color(0xFF16A34A).copy(alpha = if (isDark) 0.5f else 0.35f)
-                            else -> colors.cardBorder
+                        val streakBorder = if (hasSweepStreak) {
+                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.45f else 0.35f)
+                        } else {
+                            colors.cardBorder
                         }
-                        val counterTextColor = when {
-                            allCompleted -> if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-                            completedTodayCount > 0 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
-                            else -> colors.primaryText
+                        val streakIconTint = if (hasSweepStreak) {
+                            Color(0xFFF97316)
+                        } else {
+                            colors.secondaryText
+                        }
+                        val streakTextColor = if (hasSweepStreak) {
+                            if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+                        } else {
+                            colors.secondaryText
                         }
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
+                        val sweepBg = if (allCompleted) {
+                            Color(0xFF16A34A).copy(alpha = if (isDark) 0.18f else 0.12f)
+                        } else {
+                            colors.pillInactiveBg
+                        }
+                        val sweepBorder = if (allCompleted) {
+                            Color(0xFF16A34A).copy(alpha = if (isDark) 0.5f else 0.35f)
+                        } else {
+                            colors.cardBorder
+                        }
+                        val sweepIconTint = if (allCompleted) {
+                            if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
+                        } else {
+                            colors.secondaryText
+                        }
+                        val sweepTextColor = if (allCompleted) {
+                            if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+                        } else {
+                            colors.primaryText
+                        }
+                        val sweepLabel = if (allCompleted) "Daily Sweep!" else "$remainingToday left"
+
+                        val pillSpacing = if (forcedCompactCards) 8.dp else 6.dp
+                        val pillHorizontalPadding = if (forcedCompactCards) 10.dp else 8.dp
+                        val nextHorizontalPadding = if (forcedCompactCards) 11.dp else 9.dp
+                        val pillTextSize = if (forcedCompactCards) 11.5.sp else 11.sp
+                        val pillIconSize = if (forcedCompactCards) 14.dp else 13.dp
+
+                        val streakPill: @Composable () -> Unit = {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.cardBackground)
-                                    .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
+                                        onClick = { showDailySweepStreakDialog = true }
+                                    )
+                                    .testTag("home_daily_sweep_streak_pill"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "Daily Wins",
-                                    fontFamily = OutfitFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.5.sp,
-                                    color = colors.primaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Row(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = 8.dp)
-                                )
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(streakBg)
+                                        .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = pillHorizontalPadding, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = streakIconTint,
+                                        modifier = Modifier.size(pillIconSize)
+                                    )
+                                    Text(
+                                        text = "${dailySweepStreak.currentStreak}d Streak",
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = pillTextSize,
+                                        color = streakTextColor,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
 
-                                val counterPulseScale by animateFloatAsState(
-                                    targetValue = if (showDailySweepCelebration) 1.14f else 1f,
-                                    animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
-                                    label = "daily_wins_counter_pulse"
-                                )
-
-                                Box(
+                        val sweepPill: @Composable () -> Unit = {
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = if (allCompleted) {
+                                            "Daily Sweep completed! View streak"
+                                        } else {
+                                            "$remainingToday daily games left. View Daily Sweep streak"
+                                        },
+                                        onClick = { showDailySweepStreakDialog = true }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
                                     modifier = Modifier
                                         .graphicsLayer {
                                             scaleX = counterPulseScale
                                             scaleY = counterPulseScale
                                         }
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(counterBg)
-                                        .border(1.dp, counterBorder, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(sweepBg)
+                                        .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = pillHorizontalPadding, vertical = 6.dp)
+                                        .testTag("home_daily_sweep_status_pill"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.Default.EmojiEvents,
+                                        contentDescription = null,
+                                        tint = sweepIconTint,
+                                        modifier = Modifier.size(pillIconSize)
+                                    )
                                     Text(
-                                        text = "$completedTodayCount / $totalTrackedGames",
-                                        fontSize = 16.sp,
+                                        text = sweepLabel,
+                                        fontFamily = if (allCompleted) OutfitFontFamily else JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        color = counterTextColor,
-                                        modifier = Modifier.testTag("home_today_counter")
+                                        fontSize = pillTextSize,
+                                        color = sweepTextColor,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
-
-                            val hasSweepStreak = dailySweepStreak.currentStreak > 0
-                            val streakBg = if (hasSweepStreak) {
-                                Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.12f)
-                            } else {
-                                colors.pillInactiveBg
-                            }
-                            val streakBorder = if (hasSweepStreak) {
-                                Color(0xFFEA580C).copy(alpha = if (isDark) 0.45f else 0.35f)
-                            } else {
-                                colors.cardBorder
-                            }
-                            val streakIconTint = if (hasSweepStreak) {
-                                Color(0xFFF97316)
-                            } else {
-                                colors.secondaryText
-                            }
-                            val streakTextColor = if (hasSweepStreak) {
-                                if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
-                            } else {
-                                colors.secondaryText
-                            }
-
-                            val sweepBg = if (allCompleted) {
-                                Color(0xFF16A34A).copy(alpha = if (isDark) 0.16f else 0.12f)
-                            } else {
-                                colors.pillInactiveBg
-                            }
-                            val sweepBorder = if (allCompleted) {
-                                Color(0xFF16A34A).copy(alpha = if (isDark) 0.45f else 0.35f)
-                            } else {
-                                colors.cardBorder
-                            }
-                            val sweepIconTint = if (allCompleted) {
-                                if (isDark) Color(0xFF22C55E) else Color(0xFF15803D)
-                            } else {
-                                colors.secondaryText
-                            }
-                            val sweepTextColor = if (allCompleted) {
-                                if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
-                            } else {
-                                colors.secondaryText
-                            }
-
-                            val pillSpacing = if (forcedCompactCards) 8.dp else 6.dp
-                            val pillHorizontalPadding = if (forcedCompactCards) 10.dp else 8.dp
-                            val nextHorizontalPadding = if (forcedCompactCards) 11.dp else 9.dp
-                            val pillTextSize = if (forcedCompactCards) 11.5.sp else 11.sp
-                            val pillIconSize = if (forcedCompactCards) 14.dp else 13.dp
-
-                            val streakPill: @Composable () -> Unit = {
-                                Box(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .clickable(
-                                            role = Role.Button,
-                                            onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
-                                            onClick = { showDailySweepStreakDialog = true }
-                                        )
-                                        .testTag("home_daily_sweep_streak_pill"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 36.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(streakBg)
-                                            .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = pillHorizontalPadding, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.LocalFireDepartment,
-                                            contentDescription = null,
-                                            tint = streakIconTint,
-                                            modifier = Modifier.size(pillIconSize)
-                                        )
-                                        Text(
-                                            text = "${dailySweepStreak.currentStreak}d Streak",
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = pillTextSize,
-                                            color = streakTextColor,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-
-                            val sweepPill: @Composable () -> Unit = {
-                                Box(
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .defaultMinSize(minHeight = 36.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(sweepBg)
-                                            .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = pillHorizontalPadding, vertical = 6.dp)
-                                            .testTag("home_daily_sweep_status_pill"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.EmojiEvents,
-                                            contentDescription = null,
-                                            tint = sweepIconTint,
-                                            modifier = Modifier.size(pillIconSize)
-                                        )
-                                        Text(
-                                            text = "Daily Sweep!",
-                                            fontFamily = OutfitFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = pillTextSize,
-                                            color = sweepTextColor,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
+                        }
 
                             val nextPill: @Composable (Modifier) -> Unit = { boxModifier ->
                                 if (nextDailyGame != null) {
@@ -607,7 +560,6 @@ fun StartScreen(
                                     nextPill(Modifier.weight(1f, fill = false))
                                 }
                             }
-                        }
                     }
 
                     items(trackedGames, key = { it.destination.name }) { entry ->

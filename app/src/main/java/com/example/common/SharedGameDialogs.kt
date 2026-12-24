@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
@@ -279,7 +281,12 @@ fun ArcadeVictoryDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
-                Text(text = "😎", fontSize = 24.sp)
+                Icon(
+                    imageVector = Icons.Default.Celebration,
+                    contentDescription = null,
+                    tint = Color(0xFFF59E0B),
+                    modifier = Modifier.size(24.dp)
+                )
                 Text(
                     text = title,
                     fontWeight = FontWeight.Bold,
@@ -305,14 +312,31 @@ fun ArcadeVictoryDialog(
                 )
                 if (isNewBest) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "🏆 NEW BEST TIME! 🏆",
-                        color = Color(0xFF60A5FA),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = Color(0xFF60A5FA),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "NEW BEST TIME!",
+                            color = Color(0xFF60A5FA),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = Color(0xFF60A5FA),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         },

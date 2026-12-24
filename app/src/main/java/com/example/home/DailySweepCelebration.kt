@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -289,7 +292,12 @@ fun DailySweepCelebrationOverlay(
                         .border(1.5.dp, Color(0xFFFACC15).copy(alpha = 0.75f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "🏆", fontSize = 24.sp)
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = Color(0xFFFACC15),
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
 
                 Column(

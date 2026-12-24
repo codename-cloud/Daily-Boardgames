@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
@@ -537,7 +539,12 @@ fun NonogramScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
-                    Text(text = "🎨", fontSize = 22.sp)
+                    Icon(
+                        imageVector = Icons.Default.Palette,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(23.dp)
+                    )
                     Text(
                         text = puzzle?.title ?: "Picture Solved!",
                         fontFamily = OutfitFontFamily,
@@ -577,14 +584,31 @@ fun NonogramScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (showTimer && uiState.isNewBestTime) {
-                        Text(
-                            text = "🏆 NEW BEST TIME! 🏆",
-                            color = Color(0xFF60A5FA),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = Color(0xFF60A5FA),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "NEW BEST TIME!",
+                                color = Color(0xFF60A5FA),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = Color(0xFF60A5FA),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             },

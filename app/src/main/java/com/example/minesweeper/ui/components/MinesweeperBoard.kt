@@ -563,9 +563,9 @@ fun CellView(
         when {
             cell.isFlagged -> {
                 if (cell.isFalseFlag) {
-                    Text(
-                        text = "❌",
-                        fontSize = fontSizeSp
+                    MinesweeperFalseFlagIcon(
+                        modifier = Modifier.size(side * 0.68f),
+                        color = alertColor
                     )
                 } else {
                     MinesweeperFlagIcon(
@@ -575,9 +575,15 @@ fun CellView(
                 }
             }
             cell.isRevealed && cell.isMine -> {
-                Text(
-                    text = "💣",
-                    fontSize = fontSizeSp
+                val mineColor = when {
+                    cell.isExploded -> Color(0xFF111827)
+                    isDark -> Color(0xFFE2E8F0)
+                    else -> Color(0xFF1E293B)
+                }
+                MinesweeperMineIcon(
+                    modifier = Modifier.size(side * 0.66f),
+                    color = mineColor,
+                    glintColor = if (cell.isExploded) Color.White.copy(alpha = 0.72f) else if (isDark) Color(0xFF0F172A).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.75f)
                 )
             }
             cell.isRevealed && cell.adjacentMines > 0 -> {
@@ -695,5 +701,64 @@ fun MinesweeperFlagIcon(
         )
         drawPath(path = flagPath, color = color, style = Fill)
         drawPath(path = flagPath, color = color, style = cornerStroke)
+    }
+}
+
+@Composable
+fun MinesweeperMineIcon(
+    modifier: Modifier = Modifier,
+    color: Color = Color(0xFF1E293B),
+    glintColor: Color = Color.White.copy(alpha = 0.72f)
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val s = minOf(w, h)
+        val cx = w / 2f
+        val cy = h / 2f
+
+        val spikeStroke = (s * 0.11f).coerceAtLeast(1.2.dp.toPx())
+        val cardinal = s * 0.42f
+        val diag = s * 0.30f
+
+        drawLine(color, Offset(cx - cardinal, cy), Offset(cx + cardinal, cy), spikeStroke, StrokeCap.Round)
+        drawLine(color, Offset(cx, cy - cardinal), Offset(cx, cy + cardinal), spikeStroke, StrokeCap.Round)
+        drawLine(color, Offset(cx - diag, cy - diag), Offset(cx + diag, cy + diag), spikeStroke, StrokeCap.Round)
+        drawLine(color, Offset(cx + diag, cy - diag), Offset(cx - diag, cy + diag), spikeStroke, StrokeCap.Round)
+
+        drawCircle(
+            color = color,
+            radius = s * 0.27f,
+            center = Offset(cx, cy)
+        )
+        drawCircle(
+            color = glintColor,
+            radius = s * 0.068f,
+            center = Offset(cx - s * 0.085f, cy - s * 0.085f)
+        )
+    }
+}
+
+@Composable
+fun MinesweeperFalseFlagIcon(
+    modifier: Modifier = Modifier,
+    color: Color = Color(0xFFEF4444)
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        MinesweeperFlagIcon(
+            modifier = Modifier.fillMaxSize(0.82f),
+            color = color.copy(alpha = 0.38f)
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val pad = minOf(w, h) * 0.12f
+            val stroke = (minOf(w, h) * 0.15f).coerceAtLeast(1.5.dp.toPx())
+            drawLine(color, Offset(pad, pad), Offset(w - pad, h - pad), stroke, StrokeCap.Round)
+            drawLine(color, Offset(w - pad, pad), Offset(pad, h - pad), stroke, StrokeCap.Round)
+        }
     }
 }

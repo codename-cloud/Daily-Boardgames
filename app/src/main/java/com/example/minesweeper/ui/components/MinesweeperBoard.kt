@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -583,11 +584,15 @@ fun CellView(
                 val baseNumberColor = getNumberColor(cell.adjacentMines, isDark, colorblindMode)
                 val numberColor = when {
                     isOverFlagged -> if (colorblindMode) alertColor else if (isDark) Color(0xFFFB7185) else Color(0xFFDC2626)
-                    isSatisfied -> baseNumberColor.copy(
+                    isSatisfied -> lerp(
+                        start = baseNumberColor,
+                        stop = if (isDark) Color(0xFF64748B) else Color(0xFF94A3B8),
+                        fraction = 0.58f
+                    ).copy(
                         alpha = when {
-                            effectiveOled -> 0.54f
-                            isDark -> 0.50f
-                            else -> 0.45f
+                            effectiveOled -> 0.34f
+                            isDark -> 0.32f
+                            else -> 0.36f
                         }
                     )
                     else -> baseNumberColor
@@ -597,7 +602,7 @@ fun CellView(
                     color = numberColor,
                     fontSize = fontSizeSp,
                     fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = if (isSatisfied && !isOverFlagged) FontWeight.Normal else FontWeight.Bold
                 )
             }
         }

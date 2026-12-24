@@ -97,7 +97,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     timerSeconds = saved.timerSeconds.coerceIn(0, 999),
                     selection = null,
                     canUndo = false,
-                    canAutoComplete = FreeCellEngine.canAutoFinish(saved.game),
+                    canAutoComplete = shouldOfferAutoComplete(saved.game, saved.isAutoFoundationEnabled, isAutoCompleting = false),
                     isAutoCompleting = false,
                     moveBlockedMessage = null,
                     isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
@@ -138,7 +138,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             _uiState.update {
                 it.copy(
                     isAutoCompleting = false,
-                    canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                    canAutoComplete = shouldOfferAutoComplete(it.game, it.isAutoFoundationEnabled, isAutoCompleting = false)
                 )
             }
         }
@@ -188,7 +188,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
-                canAutoComplete = FreeCellEngine.canAutoFinish(initialDeal),
+                canAutoComplete = shouldOfferAutoComplete(initialDeal, it.isAutoFoundationEnabled, isAutoCompleting = false),
                 isAutoCompleting = false,
                 moveBlockedMessage = null,
                 isPaused = false,
@@ -215,7 +215,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 timerSeconds = 0,
                 selection = null,
                 canUndo = false,
-                canAutoComplete = FreeCellEngine.canAutoFinish(initialDeal),
+                canAutoComplete = shouldOfferAutoComplete(initialDeal, it.isAutoFoundationEnabled, isAutoCompleting = false),
                 isAutoCompleting = false,
                 moveBlockedMessage = null,
                 isPaused = false,
@@ -242,7 +242,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 it.copy(
                     isPaused = true,
                     isAutoCompleting = false,
-                    canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                    canAutoComplete = shouldOfferAutoComplete(it.game, it.isAutoFoundationEnabled, isAutoCompleting = false)
                 )
             }
             persistCurrentBoardState()
@@ -261,7 +261,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setAutoFoundationEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(isAutoFoundationEnabled = enabled) }
+        if (!enabled) {
+            autoFoundationJob?.cancel()
+        }
+        _uiState.update {
+            it.copy(
+                isAutoFoundationEnabled = enabled,
+                canAutoComplete = shouldOfferAutoComplete(it.game, enabled, it.isAutoCompleting)
+            )
+        }
         persistCurrentBoardState()
         if (enabled && _uiState.value.status == GameStatus.RUNNING && !_uiState.value.isPaused) {
             scheduleAutoFoundations()
@@ -472,7 +480,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 game = prev,
                 selection = null,
                 canUndo = undoStack.isNotEmpty(),
-                canAutoComplete = FreeCellEngine.canAutoFinish(prev),
+                canAutoComplete = shouldOfferAutoComplete(prev, it.isAutoFoundationEnabled, isAutoCompleting = false),
                 isAutoCompleting = false,
                 moveBlockedMessage = null
             )
@@ -557,7 +565,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     status = GameStatus.RUNNING,
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
-                    canAutoComplete = FreeCellEngine.canAutoFinish(next),
+                    canAutoComplete = shouldOfferAutoComplete(next, currentState.isAutoFoundationEnabled, isAutoCompleting = false),
                     moveBlockedMessage = null
                 )
             }
@@ -598,7 +606,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update {
                         it.copy(
                             isAutoCompleting = false,
-                            canAutoComplete = FreeCellEngine.canAutoFinish(it.game)
+                            canAutoComplete = shouldOfferAutoComplete(it.game, it.isAutoFoundationEnabled, isAutoCompleting = false)
                         )
                     }
                     break
@@ -638,7 +646,19 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 delay(90)
                 val current = _uiState.value
                 if (current.isPaused || current.status == GameStatus.WON || current.isAutoCompleting || !current.isAutoFoundationEnabled) break
-                val step = FreeCellEngine.stepSafeAutoFoundation(current.game) ?: break
+                val step = FreeCellEngine.stepSafeAutoFoundation(current.game)
+                if (step == null) {
+                    _uiState.update {
+                        it.copy(
+                            canAutoComplete = shouldOfferAutoComplete(
+                                game = it.game,
+                                isAutoFoundationEnabled = it.isAutoFoundationEnabled,
+                                isAutoCompleting = it.isAutoCompleting
+                            )
+                        )
+                    }
+                    break
+                }
                 if (step.isWon) {
                     handleWin(step)
                     break
@@ -653,13 +673,29 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update {
                         it.copy(
                             game = step,
-                            canAutoComplete = FreeCellEngine.canAutoFinish(step)
+                            canAutoComplete = shouldOfferAutoComplete(
+                                game = step,
+                                isAutoFoundationEnabled = it.isAutoFoundationEnabled,
+                                isAutoCompleting = it.isAutoCompleting
+                            )
                         )
                     }
                 }
             }
             persistCurrentBoardState()
         }
+    }
+
+    private fun shouldOfferAutoComplete(
+        game: FreeCellGameState,
+        isAutoFoundationEnabled: Boolean,
+        isAutoCompleting: Boolean
+    ): Boolean {
+        if (isAutoCompleting || !FreeCellEngine.canAutoFinish(game)) return false
+        if (isAutoFoundationEnabled && FreeCellEngine.stepSafeAutoFoundation(game) != null) {
+            return false
+        }
+        return true
     }
 
     private fun handleWin(wonState: FreeCellGameState) {

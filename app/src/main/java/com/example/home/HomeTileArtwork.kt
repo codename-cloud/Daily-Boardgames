@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -115,7 +116,8 @@ fun GameTileArtwork(
             when (entry.destination) {
                 GameDestination.MINESWEEPER -> MinesweeperTilePreview(
                     tileH = tileH,
-                    boardTheme = appSettings.minesweeperTheme
+                    boardTheme = appSettings.minesweeperTheme,
+                    dimSatisfiedNumbers = appSettings.minesweeperDimSatisfiedNumbers
                 )
                 GameDestination.SOLITAIRE -> SolitaireTilePreview(
                     tileW = tileW,
@@ -305,7 +307,8 @@ private enum class MinePreviewCell {
 @Composable
 private fun MinesweeperTilePreview(
     tileH: Dp,
-    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+    boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    dimSatisfiedNumbers: Boolean = true
 ) {
     val cellSize = tileH * 0.24f
     val isCustom = boardTheme != GameBoardTheme.DEFAULT
@@ -321,14 +324,39 @@ private fun MinesweeperTilePreview(
         listOf(MinePreviewCell.EMPTY, MinePreviewCell.ONE, MinePreviewCell.FLAG, MinePreviewCell.TWO, MinePreviewCell.HIDDEN)
     )
 
+    fun isCellSatisfied(r: Int, c: Int, targetCount: Int): Boolean {
+        if (!dimSatisfiedNumbers) return false
+        var adjacentFlags = 0
+        for (dr in -1..1) {
+            for (dc in -1..1) {
+                if (dr == 0 && dc == 0) continue
+                val nr = r + dr
+                val nc = c + dc
+                if (nr in grid.indices && nc in grid[nr].indices && grid[nr][nc] == MinePreviewCell.FLAG) {
+                    adjacentFlags++
+                }
+            }
+        }
+        return adjacentFlags == targetCount
+    }
+
+    fun numberColor(base: Color, satisfied: Boolean): Color {
+        if (!satisfied) return base
+        return lerp(
+            start = base,
+            stop = Color(0xFF64748B),
+            fraction = 0.58f
+        ).copy(alpha = 0.34f)
+    }
+
     Column(
         modifier = Modifier
             .border(1.dp, gridBorderColor, RectangleShape)
             .background(if (isCustom) boardTheme.darkScreenBg else Color(0xFF0F172A))
     ) {
-        grid.forEach { row ->
+        grid.forEachIndexed { r, row ->
             Row {
-                row.forEach { cell ->
+                row.forEachIndexed { c, cell ->
                     val isCovered = cell == MinePreviewCell.HIDDEN || cell == MinePreviewCell.FLAG
                     Box(
                         modifier = Modifier
@@ -338,16 +366,30 @@ private fun MinesweeperTilePreview(
                         contentAlignment = Alignment.Center
                     ) {
                         when (cell) {
-                            MinePreviewCell.ONE -> Text(
-                                text = "1",
-                                style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
-                                color = Color(0xFF60A5FA)
-                            )
-                            MinePreviewCell.TWO -> Text(
-                                text = "2",
-                                style = centeredTileTextStyle(digitSp, FontFamily.SansSerif, FontWeight.Bold),
-                                color = Color(0xFF4ADE80)
-                            )
+                            MinePreviewCell.ONE -> {
+                                val satisfied = isCellSatisfied(r, c, 1)
+                                Text(
+                                    text = "1",
+                                    style = centeredTileTextStyle(
+                                        digitSp,
+                                        FontFamily.SansSerif,
+                                        if (satisfied) FontWeight.Normal else FontWeight.Bold
+                                    ),
+                                    color = numberColor(Color(0xFF60A5FA), satisfied)
+                                )
+                            }
+                            MinePreviewCell.TWO -> {
+                                val satisfied = isCellSatisfied(r, c, 2)
+                                Text(
+                                    text = "2",
+                                    style = centeredTileTextStyle(
+                                        digitSp,
+                                        FontFamily.SansSerif,
+                                        if (satisfied) FontWeight.Normal else FontWeight.Bold
+                                    ),
+                                    color = numberColor(Color(0xFF4ADE80), satisfied)
+                                )
+                            }
                             MinePreviewCell.FLAG -> MinesweeperFlagIcon(
                                 modifier = Modifier.size(cellSize * 0.62f)
                             )

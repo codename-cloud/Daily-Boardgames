@@ -519,7 +519,7 @@ fun WordGuessScreen(
         ArcadeVictoryDialog(
             title = title,
             subtitle = subtitle,
-            isNewBest = showTimer && uiState.isNewBestTime,
+            isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

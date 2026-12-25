@@ -287,7 +287,7 @@ fun SolitaireScreen(
             } else {
                 "Completed in ${game.moves} moves!"
             },
-            isNewBest = showTimer && uiState.isNewBestTime,
+            isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

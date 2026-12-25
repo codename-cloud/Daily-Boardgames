@@ -431,7 +431,7 @@ fun WordConnectScreen(
             } else {
                 "You solved all $wordCount words!"
             },
-            isNewBest = showTimer && uiState.isNewBestTime,
+            isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.loadCurrentPuzzle() },
             onBackToHome = {

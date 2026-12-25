@@ -583,7 +583,7 @@ fun NonogramScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (showTimer && uiState.isNewBestTime) {
+                    if (uiState.isNewBestTime) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),

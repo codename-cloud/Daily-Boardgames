@@ -103,7 +103,7 @@ fun GameOverDialog(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (isNewBestTime && showTimer) {
+                    if (isNewBestTime) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "NEW BEST TIME!",

@@ -823,30 +823,40 @@ fun ArcadeModeToggleChip(
     isOledMode: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    activeColor: Color = Color(0xFF16A34A),
+    activeColor: Color? = null,
     testTag: String? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val isDark = LocalIsDarkTheme.current
+    val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+    val resolvedActive = activeColor ?: when {
+        colorblindMode && isDark -> com.example.ui.theme.ColorblindSuccessDark
+        colorblindMode -> com.example.ui.theme.ColorblindSuccessLight
+        else -> Color(0xFF16A34A)
+    }
 
     val label = if (checked) checkedLabel else uncheckedLabel
     val bgColor = when {
-        checked -> activeColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+        checked -> resolvedActive.copy(alpha = if (isDark) 0.18f else 0.12f)
         else -> colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f)
     }
     val borderColor = when {
-        checked -> activeColor.copy(alpha = if (isDark) 0.55f else 0.42f)
+        checked -> resolvedActive.copy(alpha = if (isDark) 0.55f else 0.42f)
         isOledMode -> Color(0xFF2D3748)
         else -> colors.cardBorder
     }
     val fgColor = when {
         !enabled -> colors.secondaryText.copy(alpha = 0.45f)
+        checked && activeColor != null -> activeColor
+        checked && colorblindMode -> resolvedActive
         checked -> if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
         else -> colors.secondaryText
     }
     val dotColor = when {
         !enabled -> colors.secondaryText.copy(alpha = 0.35f)
-        checked -> if (isDark) Color(0xFF4ADE80) else activeColor
+        checked && activeColor != null -> activeColor
+        checked && colorblindMode -> resolvedActive
+        checked -> if (isDark) Color(0xFF4ADE80) else resolvedActive
         else -> Color.Transparent
     }
 

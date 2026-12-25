@@ -73,6 +73,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
+import com.example.common.ArcadeVictoryDialog
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
@@ -84,6 +85,7 @@ import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
 import com.example.common.formatGameTime
+import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.gameTitleFor
 import com.example.common.rememberArcadeThemeColors
@@ -537,186 +539,51 @@ fun NonogramScreen(
         )
     } else if (uiState.showVictoryDialog) {
         val puzzle = uiState.puzzle
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissVictoryDialog() },
-            containerColor = colors.dialogSurface,
-            title = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Palette,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(23.dp)
-                    )
-                    Text(
-                        text = puzzle?.title ?: "Picture Solved!",
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = colors.primaryText,
-                        textAlign = TextAlign.Center
-                    )
+        val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
+        val subtitle = (if (showTimer) {
+            "Solved ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)}"
+        } else {
+            "Solved ${uiState.difficulty.label}"
+        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} $mistakeWord." else "."
+        val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
+        ArcadeVictoryDialog(
+            title = puzzle?.title ?: "Picture Solved!",
+            subtitle = subtitle,
+            isNewBest = uiState.isNewBestTime,
+            isOledMode = uiState.isOledMode,
+            onPlayAgain = { viewModel.startNewGame() },
+            onBackToHome = {
+                viewModel.dismissVictoryDialog()
+                onBackToHome()
+            },
+            onDismiss = { viewModel.dismissVictoryDialog() },
+            nextDailyGame = nextDailyGame,
+            onPlayNextGame = onPlayNextDailyGame?.let { callback ->
+                { next ->
+                    viewModel.dismissVictoryDialog()
+                    callback(next)
                 }
             },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("nonogram_victory_dialog"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (puzzle != null) {
-                        NonogramMiniPreview(
-                            solution = puzzle.solution,
-                            accentColor = accent,
-                            isDark = isDark,
-                            modifier = Modifier.size(96.dp)
-                        )
-                    }
-                    val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
-                    Text(
-                        text = (if (showTimer) {
-                            "Solved ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)}"
-                        } else {
-                            "Solved ${uiState.difficulty.label}"
-                        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} $mistakeWord." else ".",
-                        fontSize = 14.5.sp,
-                        color = colors.secondaryText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+            newBestTimeLabel = formatNewBestCaption(
+                showTimer = showTimer,
+                timeSeconds = uiState.timerSeconds,
+                previousBestSeconds = uiState.previousBestTimeSeconds
+            ),
+            titleIcon = Icons.Default.Palette,
+            titleIconTint = accent,
+            primaryButtonColor = accent,
+            dialogTestTag = "nonogram_victory_dialog",
+            customContent = if (puzzle != null) {
+                {
+                    NonogramMiniPreview(
+                        solution = puzzle.solution,
+                        accentColor = accent,
+                        isDark = isDark,
+                        modifier = Modifier.size(96.dp)
                     )
-                    if (uiState.isNewBestTime) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.EmojiEvents,
-                                contentDescription = null,
-                                tint = Color(0xFF60A5FA),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "NEW BEST TIME!",
-                                color = Color(0xFF60A5FA),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp,
-                                textAlign = TextAlign.Center
-                            )
-                            Icon(
-                                imageVector = Icons.Default.EmojiEvents,
-                                contentDescription = null,
-                                tint = Color(0xFF60A5FA),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        if (!showTimer) {
-                            Text(
-                                text = "Best: ${formatGameTime(uiState.timerSeconds)}",
-                                color = colors.secondaryText,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.5.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
                 }
-            },
-            confirmButton = {
-                val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
-                if (nextDailyGame != null && onPlayNextDailyGame != null) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Button(
-                            onClick = {
-                                viewModel.dismissVictoryDialog()
-                                onPlayNextDailyGame(nextDailyGame)
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = accent),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("victory_next_game_button")
-                        ) {
-                            Text(
-                                text = "Next: ${gameTitleFor(nextDailyGame)}",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.size(6.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.dismissVictoryDialog()
-                                    onBackToHome()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("victory_home_button")
-                            ) {
-                                Text("Games")
-                            }
-                            OutlinedButton(
-                                onClick = { viewModel.startNewGame() },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("victory_play_again_button")
-                            ) {
-                                Text("Play Again")
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.dismissVictoryDialog()
-                                onBackToHome()
-                            },
-                            modifier = Modifier.testTag("victory_home_button")
-                        ) {
-                            Text("Games")
-                        }
-                        Button(
-                            onClick = { viewModel.startNewGame() },
-                            colors = ButtonDefaults.buttonColors(containerColor = accent),
-                            modifier = Modifier.testTag("victory_play_again_button")
-                        ) {
-                            Text(
-                                text = "Play Again",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
+            } else {
+                null
             }
         )
     }

@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -269,9 +270,19 @@ fun ArcadeVictoryDialog(
     onDismiss: () -> Unit,
     nextDailyGame: GameDestination? = null,
     onPlayNextGame: ((GameDestination) -> Unit)? = null,
-    newBestTimeLabel: String? = null
+    newBestTimeLabel: String? = null,
+    titleIcon: ImageVector = Icons.Default.Celebration,
+    titleIconTint: Color = Color(0xFFF59E0B),
+    primaryButtonColor: Color? = null,
+    dialogTestTag: String = "arcade_victory_dialog",
+    customContent: (@Composable () -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
+    val primaryBtnColors = if (primaryButtonColor != null) {
+        ButtonDefaults.buttonColors(containerColor = primaryButtonColor, contentColor = Color.White)
+    } else {
+        ButtonDefaults.buttonColors()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -283,9 +294,9 @@ fun ArcadeVictoryDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Celebration,
+                    imageVector = titleIcon,
                     contentDescription = null,
-                    tint = Color(0xFFF59E0B),
+                    tint = titleIconTint,
                     modifier = Modifier.size(24.dp)
                 )
                 Text(
@@ -301,9 +312,13 @@ fun ArcadeVictoryDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("arcade_victory_dialog"),
+                    .testTag(dialogTestTag),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (customContent != null) {
+                    customContent()
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
                 Text(
                     text = subtitle,
                     fontSize = 15.sp,
@@ -341,7 +356,7 @@ fun ArcadeVictoryDialog(
                     if (!newBestTimeLabel.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Best: $newBestTimeLabel",
+                            text = newBestTimeLabel,
                             color = colors.secondaryText,
                             fontFamily = com.example.ui.theme.JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.SemiBold,
@@ -362,6 +377,7 @@ fun ArcadeVictoryDialog(
                 ) {
                     Button(
                         onClick = { onPlayNextGame(nextDailyGame) },
+                        colors = primaryBtnColors,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("victory_next_game_button")
@@ -416,9 +432,10 @@ fun ArcadeVictoryDialog(
                     }
                     Button(
                         onClick = onPlayAgain,
+                        colors = primaryBtnColors,
                         modifier = Modifier.testTag("victory_play_again_button")
                     ) {
-                        Text("Play Again")
+                        Text("Play Again", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -540,3 +557,19 @@ fun GamePausedOverlay(
         }
     }
 }
+
+fun formatNewBestCaption(
+    showTimer: Boolean,
+    timeSeconds: Int,
+    previousBestSeconds: Int?
+): String? {
+    val delta = previousBestSeconds?.takeIf { timeSeconds < it }?.let { it - timeSeconds }
+    val deltaText = delta?.let { "−${formatGameTime(it)}" }
+    return when {
+        !showTimer && deltaText != null -> "Best: ${formatGameTime(timeSeconds)} ($deltaText)"
+        !showTimer -> "Best: ${formatGameTime(timeSeconds)}"
+        deltaText != null -> "$deltaText faster than previous best"
+        else -> null
+    }
+}
+

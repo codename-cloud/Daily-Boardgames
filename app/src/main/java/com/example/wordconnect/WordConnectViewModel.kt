@@ -8,6 +8,7 @@ import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
@@ -38,6 +39,7 @@ data class WordConnectUiState(
     val dailyStreak: DailyStreak = DailyStreak(),
     val statsByMode: Map<WordConnectDifficulty, WordConnectStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null,
     val feedbackMessage: String? = null,
     val shakePreviewTrigger: Int = 0,
     val keyboardPreview: String = "",
@@ -63,12 +65,14 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     init {
         AppSettingsStore.init(application)
-        refreshSharedSettings()
+        refreshSharedSettings(reloadPrefs = false)
         restoreOrLoadCurrentPuzzle()
     }
 
-    fun refreshSharedSettings() {
-        AppSettingsStore.reloadFromPrefs()
+    fun refreshSharedSettings(reloadPrefs: Boolean = true) {
+        if (reloadPrefs) {
+            AppSettingsStore.reloadFromPrefs()
+        }
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
         val unlimitedHints = statsRepository.isUnlimitedHints()
@@ -111,7 +115,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                         game = restored,
                         difficulty = difficulty,
                         status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
-                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                         isPaused = false,
                         isNewBestTime = false,
                         feedbackMessage = null,
@@ -454,6 +458,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
         val currentState = _uiState.value
         val time = currentState.timerSeconds
+        val previousBest = currentState.statsByMode[currentState.difficulty]?.bestTimeSeconds
         val completedGame = solvedGame.copy(isWon = true)
         val updatedStats = statsRepository.recordPuzzleSolved(
             difficulty = currentState.difficulty,
@@ -461,7 +466,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             targetWordsCount = completedGame.puzzle.targetWords.size,
             timeSeconds = time
         )
-        val isNewBest = updatedStats.bestTimeSeconds == time
+        val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
         val isFirstWinToday = AppSettingsStore.recordDailyWin(
             getApplication(),
             GameDestination.WORD_CONNECT
@@ -478,6 +483,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 isPaused = false,
                 statsByMode = statsRepository.getAllStats(),
                 isNewBestTime = isNewBest,
+                previousBestTimeSeconds = if (isNewBest) previousBest else null,
                 dailyStreak = streak,
                 keyboardPreview = ""
             )
@@ -507,9 +513,9 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()

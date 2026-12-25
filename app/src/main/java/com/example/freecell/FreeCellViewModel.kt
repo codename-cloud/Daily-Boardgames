@@ -7,6 +7,7 @@ import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticManager
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
@@ -36,6 +37,7 @@ data class FreeCellUiState(
     val dailyStreak: DailyStreak = DailyStreak(),
     val stats: FreeCellStats = FreeCellStats(),
     val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
@@ -60,12 +62,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     init {
         AppSettingsStore.init(application)
-        refreshSharedSettings()
+        refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
 
-    fun refreshSharedSettings() {
-        AppSettingsStore.reloadFromPrefs()
+    fun refreshSharedSettings(reloadPrefs: Boolean = true) {
+        if (reloadPrefs) {
+            AppSettingsStore.reloadFromPrefs()
+        }
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
         _uiState.update {
@@ -94,7 +98,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     game = saved.game,
                     dealGeneration = it.dealGeneration + 1,
                     status = GameStatus.RUNNING,
-                    timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                    timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                     selection = null,
                     canUndo = false,
                     canAutoComplete = shouldOfferAutoComplete(saved.game, saved.isAutoFoundationEnabled, isAutoCompleting = false),
@@ -706,12 +710,13 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         currentGameRecorded = true
         statsRepository.clearInProgressGame()
         val time = _uiState.value.timerSeconds
+        val previousBest = _uiState.value.stats.bestTimeSeconds
         val updatedStats = statsRepository.recordGameFinished(
             won = true,
             timeSeconds = time,
             moves = wonState.moves
         )
-        val isNewBest = updatedStats.bestTimeSeconds == time
+        val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
         val currentState = _uiState.value
         val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.FREECELL)
         val streak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
@@ -732,6 +737,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 isPaused = false,
                 stats = updatedStats,
                 isNewBestTime = isNewBest,
+                previousBestTimeSeconds = if (isNewBest) previousBest else null,
                 dailyStreak = streak,
                 showDailyStreakDialog = isFirstWinToday,
                 showVictoryDialog = true
@@ -742,9 +748,9 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()

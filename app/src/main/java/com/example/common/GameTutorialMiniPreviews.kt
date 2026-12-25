@@ -177,17 +177,20 @@ internal fun MiniWordGuessRow(
         else -> Color(0xFFF8FAFC)
     }
 
+    val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+    val correctColor = if (colorblindMode) com.example.ui.theme.ColorblindCorrectOrange else Color(0xFF16A34A)
+    val presentColor = if (colorblindMode) com.example.ui.theme.ColorblindPresentBlue else Color(0xFFCA8A04)
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         letters.forEach { (ch, eval) ->
             val bg = when (eval) {
-                MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
-                MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                MiniWordGuessEval.CORRECT -> correctColor
+                MiniWordGuessEval.PRESENT -> presentColor
                 MiniWordGuessEval.ABSENT -> absentBg
                 MiniWordGuessEval.TYPED -> emptyBg
             }
             val borderColor = when (eval) {
-                MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
-                MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                MiniWordGuessEval.CORRECT -> correctColor
+                MiniWordGuessEval.PRESENT -> presentColor
                 MiniWordGuessEval.ABSENT -> if (effectiveOled) Color(0xFF334155) else absentBg
                 MiniWordGuessEval.TYPED -> if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
             }
@@ -309,9 +312,15 @@ internal fun MiniMineTile(
         standalone -> 1.5.dp
         else -> 0.5.dp
     }
+    val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
     val textColor = when (cell) {
-        MiniMineCell.NUMBER_1 -> if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-        MiniMineCell.NUMBER_2 -> if (isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
+        MiniMineCell.NUMBER_1 -> if (isDark) Color(0xFF60A5FA) else if (colorblindMode) Color(0xFF1D4ED8) else Color(0xFF2563EB)
+        MiniMineCell.NUMBER_2 -> when {
+            colorblindMode && isDark -> Color(0xFF38BDF8)
+            colorblindMode -> Color(0xFF0369A1)
+            isDark -> Color(0xFF4ADE80)
+            else -> Color(0xFF16A34A)
+        }
         else -> Color.White
     }
     val label = when (cell) {

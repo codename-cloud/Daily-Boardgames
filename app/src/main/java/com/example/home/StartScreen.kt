@@ -68,6 +68,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
@@ -145,12 +148,22 @@ fun StartScreen(
     var showDailySweepCelebration by remember { mutableStateOf(false) }
     var showWelcomeTutorial by rememberSaveable { mutableStateOf(false) }
     var isOtherGamesExpanded by rememberSaveable { mutableStateOf(false) }
-    val hapticManager = remember { HapticManager(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val hapticManager = remember(context) { HapticManager(context.applicationContext) }
     val soundManager = remember { SoundManager() }
     val coroutineScope = rememberCoroutineScope()
 
-    DisposableEffect(Unit) {
-        onDispose { soundManager.release() }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                AppSettingsStore.refreshAllStreaks(context.applicationContext)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            soundManager.release()
+        }
     }
 
     LaunchedEffect(isSplashVisible) {
@@ -267,7 +280,13 @@ fun StartScreen(
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 36.dp)
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(Color(0xFF16A34A))
+                                        .background(
+                                            if (LocalColorblindMode.current) {
+                                                ColorblindSuccessLight
+                                            } else {
+                                                Color(0xFF16A34A)
+                                            }
+                                        )
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)

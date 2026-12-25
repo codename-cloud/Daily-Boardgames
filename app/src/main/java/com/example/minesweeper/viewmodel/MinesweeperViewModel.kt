@@ -6,10 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
 import com.example.common.DailyStreak
-import com.example.common.DailyStreakManager
 import com.example.common.GameStatus
 import com.example.common.HapticManager
 import com.example.common.HapticStrength
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import com.example.minesweeper.data.DifficultyStats
@@ -20,6 +20,7 @@ import com.example.minesweeper.model.Cell
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
 import com.example.minesweeper.model.InteractionMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 data class MinesweeperUiState(
@@ -51,47 +53,41 @@ data class MinesweeperUiState(
     val showDailyStreakDialog: Boolean = false,
     val stats: Map<DifficultyType, DifficultyStats> = emptyMap(),
     val lastWonTime: Int? = null,
-    val isNewBestTime: Boolean = false
+    val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null
 )
 
 class MinesweeperViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("minesweeper_settings_prefs", Context.MODE_PRIVATE)
     private val statsRepository = GameStatsRepository(application)
-    private val dailyStreakManager = DailyStreakManager(application)
     private val soundManager = SoundManager()
     private val hapticManager = HapticManager(application)
 
     private val _uiState = MutableStateFlow(
         statsRepository.getLastDifficulty().let { initialDifficulty ->
+            AppSettingsStore.init(application)
+            val appSettings = AppSettingsStore.settings.value
             MinesweeperUiState(
                 difficulty = initialDifficulty,
                 remainingMines = initialDifficulty.mines,
-                isSoundEnabled = prefs.getBoolean("sound_enabled", true),
-                isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
-                isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
+                isSoundEnabled = appSettings.isSoundEnabled,
+                isHapticsEnabled = appSettings.isHapticsEnabled,
+                isFlagHapticsEnabled = appSettings.isFlagHapticsEnabled,
                 fillScreen = prefs.getBoolean("fill_screen", true),
-                isOledMode = prefs.getBoolean("oled_mode", false),
-                dailyStreak = dailyStreakManager.getStreak(),
-                hapticStrength = try {
-                    HapticStrength.valueOf(
-                        prefs.getString("haptic_strength", HapticStrength.MEDIUM.name)
-                            ?: HapticStrength.MEDIUM.name
-                    )
-                } catch (_: Exception) {
-                    HapticStrength.MEDIUM
-                }
+                isOledMode = appSettings.isOledMode,
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.MINESWEEPER),
+                hapticStrength = appSettings.hapticStrength
             )
         }
     )
     val uiState: StateFlow<MinesweeperUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
+    private var generationJob: Job? = null
 
     init {
-        com.example.common.AppSettingsStore.init(application)
         loadStats()
-        refreshDailyStreak()
         restoreOrStartNewGame()
     }
 
@@ -150,7 +146,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                         difficulty = saved.difficulty,
                         status = GameStatus.RUNNING,
                         interactionMode = saved.interactionMode,
-                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                         remainingMines = remaining,
                         board = saved.board,
                         isExpertRotated = saved.isExpertRotated,
@@ -194,6 +190,8 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
 
     fun startNewGame(difficulty: Difficulty = _uiState.value.difficulty) {
         statsRepository.saveLastDifficulty(difficulty)
+        generationJob?.cancel()
+        generationJob = null
         timerJob?.cancel()
         timerJob = null
         statsRepository.clearInProgressGame()
@@ -244,6 +242,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun toggleOrientation() {
+        if (generationJob?.isActive == true) return
         val currentState = _uiState.value
         val current = currentState.difficulty
         if (current.rows == current.cols) return
@@ -358,6 +357,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onCellPrimaryAction(row: Int, col: Int) {
+        if (generationJob?.isActive == true) return
         val currentState = _uiState.value
         if (currentState.isPaused || currentState.status == GameStatus.WON || currentState.status == GameStatus.LOST) return
 
@@ -376,6 +376,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onCellSecondaryAction(row: Int, col: Int) {
+        if (generationJob?.isActive == true) return
         val currentState = _uiState.value
         if (currentState.isPaused || currentState.status == GameStatus.WON || currentState.status == GameStatus.LOST) return
 
@@ -436,18 +437,41 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun revealCell(row: Int, col: Int) {
         val currentState = _uiState.value
-        var board = currentState.board
+        val board = currentState.board
         val targetCell = board.getOrNull(row)?.getOrNull(col) ?: return
 
         if (targetCell.isRevealed || targetCell.isFlagged) return
 
         if (currentState.status == GameStatus.READY) {
-            board = initializeMines(row, col, currentState.difficulty)
-            startTimer()
-            _uiState.update { it.copy(status = GameStatus.RUNNING) }
+            if (generationJob?.isActive == true) return
+            val difficulty = currentState.difficulty
+            val snapshotBoard = board
+            generationJob = viewModelScope.launch {
+                val generatedBoard = withContext(Dispatchers.Default) {
+                    GuessFreeBoardGenerator.generate(
+                        safeRow = row,
+                        safeCol = col,
+                        difficulty = difficulty,
+                        existingBoard = snapshotBoard
+                    )
+                }
+                val latest = _uiState.value
+                if (!isActive || latest.status != GameStatus.READY || latest.difficulty != difficulty) {
+                    return@launch
+                }
+                _uiState.update { it.copy(status = GameStatus.RUNNING, board = generatedBoard) }
+                startTimer()
+                finishRevealCell(row, col, generatedBoard)
+            }
+            return
         }
 
-        val clickedCell = board[row][col]
+        finishRevealCell(row, col, board)
+    }
+
+    private fun finishRevealCell(row: Int, col: Int, board: List<List<Cell>>) {
+        val currentState = _uiState.value
+        val clickedCell = board.getOrNull(row)?.getOrNull(col) ?: return
         if (clickedCell.isMine) {
             handleGameOver(row, col)
             return
@@ -552,13 +576,14 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
 
+            val previousBest = _uiState.value.stats[difficulty.type]?.bestTimeSeconds
             val updatedStats = statsRepository.recordGameFinished(
                 type = difficulty.type,
                 won = true,
                 timeSeconds = time
             )
 
-            val isNewBest = updatedStats.bestTimeSeconds == time
+            val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
             val isFirstWinToday = AppSettingsStore.recordDailyWin(
                 getApplication(),
                 GameDestination.MINESWEEPER
@@ -573,6 +598,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                     isPaused = false,
                     lastWonTime = time,
                     isNewBestTime = isNewBest,
+                    previousBestTimeSeconds = if (isNewBest) previousBest else null,
                     dailyStreak = streak,
                     showDailyStreakDialog = isFirstWinToday
                 )
@@ -626,15 +652,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    private fun initializeMines(safeRow: Int, safeCol: Int, difficulty: Difficulty): List<List<Cell>> {
-        return GuessFreeBoardGenerator.generate(
-            safeRow = safeRow,
-            safeCol = safeCol,
-            difficulty = difficulty,
-            existingBoard = _uiState.value.board
-        )
-    }
-
     private fun getNeighbors(row: Int, col: Int, board: List<List<Cell>>): List<Cell> {
         val rows = board.size
         val cols = board[0].size
@@ -656,9 +673,9 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()
@@ -671,6 +688,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         super.onCleared()
         persistCurrentBoardState()
         soundManager.release()
+        generationJob?.cancel()
         timerJob?.cancel()
     }
 }

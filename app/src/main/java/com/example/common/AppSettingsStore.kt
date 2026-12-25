@@ -188,13 +188,7 @@ object AppSettingsStore {
 
     fun reloadFromPrefs() {
         if (!::prefs.isInitialized) return
-        val themeMode = try {
-            ThemeMode.valueOf(
-                prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
-            )
-        } catch (_: Exception) {
-            ThemeMode.SYSTEM
-        }
+        val themeMode = loadEnum("theme_mode", ThemeMode.SYSTEM)
         val seen = GameDestination.entries.filter { dest ->
             prefs.getBoolean(tutorialPrefKey(dest), false)
         }.toSet()
@@ -213,62 +207,13 @@ object AppSettingsStore {
         val storedRepo = prefs.getString("github_repo", null).orEmpty()
         val effectiveRepo = defaultRepo.ifEmpty { storedRepo }
         val storedOled = prefs.getBoolean("oled_mode", false)
-        val solitaireHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("solitaire_handedness", Handedness.LEFT_HANDED.name)
-                    ?: Handedness.LEFT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.LEFT_HANDED
-        }
-        val spiderHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("spider_handedness", Handedness.RIGHT_HANDED.name)
-                    ?: Handedness.RIGHT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.RIGHT_HANDED
-        }
-        val wordGuessHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("word_guess_handedness", Handedness.RIGHT_HANDED.name)
-                    ?: Handedness.RIGHT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.RIGHT_HANDED
-        }
-        val nonogramHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("nonogram_handedness", Handedness.RIGHT_HANDED.name)
-                    ?: Handedness.RIGHT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.RIGHT_HANDED
-        }
-        val sudokuHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("sudoku_handedness", Handedness.RIGHT_HANDED.name)
-                    ?: Handedness.RIGHT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.RIGHT_HANDED
-        }
-        val wordConnectHandedness = try {
-            Handedness.valueOf(
-                prefs.getString("word_connect_handedness", Handedness.RIGHT_HANDED.name)
-                    ?: Handedness.RIGHT_HANDED.name
-            )
-        } catch (_: Exception) {
-            Handedness.RIGHT_HANDED
-        }
-        val hideStatusBarMode = try {
-            HideStatusBarMode.valueOf(
-                prefs.getString("hide_status_bar_mode", HideStatusBarMode.LANDSCAPE.name)
-                    ?: HideStatusBarMode.LANDSCAPE.name
-            )
-        } catch (_: Exception) {
-            HideStatusBarMode.LANDSCAPE
-        }
+        val solitaireHandedness = loadEnum("solitaire_handedness", Handedness.LEFT_HANDED)
+        val spiderHandedness = loadEnum("spider_handedness", Handedness.RIGHT_HANDED)
+        val wordGuessHandedness = loadEnum("word_guess_handedness", Handedness.RIGHT_HANDED)
+        val nonogramHandedness = loadEnum("nonogram_handedness", Handedness.RIGHT_HANDED)
+        val sudokuHandedness = loadEnum("sudoku_handedness", Handedness.RIGHT_HANDED)
+        val wordConnectHandedness = loadEnum("word_connect_handedness", Handedness.RIGHT_HANDED)
+        val hideStatusBarMode = loadEnum("hide_status_bar_mode", HideStatusBarMode.LANDSCAPE)
         _settings.value = AppSettings(
             themeMode = themeMode,
             isOledMode = if (themeMode == ThemeMode.LIGHT) false else storedOled,
@@ -276,14 +221,7 @@ object AppSettingsStore {
             soundVolume = prefs.getFloat("sound_volume", 1.0f).coerceIn(0.1f, 1.0f),
             isHapticsEnabled = prefs.getBoolean("haptics_enabled", true),
             isFlagHapticsEnabled = prefs.getBoolean("flag_haptics_enabled", true),
-            hapticStrength = try {
-                HapticStrength.valueOf(
-                    prefs.getString("haptic_strength", HapticStrength.MEDIUM.name)
-                        ?: HapticStrength.MEDIUM.name
-                )
-            } catch (_: Exception) {
-                HapticStrength.MEDIUM
-            },
+            hapticStrength = loadEnum("haptic_strength", HapticStrength.MEDIUM),
             seenTutorials = seen,
             dailyWinsGames = trackedDailyGames,
             gameOrder = gameOrder,
@@ -316,44 +254,33 @@ object AppSettingsStore {
                 "spider_single_tap_auto_move",
                 prefs.getBoolean("single_tap_auto_move", false)
             ),
-            solitaireCardBackTheme = loadCardBackTheme(
+            solitaireCardBackTheme = loadEnum(
                 key = "solitaire_card_back_theme",
-                fallbackKey = "card_back_theme",
-                default = CardBackTheme.BLUE
+                default = CardBackTheme.BLUE,
+                fallbackKey = "card_back_theme"
             ),
-            solitaireTableFelt = loadCardTableFelt("solitaire_table_felt"),
-            freecellTableFelt = loadCardTableFelt("freecell_table_felt"),
-            spiderCardBackTheme = loadCardBackTheme(
-                key = "spider_card_back_theme",
-                fallbackKey = null,
-                default = CardBackTheme.PURPLE
-            ),
-            spiderTableFelt = loadCardTableFelt("spider_table_felt"),
+            solitaireTableFelt = loadEnum("solitaire_table_felt", CardTableFelt.DEFAULT),
+            freecellTableFelt = loadEnum("freecell_table_felt", CardTableFelt.DEFAULT),
+            spiderCardBackTheme = loadEnum("spider_card_back_theme", CardBackTheme.PURPLE),
+            spiderTableFelt = loadEnum("spider_table_felt", CardTableFelt.DEFAULT),
             fourColorDeck = prefs.getBoolean("four_color_deck", false),
-            courtCardStyle = loadCourtCardStyle("court_card_style"),
+            courtCardStyle = loadEnum("court_card_style", CourtCardStyle.CLASSIC),
             colorblindMode = prefs.getBoolean("colorblind_mode", false),
             minesweeperDimSatisfiedNumbers = prefs.getBoolean("minesweeper_dim_satisfied_numbers", true),
             minesweeperOverFlagWarning = prefs.getBoolean("minesweeper_over_flag_warning", true),
             minesweeperHighlightNeighbors = prefs.getBoolean("minesweeper_highlight_neighbors", true),
-            appLauncherIcon = try {
-                AppLauncherIcon.valueOf(
-                    prefs.getString("app_launcher_icon", AppLauncherIcon.MEDALLION.name)
-                        ?: AppLauncherIcon.MEDALLION.name
-                )
-            } catch (_: Exception) {
-                AppLauncherIcon.MEDALLION
-            },
+            appLauncherIcon = loadEnum("app_launcher_icon", AppLauncherIcon.MEDALLION),
             timerEnabledGames = GameDestination.entries.filter { dest ->
                 prefs.getBoolean(timerEnabledPrefKey(dest), true)
             }.toSet(),
             leftCounterEnabledGames = GameDestination.entries.filter { dest ->
                 prefs.getBoolean(leftCounterEnabledPrefKey(dest), true)
             }.toSet(),
-            minesweeperTheme = loadBoardTheme("minesweeper_board_theme"),
-            sudokuTheme = loadBoardTheme("sudoku_board_theme"),
-            nonogramTheme = loadBoardTheme("nonogram_board_theme"),
-            wordGuessTheme = loadBoardTheme("word_guess_board_theme"),
-            wordConnectTheme = loadBoardTheme("word_connect_board_theme")
+            minesweeperTheme = loadEnum("minesweeper_board_theme", GameBoardTheme.DEFAULT),
+            sudokuTheme = loadEnum("sudoku_board_theme", GameBoardTheme.DEFAULT),
+            nonogramTheme = loadEnum("nonogram_board_theme", GameBoardTheme.DEFAULT),
+            wordGuessTheme = loadEnum("word_guess_board_theme", GameBoardTheme.DEFAULT),
+            wordConnectTheme = loadEnum("word_connect_board_theme", GameBoardTheme.DEFAULT)
         )
         SoundManager.setMasterVolume(_settings.value.soundVolume)
         HapticManager.setGlobalStrength(_settings.value.hapticStrength)
@@ -362,45 +289,18 @@ object AppSettingsStore {
         syncDailySweepStreakIfEarned()
     }
 
-    private fun loadBoardTheme(key: String): GameBoardTheme {
-        val raw = prefs.getString(key, GameBoardTheme.DEFAULT.name) ?: GameBoardTheme.DEFAULT.name
-        return try {
-            GameBoardTheme.valueOf(raw)
-        } catch (_: Exception) {
-            GameBoardTheme.DEFAULT
-        }
-    }
-
-    private fun loadCardBackTheme(
+    private inline fun <reified T : Enum<T>> loadEnum(
         key: String,
-        fallbackKey: String?,
-        default: CardBackTheme
-    ): CardBackTheme {
+        default: T,
+        fallbackKey: String? = null
+    ): T {
         val raw = prefs.getString(key, null)
             ?: fallbackKey?.let { prefs.getString(it, null) }
-            ?: default.name
+            ?: return default
         return try {
-            CardBackTheme.valueOf(raw)
+            enumValueOf<T>(raw)
         } catch (_: Exception) {
             default
-        }
-    }
-
-    private fun loadCardTableFelt(key: String): CardTableFelt {
-        val raw = prefs.getString(key, CardTableFelt.DEFAULT.name) ?: CardTableFelt.DEFAULT.name
-        return try {
-            CardTableFelt.valueOf(raw)
-        } catch (_: Exception) {
-            CardTableFelt.DEFAULT
-        }
-    }
-
-    private fun loadCourtCardStyle(key: String): CourtCardStyle {
-        val raw = prefs.getString(key, CourtCardStyle.CLASSIC.name) ?: CourtCardStyle.CLASSIC.name
-        return try {
-            CourtCardStyle.valueOf(raw)
-        } catch (_: Exception) {
-            CourtCardStyle.CLASSIC
         }
     }
 
@@ -543,10 +443,13 @@ object AppSettingsStore {
         }
         prefs.edit().putString("app_launcher_icon", icon.name).apply()
         _settings.update { it.copy(appLauncherIcon = icon) }
-        applyLauncherIconAlias(context, icon)
+        syncLauncherIconAlias(context, icon)
     }
 
-    private fun applyLauncherIconAlias(context: Context, selected: AppLauncherIcon) {
+    internal fun syncLauncherIconAlias(
+        context: Context,
+        selected: AppLauncherIcon = _settings.value.appLauncherIcon
+    ) {
         try {
             val appContext = context.applicationContext
             val pm = appContext.packageManager ?: return
@@ -804,6 +707,13 @@ object AppSettingsStore {
 
     fun getDailySweepStreak(): DailyStreak {
         return _dailySweepStreak.value
+    }
+
+    fun refreshAllStreaks(context: Context) {
+        init(context)
+        _dailyStreaks.value = streakManagers.mapValues { (_, manager) -> manager.getStreak() }
+        _dailySweepStreak.value = dailySweepStreakManager.getStreak()
+        syncDailySweepStreakIfEarned()
     }
 
     fun refreshStreak(context: Context, game: GameDestination): DailyStreak {

@@ -55,7 +55,10 @@ import com.example.cards.Suit
 import com.example.common.AppSettingsStore
 import com.example.common.GameBoardTheme
 import com.example.minesweeper.ui.components.MinesweeperFlagIcon
+import com.example.ui.theme.ColorblindCorrectOrange
+import com.example.ui.theme.ColorblindPresentBlue
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
@@ -380,6 +383,7 @@ private fun MinesweeperTilePreview(
                             }
                             MinePreviewCell.TWO -> {
                                 val satisfied = isCellSatisfied(r, c, 2)
+                                val baseTwo = if (LocalColorblindMode.current) Color(0xFF38BDF8) else Color(0xFF4ADE80)
                                 Text(
                                     text = "2",
                                     style = centeredTileTextStyle(
@@ -387,7 +391,7 @@ private fun MinesweeperTilePreview(
                                         FontFamily.SansSerif,
                                         if (satisfied) FontWeight.Normal else FontWeight.Bold
                                     ),
-                                    color = numberColor(Color(0xFF4ADE80), satisfied)
+                                    color = numberColor(baseTwo, satisfied)
                                 )
                             }
                             MinePreviewCell.FLAG -> MinesweeperFlagIcon(
@@ -505,14 +509,15 @@ private fun WordGuessTilePreview(tileH: Dp) {
         )
     )
 
+    val colorblindMode = LocalColorblindMode.current
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { (ch, state) ->
                     val bg = when (state) {
                         GuessTileState.ABSENT -> Color(0xFF334155)
-                        GuessTileState.PRESENT -> Color(0xFFCA8A04)
-                        GuessTileState.CORRECT -> Color(0xFF16A34A)
+                        GuessTileState.PRESENT -> if (colorblindMode) ColorblindPresentBlue else Color(0xFFCA8A04)
+                        GuessTileState.CORRECT -> if (colorblindMode) ColorblindCorrectOrange else Color(0xFF16A34A)
                     }
                     Box(
                         modifier = Modifier

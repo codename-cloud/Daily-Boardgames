@@ -8,6 +8,7 @@ import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
@@ -36,6 +37,7 @@ data class SolitaireUiState(
     val dailyStreak: DailyStreak = DailyStreak(),
     val statsByMode: Map<SolitaireDrawMode, SolitaireStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
@@ -58,12 +60,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         AppSettingsStore.init(application)
-        refreshSharedSettings()
+        refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
 
-    fun refreshSharedSettings() {
-        AppSettingsStore.reloadFromPrefs()
+    fun refreshSharedSettings(reloadPrefs: Boolean = true) {
+        if (reloadPrefs) {
+            AppSettingsStore.reloadFromPrefs()
+        }
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
         _uiState.update {
@@ -92,7 +96,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     game = saved.game,
                     dealGeneration = it.dealGeneration + 1,
                     status = GameStatus.RUNNING,
-                    timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                    timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                     selection = null,
                     canUndo = false,
                     canAutoComplete = SolitaireEngine.canAutoComplete(saved.game),
@@ -467,13 +471,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
             val mode = currentState.game.drawMode
+            val previousBest = currentState.statsByMode[mode]?.bestTimeSeconds
             val updatedStats = statsRepository.recordGameFinished(
                 mode = mode,
                 won = true,
                 timeSeconds = time,
                 moves = next.moves
             )
-            val isNewBest = updatedStats.bestTimeSeconds == time
+            val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
             val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.SOLITAIRE)
             val streak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
 
@@ -492,6 +497,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     isPaused = false,
                     statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
+                    previousBestTimeSeconds = if (isNewBest) previousBest else null,
                     dailyStreak = streak,
                     showDailyStreakDialog = isFirstWinToday,
                     showVictoryDialog = true
@@ -516,9 +522,9 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()

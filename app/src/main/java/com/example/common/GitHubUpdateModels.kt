@@ -150,7 +150,9 @@ internal data class GitHubWorkflowRunDto(
     val conclusion: String? = null,
     @param:Json(name = "html_url") val htmlUrl: String? = null,
     @param:Json(name = "updated_at") val updatedAt: String? = null,
-    @param:Json(name = "created_at") val createdAt: String? = null
+    @param:Json(name = "created_at") val createdAt: String? = null,
+    @param:Json(name = "head_branch") val headBranch: String? = null,
+    val event: String? = null
 )
 
 internal fun formatStructuredChangelog(
@@ -292,6 +294,8 @@ internal fun parseBuildRunNumber(text: String?): Long? {
     if (buildTagMatch != null) {
         return buildTagMatch.groupValues[1].toLongOrNull()
     }
+    // Only v3.0.x encoded the CI run number in the patch segment; v3.1+ uses decoupled SemVer
+    // and places the real build number in the release body footer ("Build #N").
     val v3Match = Regex("""v3\.0\.([0-9]+)""", RegexOption.IGNORE_CASE).find(text)
     if (v3Match != null) {
         return v3Match.groupValues[1].toLongOrNull()
@@ -651,10 +655,17 @@ internal object GitHubApiParser {
         val response = workflowRunsAdapter.fromJson(json) ?: return emptyList()
         return response.workflowRuns
             .filter {
+                val isAllowedBranch = it.headBranch == null ||
+                    it.headBranch.equals("main", ignoreCase = true) ||
+                    it.headBranch.equals("master", ignoreCase = true)
+                val isAllowedEvent = it.event == null ||
+                    !it.event.equals("pull_request", ignoreCase = true)
                 it.status.equals("completed", ignoreCase = true) &&
                     it.conclusion.equals("success", ignoreCase = true) &&
                     it.runNumber != null &&
-                    !it.htmlUrl.isNullOrBlank()
+                    !it.htmlUrl.isNullOrBlank() &&
+                    isAllowedBranch &&
+                    isAllowedEvent
             }
             .sortedByDescending { it.runNumber ?: 0L }
             .map { run ->

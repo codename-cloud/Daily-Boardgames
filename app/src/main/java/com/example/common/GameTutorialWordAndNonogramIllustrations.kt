@@ -109,6 +109,9 @@ internal fun WordAndNonogramTutorialIllustration(
                 isDark -> Color(0xFF1E293B)
                 else -> Color(0xFF64748B)
             }
+            val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+            val keyCorrectColor = if (colorblindMode) com.example.ui.theme.ColorblindCorrectOrange else Color(0xFF16A34A)
+            val keyPresentColor = if (colorblindMode) com.example.ui.theme.ColorblindPresentBlue else Color(0xFFCA8A04)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(
                     'Q' to MiniWordGuessEval.TYPED,
@@ -118,8 +121,8 @@ internal fun WordAndNonogramTutorialIllustration(
                     'T' to MiniWordGuessEval.TYPED
                 ).forEach { (ch, eval) ->
                     val keyBg = when (eval) {
-                        MiniWordGuessEval.CORRECT -> Color(0xFF16A34A)
-                        MiniWordGuessEval.PRESENT -> Color(0xFFCA8A04)
+                        MiniWordGuessEval.CORRECT -> keyCorrectColor
+                        MiniWordGuessEval.PRESENT -> keyPresentColor
                         MiniWordGuessEval.ABSENT -> absentKeyBg
                         MiniWordGuessEval.TYPED -> defaultKeyBg
                     }
@@ -168,8 +171,9 @@ internal fun WordAndNonogramTutorialIllustration(
                 isDark -> Color(0xFF334155)
                 else -> Color(0xFF64748B)
             }
-            val correctBg = Color(0xFF16A34A)
-            val presentBg = Color(0xFFCA8A04)
+            val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+            val correctBg = if (colorblindMode) com.example.ui.theme.ColorblindCorrectOrange else Color(0xFF16A34A)
+            val presentBg = if (colorblindMode) com.example.ui.theme.ColorblindPresentBlue else Color(0xFFCA8A04)
             val secondaryTextColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
 
             Row(
@@ -323,7 +327,13 @@ internal fun WordAndNonogramTutorialIllustration(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF16A34A))
+                        .background(
+                            if (com.example.ui.theme.LocalColorblindMode.current) {
+                                com.example.ui.theme.ColorblindSuccessLight
+                            } else {
+                                Color(0xFF16A34A)
+                            }
+                        )
                         .border(1.5.dp, Color.White.copy(alpha = 0.92f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {

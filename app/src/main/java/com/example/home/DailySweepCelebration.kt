@@ -178,8 +178,19 @@ fun DailySweepCelebrationOverlay(
     }
     val titleColor = if (isDark) Color.White else Color(0xFF0F172A)
     val subtitleColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
-    val badgeBg = Color(0xFF16A34A).copy(alpha = if (isDark) 0.22f else 0.14f)
-    val badgeText = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+    val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+    val successAccent = when {
+        colorblindMode && isDark -> com.example.ui.theme.ColorblindSuccessDark
+        colorblindMode -> com.example.ui.theme.ColorblindSuccessLight
+        else -> Color(0xFF16A34A)
+    }
+    val successGlow = if (colorblindMode) com.example.ui.theme.ColorblindSuccessDark else Color(0xFF22C55E)
+    val badgeBg = successAccent.copy(alpha = if (isDark) 0.22f else 0.14f)
+    val badgeText = when {
+        colorblindMode -> successAccent
+        isDark -> Color(0xFF4ADE80)
+        else -> Color(0xFF15803D)
+    }
 
     Box(
         modifier = modifier.fillMaxSize()
@@ -251,7 +262,7 @@ fun DailySweepCelebrationOverlay(
         ) {
             val shape = RoundedCornerShape(18.dp)
             val borderBrush = Brush.linearGradient(
-                colors = listOf(Color(0xFF22C55E), Color(0xFFFACC15), Color(0xFF38BDF8))
+                colors = listOf(successGlow, Color(0xFFFACC15), Color(0xFF38BDF8))
             )
 
             Row(
@@ -285,7 +296,7 @@ fun DailySweepCelebrationOverlay(
                             Brush.radialGradient(
                                 colors = listOf(
                                     Color(0xFFFACC15).copy(alpha = 0.28f),
-                                    Color(0xFF22C55E).copy(alpha = 0.16f)
+                                    successGlow.copy(alpha = 0.16f)
                                 )
                             )
                         )

@@ -44,6 +44,10 @@ class SoundManager {
         fun setMasterVolume(volume: Float) {
             SharedAudioEngine.setMasterVolume(volume)
         }
+
+        fun releaseIdleTracks() {
+            SharedAudioEngine.releaseAllTracks()
+        }
     }
 
     /**
@@ -95,7 +99,7 @@ class SoundManager {
         private var masterVolume: Float = 1.0f
 
         fun setMasterVolume(volume: Float) {
-            masterVolume = volume.coerceIn(0.05f, 1.0f)
+            masterVolume = volume.coerceIn(0.1f, 1.0f)
         }
 
         val clickClip: ShortArray by lazy { synthesizeTapClip() }
@@ -256,6 +260,29 @@ class SoundManager {
                             }
                         } catch (_: Throwable) {}
                     }
+                    activeClip = null
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        fun releaseAllTracks() {
+            synchronized(lock) {
+                pendingPlay = null
+            }
+            try {
+                audioExecutor.execute {
+                    cachedTracks.values.forEach { track ->
+                        try {
+                            if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                                track.stop()
+                            }
+                        } catch (_: Throwable) {}
+                        try {
+                            track.release()
+                        } catch (_: Throwable) {}
+                    }
+                    cachedTracks.clear()
                     activeClip = null
                 }
             } catch (_: Throwable) {

@@ -50,6 +50,7 @@ object GitHubUpdateManager {
     val uiState: StateFlow<GitHubUpdateUiState> = _uiState.asStateFlow()
 
     private var hasAutoCheckedForRepo: String? = null
+    private var activeCheckJob: Job? = null
     private var activeDownloadJob: Job? = null
 
     fun currentVersionSummary(): String = "v${BuildConfig.VERSION_NAME}"
@@ -75,6 +76,7 @@ object GitHubUpdateManager {
         }
 
         val appContext = context?.applicationContext
+        activeCheckJob?.cancel()
         cancelDownload()
         _uiState.update {
             it.copy(
@@ -84,15 +86,17 @@ object GitHubUpdateManager {
             )
         }
 
-        scope.launch {
+        val checkJob = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 fetchCheckResult(normalized)
             }
+            if (!isActive) return@launch
             if (result is GitHubCheckStatus.UpToDate && appContext != null) {
                 withContext(Dispatchers.IO) {
                     clearCachedUpdates(appContext)
                 }
             }
+            if (!isActive) return@launch
             _uiState.update { current ->
                 current.copy(
                     status = result,
@@ -103,6 +107,12 @@ object GitHubUpdateManager {
                         ApkDownloadState.Idle
                     }
                 )
+            }
+        }
+        activeCheckJob = checkJob
+        checkJob.invokeOnCompletion {
+            if (activeCheckJob === checkJob) {
+                activeCheckJob = null
             }
         }
     }
@@ -360,7 +370,7 @@ object GitHubUpdateManager {
                 @Suppress("DEPRECATION")
                 pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
             }
-        }.getOrNull() ?: return null
+        }.getOrNull() ?: return "Could not verify the installed app signature."
 
         val archiveInfo = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -377,7 +387,10 @@ object GitHubUpdateManager {
 
         val installedCerts = extractCertSha256Digests(installedInfo)
         val archiveCerts = extractCertSha256Digests(archiveInfo)
-        if (installedCerts.isNotEmpty() && archiveCerts.isNotEmpty() && installedCerts != archiveCerts) {
+        if (installedCerts.isEmpty() || archiveCerts.isEmpty()) {
+            return "Could not verify APK signing certificates."
+        }
+        if (installedCerts != archiveCerts) {
             return "This APK is signed with a different key than the installed app, so Android can't install it as an update."
         }
         return null

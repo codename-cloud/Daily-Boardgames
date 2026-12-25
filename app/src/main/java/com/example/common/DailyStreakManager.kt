@@ -280,10 +280,13 @@ class DailyStreakManager(
         }
 
         val lastWinDate = currentStreakData.lastWinDate
+        val gapDates = if (lastWinDate != null) datesBetweenExclusive(lastWinDate, todayEpochDay) else null
         val bridgedByFreeze = enableFreeze &&
             lastWinDate != null &&
             currentStreakData.currentStreak > 0 &&
-            datesBetweenExclusive(lastWinDate, todayEpochDay)?.all { it in currentStreakData.frozenDates } == true
+            gapDates != null &&
+            gapDates.isNotEmpty() &&
+            gapDates.all { it in currentStreakData.frozenDates }
 
         // First win of today: extend streak if played yesterday or bridged by Streak Freeze(s)
         val newStreak = if (lastWinDate == yesterday || bridgedByFreeze) {

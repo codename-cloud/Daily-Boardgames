@@ -62,6 +62,7 @@ import com.example.common.ModeSwitchConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.formatGameTime
+import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberNextDailyGame
@@ -292,7 +293,11 @@ fun SolitaireScreen(
                 "Completed in ${game.moves} moves!"
             },
             isNewBest = uiState.isNewBestTime,
-            newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
+            newBestTimeLabel = formatNewBestCaption(
+                showTimer = showTimer,
+                timeSeconds = uiState.timerSeconds,
+                previousBestSeconds = uiState.previousBestTimeSeconds
+            ),
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

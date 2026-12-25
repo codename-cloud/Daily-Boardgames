@@ -29,7 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,28 +133,46 @@ fun SettingsDialog(
     var streaksJustReset by remember { mutableStateOf(false) }
     var backupStatusMessage by remember { mutableStateOf<String?>(null) }
     var backupStatusIsError by remember { mutableStateOf(false) }
+    var isBackupBusy by remember { mutableStateOf(false) }
     var pendingRestoreConfirm by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf(AppSettingsPage.LANDING) }
+    val coroutineScope = rememberCoroutineScope()
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) {
-            val result = BackupRestoreManager.exportToUri(context, uri)
-            backupStatusMessage = result.message
-            backupStatusIsError = !result.success
+        if (uri != null && !isBackupBusy) {
+            isBackupBusy = true
+            backupStatusMessage = "Saving backup..."
+            backupStatusIsError = false
+            coroutineScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    BackupRestoreManager.exportToUri(context.applicationContext, uri)
+                }
+                backupStatusMessage = result.message
+                backupStatusIsError = !result.success
+                isBackupBusy = false
+            }
         }
     }
     val importBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            val result = BackupRestoreManager.importFromUri(context, uri)
-            backupStatusMessage = result.message
-            backupStatusIsError = !result.success
-            if (result.success) {
-                onBackupRestored?.invoke()
+        if (uri != null && !isBackupBusy) {
+            isBackupBusy = true
+            backupStatusMessage = "Restoring backup..."
+            backupStatusIsError = false
+            coroutineScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    BackupRestoreManager.importFromUri(context.applicationContext, uri)
+                }
+                backupStatusMessage = result.message
+                backupStatusIsError = !result.success
+                isBackupBusy = false
+                if (result.success) {
+                    onBackupRestored?.invoke()
+                }
             }
         }
     }
@@ -425,6 +447,7 @@ fun SettingsDialog(
                                 BackupRestoreSection(
                                     statusMessage = backupStatusMessage,
                                     statusIsError = backupStatusIsError,
+                                    isBusy = isBackupBusy,
                                     titleColor = titleColor,
                                     subTextColor = subTextColor,
                                     onExportClick = {

@@ -175,10 +175,15 @@ fun AllGamesStatsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     if (streak.isWinAwardedToday) {
+                                        val checkTint = when {
+                                            LocalColorblindMode.current && isDark -> com.example.ui.theme.ColorblindSuccessDark
+                                            LocalColorblindMode.current -> com.example.ui.theme.ColorblindSuccessLight
+                                            else -> Color(0xFF22C55E)
+                                        }
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
                                             contentDescription = "Won today",
-                                            tint = Color(0xFF22C55E),
+                                            tint = checkTint,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }

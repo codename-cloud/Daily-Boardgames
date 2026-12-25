@@ -8,6 +8,7 @@ import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
@@ -37,6 +38,7 @@ data class SpiderUiState(
     val dailyStreak: DailyStreak = DailyStreak(),
     val statsByMode: Map<SpiderSuitMode, SpiderStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null,
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
@@ -60,12 +62,14 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         AppSettingsStore.init(application)
-        refreshSharedSettings()
+        refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
 
-    fun refreshSharedSettings() {
-        AppSettingsStore.reloadFromPrefs()
+    fun refreshSharedSettings(reloadPrefs: Boolean = true) {
+        if (reloadPrefs) {
+            AppSettingsStore.reloadFromPrefs()
+        }
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
         _uiState.update {
@@ -95,7 +99,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     game = saved.game,
                     dealGeneration = it.dealGeneration + 1,
                     status = GameStatus.RUNNING,
-                    timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                    timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                     selection = null,
                     canUndo = false,
                     canAutoComplete = SpiderEngine.canAutoComplete(saved.game),
@@ -368,10 +372,10 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                             stockBlockedMessage = null
                         )
                     }
-                    val (updatedStats, isNewBest, isFirstWinToday, streak) = recordWinStats(next)
+                    val (updatedStats, isNewBest, previousBest, isFirstWinToday, streak) = recordWinStats(next)
                     // Let the final cards finish sliding and the chime ring out before the fanfare.
                     delay(260L)
-                    presentVictory(next, updatedStats, isNewBest, isFirstWinToday, streak)
+                    presentVictory(next, updatedStats, isNewBest, previousBest, isFirstWinToday, streak)
                     return@launch
                 }
                 applyMove(
@@ -450,6 +454,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     private data class RecordedWin(
         val stats: Map<SpiderSuitMode, SpiderStats>,
         val isNewBest: Boolean,
+        val previousBest: Int?,
         val isFirstWinToday: Boolean,
         val streak: DailyStreak
     )
@@ -460,13 +465,15 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         currentGameRecorded = true
         statsRepository.clearInProgressGame()
         val time = _uiState.value.timerSeconds
+        val mode = _uiState.value.game.suitMode
+        val previousBest = _uiState.value.statsByMode[mode]?.bestTimeSeconds
         val updatedStats = statsRepository.recordGameFinished(
-            mode = _uiState.value.game.suitMode,
+            mode = mode,
             won = true,
             timeSeconds = time,
             moves = wonState.moves
         )
-        val isNewBest = updatedStats.bestTimeSeconds == time
+        val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
         val isFirstWinToday = AppSettingsStore.recordDailyWin(
             getApplication(),
             GameDestination.SPIDER_SOLITAIRE
@@ -475,6 +482,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         return RecordedWin(
             stats = statsRepository.getAllStats(),
             isNewBest = isNewBest,
+            previousBest = if (isNewBest) previousBest else null,
             isFirstWinToday = isFirstWinToday,
             streak = streak
         )
@@ -484,6 +492,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         wonState: SpiderGameState,
         updatedStats: Map<SpiderSuitMode, SpiderStats>,
         isNewBest: Boolean,
+        previousBest: Int?,
         isFirstWinToday: Boolean,
         streak: DailyStreak
     ) {
@@ -502,6 +511,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 isPaused = false,
                 statsByMode = updatedStats,
                 isNewBestTime = isNewBest,
+                previousBestTimeSeconds = previousBest,
                 dailyStreak = streak,
                 showDailyStreakDialog = isFirstWinToday,
                 showVictoryDialog = true
@@ -542,7 +552,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
         if (next.isWon) {
             val recorded = recordWinStats(next)
-            presentVictory(next, recorded.stats, recorded.isNewBest, recorded.isFirstWinToday, recorded.streak)
+            presentVictory(next, recorded.stats, recorded.isNewBest, recorded.previousBest, recorded.isFirstWinToday, recorded.streak)
         } else {
             noticeJob?.cancel()
             _uiState.update {
@@ -564,9 +574,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()

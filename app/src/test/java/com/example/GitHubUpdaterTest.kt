@@ -13,6 +13,7 @@ import com.example.common.formatFriendlyChangelog
 import com.example.common.formatStructuredChangelog
 import com.example.common.isRemoteBuildNewer
 import com.example.common.normalizeGithubRepo
+import com.example.common.parseBuildRunNumber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -642,6 +643,67 @@ class GitHubUpdaterTest {
                 localRunNumber = 103
             )
         )
+    }
+
+    @Test
+    fun testParseBuildRunNumberOnlyExtractsLegacyV30Patch() {
+        assertNull(parseBuildRunNumber("Daily Boardgames v3.4.57"))
+        assertNull(parseBuildRunNumber("v3.10.12"))
+        assertEquals(45L, parseBuildRunNumber("Daily Boardgames v3.0.45 (Build #45)"))
+        assertEquals(99L, parseBuildRunNumber("v3.0.99"))
+    }
+
+    @Test
+    fun testWorkflowRunsFilterOutPullRequestsAndFeatureBranches() {
+        val json = """
+            {
+              "workflow_runs": [
+                {
+                  "id": 301,
+                  "name": "Build APK",
+                  "run_number": 301,
+                  "head_sha": "aaaaaaa1111111",
+                  "head_branch": "main",
+                  "event": "pull_request",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/301",
+                  "updated_at": "2026-12-20T12:00:00Z",
+                  "head_commit": { "message": "pr build" }
+                },
+                {
+                  "id": 302,
+                  "name": "Build APK",
+                  "run_number": 302,
+                  "head_sha": "bbbbbbb2222222",
+                  "head_branch": "feature/experiment",
+                  "event": "push",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/302",
+                  "updated_at": "2026-12-20T11:00:00Z",
+                  "head_commit": { "message": "feature build" }
+                },
+                {
+                  "id": 303,
+                  "name": "Build APK",
+                  "run_number": 303,
+                  "head_sha": "ccccccc3333333",
+                  "head_branch": "main",
+                  "event": "push",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "html_url": "https://github.com/kody/daily-boardgames/actions/runs/303",
+                  "updated_at": "2026-12-20T10:00:00Z",
+                  "head_commit": { "message": "main push build" }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val runs = GitHubApiParser.parseSuccessfulWorkflowRuns("kody/daily-boardgames", json)
+        assertEquals(1, runs.size)
+        assertEquals(303L, runs.first().runNumber)
     }
 
     private class InMemoryPrefsContext : ContextWrapper(null) {

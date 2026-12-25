@@ -162,6 +162,8 @@ fun DigitalCounter(
     }
 }
 
+const val MAX_GAME_TIMER_SECONDS = 35_999
+
 fun formatGameTime(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)
     val hours = safe / 3600

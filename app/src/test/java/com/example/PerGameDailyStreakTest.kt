@@ -892,6 +892,27 @@ class PerGameDailyStreakTest {
             }
     }
 
+    @Test
+    fun testClockRollbackDoesNotExtendFreezeEnabledStreak() {
+        val fakeContext = InMemoryPrefsContext()
+        var today = 20_500L
+        val manager = com.example.common.DailyStreakManager(
+            context = fakeContext,
+            prefsName = "freeze_clock_rollback_test",
+            enableFreeze = true,
+            todayEpochDayProvider = { today }
+        )
+
+        val firstWin = manager.recordWin()
+        assertTrue(firstWin.isFirstWinToday)
+        assertEquals(1, firstWin.streak.currentStreak)
+
+        // Roll device clock backwards by 3 days and record another win
+        today -= 3L
+        val rollbackWin = manager.recordWin()
+        assertEquals(1, rollbackWin.streak.currentStreak)
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

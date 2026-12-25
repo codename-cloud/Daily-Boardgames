@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
@@ -33,6 +34,7 @@ import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
 import com.example.common.GameBoardTheme
 import com.example.common.GameStatus
+import com.example.common.SoundManager
 import com.example.freecell.FreeCellScreen
 import com.example.freecell.FreeCellViewModel
 import com.example.home.GameDestination
@@ -225,6 +227,13 @@ class MainActivity : ComponentActivity() {
                 }
                 }
             }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            SoundManager.releaseIdleTracks()
         }
     }
 }

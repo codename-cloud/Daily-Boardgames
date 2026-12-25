@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-16A34A?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Material 3](https://img.shields.io/badge/UI-Material%20Design%203-1D4ED8?style=flat-square)](https://m3.material.io)
-[![Version](https://img.shields.io/badge/Version-3.3.x-F59E0B?style=flat-square)](version.properties)
+[![Version](https://img.shields.io/badge/Version-3.4.x-F59E0B?style=flat-square)](version.properties)
 
 <br />
 

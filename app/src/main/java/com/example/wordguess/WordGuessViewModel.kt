@@ -8,6 +8,7 @@ import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
@@ -31,6 +32,7 @@ data class WordGuessUiState(
     val dailyStreak: DailyStreak = DailyStreak(),
     val statsByMode: Map<WordGuessMode, WordGuessStats> = emptyMap(),
     val isNewBestTime: Boolean = false,
+    val previousBestTimeSeconds: Int? = null,
     val feedbackMessage: String? = null,
     val shakeRowIndex: Int = -1,
     val shakeTrigger: Int = 0,
@@ -60,12 +62,14 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         AppSettingsStore.init(application)
-        refreshSharedSettings()
+        refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
 
-    fun refreshSharedSettings() {
-        AppSettingsStore.reloadFromPrefs()
+    fun refreshSharedSettings(reloadPrefs: Boolean = true) {
+        if (reloadPrefs) {
+            AppSettingsStore.reloadFromPrefs()
+        }
         val settings = AppSettingsStore.settings.value
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
         _uiState.update {
@@ -104,7 +108,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     it.copy(
                         game = restored,
                         status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
-                        timerSeconds = saved.timerSeconds.coerceIn(0, 999),
+                        timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                         isPaused = false,
                         isNewBestTime = false,
                         feedbackMessage = null,
@@ -342,13 +346,14 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     currentGameRecorded = true
                     statsRepository.clearInProgressGame()
                     val time = _uiState.value.timerSeconds
+                    val previousBest = state.statsByMode[nextGame.activeMode]?.bestTimeSeconds
                     val updatedStats = statsRepository.recordGameFinished(
                         mode = nextGame.activeMode,
                         won = true,
                         guessesUsed = nextGame.guessesUsed,
                         timeSeconds = time
                     )
-                    val isNewBest = updatedStats.bestTimeSeconds == time
+                    val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
                     val isFirstWinToday = AppSettingsStore.recordDailyWin(
                         getApplication(),
                         GameDestination.WORD_GUESS
@@ -370,6 +375,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                             isPaused = false,
                             statsByMode = statsRepository.getAllStats(),
                             isNewBestTime = isNewBest,
+                            previousBestTimeSeconds = if (isNewBest) previousBest else null,
                             dailyStreak = streak,
                             revealRowIndex = submittedRowIdx,
                             revealMaxRowIndex = -1,
@@ -535,9 +541,9 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
-            while (isActive && _uiState.value.timerSeconds < 999) {
+            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
                 delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(999)
+                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
                 _uiState.update { it.copy(timerSeconds = nextSeconds) }
                 if (nextSeconds % 5 == 0) {
                     persistCurrentBoardState()

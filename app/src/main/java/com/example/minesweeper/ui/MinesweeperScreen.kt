@@ -59,6 +59,7 @@ import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
 import com.example.common.formatGameTime
+import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
 import com.example.common.rememberNextDailyGame
@@ -329,7 +330,11 @@ fun MinesweeperScreen(
                     "You cleared the ${uiState.difficulty.name} board!"
                 },
                 isNewBest = uiState.isNewBestTime,
-                newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
+                newBestTimeLabel = formatNewBestCaption(
+                    showTimer = showTimer,
+                    timeSeconds = uiState.timerSeconds,
+                    previousBestSeconds = uiState.previousBestTimeSeconds
+                ),
                 isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false
@@ -352,12 +357,7 @@ fun MinesweeperScreen(
             )
         } else {
             GameOverDialog(
-                status = uiState.status,
-                timerSeconds = uiState.timerSeconds,
-                difficulty = uiState.difficulty,
-                isNewBestTime = uiState.isNewBestTime,
                 isOledMode = uiState.isOledMode,
-                showTimer = showTimer,
                 onPlayAgain = {
                     showGameOverDialog = false
                     viewModel.startNewGame()

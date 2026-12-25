@@ -13,17 +13,17 @@ enum class HapticStrength(val label: String) {
     STRONG("Strong")
 }
 
-class HapticManager(private val context: Context) {
-    private val hapticExecutor = Executors.newSingleThreadExecutor()
+class HapticManager(context: Context) {
+    private val appContext: Context = context.applicationContext ?: context
 
     private val vibrator: Vibrator? by lazy {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                val vibratorManager = appContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
                 vibratorManager?.defaultVibrator
             } else {
                 @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
         } catch (_: Exception) {
             null
@@ -137,6 +137,10 @@ class HapticManager(private val context: Context) {
     }
 
     companion object {
+        private val hapticExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "DailyBoardgames-Haptics").apply { isDaemon = true }
+        }
+
         @Volatile
         private var globalStrength: HapticStrength = HapticStrength.MEDIUM
 

@@ -13,6 +13,7 @@ data class BackupResult(
 object BackupRestoreManager {
     private const val BACKUP_APP_ID = "daily_boardgames"
     private const val BACKUP_VERSION = 1
+    private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
 
     private val ALL_PREFS_STORES = listOf(
         "minesweeper_settings_prefs",
@@ -78,7 +79,8 @@ object BackupRestoreManager {
         return try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: return BackupResult(false, "Could not read the selected file.")
-            val rawText = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val rawText = readBoundedUtf8(input, MAX_BACKUP_BYTES)
+                ?: return BackupResult(false, "Backup file is too large (max 5 MB).")
             if (rawText.isBlank()) {
                 return BackupResult(false, "The selected backup file is empty.")
             }
@@ -115,6 +117,7 @@ object BackupRestoreManager {
 
             AppSettingsStore.init(context)
             AppSettingsStore.reloadFromPrefs()
+            AppSettingsStore.syncLauncherIconAlias(context)
 
             if (restoredStores == 0) {
                 BackupResult(false, "No valid data was found in this backup.")
@@ -123,6 +126,22 @@ object BackupRestoreManager {
             }
         } catch (_: Exception) {
             BackupResult(false, "Could not parse the backup file.")
+        }
+    }
+
+    private fun readBoundedUtf8(input: java.io.InputStream, maxBytes: Int): String? {
+        input.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = stream.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buffer, 0, read)
+            }
+            return out.toString(Charsets.UTF_8.name())
         }
     }
 

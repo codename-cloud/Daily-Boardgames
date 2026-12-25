@@ -1,6 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
-<defs><linearGradient id="purpBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient><pattern id="purpPat" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 6 0 L 12 6 L 6 12 L 0 6 Z" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1"/></pattern></defs>
+<defs>
+<linearGradient id="purpBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#4C1D95"/></linearGradient>
+<pattern id="purpPat" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 0 0 L 12 12 M 12 0 L 0 12" fill="none" stroke="rgba(196,181,253,0.38)" stroke-width="0.9"/></pattern>
+<clipPath id="jackCardClip"><rect x="132.91" y="74.52" width="54.18" height="77.40" rx="6.00"/></clipPath>
+<clipPath id="jackArtClip"><rect x="135.35" y="95.03" width="49.30" height="56.89"/></clipPath>
+</defs>
 <rect width="320" height="180" rx="18" fill="#111A2B"/>
-<rect x="61.13" y="51.30" width="54.18" height="77.40" rx="6.00" fill="url(#purpBack)" stroke="#FCFBF7" stroke-width="2.2"/><rect x="65.74" y="55.91" width="44.97" height="68.19" rx="4.00" fill="url(#purpPat)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/><rect x="132.91" y="28.08" width="54.18" height="77.40" rx="6.00" fill="#FCFBF7" stroke="#CBD5E1" stroke-width="1.2"/><text x="143.20" y="45.88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17.03" font-weight="800" fill="#0F172A" text-anchor="middle">K</text><path d="M 176.25 34.48 C 178.59 37.86 182.76 40.72 182.50 43.32 C 182.24 45.53 179.63 46.18 177.55 44.62 L 178.85 47.74 L 173.65 47.74 L 174.95 44.62 C 172.87 46.18 170.27 45.53 170.01 43.32 C 169.75 40.72 173.91 37.86 176.25 34.48 Z" fill="#0F172A"/><path d="M 160.00 58.74 C 165.46 66.63 175.17 73.31 174.56 79.37 C 173.96 84.53 167.89 86.05 163.03 82.41 L 166.07 89.69 L 153.93 89.69 L 156.97 82.41 C 152.11 86.05 146.04 84.53 145.44 79.37 C 144.83 73.31 154.54 66.63 160.00 58.74 Z" fill="#0F172A"/><rect x="132.91" y="51.30" width="54.18" height="77.40" rx="6.00" fill="#FCFBF7" stroke="#CBD5E1" stroke-width="1.2"/><text x="143.20" y="69.10" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17.03" font-weight="800" fill="#0F172A" text-anchor="middle">Q</text><path d="M 176.25 57.70 C 178.59 61.08 182.76 63.94 182.50 66.54 C 182.24 68.75 179.63 69.40 177.55 67.84 L 178.85 70.96 L 173.65 70.96 L 174.95 67.84 C 172.87 69.40 170.27 68.75 170.01 66.54 C 169.75 63.94 173.91 61.08 176.25 57.70 Z" fill="#0F172A"/><path d="M 160.00 81.96 C 165.46 89.85 175.17 96.53 174.56 102.59 C 173.96 107.75 167.89 109.27 163.03 105.63 L 166.07 112.91 L 153.93 112.91 L 156.97 105.63 C 152.11 109.27 146.04 107.75 145.44 102.59 C 144.83 96.53 154.54 89.85 160.00 81.96 Z" fill="#0F172A"/><rect x="132.91" y="74.52" width="54.18" height="77.40" rx="6.00" fill="#FCFBF7" stroke="#CBD5E1" stroke-width="1.2"/><text x="143.20" y="92.32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17.03" font-weight="800" fill="#0F172A" text-anchor="middle">J</text><path d="M 176.25 80.92 C 178.59 84.30 182.76 87.16 182.50 89.76 C 182.24 91.97 179.63 92.62 177.55 91.06 L 178.85 94.18 L 173.65 94.18 L 174.95 91.06 C 172.87 92.62 170.27 91.97 170.01 89.76 C 169.75 87.16 173.91 84.30 176.25 80.92 Z" fill="#0F172A"/><path d="M 160.00 105.18 C 165.46 113.07 175.17 119.75 174.56 125.81 C 173.96 130.97 167.89 132.49 163.03 128.85 L 166.07 136.13 L 153.93 136.13 L 156.97 128.85 C 152.11 132.49 146.04 130.97 145.44 125.81 C 144.83 119.75 154.54 113.07 160.00 105.18 Z" fill="#0F172A"/><rect x="204.69" y="51.30" width="54.18" height="77.40" rx="6.00" fill="rgba(30,41,59,0.55)" stroke="#334155" stroke-width="1.6"/><text x="231.78" y="90.00" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="23.22" font-weight="700" fill="#64748B" text-anchor="middle" dominant-baseline="central">K</text>
+<rect x="61.13" y="51.30" width="54.18" height="77.40" rx="6.00" fill="#4C1D95" stroke="rgba(167,139,250,0.65)" stroke-width="1.2"/>
+<rect x="64.38" y="54.55" width="47.68" height="70.90" rx="4.00" fill="url(#purpBack)" stroke="rgba(255,255,255,0.35)" stroke-width="1.0"/>
+<rect x="64.38" y="54.55" width="47.68" height="70.90" rx="4.00" fill="url(#purpPat)"/>
+<rect x="132.91" y="28.08" width="54.18" height="77.40" rx="6.00" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="143.20" y="45.20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16.80" font-weight="500" fill="#111111" text-anchor="middle">K</text>
+<path d="M 176.25 33.47 C 173.82 36.04 170.44 38.60 170.44 41.30 C 170.44 43.33 172.47 44.27 174.50 43.46 C 175.31 43.06 175.71 42.52 175.84 42.11 C 175.71 43.73 175.03 44.81 174.09 45.62 L 178.41 45.62 C 177.47 44.81 176.79 43.73 176.66 42.11 C 176.79 42.52 177.19 43.06 178.00 43.46 C 180.03 44.27 182.06 43.33 182.06 41.30 C 182.06 38.60 178.68 36.04 176.25 33.47 Z" fill="#111111"/>
+<rect x="132.91" y="51.30" width="54.18" height="77.40" rx="6.00" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="143.20" y="68.42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16.80" font-weight="500" fill="#111111" text-anchor="middle">Q</text>
+<path d="M 176.25 56.67 C 173.82 59.24 170.44 61.80 170.44 64.50 C 170.44 66.53 172.47 67.47 174.50 66.67 C 175.31 66.26 175.71 65.72 175.84 65.31 C 175.71 66.94 175.03 68.02 174.09 68.83 L 178.41 68.83 C 177.47 68.02 176.79 66.94 176.66 65.31 C 176.79 65.72 177.19 66.26 178.00 66.67 C 180.03 67.47 182.06 66.53 182.06 64.50 C 182.06 61.80 178.68 59.24 176.25 56.67 Z" fill="#111111"/>
+<rect x="132.91" y="74.52" width="54.18" height="77.40" rx="6.00" fill="#FFFFFF"/>
+<text x="143.20" y="91.64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16.80" font-weight="500" fill="#111111" text-anchor="middle">J</text>
+<path d="M 176.25 79.88 C 173.82 82.44 170.44 85.00 170.44 87.70 C 170.44 89.73 172.47 90.67 174.50 89.87 C 175.31 89.46 175.71 88.92 175.84 88.52 C 175.71 90.14 175.03 91.22 174.09 92.03 L 178.41 92.03 C 177.47 91.22 176.79 90.14 176.66 88.52 C 176.79 88.92 177.19 89.46 178.00 89.87 C 180.03 90.67 182.06 89.73 182.06 87.70 C 182.06 85.00 178.68 82.44 176.25 79.88 Z" fill="#111111"/>
+<g clip-path="url(#jackCardClip)">
+<g clip-path="url(#jackArtClip)">
+<path d="M 138.31 153.06 L 142.25 131.44 Q 160.00 125.75 177.75 131.44 L 181.69 153.06 Z" fill="#1E56D9"/>
+<path d="M 149.15 153.06 L 153.10 129.16 L 166.90 129.16 L 170.85 153.06 Z" fill="#DF1B1B"/>
+<rect x="157.53" y="129.73" width="4.93" height="23.89" fill="#FACC15"/>
+<path d="M 143.24 134.28 L 176.76 143.96 L 175.28 149.64 L 141.76 139.97 Z" fill="#FACC15"/>
+<path d="M 138.31 153.06 L 142.25 131.44 Q 160.00 125.75 177.75 131.44 L 181.69 153.06 Z" fill="none" stroke="#111111" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 149.15 153.06 L 153.10 129.16 L 166.90 129.16 L 170.85 153.06 Z" fill="none" stroke="#111111" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 143.24 134.28 L 176.76 143.96 L 175.28 149.64 L 141.76 139.97 Z" fill="none" stroke="#111111" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 150.14 129.16 Q 160.00 134.85 169.86 129.16 L 165.92 125.18 L 154.08 125.18 Z" fill="#FACC15" stroke="#111111" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="160.00" cy="118.92" rx="10.85" ry="9.67" fill="#FACC15" stroke="#111111" stroke-width="1.23"/>
+<ellipse cx="160.00" cy="118.92" rx="7.89" ry="7.96" fill="#FFF8EC" stroke="#111111" stroke-width="1.23"/>
+<circle cx="156.55" cy="117.22" r="1.10" fill="#111111"/>
+<circle cx="163.45" cy="117.22" r="1.10" fill="#111111"/>
+<line x1="160.00" y1="117.22" x2="159.51" y2="121.20" stroke="#111111" stroke-width="0.99" stroke-linecap="round"/>
+<line x1="157.53" y1="122.91" x2="162.47" y2="122.91" stroke="#DF1B1B" stroke-width="1.23" stroke-linecap="round"/>
+<path d="M 147.18 109.82 L 148.17 103.00 L 171.83 103.00 L 172.82 109.82 Z" fill="#DF1B1B" stroke="#111111" stroke-width="1.23" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="149.65" y="108.68" width="20.71" height="3.41" rx="1.2" fill="#FACC15" stroke="#111111" stroke-width="1.23"/>
+</g>
+</g>
+<rect x="132.91" y="74.52" width="54.18" height="77.40" rx="6.00" fill="none" stroke="#334155" stroke-width="1.2"/>
+<rect x="204.69" y="51.30" width="54.18" height="77.40" rx="6.00" fill="rgba(30,41,59,0.70)" stroke="#334155" stroke-width="1.2"/>
+<text x="231.78" y="90.00" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="23.22" font-weight="700" fill="#94A3B8" text-anchor="middle" dominant-baseline="central">K</text>
 <rect x="0.75" y="0.75" width="318.5" height="178.5" rx="17.25" fill="none" stroke="#1E293B" stroke-width="1.5"/>
 </svg>

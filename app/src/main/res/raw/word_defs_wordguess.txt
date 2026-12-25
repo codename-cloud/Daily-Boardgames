@@ -1,0 +1,747 @@
+ABOVE|prep|In or to a higher place or position than.
+ACUTE|adj|Sharp, severe, or having an angle less than 90 degrees.
+ADMIT|v|To confess the truth of something, or allow entry.
+ADOPT|v|To legally take another's child as one's own, or embrace an idea.
+ADULT|n|A fully grown and mature person.
+AGAIN|adv|Once more or on another occasion.
+AGREE|v|To share the same opinion or give consent.
+AHEAD|adv|Further forward in space, time, or progress.
+ALARM|n|A warning sound or device alerting to danger or time.
+ALIKE|adj|Similar or resembling one another closely.
+ALLEY|n|A narrow passage or lane between buildings.
+ALLOW|v|To permit or let something happen.
+ALONE|adj|Without anyone else present; solitary.
+ALONG|prep|Moving in a constant direction next to or through.
+AMONG|prep|Surrounded by or included in a group.
+ANGRY|adj|Feeling strong annoyance, displeasure, or hostility.
+APART|adv|Separated by a distance or into pieces.
+APPLE|n|A crisp, round fruit that grows on trees.
+APPLY|v|To put to practical use, spread on, or make a formal request.
+ARISE|v|To emerge, come into being, or get up.
+ARMOR|n|Protective metal or tough covering worn in battle.
+ARRAY|n|An impressive display or ordered arrangement of items.
+ARROW|n|A slender projectile shot from a bow, or a pointer symbol.
+ASSET|n|A useful or valuable thing, person, or resource.
+ATTIC|n|A space or room directly beneath a house's roof.
+AUDIO|n|Sound, especially when recorded, transmitted, or reproduced.
+AUDIT|n|An official inspection of accounts or records.
+AVOID|v|To keep away from or prevent something from happening.
+AWAKE|adj|Not sleeping; alert and conscious.
+AWARD|n|A prize or honor given in recognition of achievement.
+AWARE|adj|Having knowledge or perception of a situation or fact.
+BADGE|n|A small emblem or pin showing rank, membership, or achievement.
+BASIC|adj|Forming an essential foundation; simple and fundamental.
+BASIL|n|A fragrant leafy herb commonly used in cooking.
+BASIN|n|A wide, open bowl or a natural depression holding water.
+BASIS|n|The underlying support, principle, or foundation of something.
+BEGIN|v|To start or perform the first part of an action.
+BEING|n|Existence, or a living creature.
+BELOW|prep|At a lower level, rank, or position than.
+BENCH|n|A long seat for several people, or a sturdy worktable.
+BERRY|n|A small, juicy, pulpy fruit without a hard pit.
+BLACK|adj|The darkest color, absorbing all visible light.
+BLADE|n|The flat, sharp cutting edge of a knife, tool, or grass leaf.
+BLAZE|n|A very large or fiercely burning fire, or a bright burst of light.
+BLEND|v|To mix smoothly together so parts combine evenly.
+BLESS|v|To ask for favor, protection, or good fortune upon someone.
+BLINK|v|To shut and open the eyes quickly.
+BLOCK|n|A solid piece of material, or a city section bounded by streets.
+BLOOD|n|The red fluid pumped by the heart through the body's vessels.
+BLOOM|v|To produce flowers, or thrive in full vigor.
+BLOWN|v|Past participle of blow; moved or shaped by a current of air.
+BONUS|n|An extra payment, reward, or benefit beyond what is expected.
+BOOST|v|To lift, push up, or increase strength and morale.
+BOOTH|n|A small enclosed stall for a phone, voting, or seating.
+BOUND|v|To leap forward, or be tied or headed toward a destination.
+BRAND|n|A trademarked product name, or a mark burned onto something.
+BRASS|n|A bright yellow metal alloy made of copper and zinc.
+BREED|n|A distinct stock or variety of domestic animal or plant.
+BRICK|n|A rectangular block of baked clay used for building.
+BRIEF|adj|Lasting only a short time, or concise in expression.
+BRING|v|To carry or accompany someone or something to a place.
+BRINK|n|The extreme edge of land, a cliff, or a critical moment.
+BROOK|n|A small, naturally flowing stream.
+BROOM|n|A long-handled brush used for sweeping floors.
+BRUSH|n|A tool with bristles for painting, cleaning, or grooming.
+BUILT|v|Past tense of build; constructed by assembling parts.
+BUNCH|n|A cluster of things held or growing closely together.
+BURST|v|To break open or apart suddenly with force.
+CANDY|n|A sweet confection made mainly with sugar.
+CARRY|v|To hold and support while moving from one place to another.
+CATCH|v|To intercept and grasp something moving through the air.
+CHAIR|n|A separate seat for one person, typically with a back.
+CHALK|n|A soft white limestone used for writing on boards.
+CHAOS|n|Complete disorder, confusion, and unpredictability.
+CHECK|v|To examine for accuracy, or verify a condition.
+CHEEK|n|Either side of the face below the eye.
+CHESS|n|A classic strategy board game played on 64 checkered squares.
+CHIEF|n|The leader or head of a group or organization.
+CHILL|n|An unpleasant sensation of coldness, or a relaxing calm.
+CHIME|n|A clear, ringing musical sound produced by a bell.
+CHOIR|n|An organized group of singers performing together.
+CHOSE|v|Past tense of choose; picked from available options.
+CHUNK|n|A thick, solid piece or lump of something.
+CIGAR|n|A rolled bundle of dried tobacco leaves for smoking.
+CINCH|n|An extremely easy task, or a strap securing a saddle.
+CIVIC|adj|Relating to a city, town, or the duties of citizenship.
+CIVIL|adj|Relating to ordinary citizens, or polite and courteous.
+CLAMP|n|A mechanical brace used to hold objects tightly together.
+CLASH|v|To come into sharp conflict or collide loudly.
+CLASS|n|A group of students taught together, or a category of quality.
+CLERK|n|An office, court, or retail worker handling records or sales.
+CLICK|n|A short, sharp sound, or pressing a computer mouse button.
+CLIFF|n|A steep, nearly vertical rock face or overhang.
+CLIMB|v|To ascend or move upward using hands and feet.
+CLING|v|To hold on tightly to someone or something.
+CLOAK|n|A loose, sleeveless outer garment draped over the shoulders.
+CLOCK|n|A device that measures and displays the time of day.
+CLONE|n|An exact genetic or digital copy of an original.
+CLOSE|v|To shut something, or be a short distance away.
+CLOTH|n|Woven or felted fabric used for clothing or coverings.
+CLOUD|n|A visible mass of water droplets floating in the sky.
+CLOWN|n|A comic performer known for colorful makeup and antics.
+COACH|n|An athletic trainer, or a comfortable passenger bus.
+COAST|n|The land lying immediately next to the sea or ocean.
+COBRA|n|A venomous snake that can flare its neck into a hood.
+COCOA|n|Powder made from roasted cacao beans, or the warm drink.
+COMIC|adj|Causing laughter or amusement; also a sequential art book.
+CORAL|n|A hard, stony reef structure formed by tiny marine animals.
+COUCH|n|A long upholstered piece of furniture for sitting or lounging.
+COUGH|v|To expel air from the lungs with a sudden sharp sound.
+COULD|v|Past tense of can; used to express possibility or ability.
+CRACK|n|A narrow break, line, or split in a surface.
+CRAWL|v|To move slowly on hands and knees, or close to the ground.
+CRAZE|n|A widespread, enthusiastic, and often short-lived trend.
+CRAZY|adj|Wildly impractical, eccentric, or extremely enthusiastic.
+CREEK|n|A narrow natural stream smaller than a river.
+CREEP|v|To move slowly, quietly, and carefully to avoid notice.
+CRIME|n|An unlawful act punishable by a government or court.
+CRISP|adj|Firm, dry, and pleasantly brittle, or refreshingly cool.
+CROWD|n|A large group of people gathered closely together.
+CRUDE|adj|In a raw, natural state, or lacking polish and refinement.
+CRUEL|adj|Willfully causing pain, suffering, or distress to others.
+CRUMB|n|A very small fragment broken off bread, cake, or biscuit.
+CRUSH|v|To press or squeeze violently until flattened or broken.
+CURVE|n|A smoothly bending line that deviates from straightness.
+CYCLE|n|A repeating sequence of events, or a bicycle.
+DAILY|adj|Happening, done, or produced every single day.
+DAIRY|n|Milk and food products made from it, such as cheese or butter.
+DAISY|n|A small flower with a yellow center and white petals.
+DEALT|v|Past tense of deal; distributed cards or handled a matter.
+DEBUT|n|A person's or work's first public appearance.
+DECAY|v|To rot, decompose, or decline gradually in quality.
+DECOR|n|The furnishing and decorative style of an interior space.
+DECOY|n|A lure or replica used to mislead or attract attention.
+DELAY|v|To make something happen later than originally planned.
+DELTA|n|A fan-shaped landform of silt deposited at a river's mouth.
+DENSE|adj|Closely compacted, thick, or difficult to see through.
+DEPOT|n|A station for buses, trains, or stored supplies.
+DEPTH|n|The distance from top to bottom or surface to floor.
+DERBY|n|A horse race, sporting rivalry, or rounded felt hat.
+DEVIL|n|A wicked spirit or mischievous, troublesome person.
+DIARY|n|A personal book for recording daily thoughts and events.
+DIGIT|n|Any numeral from 0 to 9, or a finger or toe.
+DINER|n|A casual restaurant, or a person eating a meal.
+DITCH|n|A long, narrow trench dug into the ground for drainage.
+DODGE|v|To move quickly aside to avoid a blow, ball, or obstacle.
+DOUBT|n|A feeling of uncertainty or lack of conviction.
+DOUGH|n|A thick, soft mixture of flour and liquid used for baking.
+DOZEN|n|A group or set of exactly twelve items.
+DRAFT|n|A preliminary version of writing, or a cool current of air.
+DRAMA|n|A theatrical play, or an exciting and emotional situation.
+DRANK|v|Past tense of drink; swallowed liquid.
+DREAD|v|To anticipate something with great fear or apprehension.
+DRESS|n|A one-piece garment with a bodice and skirt.
+DRIFT|v|To be carried slowly along by water, wind, or currents.
+DRILL|n|A tool for boring holes, or repeated practice training.
+DRINK|v|To take liquid into the mouth and swallow it.
+DRUNK|adj|Intoxicated by alcohol.
+DWARF|n|A small mythical creature, or a very small star or plant.
+DWELL|v|To live in a particular place, or linger on a thought.
+EAGER|adj|Strongly wanting to do or have something; enthusiastic.
+EAGLE|n|A large, powerful bird of prey with keen eyesight.
+EASEL|n|A wooden stand used to hold a canvas or presentation board.
+EIGHT|n|The whole number following seven and preceding nine.
+ELBOW|n|The hinge joint between the upper arm and forearm.
+ELDER|adj|Older in age, or a respected senior community member.
+ELECT|v|To choose someone for office or a role by voting.
+ELITE|n|A select group regarded as superior in skill or status.
+EMPTY|adj|Containing nothing; vacant or unoccupied.
+ENEMY|n|A person or force actively opposed or hostile to another.
+ENTRY|n|An act of going in, a doorway, or an item in a list.
+EQUAL|adj|The same in quantity, size, degree, or value.
+EQUIP|v|To supply with the tools or gear needed for a purpose.
+ERROR|n|A mistake, inaccuracy, or deviation from what is correct.
+ESSAY|n|A short piece of writing exploring a particular subject.
+EVADE|v|To escape or avoid by cleverness or quick movement.
+EVENT|n|An occurrence, especially a planned or notable occasion.
+EVERY|det|All the individual members of a group without exception.
+EXACT|adj|Completely accurate, precise, and free of error.
+EXERT|v|To apply physical effort, force, or influence.
+EXILE|n|The state of being barred from one's native country.
+EXIST|v|To have objective reality or remain alive.
+EXTRA|adj|More than what is usual, expected, or necessary.
+FABLE|n|A short moral story, often featuring talking animals.
+FACET|n|One flat side of a cut gem, or one aspect of a subject.
+FAINT|adj|Lacking strength or clarity; barely perceptible.
+FAIRY|n|A small, magical, winged creature from folklore.
+FAITH|n|Complete trust, confidence, or religious belief.
+FANCY|adj|Elaborate, decorative, or appealing to fine taste.
+FATAL|adj|Causing death, failure, or total ruin.
+FAULT|n|Responsibility for a mistake, or a fracture in Earth's crust.
+FAVOR|n|An act of kindness, or preference for one over another.
+FENCE|n|A barrier enclosing an area, usually made of wood or wire.
+FERRY|n|A boat carrying passengers or vehicles across a waterway.
+FETCH|v|To go for and bring back someone or something.
+FEVER|n|An abnormally high body temperature, often from illness.
+FIBER|n|A thin threadlike strand in cloth, plants, or food.
+FIELD|n|An open area of land, or a domain of study or sport.
+FIERY|adj|Consisting of or resembling fire; passionate and intense.
+FIFTH|adj|Coming after four others in a sequence; one of five parts.
+FIFTY|n|The number equal to five times ten.
+FIGHT|v|To struggle physically or compete strongly against opposition.
+FINAL|adj|Coming at the end of a series; last and conclusive.
+FINCH|n|A small, sturdy songbird with a cone-shaped bill.
+FIRST|adj|Coming before all others in time, order, or rank.
+FLAIR|n|A natural talent, stylish ease, or distinctive elegance.
+FLANK|n|The side of a body, army, or mountain.
+FLASH|n|A sudden, brief burst of bright light.
+FLASK|n|A narrow-necked bottle used in labs or for carrying drinks.
+FLEET|n|A group of ships, aircraft, or vehicles operating together.
+FLESH|n|The soft tissue between skin and bones, or fruit pulp.
+FLICK|v|To strike or push swiftly with a quick snapping motion.
+FLING|v|To throw or hurl carelessly and with force.
+FLINT|n|A hard gray rock that produces sparks when struck.
+FLOAT|v|To rest or move gently on the surface of a liquid or air.
+FLOCK|n|A group of birds, sheep, or people moving together.
+FLOOD|n|An overflow of water submerging normally dry land.
+FLOOR|n|The lower surface of a room on which people walk.
+FLOUR|n|Fine powder made by grinding grain, used in baking.
+FLUID|n|A substance such as a liquid or gas that flows freely.
+FLUSH|v|To blush, cleanse with water, or align evenly.
+FOCUS|n|The center of attention, interest, or optical clarity.
+FOGGY|adj|Full of or obscured by thick fog; hazy and unclear.
+FORCE|n|Physical strength, energy, or compelling power.
+FORGE|v|To shape metal by heating and hammering, or build steadily.
+FORTH|adv|Forward in place, time, or direction.
+FORTY|n|The number equal to four times ten.
+FORUM|n|A public meeting place or platform for open discussion.
+FOUND|v|Past tense of find; discovered, or established an organization.
+FRANK|adj|Open, honest, and direct in speech.
+FRAUD|n|Wrongful deception intended for financial or personal gain.
+FROWN|v|To furrow the brow in displeasure, worry, or concentration.
+FROZE|v|Past tense of freeze; turned from liquid into ice.
+FRUIT|n|The sweet, seed-bearing product of a flowering plant.
+FUDGE|n|A soft, rich candy made from sugar, butter, and milk.
+FULLY|adv|Completely, entirely, or to the greatest extent.
+FUNNY|adj|Causing laughter or amusement; strange or curious.
+FUZZY|adj|Covered with soft fibers, or indistinct and blurred.
+GENRE|n|A distinct category of art, music, film, or literature.
+GHOST|n|The supposed spirit of a dead person; a faint trace.
+GIANT|n|An unusually large person, creature, or thing.
+GIVEN|adj|Specified or stated beforehand; inclined toward.
+GLADE|n|An open, grassy clearing within a forest.
+GLARE|n|A harsh, blinding light, or an angry fixed stare.
+GLASS|n|A transparent brittle solid made from melted sand.
+GLEAM|v|To shine softly with a bright, reflected light.
+GLIDE|v|To move smoothly, quietly, and effortlessly.
+GLOBE|n|A spherical model of Earth, or any round body.
+GLOOM|n|Partial darkness, or a feeling of sadness and despair.
+GLORY|n|High renown, honor, or magnificent beauty.
+GLOSS|n|A smooth, shiny surface finish or sheen.
+GLOVE|n|A fitted covering for the hand with separate finger sections.
+GNOME|n|A small mythical earth spirit, or a garden figurine.
+GOING|v|Present participle of go; moving or heading somewhere.
+GRAPH|n|A diagram showing relationships between sets of numbers.
+GRASP|v|To seize and hold firmly, or understand clearly.
+GRASS|n|Short green plants that cover lawns, meadows, and fields.
+GRAVE|n|A burial place, or an adjective meaning very serious.
+GRAVY|n|A savory sauce made from cooked meat juices and flour.
+GREED|n|An intense and selfish desire for more wealth or power.
+GREEN|adj|The color of fresh grass and leaves, between blue and yellow.
+GREET|v|To welcome someone politely on meeting or arrival.
+GRIEF|n|Deep sorrow, especially caused by a loss.
+GRILL|n|A metal grating used for cooking food over direct heat.
+GRIND|v|To crush or wear down into fine particles or powder.
+GROOM|n|A bride's partner at a wedding, or one who tends horses.
+GROUP|n|A number of people or things gathered or classed together.
+GROVE|n|A small group of trees growing together without underbrush.
+GROWL|v|To make a low, guttural sound in the throat.
+GUESS|v|To estimate or conclude without complete information.
+GUEST|n|A person invited to visit a home, event, or hotel.
+GUIDE|n|Someone who shows the way, or a book of helpful advice.
+HAPPY|adj|Feeling or showing joy, contentment, and pleasure.
+HARSH|adj|Unpleasantly rough, severe, or cruel in tone or climate.
+HASTY|adj|Done with excessive speed and insufficient care.
+HATCH|v|To emerge from an egg, or plan a scheme; also a small door.
+HAVEN|n|A safe shelter, refuge, or calm harbor.
+HAZEL|n|A nut-bearing shrub, or a warm greenish-brown eye color.
+HEATH|n|An area of open uncultivated land covered in low shrubs.
+HEAVY|adj|Having great weight; difficult to lift or bear.
+HEDGE|n|A dense row of shrubs forming a boundary or barrier.
+HEFTY|adj|Large, heavy, and impressively substantial.
+HELLO|int|A common greeting used when meeting or answering a call.
+HINGE|n|A movable joint allowing a door, lid, or gate to swing.
+HOBBY|n|An activity pursued regularly for pleasure in free time.
+HONEY|n|A sweet, golden liquid produced by bees from flower nectar.
+HOTEL|n|A commercial establishment offering lodging and guest services.
+HOVER|v|To remain suspended in one place in the air.
+HUMAN|n|A person; a member of the species Homo sapiens.
+HUMID|adj|Marked by a high level of water vapor in the air.
+HUMOR|n|The quality of being amusing, witty, or funny.
+HURRY|v|To move or act with haste or urgency.
+HUSKY|adj|Deep and slightly hoarse in voice, or strongly built.
+IDEAL|adj|Satisfying one's highest standard of perfection.
+IMAGE|n|A visual representation, picture, or mental impression.
+IMPLY|v|To suggest something indirectly without stating it outright.
+INDEX|n|An alphabetical reference list, or a measuring indicator.
+INDIE|adj|Independent, especially in music, film, or game publishing.
+INNER|adj|Situated inside or closer to the center.
+INPUT|n|Data, effort, or resources supplied to a system or discussion.
+IRONY|n|A contrast between what is expected or said and reality.
+ISSUE|n|An important topic, problem, or a specific edition published.
+IVORY|n|A creamy-white substance forming elephant tusks, or its hue.
+JELLY|n|A soft, translucent spread made from sweetened fruit juice.
+JEWEL|n|A precious gemstone, or a highly prized person or object.
+JOINT|n|A place where two bones or parts connect and move.
+JOKER|n|A playful prankster, or an extra card in a deck.
+JOLLY|adj|Cheerful, merry, and full of high spirits.
+JOUST|n|A medieval contest where mounted knights tilt with lances.
+JUDGE|n|An official who decides court cases, or evaluates contests.
+JUICE|n|The natural liquid pressed from fruits, vegetables, or meat.
+JUICY|adj|Full of liquid flavor, or richly interesting and vivid.
+JUMBO|adj|Unusually large in size, scale, or capacity.
+JUMPY|adj|Nervous, easily startled, or inclined to twitch.
+KARMA|n|The idea that a person's actions influence future outcomes.
+KAYAK|n|A narrow, lightweight boat propelled by a double-bladed paddle.
+KEBAB|n|Pieces of meat and vegetables skewered and grilled.
+KNACK|n|An acquired or natural skill for doing something easily.
+KNEEL|v|To rest on one or both knees as a sign of respect or work.
+KNIFE|n|A cutting tool with a sharp blade attached to a handle.
+KNOCK|v|To strike a surface sharply to attract attention.
+KNOWN|v|Past participle of know; widely recognized or familiar.
+KOALA|n|A gentle, tree-dwelling marsupial native to Australia.
+LABOR|n|Physical or mental work, especially hard effort.
+LASER|n|A device emitting a narrow, intense, focused beam of light.
+LATCH|n|A fastening bar that secures a door or gate.
+LEASE|n|A contract granting use of property for a set period.
+LEAVE|v|To depart from a place, or allow something to remain.
+LEDGE|n|A narrow horizontal shelf projecting from a wall or cliff.
+LEGAL|adj|Permitted by, established by, or relating to the law.
+LEMON|n|A bright yellow citrus fruit known for its sour juice.
+LEVEL|adj|Having a flat, even surface, or equal in height or rank.
+LEVER|n|A rigid bar pivoted to help lift or move heavy loads.
+LILAC|n|A fragrant shrub with pale purple or white flower clusters.
+LIMIT|n|A boundary or maximum point beyond which something stops.
+LINEN|n|Cloth woven from flax fibers, or household sheets and towels.
+LINER|n|A large ocean passenger ship, or a protective inner lining.
+LLAMA|n|A woolly South American pack animal related to the camel.
+LOBBY|n|A spacious entrance hall, or a group seeking to influence policy.
+LOCAL|adj|Belonging to or serving a nearby area or neighborhood.
+LOFTY|adj|Very tall, towering, or impressively noble in spirit.
+LOGIC|n|Sound, systematic reasoning and valid deduction.
+LOOSE|adj|Not firmly fixed, tightly stretched, or closely fitting.
+LORRY|n|A large motor truck used for transporting heavy goods.
+LOYAL|adj|Steadfast and faithful in allegiance or friendship.
+LUCKY|adj|Having, bringing, or resulting from good fortune.
+LUNAR|adj|Relating to, measured by, or resembling the moon.
+LUNCH|n|A midday meal eaten between breakfast and dinner.
+LYRIC|n|The words of a song, or poetry expressing personal feeling.
+MAGIC|n|The power of influencing events using supernatural forces, or illusions.
+MAJOR|adj|Important, serious, or greater in size or extent.
+MANGO|n|A sweet, juicy tropical stone fruit with orange flesh.
+MAPLE|n|A tree known for lobed leaves, autumn color, and sweet sap.
+MARRY|v|To join in matrimony, or combine closely together.
+MARSH|n|A low-lying wetland dominated by grasses and soft soil.
+MAYBE|adv|Perhaps; possibly, but not certainly.
+MEDAL|n|A metal disk awarded for bravery, athletic victory, or honor.
+MEDIA|n|Means of mass communication such as news, TV, or online platforms.
+MELON|n|A large, sweet, juicy fruit with a thick rind.
+MERCY|n|Compassion or forgiveness shown toward someone in one's power.
+MERGE|v|To combine or blend together into a single entity.
+MERRY|adj|Cheerful, lively, and full of joyful celebration.
+MINER|n|A worker who extracts coal, ore, or gems from the earth.
+MINUS|prep|With the subtraction of; less than zero.
+MIRTH|n|Lighthearted amusement, especially as expressed in laughter.
+MISTY|adj|Covered or filled with light fog or fine mist.
+MIXED|adj|Consisting of diverse elements combined together.
+MIXER|n|A kitchen appliance or device for blending ingredients.
+MODEL|n|A smaller replica, an example to follow, or a fashion poser.
+MODEM|n|A device that connects digital hardware to an internet line.
+MOIST|adj|Slightly wet or damp.
+MONEY|n|Currency, coins, or funds used to exchange goods and services.
+MOODY|adj|Given to unpredictable or gloomy changes of mood.
+MOOSE|n|A massive North American deer with broad palmate antlers.
+MOTTO|n|A short phrase expressing a guiding belief or ideal.
+MOUND|n|A rounded pile or small hill of earth, sand, or objects.
+MOURN|v|To feel or express deep sorrow for a death or loss.
+MOUSE|n|A small rodent, or a handheld computer pointing device.
+MOUTH|n|The opening used for eating and speaking, or a river's exit.
+MOVIE|n|A motion picture film recorded for viewing.
+MUDDY|adj|Covered in or full of wet, soft mud; unclear.
+MUSIC|n|Vocal or instrumental sounds arranged in melody and rhythm.
+NAIVE|adj|Showing a lack of experience, wisdom, or worldly judgment.
+NERVE|n|A fiber carrying signals to the brain, or steady courage.
+NEVER|adv|At no time in the past or future; not ever.
+NINJA|n|A stealthy feudal Japanese scout trained in covert arts.
+NINTH|adj|Coming after eight others in a sequence; one of nine parts.
+NOBLE|adj|Having fine moral character, or belonging to aristocracy.
+NOISY|adj|Making or filled with loud, disturbing sounds.
+NOTCH|n|A small V-shaped cut or indentation, or a level of quality.
+NYLON|n|A strong, lightweight synthetic fabric and plastic.
+OASIS|n|A fertile green spot in a desert fed by water.
+OCCUR|v|To happen, take place, or come to mind.
+OFFER|v|To present something for acceptance, refusal, or sale.
+OLIVE|n|A small bitter fruit pressed for oil, or a muted yellow-green.
+ONION|n|A pungent, layered bulb vegetable used widely in cooking.
+OPERA|n|A dramatic stage work combining orchestra and sung roles.
+OPTIC|adj|Relating to the eye, vision, or the behavior of light.
+ORBIT|n|The curved path of a planet, moon, or satellite around a body.
+OUGHT|v|Used to express duty, expectation, or advisability.
+OUNCE|n|A small unit of weight (1/16 pound) or liquid volume.
+OXIDE|n|A chemical compound formed by oxygen with another element.
+OZONE|n|A reactive gas molecule of three oxygen atoms in the upper air.
+PAPER|n|Thin sheets made from wood pulp for writing, printing, or wrapping.
+PARTY|n|A social gathering for celebration, or a political group.
+PAUSE|v|To stop temporarily before resuming an action or sound.
+PEACE|n|Freedom from war, conflict, or disturbance; calm harmony.
+PEDAL|n|A foot-operated lever controlling a bike, car, or piano.
+PENNY|n|A small coin worth one cent in the US and Canada.
+PERIL|n|Serious and immediate danger or risk.
+PHASE|n|A distinct stage in a cycle, process, or development.
+PHONE|n|A telephone device used for voice calls and messaging.
+PHOTO|n|A picture captured by a camera.
+PIECE|n|A portion, fragment, or individual part of a larger whole.
+PITCH|n|The highness or lowness of a sound, a throw, or a sports field.
+PIVOT|n|A central point on which something turns, or a strategic shift.
+PIXEL|n|The smallest single illuminated dot forming a digital image.
+PIZZA|n|A baked flatbread topped with sauce, cheese, and toppings.
+PLANK|n|A long, flat, thick wooden board.
+PLAZA|n|An open public square, marketplace, or shopping complex.
+PLEAD|v|To make an emotional appeal, or state a defense in court.
+PLUCK|v|To pull off quickly, pick strings, or show quiet courage.
+PLUMB|adj|Strictly vertical, or a small lead weight used to test depth.
+PLUME|n|A long soft feather, or a rising column of smoke or steam.
+PLUMP|adj|Having a pleasantly full, rounded shape.
+POINT|n|A sharp tip, a specific spot, a score unit, or a key idea.
+PORCH|n|A covered shelter projecting in front of a house entrance.
+POUND|n|A unit of weight (16 ounces), or to strike heavily repeatedly.
+PRANK|n|A playful practical joke or mischievous trick.
+PRINT|v|To press ink onto paper, or write neatly in separate letters.
+PRIZE|n|A reward won in a competition, lottery, or contest.
+PRONE|adj|Likely to experience something, or lying flat face downward.
+PROOF|n|Evidence establishing a fact, or a test copy before printing.
+PROUD|adj|Feeling deep satisfaction over one's own or another's achievements.
+PROVE|v|To demonstrate the truth or validity of something by evidence.
+PROWL|v|To move quietly and stealthily as if hunting prey.
+PRUNE|n|A dried plum; also to trim away excess branches or parts.
+PULSE|n|The rhythmic throbbing of arteries as the heart beats.
+PUNCH|v|To strike with a fist, or pierce holes; also a fruit drink.
+PUPIL|n|A student in school, or the dark center opening of the eye.
+PUPPY|n|A young dog.
+QUAIL|n|A small plump game bird; also to shrink back in fear.
+QUAKE|v|To shake or tremble violently, as the ground in an earthquake.
+QUEEN|n|A female monarch, or the most powerful piece in chess.
+QUERY|n|A question or request for information, often in a database.
+QUEUE|n|A waiting line of people, vehicles, or ordered tasks.
+QUICK|adj|Moving fast or taking only a short amount of time.
+QUILL|n|A large wing or tail feather, once used as a writing pen.
+QUILT|n|A warm bedcover stitched together from padded fabric layers.
+QUOTA|n|A fixed share or limit assigned to a person or group.
+RADAR|n|A system using radio waves to detect distant objects.
+RADIO|n|The transmission and reception of sound via radio waves.
+RAINY|adj|Characterized by frequent or steady rainfall.
+RAISE|v|To lift upward, increase in amount, or bring up children.
+RALLY|n|A public gathering, energetic comeback, or fast tennis exchange.
+RAPID|adj|Happening or moving with great speed.
+REBEL|n|A person who resists authority, control, or tradition.
+RELAX|v|To rest, loosen tension, and become less anxious.
+RIFLE|n|A long-barreled firearm with a grooved bore for accuracy.
+RIGID|adj|Unable to bend easily; stiff, firm, or strictly unyielding.
+RISKY|adj|Full of potential danger, loss, or uncertain outcome.
+RIVER|n|A large natural stream of water flowing toward a sea or lake.
+ROBOT|n|A programmable machine capable of carrying out complex tasks.
+ROCKY|adj|Full of rocks, rough, or unsteady and difficult.
+RODEO|n|A contest of cowboy skills such as riding and roping.
+ROOST|n|A perch or resting place where birds settle to sleep.
+ROUGH|adj|Having an uneven, coarse surface; harsh or approximate.
+ROYAL|adj|Relating to or fit for a king, queen, or ruling family.
+RUGBY|n|A fast-paced team sport played with an oval ball.
+RUMOR|n|An unverified story or piece of talk circulating widely.
+RURAL|adj|Relating to the countryside rather than cities or towns.
+SALAD|n|A cold dish of mixed vegetables, greens, and dressing.
+SALON|n|A shop offering hair, beauty, or styling services.
+SANDY|adj|Covered in or resembling loose grains of sand.
+SAUNA|n|A small wood-lined room heated for steam or dry-heat baths.
+SAVOR|v|To taste, smell, or enjoy something slowly and fully.
+SCOPE|n|The extent or range of view, effort, or subject matter.
+SCOUT|n|A person sent ahead to gather information or spot talent.
+SCRAM|v|To leave or go away quickly.
+SCRAP|n|A small leftover piece, or discarded metal for recycling.
+SCREW|n|A threaded metal fastener turned to join materials firmly.
+SCRUB|v|To rub hard while cleaning, or low stunted brushwood.
+SEIZE|v|To take hold of suddenly, forcibly, or eagerly.
+SENSE|n|A faculty such as sight or hearing, or practical good judgment.
+SERVE|v|To present food, perform duties, or start a tennis rally.
+SEVEN|n|The whole number following six and preceding eight.
+SHADE|n|A cool, darkened area sheltered from direct sunlight.
+SHADY|adj|Full of pleasant shade, or suspicious and untrustworthy.
+SHAFT|n|A long narrow handle, rod, or vertical passage underground.
+SHAKE|v|To move quickly back and forth or up and down.
+SHALL|v|An auxiliary verb expressing future intention or duty.
+SHAME|n|A painful feeling of humiliation or regret over wrongdoing.
+SHAPE|n|The external form, outline, or physical condition of something.
+SHARK|n|A streamlined predatory fish with a cartilage skeleton.
+SHARP|adj|Having a fine cutting edge, quick mind, or sudden angle.
+SHEEN|n|A soft, gentle glow or luster on a surface.
+SHEEP|n|A woolly grazing farm animal raised for fleece and meat.
+SHELF|n|A flat horizontal ledge mounted for holding objects.
+SHELL|n|A hard protective outer case of an egg, nut, or sea creature.
+SHIFT|v|To move or change position, direction, or work schedule.
+SHINY|adj|Reflecting light brightly; polished or glossy.
+SHOCK|n|A sudden jolt of surprise, emotion, or electric current.
+SHOOT|v|To fire a projectile, film a scene, or sprout upward.
+SHOVE|v|To push someone or something roughly or forcefully.
+SHOWN|v|Past participle of show; displayed, revealed, or demonstrated.
+SHOWY|adj|Striking and bright in appearance, sometimes overly flashy.
+SHRUB|n|A woody plant smaller than a tree with several low stems.
+SHRUG|v|To raise and drop the shoulders to show doubt or indifference.
+SIEGE|n|A prolonged encirclement aiming to force a surrender.
+SIGMA|n|The eighteenth letter of the Greek alphabet, often meaning sum.
+SILKY|adj|Smooth, soft, and lustrous like woven silk.
+SILLY|adj|Playfully foolish, goofy, or lacking seriousness.
+SIXTH|adj|Coming after five others in a sequence; one of six parts.
+SIXTY|n|The number equal to six times ten.
+SIZED|adj|Having a specified or particular physical dimension.
+SKILL|n|The learned ability to do something well and reliably.
+SKULL|n|The bony framework forming the head and protecting the brain.
+SLEEK|adj|Smooth, glossy, and streamlined in form.
+SLEEP|n|A natural resting state of reduced awareness and recovery.
+SLOPE|n|A surface or line that inclines upward or downward.
+SMALL|adj|Of a size less than normal or average; little.
+SMASH|v|To break into pieces violently, or strike with great force.
+SMELL|v|To perceive an odor through the nose; a scent.
+SMIRK|v|To smile in a smug, conceited, or knowing way.
+SMOKE|n|A visible cloud of gases and particles rising from burning.
+SMOKY|adj|Filled with, smelling of, or shaded like smoke.
+SNACK|n|A small portion of food eaten between regular meals.
+SNAKE|n|A long, legless reptile that slithers along the ground.
+SNEAK|v|To move or act quietly and secretly to avoid being seen.
+SNIFF|v|To draw air audibly through the nose to detect a scent.
+SNOWY|adj|Covered in, filled with, or bringing falling snow.
+SOAPY|adj|Containing, coated with, or resembling soap and suds.
+SOLVE|v|To find the answer or explanation to a puzzle or problem.
+SORRY|adj|Feeling regret, remorse, or sympathy for something.
+SPADE|n|A flat-bladed digging tool, or a black playing-card suit.
+SPAWN|v|To lay aquatic eggs, or generate and bring into being.
+SPEAK|v|To say words aloud or express thoughts verbally.
+SPEED|n|The rate at which someone or something moves or operates.
+SPELL|v|To name or write the letters of a word in order.
+SPEND|v|To pay out money, or pass time doing something.
+SPICY|adj|Flavored with hot, pungent, or aromatic spices.
+SPIKE|n|A sharp pointed pin, or a sudden sharp rise in value.
+SPILL|v|To accidentally let liquid or particles flow over an edge.
+SPINE|n|The column of vertebrae running down the back.
+SPITE|n|A petty desire to annoy, hurt, or offend someone.
+SPOKE|v|Past tense of speak; also a thin bar radiating inside a wheel.
+SPOON|n|An eating utensil with a shallow oval bowl on a handle.
+SPORT|n|An athletic activity involving skill, rules, and competition.
+SPOUT|n|A projecting tube or lip through which liquid pours.
+SPRAY|n|Fine droplets blown through the air, or a liquid atomizer.
+SQUAD|n|A small organized team or group working toward a goal.
+SQUAT|v|To crouch low with bent knees close to the heels.
+SQUID|n|A streamlined marine mollusk with eight arms and two tentacles.
+STACK|n|A neat vertical pile of objects placed one atop another.
+STAFF|n|A group of employees, or a long sturdy walking stick.
+STALK|n|The slender stem of a plant; also to pursue quietly.
+STALL|n|A booth or compartment, or to delay and lose momentum.
+STAMP|n|An adhesive postage mark, or a firm downward footstep.
+STARK|adj|Bare, sharp, and starkly clear in contrast or outline.
+START|v|To begin an action, journey, process, or race.
+STATE|n|A condition of being, a nation, or a regional government.
+STICK|n|A thin piece of wood; also to attach or adhere firmly.
+STIFF|adj|Not easily bent or moved; rigid, sore, or overly formal.
+STILL|adv|Not moving, calm and quiet, or continuing up to now.
+STOCK|n|A supply of goods on hand, broth, or company shares.
+STOKE|v|To stir and feed a fire, or fuel an emotion or debate.
+STOMP|v|To tread heavily and noisily down with the feet.
+STONY|adj|Full of stones, or coldly unfeeling and hard in expression.
+STOOD|v|Past tense of stand; remained upright on the feet.
+STOOP|v|To bend the head and shoulders forward, or a small porch.
+STORK|n|A tall white wading bird with long legs and a straight bill.
+STOUT|adj|Sturdily built and strong, or a dark malty beer.
+STOVE|n|A kitchen appliance with burners and an oven for cooking.
+STRAP|n|A narrow strip of leather or fabric for fastening or carrying.
+STRAW|n|Dried grain stalks, or a thin tube for sipping drinks.
+STRUT|v|To walk proudly with an exaggerated, stiff gait.
+STUCK|adj|Unable to move forward, get free, or make progress.
+STUDY|v|To devote time and attention to learning a subject.
+STUFF|n|Unspecified material, belongings, or things; also to pack full.
+STYLE|n|A distinctive manner of dress, design, expression, or living.
+SUGAR|n|A sweet crystalline substance used to sweeten foods and drinks.
+SUNNY|adj|Bright with sunshine, or cheerful and optimistic in mood.
+SURGE|n|A sudden powerful forward rush, wave, or increase.
+SWAMP|n|A forested wetland with standing water and spongy ground.
+SWARM|n|A large, dense moving group of insects or people.
+SWEAR|v|To make a solemn promise or oath, or use profanity.
+SWEAT|n|Moisture released through skin pores to cool the body.
+SWEEP|v|To clean a floor with a broom, or win every game in a row.
+SWELL|v|To expand in size, volume, or intensity; also ocean waves.
+SWEPT|v|Past tense of sweep; cleaned or moved smoothly across.
+SWIFT|adj|Happening or moving very quickly and smoothly.
+SWIRL|v|To move in a twisting, spiraling, or whirling motion.
+SWISS|adj|Relating to Switzerland, its people, or its famous cheese.
+SWORD|n|A long bladed weapon designed for thrusting or slashing.
+SWORE|v|Past tense of swear; took an oath or pledged firmly.
+SWORN|v|Past participle of swear; bound by a solemn promise.
+SWUNG|v|Past tense of swing; moved smoothly back and forth.
+SYRUP|n|A thick, sweet liquid made from sugar, sap, or fruit juice.
+TACKY|adj|Slightly sticky to the touch, or in poor flashy taste.
+TAFFY|n|A chewy, stretched candy made from boiled sugar and butter.
+TALLY|n|A running count or score; also to match or agree.
+TALON|n|A sharp curved claw belonging to a bird of prey.
+TANGO|n|A dramatic partner dance originating in Argentina and Uruguay.
+TANGY|adj|Having a sharp, lively, pleasantly zesty taste or smell.
+TASTE|n|The sensation of flavor detected on the tongue.
+TASTY|adj|Having a pleasant, rich, and appetizing flavor.
+TAUNT|v|To provoke, mock, or tease someone in an insulting way.
+TEPID|adj|Only slightly warm; lukewarm or lacking enthusiasm.
+THANK|v|To express gratitude or appreciation to someone.
+THEFT|n|The act of stealing someone else's property.
+THEIR|det|Belonging to or associated with those people or things.
+THEME|n|The central subject, idea, or recurring motif of a work.
+THIEF|n|A person who steals property secretly or unlawfully.
+THIGH|n|The upper part of the leg between the hip and knee.
+THROW|v|To propel something through the air with the hand and arm.
+THUMB|n|The short, thick first digit on the human hand.
+THUMP|n|A heavy, dull knocking sound or blow.
+TIDAL|adj|Relating to or affected by the regular rise and fall of tides.
+TIGHT|adj|Firmly fixed, stretched taut, or fitting very closely.
+TIPSY|adj|Slightly intoxicated, or tilted and unsteady.
+TITLE|n|The name of a book, film, or work, or a formal rank.
+TODAY|n|On or during the present day.
+TONAL|adj|Relating to musical tone, key, or shades of color.
+TOOTH|n|A hard white enamel structure in the jaw used for chewing.
+TOPIC|n|A subject discussed, studied, or written about.
+TORCH|n|A flaming stick carried for light, or a handheld flashlight.
+TORSO|n|The main trunk of the human body excluding head and limbs.
+TOTAL|n|The complete sum, amount, or result of everything added up.
+TOTEM|n|A carved emblem representing a family, clan, or spirit.
+TOUCH|v|To bring a hand or object into contact with something.
+TOUGH|adj|Strong enough to endure strain, or difficult to accomplish.
+TOWEL|n|An absorbent cloth or sheet used for drying.
+TOXIC|adj|Poisonous or harmful to living things.
+TRACT|n|A broad stretch of land, or a system of connected organs.
+TREND|n|A general direction in which something is changing or popular.
+TRICK|n|A clever act, illusion, prank, or skillful shortcut.
+TROOP|n|A group of soldiers, scouts, or performers traveling together.
+TROUT|n|A freshwater game fish related to the salmon.
+TRUCK|n|A large heavy motor vehicle built for hauling cargo.
+TRULY|adv|Genuinely, truthfully, or to the fullest degree.
+TRUNK|n|A tree's main woody stem, a large chest, or an elephant's nose.
+TRUST|n|Firm belief in the reliability, honesty, or strength of another.
+TRUTH|n|That which is true, factual, and in accord with reality.
+TULIP|n|A cup-shaped spring flower growing from a bulb.
+TUNIC|n|A loose garment extending from shoulders to hips or knees.
+TUTOR|n|A private teacher giving one-on-one instruction.
+TWEAK|v|To make small fine adjustments, or pinch and twist sharply.
+TWEED|n|A rough-textured woven woolen cloth, often flecked.
+TWICE|adv|Two times; double in amount or degree.
+TWIRL|v|To spin rapidly and lightly in circles.
+TWIST|v|To turn in opposite directions, or an unexpected plot turn.
+UNCLE|n|The brother of a parent, or the spouse of an aunt.
+UNDER|prep|Beneath, directly below, or less than a given amount.
+UNDID|v|Past tense of undo; reversed or unfastened something.
+UNDUE|adj|Excessive, unwarranted, or beyond what is proper.
+UNFED|adj|Not having been given food; hungry.
+UNIFY|v|To bring together and combine into a single whole.
+UNITY|n|The state of being joined together in harmony as one.
+UPPER|adj|Positioned higher in place, rank, or importance.
+URBAN|adj|Relating to, characteristic of, or living in a city.
+USAGE|n|The customary way a word, tool, or resource is used.
+USUAL|adj|Habitually or commonly occurring; ordinary.
+UTTER|v|To speak aloud; also an adjective meaning complete or total.
+VAGUE|adj|Unclear, imprecise, or lacking specific detail.
+VALID|adj|Well-grounded, sound, or legally acceptable and usable.
+VALOR|n|Great courage and bravery in the face of danger.
+VALUE|n|The worth, importance, or usefulness of something.
+VALVE|n|A device controlling the flow of liquid, air, or gas.
+VAPOR|n|A gas or mist diffused in the air, such as steam.
+VAULT|n|A secure storage room, arched ceiling, or athletic leap.
+VEGAN|n|A person who does not eat or use animal-derived products.
+VENOM|n|A toxic fluid injected by snakes, spiders, or scorpions.
+VENUE|n|The place where a concert, event, or meeting is held.
+VERGE|n|An edge, border, or the threshold of happening.
+VERSE|n|Writing arranged with rhythm, or a section of a poem or song.
+VIGOR|n|Physical strength, energy, and enthusiastic good health.
+VINYL|n|A durable synthetic plastic, or a classic grooved record.
+VIOLA|n|A bowed string instrument slightly larger than a violin.
+VIPER|n|A venomous snake with long hinged fangs.
+VIRUS|n|A microscopic infectious agent that multiplies in living cells.
+VISIT|v|To go see someone or spend time at a place as a guest.
+VIVID|adj|Intensely bright, clear, and lifelike in color or memory.
+VIXEN|n|A female fox, or a spirited, sharp-tongued woman.
+VOCAL|adj|Relating to the human voice, or outspoken about opinions.
+VODKA|n|A clear distilled alcoholic spirit traditionally from grain or potato.
+VOGUE|n|Prevailing fashion, popularity, or style at a given time.
+VOILA|int|Used to call attention to something just revealed or completed.
+VOTER|n|A person who casts a vote or has the right to vote.
+VOUCH|v|To confirm the truth, quality, or trustworthiness of something.
+VOWEL|n|A speech sound made without closing the vocal tract: A, E, I, O, U.
+WAFER|n|A very thin, crisp biscuit, or a slim slice of silicon.
+WAGON|n|A four-wheeled vehicle drawn by horses or pulled by hand.
+WAIST|n|The narrowed middle part of the body between ribs and hips.
+WALTZ|n|A smooth ballroom dance performed in graceful triple time.
+WASTE|v|To use carelessly or extravagantly; also unwanted refuse.
+WATCH|v|To look attentively at something; also a wrist timepiece.
+WAVER|v|To sway unsteadily, flicker, or hesitate between choices.
+WAXEN|adj|Pale, smooth, and translucent like wax.
+WEARY|adj|Feeling or showing extreme tiredness or worn patience.
+WEAVE|v|To interlace threads on a loom, or wind through obstacles.
+WEDGE|n|A triangular block tapering to a thin edge, used to split or prop.
+WEIGH|v|To measure the heaviness of something, or consider carefully.
+WEIRD|adj|Unusual, strange, or strikingly uncanny.
+WHALE|n|A very large marine mammal that breathes air through a blowhole.
+WHARF|n|A wooden or stone pier where ships dock to load cargo.
+WHEEL|n|A circular frame turning on an axle to roll vehicles or machines.
+WHICH|det|Asking or specifying which one or ones from a known set.
+WHIFF|n|A brief, light puff or faint smell carried in the air.
+WHILE|conj|During the time that, or although.
+WHINE|v|To make a high-pitched complaining cry or humming sound.
+WHIRL|v|To spin rapidly around in circles.
+WHISK|v|To beat ingredients quickly with a wire tool, or sweep away.
+WHITE|adj|The lightest color, reflecting all visible wavelengths of light.
+WHOLE|adj|Complete, entire, and lacking no parts.
+WHOSE|det|Belonging to or associated with which person.
+WIDEN|v|To make or become broader or more extensive.
+WIDER|adj|Comparative of wide; having greater breadth across.
+WIDOW|n|A woman whose spouse has died.
+WIDTH|n|The measurement of something from side to side.
+WIELD|v|To hold and use a weapon, tool, or power effectively.
+WINDY|adj|Characterized by strong or brisk blowing winds.
+WITCH|n|A person in folklore believed to practice magic or spells.
+WITTY|adj|Showing quick, clever, and inventive verbal humor.
+WOMAN|n|An adult female human being.
+WOMEN|n|Plural of woman; adult female human beings.
+WORLD|n|The earth together with all its countries, peoples, and life.
+WORRY|v|To feel anxious or troubled about real or possible problems.
+WORSE|adj|More unpleasant, severe, or lower in quality than another.
+WORST|adj|Most unpleasant, severe, or lowest in quality of all.
+WORTH|n|The value, merit, or usefulness of something.
+WOULD|v|Past tense of will; used to express polite requests or conditions.
+WOUND|n|An injury breaking the skin or tissue; also past tense of wind.
+WOVEN|v|Past participle of weave; interlaced together from threads.
+WRACK|v|To cause great pain, distress, or ruin; also sea debris.
+WREAK|v|To inflict severe harm, chaos, or vengeance.
+WRECK|n|A ruined ship, crashed vehicle, or something badly damaged.
+WRIST|n|The flexible joint connecting the hand to the forearm.
+WROTE|v|Past tense of write; put words or symbols down on a surface.
+YACHT|n|A sleek sailboat or motor vessel used for cruising or racing.
+YEARN|v|To feel an intense, longing desire for something.
+YEAST|n|A microscopic fungus used to ferment sugars and raise dough.
+YIELD|v|To produce a crop or result, or give way to another.
+YOUNG|adj|Having lived or existed for only a short time; youthful.
+YOUTH|n|The period between childhood and adulthood; young people.
+ZEBRA|n|An African wild equine marked with bold black-and-white stripes.
+ZESTY|adj|Full of lively flavor, energy, or spirited enthusiasm.
+ZONAL|adj|Relating to, arranged in, or divided into zones.

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Celebration
@@ -275,7 +277,8 @@ fun ArcadeVictoryDialog(
     titleIconTint: Color = Color(0xFFF59E0B),
     primaryButtonColor: Color? = null,
     dialogTestTag: String = "arcade_victory_dialog",
-    customContent: (@Composable () -> Unit)? = null
+    customContent: (@Composable () -> Unit)? = null,
+    detailContent: (@Composable () -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val primaryBtnColors = if (primaryButtonColor != null) {
@@ -312,6 +315,7 @@ fun ArcadeVictoryDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .testTag(dialogTestTag),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -326,6 +330,10 @@ fun ArcadeVictoryDialog(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (detailContent != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    detailContent()
+                }
                 if (isNewBest) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(

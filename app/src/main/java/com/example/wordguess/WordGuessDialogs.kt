@@ -28,6 +28,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +50,46 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
+import com.example.wordconnect.WordDefinitionCard
+import com.example.wordconnect.WordDefinitionRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun WordGuessDefinitionCard(
+    word: String,
+    accentColor: Color,
+    isOledMode: Boolean,
+    showHeaderWord: Boolean
+) {
+    val context = LocalContext.current
+    val appContext = remember(context) { context.applicationContext ?: context }
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val initialDefinition = remember(word) { WordDefinitionRepository.lookupCached(word) }
+    var definition by remember(word) { mutableStateOf(initialDefinition) }
+    var isLoaded by remember(word) { mutableStateOf(initialDefinition != null) }
+
+    LaunchedEffect(word) {
+        if (!isLoaded) {
+            definition = withContext(Dispatchers.IO) {
+                WordDefinitionRepository.lookup(appContext, word)
+            }
+            isLoaded = true
+        }
+    }
+
+    if (isLoaded) {
+        WordDefinitionCard(
+            word = word,
+            definition = definition,
+            accentColor = accentColor,
+            bgColor = colors.pillInactiveBg.copy(alpha = 0.72f),
+            titleColor = colors.primaryText,
+            bodyColor = colors.secondaryText,
+            showHeaderWord = showHeaderWord
+        )
+    }
+}
 
 @Composable
 internal fun WordGuessLossDialog(
@@ -55,6 +97,7 @@ internal fun WordGuessLossDialog(
     hurdleRound: Int?,
     solvedWords: List<String>,
     isOledMode: Boolean,
+    accentColor: Color = Color(0xFFF43F5E),
     onPlayAgain: () -> Unit,
     onBackToHome: () -> Unit,
     onDismiss: () -> Unit
@@ -84,6 +127,7 @@ internal fun WordGuessLossDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .testTag("wordguess_loss_dialog"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -116,6 +160,12 @@ internal fun WordGuessLossDialog(
                         }
                     }
                 }
+                WordGuessDefinitionCard(
+                    word = targetWord,
+                    accentColor = accentColor,
+                    isOledMode = isOledMode,
+                    showHeaderWord = false
+                )
                 if (solvedWords.isNotEmpty()) {
                     Text(
                         text = "Solved: ${solvedWords.joinToString(" → ")}",

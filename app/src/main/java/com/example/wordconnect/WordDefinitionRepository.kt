@@ -44,9 +44,10 @@ object WordDefinitionRepository {
                 R.raw.word_defs_a_d,
                 R.raw.word_defs_e_l,
                 R.raw.word_defs_m_r,
-                R.raw.word_defs_s_z
+                R.raw.word_defs_s_z,
+                R.raw.word_defs_wordguess
             )
-            val map = HashMap<String, WordDefinition>(2200)
+            val map = HashMap<String, WordDefinition>(3000)
             for (resId in rawResIds) {
                 resources.openRawResource(resId).bufferedReader().useLines { lines ->
                     lines.forEach { rawLine ->
@@ -70,10 +71,21 @@ object WordDefinitionRepository {
         }
     }
 
+    fun lookupCached(rawWord: String): WordDefinition? {
+        val dict = cachedDefinitions ?: return null
+        val word = rawWord.trim().uppercase()
+        if (word.isEmpty()) return null
+        return resolveLookup(dict, word)
+    }
+
     fun lookup(context: Context, rawWord: String): WordDefinition? {
         val word = rawWord.trim().uppercase()
         if (word.isEmpty()) return null
         val dict = ensureLoaded(context)
+        return resolveLookup(dict, word)
+    }
+
+    private fun resolveLookup(dict: Map<String, WordDefinition>, word: String): WordDefinition? {
         dict[word]?.let { return it }
 
         // Inflection fallback strictly referencing an existing real base definition

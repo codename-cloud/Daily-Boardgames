@@ -539,6 +539,14 @@ fun WordGuessScreen(
                     viewModel.dismissVictoryDialog()
                     navigate(next)
                 }
+            },
+            detailContent = {
+                WordGuessDefinitionCard(
+                    word = uiState.game.targetWord,
+                    accentColor = themeInkAccent,
+                    isOledMode = uiState.isOledMode,
+                    showHeaderWord = true
+                )
             }
         )
     }
@@ -549,6 +557,7 @@ fun WordGuessScreen(
             hurdleRound = if (uiState.game.isHurdleMode) uiState.game.hurdleRound else null,
             solvedWords = uiState.game.hurdleSolvedAnswers,
             isOledMode = uiState.isOledMode,
+            accentColor = themeInkAccent,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
                 viewModel.dismissLossDialog()

@@ -322,7 +322,7 @@ internal fun WordDefinitionDialog(
 }
 
 @Composable
-private fun WordDefinitionCard(
+fun WordDefinitionCard(
     word: String,
     definition: WordDefinition?,
     accentColor: Color,

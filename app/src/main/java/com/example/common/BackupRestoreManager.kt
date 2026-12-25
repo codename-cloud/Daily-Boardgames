@@ -4,9 +4,6 @@ import android.content.Context
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class BackupResult(
     val success: Boolean,
@@ -39,7 +36,7 @@ object BackupRestoreManager {
     )
 
     fun suggestedFileName(): String {
-        val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val stamp = EpochDayCalendar.epochDayToDateString(EpochDayCalendar.currentLocalEpochDay())
         return "daily-boardgames-backup-$stamp.json"
     }
 

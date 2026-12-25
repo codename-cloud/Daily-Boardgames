@@ -520,6 +520,7 @@ fun WordGuessScreen(
             title = title,
             subtitle = subtitle,
             isNewBest = uiState.isNewBestTime,
+            newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

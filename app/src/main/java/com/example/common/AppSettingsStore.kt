@@ -851,7 +851,7 @@ object AppSettingsStore {
     private const val KEY_DAILY_SWEEP_CELEBRATED_GAMES = "daily_sweep_celebrated_games"
 
     private fun todayDateKey(): String =
-        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        EpochDayCalendar.epochDayToDateString(EpochDayCalendar.currentLocalEpochDay())
 
     private fun encodeCelebratedGames(games: Set<GameDestination>): String =
         games.map { it.name }.sorted().joinToString(",")

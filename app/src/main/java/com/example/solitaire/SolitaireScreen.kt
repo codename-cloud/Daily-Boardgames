@@ -180,7 +180,11 @@ fun SolitaireScreen(
                             label = "Auto-Finish",
                             selected = true,
                             isOledMode = uiState.isOledMode,
-                            accentColor = Color(0xFF16A34A),
+                            accentColor = if (com.example.ui.theme.LocalColorblindMode.current) {
+                                com.example.ui.theme.ColorblindSuccessLight
+                            } else {
+                                Color(0xFF16A34A)
+                            },
                             onClick = { viewModel.triggerAutoComplete() },
                             testTag = "solitaire_autocomplete_button"
                         )
@@ -288,6 +292,7 @@ fun SolitaireScreen(
                 "Completed in ${game.moves} moves!"
             },
             isNewBest = uiState.isNewBestTime,
+            newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

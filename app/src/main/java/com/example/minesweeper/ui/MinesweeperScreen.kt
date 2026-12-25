@@ -329,6 +329,7 @@ fun MinesweeperScreen(
                     "You cleared the ${uiState.difficulty.name} board!"
                 },
                 isNewBest = uiState.isNewBestTime,
+                newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
                 isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false

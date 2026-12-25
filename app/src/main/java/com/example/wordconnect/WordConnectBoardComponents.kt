@@ -857,7 +857,13 @@ private fun CircularLetterWheel(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF16A34A))
+                    .background(
+                        if (com.example.ui.theme.LocalColorblindMode.current) {
+                            com.example.ui.theme.ColorblindSuccessLight
+                        } else {
+                            Color(0xFF16A34A)
+                        }
+                    )
                     .border(2.dp, Color.White.copy(alpha = 0.92f), CircleShape)
                     .clickable(
                         role = Role.Button,

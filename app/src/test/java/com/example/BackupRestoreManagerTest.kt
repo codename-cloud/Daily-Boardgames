@@ -7,6 +7,7 @@ import com.example.cards.CardBackTheme
 import com.example.cards.CourtCardStyle
 import com.example.common.AppSettingsStore
 import com.example.common.BackupRestoreManager
+import com.example.common.EpochDayCalendar
 import com.example.common.ThemeMode
 import com.example.home.GameDestination
 import org.junit.Assert.assertEquals
@@ -55,12 +56,18 @@ class BackupRestoreManagerTest {
             .commit()
 
         val sweepPrefs = context.getSharedPreferences("daily_sweep_streak_prefs", Context.MODE_PRIVATE)
-        val expectedDates = setOf("2026-12-20", "2026-12-21", "2026-12-22")
-        val expectedFrozen = setOf("2026-12-19")
+        val todayEpoch = EpochDayCalendar.currentLocalEpochDay()
+        val lastWinDate = EpochDayCalendar.epochDayToDateString(todayEpoch - 1L)
+        val expectedDates = setOf(
+            EpochDayCalendar.epochDayToDateString(todayEpoch - 3L),
+            EpochDayCalendar.epochDayToDateString(todayEpoch - 2L),
+            lastWinDate
+        )
+        val expectedFrozen = setOf(EpochDayCalendar.epochDayToDateString(todayEpoch - 4L))
         sweepPrefs.edit()
             .putInt("daily_streak_count", 17)
             .putInt("daily_streak_longest", 23)
-            .putString("daily_streak_last_win_date", "2026-12-22")
+            .putString("daily_streak_last_win_date", lastWinDate)
             .putStringSet("daily_streak_win_dates", expectedDates)
             .putStringSet("daily_streak_frozen_dates", expectedFrozen)
             .putInt("daily_streak_freezes_available", 2)
@@ -110,7 +117,7 @@ class BackupRestoreManagerTest {
 
             assertEquals(17, sweepPrefs.getInt("daily_streak_count", 0))
             assertEquals(23, sweepPrefs.getInt("daily_streak_longest", 0))
-            assertEquals("2026-12-22", sweepPrefs.getString("daily_streak_last_win_date", null))
+            assertEquals(lastWinDate, sweepPrefs.getString("daily_streak_last_win_date", null))
             assertEquals(expectedDates, sweepPrefs.getStringSet("daily_streak_win_dates", emptySet()))
             assertEquals(expectedFrozen, sweepPrefs.getStringSet("daily_streak_frozen_dates", emptySet()))
             assertEquals(2, sweepPrefs.getInt("daily_streak_freezes_available", 0))

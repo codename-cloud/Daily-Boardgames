@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -538,6 +540,14 @@ fun StartScreen(
                                     } else {
                                         "Next: ${nextDailyGame.title}"
                                     }
+                                    val nextPillBg = run {
+                                        var c = nextDailyGame.accentColor
+                                        repeat(8) {
+                                            if (c.luminance() <= 0.17f) return@run c
+                                            c = lerp(c, Color.Black, 0.12f)
+                                        }
+                                        c
+                                    }
                                     Box(
                                         modifier = boxModifier
                                             .defaultMinSize(minHeight = 48.dp)
@@ -554,7 +564,7 @@ fun StartScreen(
                                             modifier = Modifier
                                                 .defaultMinSize(minHeight = 36.dp)
                                                 .clip(RoundedCornerShape(14.dp))
-                                                .background(nextDailyGame.accentColor)
+                                                .background(nextPillBg)
                                                 .padding(horizontal = nextHorizontalPadding, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)

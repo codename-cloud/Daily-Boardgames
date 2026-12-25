@@ -97,6 +97,13 @@ internal object EpochDayCalendar {
         return sb.toString()
     }
 
+    private val DAY_LETTERS = arrayOf("T", "F", "S", "S", "M", "T", "W")
+
+    fun dayOfWeekLetter(epochDay: Long): String {
+        val idx = ((epochDay % 7L) + 7L) % 7L
+        return DAY_LETTERS[idx.toInt()]
+    }
+
     private fun floorDiv(a: Long, b: Long): Long {
         val q = a / b
         return if ((a xor b) < 0L && q * b != a) q - 1L else q

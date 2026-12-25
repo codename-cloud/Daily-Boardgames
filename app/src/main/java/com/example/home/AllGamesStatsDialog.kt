@@ -52,9 +52,7 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import com.example.common.EpochDayCalendar
 
 @Composable
 fun AllGamesStatsDialog(
@@ -411,18 +409,14 @@ private fun SevenDayActivityCard(
     isDark: Boolean
 ) {
     val days = remember {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val letterFormat = SimpleDateFormat("EEEEE", Locale.US)
-        val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -6)
+        val todayEpochDay = EpochDayCalendar.currentLocalEpochDay()
         List(7) { idx ->
-            val d = CalendarDayInfo(
-                dateKey = dateFormat.format(cal.time),
-                dayLetter = letterFormat.format(cal.time).uppercase(Locale.US),
+            val epochDay = todayEpochDay - (6L - idx)
+            CalendarDayInfo(
+                dateKey = EpochDayCalendar.epochDayToDateString(epochDay),
+                dayLetter = EpochDayCalendar.dayOfWeekLetter(epochDay),
                 isToday = idx == 6
             )
-            cal.add(Calendar.DAY_OF_YEAR, 1)
-            d
         }
     }
 

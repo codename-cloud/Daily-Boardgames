@@ -174,6 +174,13 @@ fun NonogramScreen(
                         }
                     }
                 }
+                val colorblindMode = com.example.ui.theme.LocalColorblindMode.current
+                val mistakeAlertColor = when {
+                    colorblindMode && isDark -> com.example.ui.theme.ColorblindAlertDark
+                    colorblindMode -> com.example.ui.theme.ColorblindAlertLight
+                    isDark -> Color(0xFFF87171)
+                    else -> Color(0xFFDC2626)
+                }
                 ArcadeGameHUD(
                 title = "Nonogram",
                 leftCounterValue = uiState.remainingCellsToFill,
@@ -207,7 +214,7 @@ fun NonogramScreen(
                     if (uiState.checkMistakes) {
                         Text(
                             text = "Mistakes: ${uiState.mistakes}/3",
-                            color = if (uiState.mistakes > 0) Color(0xFFF87171) else colors.secondaryText,
+                            color = if (uiState.mistakes > 0) mistakeAlertColor else colors.secondaryText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = JetBrainsMonoFontFamily,
@@ -236,7 +243,7 @@ fun NonogramScreen(
                             "Free Play"
                         },
                         color = if (uiState.checkMistakes && uiState.mistakes > 0) {
-                            Color(0xFFF87171)
+                            mistakeAlertColor
                         } else {
                             colors.secondaryText
                         },
@@ -607,6 +614,17 @@ fun NonogramScreen(
                                 contentDescription = null,
                                 tint = Color(0xFF60A5FA),
                                 modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        if (!showTimer) {
+                            Text(
+                                text = "Best: ${formatGameTime(uiState.timerSeconds)}",
+                                color = colors.secondaryText,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.5.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

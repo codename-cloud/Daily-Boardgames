@@ -206,7 +206,11 @@ fun FreeCellScreen(
                                 label = "Auto-Finish",
                                 selected = true,
                                 isOledMode = uiState.isOledMode,
-                                accentColor = Color(0xFF16A34A),
+                                accentColor = if (com.example.ui.theme.LocalColorblindMode.current) {
+                                    com.example.ui.theme.ColorblindSuccessLight
+                                } else {
+                                    Color(0xFF16A34A)
+                                },
                                 onClick = { viewModel.triggerAutoComplete() },
                                 testTag = "freecell_autocomplete_button"
                             )
@@ -347,6 +351,7 @@ fun FreeCellScreen(
                 "Solved Deal #${game.dealNumber} in ${game.moves} moves."
             },
             isNewBest = uiState.isNewBestTime,
+            newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

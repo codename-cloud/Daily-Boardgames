@@ -596,6 +596,7 @@ fun SudokuScreen(
                 "Completed ${uiState.difficulty.label} with ${uiState.mistakes} $mistakeWord."
             },
             isNewBest = uiState.isNewBestTime,
+            newBestTimeLabel = if (!showTimer && uiState.isNewBestTime) formatGameTime(uiState.timerSeconds) else null,
             isOledMode = uiState.isOledMode,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {

@@ -268,7 +268,8 @@ fun ArcadeVictoryDialog(
     onBackToHome: () -> Unit,
     onDismiss: () -> Unit,
     nextDailyGame: GameDestination? = null,
-    onPlayNextGame: ((GameDestination) -> Unit)? = null
+    onPlayNextGame: ((GameDestination) -> Unit)? = null,
+    newBestTimeLabel: String? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
 
@@ -335,6 +336,18 @@ fun ArcadeVictoryDialog(
                             contentDescription = null,
                             tint = Color(0xFF60A5FA),
                             modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    if (!newBestTimeLabel.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Best: $newBestTimeLabel",
+                            color = colors.secondaryText,
+                            fontFamily = com.example.ui.theme.JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }

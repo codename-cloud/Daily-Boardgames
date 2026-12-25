@@ -487,11 +487,11 @@ private fun WordGuessTilePreview(tileH: Dp) {
 
     val rows = listOf(
         listOf(
-            'S' to GuessTileState.ABSENT,
-            'T' to GuessTileState.PRESENT,
-            'A' to GuessTileState.ABSENT,
-            'R' to GuessTileState.PRESENT,
-            'T' to GuessTileState.ABSENT
+            'F' to GuessTileState.ABSENT,
+            'A' to GuessTileState.PRESENT,
+            'V' to GuessTileState.ABSENT,
+            'O' to GuessTileState.ABSENT,
+            'R' to GuessTileState.PRESENT
         ),
         listOf(
             'B' to GuessTileState.ABSENT,

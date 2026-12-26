@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.widget.RemoteViews
 import com.example.R
 import com.example.common.DailySweepDeepLinks
@@ -11,6 +12,15 @@ import com.example.common.DailySweepSnapshotReader
 import com.example.common.gameTitleFor
 
 class DailySweepWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED -> updateAllWidgets(context)
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -70,7 +80,8 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
             } else {
                 context.getString(R.string.widget_cta_play)
             }
-            views.setTextViewText(R.id.widget_cta_button, ctaLabel)
+            views.setTextViewText(R.id.widget_cta_label, ctaLabel)
+            views.setContentDescription(R.id.widget_cta_button, ctaLabel)
 
             val rootIntent = DailySweepDeepLinks.buildLaunchPendingIntent(
                 context = context,

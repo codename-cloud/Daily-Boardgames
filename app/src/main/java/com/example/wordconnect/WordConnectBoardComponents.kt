@@ -26,9 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.common.ResolvedBoardThemeColors
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 @Composable
 internal fun CrosswordGridBoard(
@@ -247,7 +245,7 @@ internal fun CrosswordGridBoard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isZoomed) Icons.Default.ZoomOut else Icons.Default.ZoomIn,
+                        imageVector = if (isZoomed) AppIcons.ZoomOut else AppIcons.ZoomIn,
                         contentDescription = if (isZoomed) {
                             stringResource(R.string.wc_cd_zoom_out)
                         } else {

@@ -59,7 +59,13 @@ object AppSettingsStore {
     }
 
     fun reloadFromPrefs() {
-        if (!::prefs.isInitialized) return
+        synchronized(this) {
+            if (!::prefs.isInitialized) return
+            reloadFromPrefsLocked()
+        }
+    }
+
+    private fun reloadFromPrefsLocked() {
         val themeMode = loadEnum("theme_mode", ThemeMode.SYSTEM)
         val seen = GameDestination.entries.filter { dest ->
             prefs.getBoolean(tutorialPrefKey(dest), false)
@@ -357,6 +363,7 @@ object AppSettingsStore {
             updateCelebratedGamesOnAdd(previousGames = current, updatedGames = updated, addedGame = game)
         }
         syncDailySweepStreakIfEarned()
+        notifyWidgetsSafely(context)
     }
 
     fun moveGameOrder(context: Context, game: GameDestination, delta: Int) {
@@ -376,6 +383,7 @@ object AppSettingsStore {
         val normalized = normalizeGameOrder(order)
         prefs.edit().putString("game_order", normalized.joinToString(",") { it.name }).apply()
         _settings.update { it.copy(gameOrder = normalized) }
+        notifyWidgetsSafely(context)
     }
 
     private fun normalizeGameOrder(order: List<GameDestination>): List<GameDestination> {
@@ -599,7 +607,10 @@ object AppSettingsStore {
     fun recordDailyWin(context: Context, game: GameDestination): Boolean {
         init(context)
         val res = streakManagers.getValue(game).recordWin()
-        _dailyStreaks.update { current -> current + (game to res.streak) }
+        _dailyStreaks.value = streakManagers.mapValues { (dest, manager) ->
+            if (dest == game) res.streak else manager.getStreak()
+        }
+        _dailySweepStreak.value = dailySweepStreakManager.getStreak()
         syncDailySweepStreakIfEarned()
         notifyWidgetsSafely(context)
         return res.isFirstWinToday
@@ -626,13 +637,17 @@ object AppSettingsStore {
         }
     }
 
+    private fun isWonToday(streak: DailyStreak?, today: String): Boolean =
+        streak?.isWinAwardedToday == true && streak.lastWinDate == today
+
     private fun syncDailySweepStreakIfEarned() {
         val targetGames = _settings.value.dailyWinsGames
         if (targetGames.isEmpty()) return
+        val today = todayDateKey()
         val allWonToday = targetGames.all { game ->
-            _dailyStreaks.value[game]?.isWinAwardedToday == true
+            isWonToday(_dailyStreaks.value[game], today)
         }
-        if (allWonToday && !_dailySweepStreak.value.isWinAwardedToday) {
+        if (allWonToday && !isWonToday(_dailySweepStreak.value, today)) {
             val res = dailySweepStreakManager.recordWin()
             _dailySweepStreak.value = res.streak
         }
@@ -663,8 +678,8 @@ object AppSettingsStore {
         val today = todayDateKey()
         if (prefs.getString(KEY_DAILY_SWEEP_CELEBRATED_DATE, null) != today) return
         val existing = readCelebratedGames() ?: previousGames
-        val addedAlreadyWon = _dailyStreaks.value[addedGame]?.isWinAwardedToday == true
-        val allUpdatedWon = updatedGames.all { _dailyStreaks.value[it]?.isWinAwardedToday == true }
+        val addedAlreadyWon = isWonToday(_dailyStreaks.value[addedGame], today)
+        val allUpdatedWon = updatedGames.all { isWonToday(_dailyStreaks.value[it], today) }
         val nextCelebrated = if (addedAlreadyWon && allUpdatedWon) {
             // Avoid immediately replaying the celebration inside Settings when adding an already-won game.
             existing + addedGame
@@ -682,11 +697,11 @@ object AppSettingsStore {
     ): Boolean {
         init(context)
         val targetGames = trackedGames.ifEmpty { return false }
+        val today = todayDateKey()
         val completedToday = targetGames.count { game ->
-            _dailyStreaks.value[game]?.isWinAwardedToday == true
+            isWonToday(_dailyStreaks.value[game], today)
         }
         if (completedToday < targetGames.size) return false
-        val today = todayDateKey()
         val lastCelebrated = prefs.getString(KEY_DAILY_SWEEP_CELEBRATED_DATE, null)
         if (lastCelebrated == today) {
             val celebratedGames = readCelebratedGames() ?: return false

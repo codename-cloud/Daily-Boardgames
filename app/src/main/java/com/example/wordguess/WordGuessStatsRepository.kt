@@ -65,7 +65,7 @@ class WordGuessStatsRepository(context: Context) {
             won = prefs.getInt("${keyPrefix}won", 0),
             currentStreak = prefs.getInt("${keyPrefix}current_streak", 0),
             maxStreak = prefs.getInt("${keyPrefix}max_streak", 0),
-            bestTimeSeconds = if (best > 0) best else null,
+            bestTimeSeconds = if (best >= 0) best else null,
             guessDistribution = distribution
         )
     }
@@ -105,6 +105,16 @@ class WordGuessStatsRepository(context: Context) {
             putInt("${prefix}best_time", newBest ?: -1)
             for (i in 1..WordGuessEngine.MAX_GUESSES) {
                 putInt("${prefix}dist_$i", updatedDist[i - 1])
+            }
+            if (mode == WordGuessMode.STANDARD) {
+                remove("played")
+                remove("won")
+                remove("current_streak")
+                remove("max_streak")
+                remove("best_time")
+                for (i in 1..WordGuessEngine.MAX_GUESSES) {
+                    remove("dist_$i")
+                }
             }
             apply()
         }

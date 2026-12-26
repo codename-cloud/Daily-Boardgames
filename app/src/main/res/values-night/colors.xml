@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive widget colors (Dark) -->
+    <color name="widget_card_bg">#FF0F172A</color>
+    <color name="widget_card_border">#FF243247</color>
+    <color name="widget_title_text">#FFF8FAFC</color>
+    <color name="widget_streak_text">#FFFDBA74</color>
+    <color name="widget_progress_track">#FF1E293B</color>
+    <color name="widget_progress_fill">#FF22C55E</color>
+    <color name="widget_progress_label">#FFE2E8F0</color>
+    <color name="widget_subtitle_text">#FF94A3B8</color>
+    <color name="widget_cta_bg">#FF16A34A</color>
+    <color name="widget_cta_text">#FFFFFFFF</color>
+</resources>

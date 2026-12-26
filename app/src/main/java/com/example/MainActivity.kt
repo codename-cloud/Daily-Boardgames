@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -87,7 +86,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppSettingsStore.init(applicationContext)
-        pendingDeepLinkGame.value = DailySweepDeepLinks.parseDestination(intent)
+        if (savedInstanceState == null) {
+            pendingDeepLinkGame.value = DailySweepDeepLinks.parseDestination(intent)
+        }
         enableEdgeToEdge()
         setContent {
             val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()

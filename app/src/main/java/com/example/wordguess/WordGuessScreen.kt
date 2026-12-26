@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +49,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -576,8 +574,10 @@ fun WordGuessScreen(
             },
             detailContent = {
                 val colorblindMode = LocalColorblindMode.current
-                val shareText = remember(uiState.game, uiState.timerSeconds, showTimer, colorblindMode) {
+                val context = LocalContext.current
+                val shareText = remember(context, uiState.game, uiState.timerSeconds, showTimer, colorblindMode) {
                     ShareResultUtils.buildWordGuessShareText(
+                        context = context,
                         game = uiState.game,
                         colorblindMode = colorblindMode,
                         timerSeconds = if (showTimer) uiState.timerSeconds else null
@@ -607,8 +607,10 @@ fun WordGuessScreen(
 
     if (uiState.showLossDialog) {
         val colorblindMode = LocalColorblindMode.current
-        val lossShareText = remember(uiState.game, colorblindMode) {
+        val context = LocalContext.current
+        val lossShareText = remember(context, uiState.game, colorblindMode) {
             ShareResultUtils.buildWordGuessShareText(
+                context = context,
                 game = uiState.game,
                 colorblindMode = colorblindMode,
                 timerSeconds = null

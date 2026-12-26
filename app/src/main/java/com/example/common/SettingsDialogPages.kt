@@ -3,9 +3,6 @@ package com.example.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -38,7 +35,7 @@ internal fun AppSettingsLandingPage(
         AppSettingsFolderCard(
             title = stringResource(R.string.settings_page_look_and_feel),
             subtitle = stringResource(R.string.settings_page_look_and_feel_desc),
-            icon = Icons.Default.Palette,
+            icon = AppIcons.Palette,
             iconTint = MaterialTheme.colorScheme.primary,
             containerColor = folderCardColor,
             titleColor = titleColor,
@@ -50,7 +47,7 @@ internal fun AppSettingsLandingPage(
         AppSettingsFolderCard(
             title = stringResource(R.string.settings_page_home_and_games),
             subtitle = stringResource(R.string.settings_page_home_and_games_desc),
-            icon = Icons.Default.SportsEsports,
+            icon = AppIcons.SportsEsports,
             iconTint = MaterialTheme.colorScheme.tertiary,
             containerColor = folderCardColor,
             titleColor = titleColor,

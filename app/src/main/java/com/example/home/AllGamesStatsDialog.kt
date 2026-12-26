@@ -19,11 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -55,6 +52,7 @@ import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 import com.example.common.EpochDayCalendar
+import com.example.common.AppIcons
 
 @Composable
 fun AllGamesStatsDialog(
@@ -71,7 +69,11 @@ fun AllGamesStatsDialog(
 
     val totalWins = games.sumOf { it.statsSummary.won }
     val totalPlayed = games.sumOf { it.statsSummary.played }
-    val overallWinRatePercent = if (totalPlayed > 0) (totalWins * 100) / totalPlayed else 0
+    val winRateGames = games.filterNot { it.statsSummary.isSolvedOnlyStyle }
+    val winRateWins = winRateGames.sumOf { it.statsSummary.won }
+    val winRatePlayed = winRateGames.sumOf { it.statsSummary.played }
+    val hasWinRate = winRatePlayed > 0
+    val overallWinRatePercent = if (hasWinRate) (winRateWins * 100) / winRatePlayed else 0
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -82,7 +84,7 @@ fun AllGamesStatsDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.BarChart,
+                    imageVector = AppIcons.BarChart,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -109,6 +111,7 @@ fun AllGamesStatsDialog(
                     totalWins = totalWins,
                     totalPlayed = totalPlayed,
                     winRatePercent = overallWinRatePercent,
+                    hasWinRate = hasWinRate,
                     colors = colors,
                     isDark = isDark
                 )
@@ -194,7 +197,7 @@ fun AllGamesStatsDialog(
                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.LocalFireDepartment,
+                                            imageVector = AppIcons.LocalFireDepartment,
                                             contentDescription = null,
                                             tint = if (streak.currentStreak > 0) Color(0xFFF97316) else colors.secondaryText,
                                             modifier = Modifier.size(13.dp)
@@ -291,6 +294,7 @@ private fun LifetimeStatsHeroBanner(
     totalWins: Int,
     totalPlayed: Int,
     winRatePercent: Int,
+    hasWinRate: Boolean,
     colors: com.example.common.ArcadeThemeColors,
     isDark: Boolean
 ) {
@@ -333,9 +337,9 @@ private fun LifetimeStatsHeroBanner(
                 .background(colors.cardBorder)
         )
         HeroStatSegment(
-            value = if (totalPlayed > 0) "$winRatePercent%" else "—",
+            value = if (hasWinRate) "$winRatePercent%" else "—",
             label = stringResource(R.string.stats_win_rate),
-            valueColor = if (totalPlayed > 0) MaterialTheme.colorScheme.primary else colors.secondaryText,
+            valueColor = if (hasWinRate) MaterialTheme.colorScheme.primary else colors.secondaryText,
             labelColor = colors.secondaryText,
             modifier = Modifier.weight(1f)
         )

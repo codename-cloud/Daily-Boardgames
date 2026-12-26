@@ -12,33 +12,32 @@ import kotlin.math.sin
 
 class SoundManager {
 
-    fun playClick() = SharedAudioEngine.play(SoundClip.CLICK, SharedAudioEngine.clickClip, minIntervalMs = 45L)
+    fun playClick() = SharedAudioEngine.play(SoundClip.CLICK, minIntervalMs = 45L)
 
-    fun playFlag() = SharedAudioEngine.play(SoundClip.FLAG, SharedAudioEngine.flagClip, minIntervalMs = 45L)
+    fun playFlag() = SharedAudioEngine.play(SoundClip.FLAG, minIntervalMs = 45L)
 
-    fun playChord() = SharedAudioEngine.play(SoundClip.CHORD, SharedAudioEngine.chordClip, minIntervalMs = 55L)
+    fun playChord() = SharedAudioEngine.play(SoundClip.CHORD, minIntervalMs = 55L)
 
-    fun playExplosion() = SharedAudioEngine.play(SoundClip.EXPLOSION, SharedAudioEngine.explosionClip, minIntervalMs = 0L)
+    fun playExplosion() = SharedAudioEngine.play(SoundClip.EXPLOSION, minIntervalMs = 0L)
 
-    fun playCardSlide() = SharedAudioEngine.play(SoundClip.CARD_SLIDE, SharedAudioEngine.cardSlideClip, minIntervalMs = 45L)
+    fun playCardSlide() = SharedAudioEngine.play(SoundClip.CARD_SLIDE, minIntervalMs = 45L)
 
-    fun playNoteTick() = SharedAudioEngine.play(SoundClip.NOTE_TICK, SharedAudioEngine.noteTickClip, minIntervalMs = 35L)
+    fun playNoteTick() = SharedAudioEngine.play(SoundClip.NOTE_TICK, minIntervalMs = 35L)
 
-    fun playUndo() = SharedAudioEngine.play(SoundClip.UNDO, SharedAudioEngine.undoClip, minIntervalMs = 40L)
+    fun playUndo() = SharedAudioEngine.play(SoundClip.UNDO, minIntervalMs = 40L)
 
-    fun playError() = SharedAudioEngine.play(SoundClip.ERROR, SharedAudioEngine.errorClip, minIntervalMs = 80L)
+    fun playError() = SharedAudioEngine.play(SoundClip.ERROR, minIntervalMs = 80L)
 
-    fun playWordFound() = SharedAudioEngine.play(SoundClip.WORD_FOUND, SharedAudioEngine.wordFoundClip, minIntervalMs = 55L)
+    fun playWordFound() = SharedAudioEngine.play(SoundClip.WORD_FOUND, minIntervalMs = 55L)
 
     fun playAscendingChime(step: Int) {
         val clamped = step.coerceIn(0, 12)
         val clip = SoundClip.entries[SoundClip.CHIME_0.ordinal + clamped]
-        val samples = SharedAudioEngine.chimeClips[clamped]
-        SharedAudioEngine.play(clip, samples, minIntervalMs = 30L)
+        SharedAudioEngine.play(clip, minIntervalMs = 30L)
     }
 
     fun playVictory(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope) {
-        SharedAudioEngine.play(SoundClip.VICTORY, SharedAudioEngine.victoryClip, minIntervalMs = 0L)
+        SharedAudioEngine.play(SoundClip.VICTORY, minIntervalMs = 0L)
     }
 
     companion object {
@@ -77,7 +76,6 @@ class SoundManager {
     private object SharedAudioEngine {
         private data class PendingPlay(
             val clip: SoundClip,
-            val samples: ShortArray,
             val minIntervalMs: Long,
             val requestedAtMs: Long
         )
@@ -104,31 +102,40 @@ class SoundManager {
             masterVolume = volume.coerceIn(0.1f, 1.0f)
         }
 
-        val clickClip: ShortArray by lazy { synthesizeTapClip() }
-        val flagClip: ShortArray by lazy { synthesizeFlagClip() }
-        val chordClip: ShortArray by lazy { synthesizeChordClip() }
-        val explosionClip: ShortArray by lazy { synthesizeExplosionClip() }
-        val cardSlideClip: ShortArray by lazy { synthesizeCardSlideClip() }
-        val noteTickClip: ShortArray by lazy { synthesizeNoteTickClip() }
-        val undoClip: ShortArray by lazy { synthesizeUndoClip() }
-        val errorClip: ShortArray by lazy { synthesizeErrorClip() }
-        val wordFoundClip: ShortArray by lazy { synthesizeWordFoundClip() }
-        val victoryClip: ShortArray by lazy { synthesizeVictoryClip() }
-        val chimeClips: Array<ShortArray> by lazy {
-            // Warm C-major/extended ascending scale (13 steps: C5..G6)
-            val freqs = doubleArrayOf(
-                523.25, 554.37, 587.33, 622.25, 659.25, 698.46, 739.99,
-                783.99, 830.61, 880.00, 932.33, 987.77, 1046.50
-            )
-            Array(freqs.size) { idx ->
-                // Gently taper gain as pitch rises so bright upper chimes stay balanced without dropping too quiet.
-                val pitchTaper = 1.0 - 0.08 * (idx.toDouble() / (freqs.size - 1))
-                synthesizeChimeClip(freqs[idx], gain = 0.31 * pitchTaper)
+        // Accessed exclusively on audioExecutor
+        private val clipSamplesCache = EnumMap<SoundClip, ShortArray>(SoundClip::class.java)
+
+        // Warm C-major/extended ascending scale (13 steps: C5..G6)
+        private val chimeFreqs = doubleArrayOf(
+            523.25, 554.37, 587.33, 622.25, 659.25, 698.46, 739.99,
+            783.99, 830.61, 880.00, 932.33, 987.77, 1046.50
+        )
+
+        private fun samplesFor(clip: SoundClip): ShortArray {
+            clipSamplesCache[clip]?.let { return it }
+            val synthesized = when (clip) {
+                SoundClip.CLICK -> synthesizeTapClip()
+                SoundClip.FLAG -> synthesizeFlagClip()
+                SoundClip.CHORD -> synthesizeChordClip()
+                SoundClip.EXPLOSION -> synthesizeExplosionClip()
+                SoundClip.CARD_SLIDE -> synthesizeCardSlideClip()
+                SoundClip.NOTE_TICK -> synthesizeNoteTickClip()
+                SoundClip.UNDO -> synthesizeUndoClip()
+                SoundClip.ERROR -> synthesizeErrorClip()
+                SoundClip.WORD_FOUND -> synthesizeWordFoundClip()
+                SoundClip.VICTORY -> synthesizeVictoryClip()
+                else -> {
+                    val idx = (clip.ordinal - SoundClip.CHIME_0.ordinal).coerceIn(0, chimeFreqs.lastIndex)
+                    // Gently taper gain as pitch rises so bright upper chimes stay balanced without dropping too quiet.
+                    val pitchTaper = 1.0 - 0.08 * (idx.toDouble() / (chimeFreqs.size - 1))
+                    synthesizeChimeClip(chimeFreqs[idx], gain = 0.31 * pitchTaper)
+                }
             }
+            clipSamplesCache[clip] = synthesized
+            return synthesized
         }
 
-        fun play(clip: SoundClip, samples: ShortArray, minIntervalMs: Long) {
-            if (samples.isEmpty()) return
+        fun play(clip: SoundClip, minIntervalMs: Long) {
             val nowMs = System.nanoTime() / 1_000_000L
             val shouldSchedule: Boolean
             synchronized(lock) {
@@ -143,7 +150,6 @@ class SoundManager {
                 lastQueuedMsByClip[clip] = nowMs
                 pendingPlay = PendingPlay(
                     clip = clip,
-                    samples = samples,
                     minIntervalMs = minIntervalMs,
                     requestedAtMs = nowMs
                 )
@@ -178,11 +184,13 @@ class SoundManager {
                 if (request.minIntervalMs > 0L && ageMs > STALE_SOUND_DROP_MS) {
                     continue
                 }
-                playOnAudioThread(request.clip, request.samples)
+                playOnAudioThread(request.clip)
             }
         }
 
-        private fun playOnAudioThread(clip: SoundClip, samples: ShortArray) {
+        private fun playOnAudioThread(clip: SoundClip) {
+            val samples = samplesFor(clip)
+            if (samples.isEmpty()) return
             try {
                 val prevClip = activeClip
                 if (prevClip != null && prevClip != clip) {

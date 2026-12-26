@@ -101,6 +101,21 @@ data class WordConnectGameState(
 
     val orderedWheelLetters: List<Pair<Int, Char>>
         get() = wheelOrder.map { idx -> idx to puzzle.wheelLetters[idx] }
+
+    companion object {
+        val EMPTY: WordConnectGameState = WordConnectGameState(
+            puzzle = CrosswordPuzzle(
+                puzzleNumber = 1,
+                seedWord = "",
+                wheelLetters = emptyList(),
+                placedWords = emptyList(),
+                rows = 0,
+                cols = 0,
+                validBonusWords = emptySet()
+            ),
+            wheelOrder = emptyList()
+        )
+    }
 }
 
 sealed class WordConnectSubmitResult {

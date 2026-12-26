@@ -97,7 +97,7 @@ internal fun StreakReminderSettingsSection(
             ) {
                 StreakReminderManager.AVAILABLE_HOURS.forEach { hour ->
                     ArcadePillButton(
-                        label = StreakReminderManager.formatHourLabel(hour),
+                        label = StreakReminderManager.formatHourLabel(context, hour),
                         selected = reminderHour == hour,
                         isOledMode = effectiveOledMode,
                         onClick = {

@@ -107,7 +107,7 @@ internal fun GameSelectionCard(
                     .alpha(if (isSoftenedCompleted) 0.74f else 1f)
             )
 
-            if (colorblindMode && isCompletedToday) {
+            if (isCompletedToday) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -249,7 +249,7 @@ internal fun CompactGameRowCard(
                     .fillMaxSize()
                     .alpha(if (isSoftenedCompleted) 0.74f else 1f)
             )
-            if (colorblindMode && isCompletedToday) {
+            if (isCompletedToday) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)

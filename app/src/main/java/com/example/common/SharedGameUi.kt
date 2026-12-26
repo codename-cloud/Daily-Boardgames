@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -132,7 +130,7 @@ fun ArcadeGameHUD(
                                 .testTag("pause_game_button")
                         ) {
                             Icon(
-                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else AppIcons.Pause,
                                 contentDescription = if (isPaused) resumeCd else pauseCd,
                                 modifier = Modifier.size(20.dp),
                                 tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
@@ -147,7 +145,7 @@ fun ArcadeGameHUD(
                             .testTag("stats_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.BarChart,
+                            imageVector = AppIcons.BarChart,
                             contentDescription = statsCd,
                             modifier = Modifier.size(20.dp),
                             tint = colors.primaryText
@@ -289,7 +287,7 @@ fun ArcadeGameHUD(
                                 .testTag("pause_game_button")
                         ) {
                             Icon(
-                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else AppIcons.Pause,
                                 contentDescription = if (isPaused) resumeCd else pauseCd,
                                 tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
                             )
@@ -303,7 +301,7 @@ fun ArcadeGameHUD(
                             .testTag("stats_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.BarChart,
+                            imageVector = AppIcons.BarChart,
                             contentDescription = statsCd,
                             tint = colors.primaryText
                         )

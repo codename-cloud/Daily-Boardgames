@@ -45,7 +45,7 @@ class SpiderStatsRepository(context: Context) {
 
         val played = prefs.getInt("${keyPrefix}played", 0)
         val won = prefs.getInt("${keyPrefix}won", 0)
-        val bestTime = prefs.getInt("${keyPrefix}best_time", -1).let { if (it > 0) it else null }
+        val bestTime = prefs.getInt("${keyPrefix}best_time", -1).let { if (it >= 0) it else null }
         val bestMoves = prefs.getInt("${keyPrefix}best_moves", -1).let { if (it > 0) it else null }
         val currStreak = prefs.getInt("${keyPrefix}curr_streak", 0)
         val maxStreak = prefs.getInt("${keyPrefix}max_streak", 0)

@@ -28,12 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -98,6 +92,7 @@ import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 @Composable
 fun NonogramScreen(
@@ -309,7 +304,7 @@ fun NonogramScreen(
             val cycleZoomCd = stringResource(R.string.nonogram_cd_cycle_zoom)
             val isZoomed = boardZoomScale > 1.02f
             val showZoomButton = (uiState.puzzle?.size ?: 0) > 5
-            val zoomIcon = if (boardZoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn
+            val zoomIcon = if (boardZoomScale >= 1.75f) AppIcons.ZoomOut else AppIcons.ZoomIn
 
             val isFillSelected = uiState.activeTool == NonogramTool.FILL
             val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
@@ -578,7 +573,7 @@ fun NonogramScreen(
                 timeSeconds = uiState.timerSeconds,
                 previousBestSeconds = uiState.previousBestTimeSeconds
             ),
-            titleIcon = Icons.Default.Palette,
+            titleIcon = AppIcons.Palette,
             titleIconTint = accent,
             primaryButtonColor = accent,
             dialogTestTag = "nonogram_victory_dialog",

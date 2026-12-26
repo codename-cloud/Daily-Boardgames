@@ -19,8 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,13 +38,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.DailyStreak
 import com.example.common.ShareResultActionRow
 import com.example.common.ShareResultUtils
@@ -58,6 +59,7 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 @Composable
 fun DailyWinsDialog(
@@ -132,7 +134,7 @@ fun DailyWinsDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.EmojiEvents,
+                        imageVector = AppIcons.EmojiEvents,
                         contentDescription = null,
                         tint = iconTint,
                         modifier = Modifier.size(19.dp)
@@ -141,7 +143,9 @@ fun DailyWinsDialog(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (allCompleted) "Daily Sweep!" else "Daily Wins",
+                        text = stringResource(
+                            if (allCompleted) R.string.home_daily_sweep_complete else R.string.daily_wins_title
+                        ),
                         fontFamily = OutfitFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp,
@@ -150,10 +154,10 @@ fun DailyWinsDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (allCompleted) {
-                            "All tracked games won today"
-                        } else {
-                            "$remainingCount ${if (remainingCount == 1) "game" else "games"} left today"
+                        text = when {
+                            allCompleted -> stringResource(R.string.daily_wins_all_completed)
+                            remainingCount == 1 -> stringResource(R.string.daily_wins_left_singular, remainingCount)
+                            else -> stringResource(R.string.daily_wins_left_plural, remainingCount)
                         },
                         fontSize = 12.sp,
                         color = colors.secondaryText,
@@ -221,9 +225,9 @@ fun DailyWinsDialog(
                                 colors.cardBorder
                             }
                             val statusText = when {
-                                wonToday -> "Won today"
-                                entry.isInProgress -> "In progress"
-                                else -> "Not started"
+                                wonToday -> stringResource(R.string.stats_won_today)
+                                entry.isInProgress -> stringResource(R.string.daily_wins_status_in_progress)
+                                else -> stringResource(R.string.daily_wins_status_not_started)
                             }
                             val statusColor = when {
                                 wonToday -> greenText
@@ -240,7 +244,7 @@ fun DailyWinsDialog(
                                     .border(1.dp, rowBorder, RoundedCornerShape(10.dp))
                                     .clickable(
                                         role = Role.Button,
-                                        onClickLabel = "${entry.title}: $statusText. Open game",
+                                        onClickLabel = stringResource(R.string.daily_wins_cd_open_game, entry.title, statusText),
                                         onClick = { onSelectGame(entry.destination) }
                                     )
                                     .padding(horizontal = 12.dp, vertical = 9.dp)
@@ -252,9 +256,11 @@ fun DailyWinsDialog(
                                     imageVector = if (wonToday) {
                                         Icons.Default.CheckCircle
                                     } else {
-                                        Icons.Default.RadioButtonUnchecked
+                                        AppIcons.RadioButtonUnchecked
                                     },
-                                    contentDescription = if (wonToday) "Completed" else "Incomplete",
+                                    contentDescription = stringResource(
+                                        if (wonToday) R.string.daily_wins_cd_completed else R.string.daily_wins_cd_incomplete
+                                    ),
                                     tint = if (wonToday) greenAccent else entry.accentColor,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -320,10 +326,12 @@ fun DailyWinsDialog(
                 }
 
                 if (completedCount > 0) {
+                    val context = LocalContext.current
                     val completedTitles = trackedGames.filter { entry ->
                         (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
                     }.map { it.title }
                     val sweepShareText = ShareResultUtils.buildDailySweepShareText(
+                        context = context,
                         completedCount = completedCount,
                         totalCount = totalCount,
                         sweepStreak = sweepStreakCount,
@@ -332,7 +340,7 @@ fun DailyWinsDialog(
                     )
                     ShareResultActionRow(
                         shareText = sweepShareText,
-                        clipboardLabel = "Daily Boardgames Progress",
+                        clipboardLabel = stringResource(R.string.daily_wins_share_clipboard_label),
                         shareTag = "daily_wins_share_button",
                         copyTag = "daily_wins_copy_button",
                         modifier = Modifier.fillMaxWidth()
@@ -368,7 +376,7 @@ fun DailyWinsDialog(
                     .testTag("close_daily_wins_dialog")
             ) {
                 Text(
-                    text = if (allCompleted) "Awesome!" else "Close",
+                    text = stringResource(if (allCompleted) R.string.action_awesome else R.string.action_close),
                     fontWeight = FontWeight.Bold
                 )
             }

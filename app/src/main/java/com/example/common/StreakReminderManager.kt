@@ -10,11 +10,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.R
 import java.util.Calendar
+import java.util.Locale
 
 data class StreakReminderPrefs(
     val enabled: Boolean = false,
@@ -97,6 +99,15 @@ object StreakReminderManager {
         )
     }
 
+    fun syncSchedule(context: Context) {
+        val prefs = readPrefs(context)
+        if (prefs.enabled) {
+            schedule(context, prefs.hourOfDay)
+        } else {
+            cancel(context)
+        }
+    }
+
     fun cancel(context: Context) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -123,13 +134,20 @@ object StreakReminderManager {
             ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun formatHourLabel(hourOfDay: Int): String {
-        val h12 = when {
-            hourOfDay == 0 -> 12
-            hourOfDay > 12 -> hourOfDay - 12
-            else -> hourOfDay
+    fun formatHourLabel(context: Context, hourOfDay: Int): String =
+        formatHourLabel(hourOfDay, is24Hour = DateFormat.is24HourFormat(context))
+
+    fun formatHourLabel(hourOfDay: Int, is24Hour: Boolean = false): String {
+        val normalizedHour = hourOfDay.coerceIn(0, 23)
+        if (is24Hour) {
+            return String.format(Locale.US, "%02d:00", normalizedHour)
         }
-        val suffix = if (hourOfDay >= 12) "PM" else "AM"
+        val h12 = when {
+            normalizedHour == 0 -> 12
+            normalizedHour > 12 -> normalizedHour - 12
+            else -> normalizedHour
+        }
+        val suffix = if (normalizedHour >= 12) "PM" else "AM"
         return "$h12 $suffix"
     }
 
@@ -150,7 +168,7 @@ object StreakReminderManager {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.reminder_notif_title))
             .setContentText(body)
             .setAutoCancel(true)
@@ -175,11 +193,11 @@ object StreakReminderManager {
 class StreakReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> {
-                val prefs = StreakReminderManager.readPrefs(context)
-                if (prefs.enabled) {
-                    StreakReminderManager.schedule(context, prefs.hourOfDay)
-                }
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED -> {
+                StreakReminderManager.syncSchedule(context)
             }
             StreakReminderManager.ACTION_FIRE_REMINDER -> {
                 StreakReminderManager.maybePostNotification(context)

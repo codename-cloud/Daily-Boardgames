@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +44,7 @@ import com.example.R
 import com.example.common.ResolvedBoardThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
+import com.example.common.AppIcons
 
 @Composable
 internal fun WordWheelDeck(
@@ -94,7 +90,7 @@ internal fun WordWheelDeck(
         content = {
             // 0: Top-Left Shuffle
             WheelSideButton(
-                icon = Icons.Default.Shuffle,
+                icon = AppIcons.Shuffle,
                 label = stringResource(R.string.action_shuffle),
                 contentDescription = stringResource(R.string.wc_cd_shuffle),
                 badgeText = null,
@@ -107,7 +103,7 @@ internal fun WordWheelDeck(
             )
             // 1: Top-Right Hint
             WheelSideButton(
-                icon = Icons.Default.Lightbulb,
+                icon = AppIcons.Lightbulb,
                 label = stringResource(R.string.action_hint),
                 contentDescription = if (game.unlimitedHints) {
                     stringResource(R.string.wc_cd_hint_unlimited)
@@ -132,7 +128,7 @@ internal fun WordWheelDeck(
             )
             // 2: Bottom-Left Bonus
             WheelSideButton(
-                icon = Icons.Default.MenuBook,
+                icon = AppIcons.MenuBook,
                 label = stringResource(R.string.wc_wheel_bonus_label),
                 contentDescription = stringResource(R.string.wc_cd_bonus_words, game.bonusWordsFound.size),
                 badgeText = game.bonusWordsFound.size.takeIf { it > 0 }?.toString(),
@@ -145,7 +141,7 @@ internal fun WordWheelDeck(
             )
             // 3: Bottom-Right Skip
             WheelSideButton(
-                icon = Icons.Default.SkipNext,
+                icon = AppIcons.SkipNext,
                 label = stringResource(R.string.action_skip),
                 contentDescription = stringResource(R.string.wc_cd_skip_puzzle),
                 badgeText = null,

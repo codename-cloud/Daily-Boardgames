@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -33,14 +32,19 @@ import com.example.wordguess.WordGuessGameState
 
 object ShareResultUtils {
     fun buildWordGuessShareText(
+        context: Context,
         game: WordGuessGameState,
         colorblindMode: Boolean,
         timerSeconds: Int? = null
     ): String {
         val modeLabel = when {
-            game.isHurdleMode -> "Hurdle R${game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
-            game.isHardMode -> "Hard"
-            else -> "Standard"
+            game.isHurdleMode -> context.getString(
+                R.string.share_wg_mode_hurdle,
+                game.hurdleRound,
+                WordGuessEngine.HURDLE_ROUNDS
+            )
+            game.isHardMode -> context.getString(R.string.wg_mode_hard)
+            else -> context.getString(R.string.wg_mode_standard)
         }
         val scoreLabel = if (game.isWon) {
             "${game.guessesUsed}/${WordGuessEngine.MAX_GUESSES}"
@@ -72,7 +76,7 @@ object ShareResultUtils {
         }
 
         return buildString {
-            append("Word Guess ($modeLabel) $scoreLabel$timeSuffix")
+            append(context.getString(R.string.share_wg_header, modeLabel, scoreLabel, timeSuffix))
             if (gridLines.isNotEmpty()) {
                 append('\n')
                 append('\n')
@@ -82,6 +86,7 @@ object ShareResultUtils {
     }
 
     fun buildDailySweepShareText(
+        context: Context,
         completedCount: Int,
         totalCount: Int,
         sweepStreak: Int,
@@ -89,9 +94,9 @@ object ShareResultUtils {
         allCompleted: Boolean
     ): String {
         val header = if (allCompleted) {
-            "Daily Boardgames — Daily Sweep! ($completedCount/$totalCount)"
+            context.getString(R.string.share_daily_sweep_all_done, completedCount, totalCount)
         } else {
-            "Daily Boardgames — $completedCount/$totalCount completed today"
+            context.getString(R.string.share_daily_sweep_partial, completedCount, totalCount)
         }
         val squares = buildString {
             repeat(completedCount.coerceAtLeast(0)) { append("\uD83D\uDFE9") }
@@ -105,16 +110,20 @@ object ShareResultUtils {
             }
             if (sweepStreak > 0) {
                 append('\n')
-                append("\uD83D\uDD25 ${sweepStreak}d Sweep Streak")
+                append(context.getString(R.string.share_daily_sweep_streak, sweepStreak))
             }
             if (completedTitles.isNotEmpty()) {
                 append('\n')
-                append("Done: ${completedTitles.joinToString(", ")}")
+                append(context.getString(R.string.share_daily_sweep_done_list, completedTitles.joinToString(", ")))
             }
         }
     }
 
-    fun shareText(context: Context, text: String, chooserTitle: String = "Share result") {
+    fun shareText(
+        context: Context,
+        text: String,
+        chooserTitle: String = context.getString(R.string.share_result_chooser_title)
+    ) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             action = Intent.ACTION_SEND
             putExtra(Intent.EXTRA_TEXT, text)
@@ -133,7 +142,7 @@ object ShareResultUtils {
     fun copyTextToClipboard(context: Context, label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.share_copied_to_clipboard), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -180,7 +189,7 @@ fun ShareResultActionRow(
                 .testTag(copyTag)
         ) {
             Icon(
-                imageVector = Icons.Default.ContentCopy,
+                imageVector = AppIcons.ContentCopy,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )

@@ -7,4 +7,16 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Adaptive widget colors (Light) -->
+    <color name="widget_card_bg">#FFFFFFFF</color>
+    <color name="widget_card_border">#FFE2E8F0</color>
+    <color name="widget_title_text">#FF0F172A</color>
+    <color name="widget_streak_text">#FFB45309</color>
+    <color name="widget_progress_track">#FFE2E8F0</color>
+    <color name="widget_progress_fill">#FF16A34A</color>
+    <color name="widget_progress_label">#FF334155</color>
+    <color name="widget_subtitle_text">#FF64748B</color>
+    <color name="widget_cta_bg">#FF16A34A</color>
+    <color name="widget_cta_text">#FFFFFFFF</color>
 </resources>

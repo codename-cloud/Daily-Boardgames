@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +37,7 @@ import com.example.R
 import com.example.minesweeper.model.InteractionMode
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
+import com.example.common.AppIcons
 
 @Composable
 fun MinesweeperModeToggleButton(
@@ -163,7 +161,7 @@ fun MinesweeperZoomChip(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
-                imageVector = if (zoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn,
+                imageVector = if (zoomScale >= 1.75f) AppIcons.ZoomOut else AppIcons.ZoomIn,
                 contentDescription = null,
                 tint = fg,
                 modifier = Modifier.size(13.dp)

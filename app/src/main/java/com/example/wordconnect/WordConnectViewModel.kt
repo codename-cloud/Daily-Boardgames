@@ -21,13 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class WordConnectUiState(
-    val game: WordConnectGameState = WordConnectEngine.createGame(
-        puzzleNumber = 1,
-        difficulty = WordConnectDifficulty.FOUR_LETTERS,
-        hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
-        bonusProgressTowardHint = 0,
-        unlimitedHints = false
-    ),
+    val game: WordConnectGameState = WordConnectGameState.EMPTY,
     val difficulty: WordConnectDifficulty = WordConnectDifficulty.RANDOM,
     val status: GameStatus = GameStatus.READY,
     val timerSeconds: Int = 0,
@@ -124,8 +118,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                             timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
                             isPaused = false,
                             isNewBestTime = false,
+                            previousBestTimeSeconds = null,
                             feedbackMessage = null,
                             keyboardPreview = "",
+                            showBonusWordsDialog = false,
+                            showStatsDialog = false,
+                            showSettingsDialog = false,
                             showVictoryDialog = false,
                             showDailyStreakDialog = false,
                             statsByMode = statsRepository.getAllStats()
@@ -210,8 +208,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 timerSeconds = 0,
                 isPaused = false,
                 isNewBestTime = false,
+                previousBestTimeSeconds = null,
                 feedbackMessage = null,
                 keyboardPreview = "",
+                showBonusWordsDialog = false,
+                showStatsDialog = false,
+                showSettingsDialog = false,
                 showVictoryDialog = false,
                 showDailyStreakDialog = false,
                 statsByMode = statsRepository.getAllStats()

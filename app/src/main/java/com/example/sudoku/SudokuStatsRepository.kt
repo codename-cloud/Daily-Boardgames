@@ -31,7 +31,7 @@ class SudokuStatsRepository(context: Context) {
     fun getStats(difficulty: SudokuDifficulty): SudokuStats {
         val played = prefs.getInt("${difficulty.name}_played", 0)
         val won = prefs.getInt("${difficulty.name}_won", 0)
-        val bestTime = prefs.getInt("${difficulty.name}_best_time", -1).let { if (it > 0) it else null }
+        val bestTime = prefs.getInt("${difficulty.name}_best_time", -1).let { if (it >= 0) it else null }
         val currStreak = prefs.getInt("${difficulty.name}_curr_streak", 0)
         val maxStreak = prefs.getInt("${difficulty.name}_max_streak", 0)
         return SudokuStats(played, won, bestTime, currStreak, maxStreak)

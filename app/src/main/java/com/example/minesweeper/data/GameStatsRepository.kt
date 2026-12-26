@@ -76,7 +76,7 @@ class GameStatsRepository(context: Context) {
     fun getStats(type: DifficultyType): DifficultyStats {
         val played = prefs.getInt("${type.name}_played", 0)
         val won = prefs.getInt("${type.name}_won", 0)
-        val bestTime = prefs.getInt("${type.name}_best_time", -1).let { if (it > 0) it else null }
+        val bestTime = prefs.getInt("${type.name}_best_time", -1).let { if (it >= 0) it else null }
         val currentStreak = prefs.getInt("${type.name}_curr_streak", 0)
         val maxStreak = prefs.getInt("${type.name}_max_streak", 0)
         return DifficultyStats(played, won, bestTime, currentStreak, maxStreak)

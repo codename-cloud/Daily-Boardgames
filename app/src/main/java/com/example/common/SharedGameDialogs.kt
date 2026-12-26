@@ -20,9 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -281,7 +278,7 @@ fun ArcadeVictoryDialog(
     nextDailyGame: GameDestination? = null,
     onPlayNextGame: ((GameDestination) -> Unit)? = null,
     newBestTimeLabel: String? = null,
-    titleIcon: ImageVector = Icons.Default.Celebration,
+    titleIcon: ImageVector = AppIcons.Celebration,
     titleIconTint: Color = Color(0xFFF59E0B),
     primaryButtonColor: Color? = null,
     dialogTestTag: String = "arcade_victory_dialog",
@@ -346,7 +343,7 @@ fun ArcadeVictoryDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.EmojiEvents,
+                            imageVector = AppIcons.EmojiEvents,
                             contentDescription = null,
                             tint = Color(0xFF60A5FA),
                             modifier = Modifier.size(16.dp)
@@ -359,7 +356,7 @@ fun ArcadeVictoryDialog(
                             textAlign = TextAlign.Center
                         )
                         Icon(
-                            imageVector = Icons.Default.EmojiEvents,
+                            imageVector = AppIcons.EmojiEvents,
                             contentDescription = null,
                             tint = Color(0xFF60A5FA),
                             modifier = Modifier.size(16.dp)
@@ -512,7 +509,7 @@ fun GamePausedOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Pause,
+                        imageVector = AppIcons.Pause,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(30.dp)

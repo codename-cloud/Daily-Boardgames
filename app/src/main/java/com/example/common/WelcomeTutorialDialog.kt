@@ -20,13 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,7 +127,7 @@ fun WelcomeTutorialDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.EmojiEvents,
+                            imageVector = AppIcons.EmojiEvents,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(18.dp)
@@ -329,7 +324,7 @@ private fun WelcomeTutorialIllustration(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocalFireDepartment,
+                                imageVector = AppIcons.LocalFireDepartment,
                                 contentDescription = null,
                                 tint = Color(0xFFF97316),
                                 modifier = Modifier.size(13.dp)
@@ -373,7 +368,7 @@ private fun WelcomeTutorialIllustration(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.EmojiEvents,
+                                imageVector = AppIcons.EmojiEvents,
                                 contentDescription = null,
                                 tint = colors.secondaryText,
                                 modifier = Modifier.size(13.dp)
@@ -408,7 +403,7 @@ private fun WelcomeTutorialIllustration(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.EmojiEvents,
+                        imageVector = AppIcons.EmojiEvents,
                         contentDescription = null,
                         tint = if (isDark) Color(0xFF22C55E) else Color(0xFF15803D),
                         modifier = Modifier.size(13.dp)
@@ -448,13 +443,13 @@ private fun WelcomeTutorialIllustration(
                     colors = colors
                 )
                 MiniFeatureChip(
-                    icon = Icons.Default.Tune,
+                    icon = AppIcons.Tune,
                     label = stringResource(R.string.welcome_chip_handedness),
                     accent = Color(0xFF34D399),
                     colors = colors
                 )
                 MiniFeatureChip(
-                    icon = Icons.AutoMirrored.Filled.HelpOutline,
+                    icon = AppIcons.HelpOutline,
                     label = stringResource(R.string.welcome_chip_tutorials),
                     accent = Color(0xFFFBBF24),
                     colors = colors
@@ -565,7 +560,7 @@ private fun TrackedGamesSelector(
                             imageVector = if (isSelected) {
                                 Icons.Default.CheckCircle
                             } else {
-                                Icons.Default.RadioButtonUnchecked
+                                AppIcons.RadioButtonUnchecked
                             },
                             contentDescription = null,
                             tint = if (isSelected) accent else colors.secondaryText.copy(alpha = 0.55f),

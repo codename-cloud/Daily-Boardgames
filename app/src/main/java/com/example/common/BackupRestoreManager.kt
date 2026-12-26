@@ -3,6 +3,7 @@ package com.example.common
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,36 +93,36 @@ object BackupRestoreManager {
             }
 
             val output = context.contentResolver.openOutputStream(uri)
-                ?: return BackupResult(false, "Could not open the selected file for writing.")
+                ?: return BackupResult(false, context.getString(R.string.backup_error_open_write))
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write(root.toString(2))
             }
-            BackupResult(true, "Backup saved successfully.")
+            BackupResult(true, context.getString(R.string.backup_save_success))
         } catch (_: Exception) {
-            BackupResult(false, "Failed to save backup file.")
+            BackupResult(false, context.getString(R.string.backup_error_save_failed))
         }
     }
 
     fun importFromUri(context: Context, uri: Uri): BackupResult {
         return try {
             val input = context.contentResolver.openInputStream(uri)
-                ?: return BackupResult(false, "Could not read the selected file.")
+                ?: return BackupResult(false, context.getString(R.string.backup_error_read))
             val rawText = readBoundedUtf8(input, MAX_BACKUP_BYTES)
-                ?: return BackupResult(false, "Backup file is too large (max 5 MB).")
+                ?: return BackupResult(false, context.getString(R.string.backup_error_too_large))
             if (rawText.isBlank()) {
-                return BackupResult(false, "The selected backup file is empty.")
+                return BackupResult(false, context.getString(R.string.backup_error_empty))
             }
 
             val root = JSONObject(rawText)
             if (root.optString("app") != BACKUP_APP_ID) {
-                return BackupResult(false, "This file is not a Daily Boardgames backup.")
+                return BackupResult(false, context.getString(R.string.backup_error_wrong_app))
             }
             val version = root.optInt("version", 0)
             if (version != BACKUP_VERSION) {
-                return BackupResult(false, "Unsupported backup version.")
+                return BackupResult(false, context.getString(R.string.backup_error_unsupported_version))
             }
             val storesObj = root.optJSONObject("stores")
-                ?: return BackupResult(false, "Backup file is missing saved data.")
+                ?: return BackupResult(false, context.getString(R.string.backup_error_missing_data))
 
             val knownStores = ALL_PREFS_STORES.toSet()
             var restoredStores = 0
@@ -146,15 +147,17 @@ object BackupRestoreManager {
             }
 
             if (restoredStores == 0) {
-                BackupResult(false, "No valid data was found in this backup.")
+                BackupResult(false, context.getString(R.string.backup_error_no_valid_data))
             } else {
                 AppSettingsStore.init(context)
                 AppSettingsStore.reloadFromPrefs()
+                AppSettingsStore.refreshAllStreaks(context)
                 AppSettingsStore.syncLauncherIconAlias(context)
-                BackupResult(true, "Backup restored ($restoredStores data sections).")
+                StreakReminderManager.syncSchedule(context)
+                BackupResult(true, context.getString(R.string.backup_restore_success, restoredStores))
             }
         } catch (_: Exception) {
-            BackupResult(false, "Could not parse the backup file.")
+            BackupResult(false, context.getString(R.string.backup_error_parse))
         }
     }
 

@@ -18,14 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -107,7 +101,7 @@ fun GitHubUpdateDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.SystemUpdate,
+                        imageVector = AppIcons.SystemUpdate,
                         contentDescription = null,
                         tint = Color(0xFF60A5FA),
                         modifier = Modifier.size(18.dp)
@@ -296,7 +290,7 @@ fun GitHubUpdateDialog(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.CloudDownload,
+                                        imageVector = AppIcons.CloudDownload,
                                         contentDescription = null,
                                         tint = Color(0xFF60A5FA),
                                         modifier = Modifier.size(20.dp)
@@ -495,7 +489,7 @@ fun GitHubUpdateDialog(
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Default.InstallMobile,
+                                                        imageVector = AppIcons.InstallMobile,
                                                         contentDescription = null,
                                                         tint = Color.White,
                                                         modifier = Modifier
@@ -548,7 +542,7 @@ fun GitHubUpdateDialog(
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Default.CloudDownload,
+                                                    imageVector = AppIcons.CloudDownload,
                                                     contentDescription = null,
                                                     tint = Color.White,
                                                     modifier = Modifier
@@ -598,7 +592,7 @@ fun GitHubUpdateDialog(
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                imageVector = AppIcons.OpenInNew,
                                                 contentDescription = null,
                                                 modifier = Modifier
                                                     .padding(end = 5.dp)
@@ -629,7 +623,7 @@ fun GitHubUpdateDialog(
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Description,
+                                                imageVector = AppIcons.Description,
                                                 contentDescription = null,
                                                 modifier = Modifier
                                                     .padding(end = 5.dp)
@@ -662,7 +656,7 @@ fun GitHubUpdateDialog(
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                            imageVector = AppIcons.OpenInNew,
                                             contentDescription = null,
                                             tint = Color.White,
                                             modifier = Modifier
@@ -713,7 +707,7 @@ fun GitHubUpdateDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.ErrorOutline,
+                                    imageVector = AppIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(20.dp)

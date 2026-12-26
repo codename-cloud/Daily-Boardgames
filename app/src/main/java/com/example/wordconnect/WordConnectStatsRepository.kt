@@ -79,7 +79,7 @@ class WordConnectStatsRepository(context: Context) {
             puzzlesSolved = prefs.getInt("${keyPrefix}puzzles_solved", 0),
             wordsFoundTotal = prefs.getInt("${keyPrefix}words_found_total", 0),
             bonusWordsTotal = prefs.getInt("${keyPrefix}bonus_words_total", 0),
-            bestTimeSeconds = if (best > 0) best else null
+            bestTimeSeconds = if (best >= 0) best else null
         )
     }
 
@@ -160,11 +160,7 @@ class WordConnectStatsRepository(context: Context) {
             val obj = JSONObject(raw)
             val puzzleNumber = obj.getInt("puzzleNumber")
             val rawDiff = obj.getString("difficulty")
-            val difficulty = if (rawDiff == "PROGRESSIVE") {
-                WordConnectDifficulty.RANDOM
-            } else {
-                WordConnectDifficulty.valueOf(rawDiff)
-            }
+            val difficulty = WordConnectDifficulty.fromStoredName(rawDiff)
             val seedWord = obj.getString("seedWord")
 
             val wheelArr = obj.optJSONArray("wheelOrder")
@@ -228,6 +224,7 @@ class WordConnectStatsRepository(context: Context) {
     fun resetStats(difficulty: WordConnectDifficulty) {
         val prefix = "${difficulty.name}_"
         prefs.edit().apply {
+            remove("${prefix}current_puzzle_number")
             remove("${prefix}puzzles_solved")
             remove("${prefix}words_found_total")
             remove("${prefix}bonus_words_total")

@@ -913,6 +913,88 @@ class PerGameDailyStreakTest {
         assertEquals(1, rollbackWin.streak.currentStreak)
     }
 
+    @Test
+    fun testZeroSecondBestTimeIsPreservedAcrossStatsRepos() {
+        val fakeContext = InMemoryPrefsContext()
+        val wordConnect = com.example.wordconnect.WordConnectStatsRepository(fakeContext)
+        wordConnect.recordPuzzleSolved(
+            difficulty = com.example.wordconnect.WordConnectDifficulty.FOUR_LETTERS,
+            wordLength = 4,
+            targetWordsCount = 3,
+            timeSeconds = 0
+        )
+        assertEquals(0, wordConnect.getStats(com.example.wordconnect.WordConnectDifficulty.FOUR_LETTERS).bestTimeSeconds)
+
+        val wordGuess = WordGuessStatsRepository(fakeContext)
+        wordGuess.recordGameFinished(WordGuessMode.STANDARD, won = true, guessesUsed = 1, timeSeconds = 0)
+        assertEquals(0, wordGuess.getStats(WordGuessMode.STANDARD).bestTimeSeconds)
+
+        val sudoku = com.example.sudoku.SudokuStatsRepository(fakeContext)
+        sudoku.recordGameFinished(com.example.sudoku.SudokuDifficulty.EASY, won = true, timeSeconds = 0)
+        assertEquals(0, sudoku.getStats(com.example.sudoku.SudokuDifficulty.EASY).bestTimeSeconds)
+
+        val freecell = com.example.freecell.FreeCellStatsRepository(fakeContext)
+        freecell.recordGameFinished(won = true, timeSeconds = 0, moves = 52)
+        assertEquals(0, freecell.getStats().bestTimeSeconds)
+
+        val spider = SpiderStatsRepository(fakeContext)
+        spider.recordGameFinished(SpiderSuitMode.ONE_SUIT, won = true, timeSeconds = 0, moves = 100)
+        assertEquals(0, spider.getStats(SpiderSuitMode.ONE_SUIT).bestTimeSeconds)
+
+        val solitaire = SolitaireStatsRepository(fakeContext)
+        solitaire.recordGameFinished(SolitaireDrawMode.DRAW_1, won = true, timeSeconds = 0, moves = 60)
+        assertEquals(0, solitaire.getStats(SolitaireDrawMode.DRAW_1).bestTimeSeconds)
+
+        val nonogram = NonogramStatsRepository(fakeContext)
+        nonogram.recordGameFinished(com.example.nonogram.NonogramDifficulty.EASY, won = true, timeSeconds = 0)
+        assertEquals(0, nonogram.getStats(com.example.nonogram.NonogramDifficulty.EASY).bestTimeSeconds)
+
+        val minesweeper = com.example.minesweeper.data.GameStatsRepository(fakeContext)
+        minesweeper.recordGameFinished(com.example.minesweeper.model.DifficultyType.BEGINNER, won = true, timeSeconds = 0)
+        assertEquals(0, minesweeper.getStats(com.example.minesweeper.model.DifficultyType.BEGINNER).bestTimeSeconds)
+    }
+
+    @Test
+    fun testWordGuessStandardMigrationRemovesLegacyKeysAndWordConnectResetClearsPuzzleNumber() {
+        val fakeContext = InMemoryPrefsContext()
+        val wgPrefs = fakeContext.getSharedPreferences("word_guess_stats_prefs", Context.MODE_PRIVATE)
+        wgPrefs.edit()
+            .putInt("played", 3)
+            .putInt("won", 2)
+            .putInt("current_streak", 1)
+            .putInt("max_streak", 2)
+            .putInt("best_time", 42)
+            .putInt("dist_2", 2)
+            .apply()
+
+        val wgRepo = WordGuessStatsRepository(fakeContext)
+        val updated = wgRepo.recordGameFinished(WordGuessMode.STANDARD, won = true, guessesUsed = 3, timeSeconds = 30)
+        assertEquals(4, updated.played)
+        assertEquals(3, updated.won)
+        assertEquals(30, updated.bestTimeSeconds)
+        assertFalse(wgPrefs.contains("played"))
+        assertFalse(wgPrefs.contains("won"))
+        assertFalse(wgPrefs.contains("current_streak"))
+        assertFalse(wgPrefs.contains("max_streak"))
+        assertFalse(wgPrefs.contains("best_time"))
+        assertFalse(wgPrefs.contains("dist_2"))
+
+        val wcRepo = com.example.wordconnect.WordConnectStatsRepository(fakeContext)
+        wcRepo.advanceToNextPuzzle(com.example.wordconnect.WordConnectDifficulty.FIVE_LETTERS)
+        wcRepo.advanceToNextPuzzle(com.example.wordconnect.WordConnectDifficulty.FIVE_LETTERS)
+        assertEquals(3, wcRepo.getCurrentPuzzleNumber(com.example.wordconnect.WordConnectDifficulty.FIVE_LETTERS))
+        wcRepo.resetStats(com.example.wordconnect.WordConnectDifficulty.FIVE_LETTERS)
+        assertEquals(1, wcRepo.getCurrentPuzzleNumber(com.example.wordconnect.WordConnectDifficulty.FIVE_LETTERS))
+    }
+
+    @Test
+    fun testReminderFormatHourLabelRespectsClockPreference() {
+        assertEquals("8 PM", com.example.common.StreakReminderManager.formatHourLabel(20, is24Hour = false))
+        assertEquals("12 AM", com.example.common.StreakReminderManager.formatHourLabel(0, is24Hour = false))
+        assertEquals("20:00", com.example.common.StreakReminderManager.formatHourLabel(20, is24Hour = true))
+        assertEquals("00:00", com.example.common.StreakReminderManager.formatHourLabel(0, is24Hour = true))
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

@@ -23,9 +23,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -70,6 +68,7 @@ import com.example.ui.theme.ColorblindSuccessLight
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 @Composable
 fun StartScreen(
@@ -241,7 +240,7 @@ fun StartScreen(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.SystemUpdate,
+                                            imageVector = AppIcons.SystemUpdate,
                                             contentDescription = stringResource(R.string.cd_update_available),
                                             tint = Color.White,
                                             modifier = Modifier.size(15.dp)
@@ -263,7 +262,7 @@ fun StartScreen(
                                     .testTag("home_stats_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.BarChart,
+                                    imageVector = AppIcons.BarChart,
                                     contentDescription = stringResource(R.string.cd_all_game_statistics),
                                     tint = colors.primaryText
                                 )

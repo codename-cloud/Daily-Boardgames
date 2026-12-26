@@ -16,13 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -249,7 +244,7 @@ internal fun TutorialActionButton(
         shape = RoundedCornerShape(10.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+            imageVector = AppIcons.HelpOutline,
             contentDescription = null,
             modifier = Modifier.padding(end = 6.dp)
         )
@@ -280,7 +275,7 @@ internal fun AppUpdatesActionButton(
             Color(0xFF22C55E)
         }
         Icon(
-            imageVector = Icons.Default.SystemUpdate,
+            imageVector = AppIcons.SystemUpdate,
             contentDescription = null,
             tint = if (hasUpdate) updateTint else MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(end = 6.dp)
@@ -312,7 +307,7 @@ internal fun ResetDailyStreaksSection(
         shape = RoundedCornerShape(10.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.RestartAlt,
+            imageVector = AppIcons.RestartAlt,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(end = 6.dp)
@@ -379,7 +374,7 @@ internal fun BackupRestoreSection(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.CloudUpload,
+                    imageVector = AppIcons.CloudUpload,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -400,7 +395,7 @@ internal fun BackupRestoreSection(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.CloudDownload,
+                    imageVector = AppIcons.CloudDownload,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

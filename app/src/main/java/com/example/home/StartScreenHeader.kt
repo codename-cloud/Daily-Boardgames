@@ -18,12 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -51,6 +46,7 @@ import com.example.ui.theme.ColorblindSuccessLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -181,7 +177,7 @@ internal fun DailySweepHeaderRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.LocalFireDepartment,
+                    imageVector = AppIcons.LocalFireDepartment,
                     contentDescription = null,
                     tint = streakIconTint,
                     modifier = Modifier.size(pillIconSize)
@@ -201,7 +197,7 @@ internal fun DailySweepHeaderRow(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.AcUnit,
+                            imageVector = AppIcons.AcUnit,
                             contentDescription = streakFreezesCd,
                             tint = Color(0xFF38BDF8),
                             modifier = Modifier.size((pillIconSize.value - 1f).dp)
@@ -249,7 +245,7 @@ internal fun DailySweepHeaderRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.EmojiEvents,
+                    imageVector = AppIcons.EmojiEvents,
                     contentDescription = null,
                     tint = sweepIconTint,
                     modifier = Modifier.size(pillIconSize)
@@ -389,7 +385,7 @@ internal fun OtherGamesFolderHeader(
             modifier = Modifier.weight(1f)
         ) {
             Icon(
-                imageVector = if (isExpanded) Icons.Default.FolderOpen else Icons.Default.Folder,
+                imageVector = if (isExpanded) AppIcons.FolderOpen else AppIcons.Folder,
                 contentDescription = null,
                 tint = Color(0xFF60A5FA),
                 modifier = Modifier.size(20.dp)

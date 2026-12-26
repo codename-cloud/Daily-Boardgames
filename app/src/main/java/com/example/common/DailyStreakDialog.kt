@@ -18,10 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,7 +40,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -171,7 +166,7 @@ fun DailyStreakBadge(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocalFireDepartment,
+                imageVector = AppIcons.LocalFireDepartment,
                 contentDescription = null,
                 tint = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF64748B),
                 modifier = Modifier.size(14.dp)
@@ -452,7 +447,7 @@ private fun StreakFlameBadge(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.LocalFireDepartment,
+            imageVector = AppIcons.LocalFireDepartment,
             contentDescription = null,
             tint = Color(0xFFFF9800),
             modifier = Modifier.size(iconSize)
@@ -503,7 +498,7 @@ private fun StreakStatsCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LocalFireDepartment,
+                        imageVector = AppIcons.LocalFireDepartment,
                         contentDescription = null,
                         tint = Color(0xFFFF9800),
                         modifier = Modifier.size(if (compact) 17.dp else 19.dp)
@@ -533,7 +528,7 @@ private fun StreakStatsCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.EmojiEvents,
+                        imageVector = AppIcons.EmojiEvents,
                         contentDescription = null,
                         tint = Color(0xFFF59E0B),
                         modifier = Modifier.size(if (compact) 17.dp else 19.dp)
@@ -614,7 +609,7 @@ private fun StreakFreezeCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AcUnit,
+                        imageVector = AppIcons.AcUnit,
                         contentDescription = null,
                         tint = iceAccent,
                         modifier = Modifier.size(if (compact) 15.dp else 16.dp)
@@ -633,7 +628,7 @@ private fun StreakFreezeCard(
                     repeat(streak.maxFreezes) { idx ->
                         val active = idx < streak.freezesAvailable
                         Icon(
-                            imageVector = Icons.Default.AcUnit,
+                            imageVector = AppIcons.AcUnit,
                             contentDescription = null,
                             tint = if (active) iceAccent else subTextColor.copy(alpha = 0.28f),
                             modifier = Modifier.size(if (compact) 14.dp else 15.dp)

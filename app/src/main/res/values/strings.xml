@@ -45,7 +45,6 @@
     <string name="action_off">Off</string>
     <string name="action_export">Export</string>
     <string name="action_restore">Restore</string>
-    <string name="action_update">Update</string>
     <string name="action_view_board">View Board</string>
     <string name="action_reset_category">Reset Category</string>
     <string name="action_reset_stats">Reset Stats</string>
@@ -494,4 +493,41 @@
     <string name="wg_key_enter">ENTER</string>
     <string name="wg_key_backspace">Backspace</string>
     <string name="wg_cd_letter">Letter %1$s</string>
+
+    <!-- Backup & restore -->
+    <string name="backup_error_open_write">Could not open the selected file for writing.</string>
+    <string name="backup_save_success">Backup saved successfully.</string>
+    <string name="backup_error_save_failed">Failed to save backup file.</string>
+    <string name="backup_error_read">Could not read the selected file.</string>
+    <string name="backup_error_too_large">Backup file is too large (max 5 MB).</string>
+    <string name="backup_error_empty">The selected backup file is empty.</string>
+    <string name="backup_error_wrong_app">This file is not a Daily Boardgames backup.</string>
+    <string name="backup_error_unsupported_version">Unsupported backup version.</string>
+    <string name="backup_error_missing_data">Backup file is missing saved data.</string>
+    <string name="backup_error_no_valid_data">No valid data was found in this backup.</string>
+    <string name="backup_restore_success">Backup restored (%1$d data sections).</string>
+    <string name="backup_error_parse">Could not parse the backup file.</string>
+
+    <!-- Share results -->
+    <string name="share_result_chooser_title">Share result</string>
+    <string name="share_copied_to_clipboard">Copied to clipboard</string>
+    <string name="share_wg_mode_hurdle">Hurdle R%1$d/%2$d</string>
+    <string name="share_wg_header">Word Guess (%1$s) %2$s%3$s</string>
+    <string name="share_daily_sweep_all_done">Daily Boardgames — Daily Sweep! (%1$d/%2$d)</string>
+    <string name="share_daily_sweep_partial">Daily Boardgames — %1$d/%2$d completed today</string>
+    <string name="share_daily_sweep_streak">\uD83D\uDD25 %1$dd Sweep Streak</string>
+    <string name="share_daily_sweep_done_list">Done: %1$s</string>
+
+    <!-- Daily Wins dialog -->
+    <string name="action_awesome">Awesome!</string>
+    <string name="daily_wins_title">Daily Wins</string>
+    <string name="daily_wins_all_completed">All tracked games won today</string>
+    <string name="daily_wins_left_singular">%1$d game left today</string>
+    <string name="daily_wins_left_plural">%1$d games left today</string>
+    <string name="daily_wins_status_in_progress">In progress</string>
+    <string name="daily_wins_status_not_started">Not started</string>
+    <string name="daily_wins_cd_open_game">%1$s: %2$s. Open game</string>
+    <string name="daily_wins_cd_completed">Completed</string>
+    <string name="daily_wins_cd_incomplete">Incomplete</string>
+    <string name="daily_wins_share_clipboard_label">Daily Boardgames Progress</string>
 </resources>

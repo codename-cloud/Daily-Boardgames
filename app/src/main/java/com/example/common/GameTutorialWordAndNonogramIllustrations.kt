@@ -20,12 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.OpenWith
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -378,7 +372,7 @@ internal fun WordAndNonogramTutorialIllustration(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TutorialWheelButtonPreview(
-                icon = Icons.Default.MenuBook,
+                icon = AppIcons.MenuBook,
                 label = stringResource(R.string.tutorial_wc_bonus_words),
                 badgeText = "3",
                 accent = accent,
@@ -392,7 +386,7 @@ internal fun WordAndNonogramTutorialIllustration(
                 modifier = Modifier.size(18.dp)
             )
             TutorialWheelButtonPreview(
-                icon = Icons.Default.Lightbulb,
+                icon = AppIcons.Lightbulb,
                 label = stringResource(R.string.tutorial_wc_hint_earned),
                 badgeText = "+1",
                 accent = accent,
@@ -406,14 +400,14 @@ internal fun WordAndNonogramTutorialIllustration(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TutorialWheelButtonPreview(
-                icon = Icons.Default.Shuffle,
+                icon = AppIcons.Shuffle,
                 label = stringResource(R.string.action_shuffle),
                 accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
             )
             TutorialWheelButtonPreview(
-                icon = Icons.Default.Lightbulb,
+                icon = AppIcons.Lightbulb,
                 label = stringResource(R.string.action_hint),
                 badgeText = "2",
                 accent = accent,
@@ -421,7 +415,7 @@ internal fun WordAndNonogramTutorialIllustration(
                 isOledMode = isOledMode
             )
             TutorialWheelButtonPreview(
-                icon = Icons.Default.SkipNext,
+                icon = AppIcons.SkipNext,
                 label = stringResource(R.string.action_skip),
                 accent = accent,
                 isDark = isDark,
@@ -495,7 +489,7 @@ internal fun WordAndNonogramTutorialIllustration(
         ) {
             NonogramSecondaryActionButton(
                 label = stringResource(R.string.tutorial_nonogram_zoom_sample),
-                icon = Icons.Default.ZoomIn,
+                icon = AppIcons.ZoomIn,
                 selected = true,
                 accentColor = accent,
                 isOledMode = isOledMode,
@@ -504,7 +498,7 @@ internal fun WordAndNonogramTutorialIllustration(
             )
             NonogramSecondaryActionButton(
                 label = stringResource(R.string.tutorial_nonogram_pan_grid),
-                icon = Icons.Default.OpenWith,
+                icon = AppIcons.OpenWith,
                 selected = false,
                 isOledMode = isOledMode,
                 onClick = {},

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -55,6 +54,7 @@ import com.example.common.ResolvedBoardThemeColors
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
+import com.example.common.AppIcons
 
 @Composable
 internal fun WordGuessBoard(
@@ -424,7 +424,7 @@ internal fun WordGuessKeyboard(
                     modifier = Modifier.weight(1.55f)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Backspace,
+                        imageVector = AppIcons.Backspace,
                         contentDescription = backspaceLabel,
                         tint = if (isDark) Color.White else Color(0xFF0F172A),
                         modifier = Modifier.size(if (compactHeight) 19.dp else 22.dp)

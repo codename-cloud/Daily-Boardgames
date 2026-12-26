@@ -13,14 +13,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +44,7 @@ import com.example.common.formatTimeUntilMidnight
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
+import com.example.common.AppIcons
 
 private data class CalendarDayInfo(
     val dateKey: String,
@@ -56,8 +61,15 @@ internal fun SevenDayActivityCard(
     colors: ArcadeThemeColors,
     isDark: Boolean
 ) {
-    val days = remember {
-        val todayEpochDay = EpochDayCalendar.currentLocalEpochDay()
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
+    val todayEpochDay = remember(nowMillis) { EpochDayCalendar.currentLocalEpochDay() }
+    val days = remember(todayEpochDay) {
         List(7) { idx ->
             val epochDay = todayEpochDay - (6L - idx)
             CalendarDayInfo(
@@ -107,7 +119,7 @@ internal fun SevenDayActivityCard(
                 }
             )
         }
-        val resetLabel = remember { formatTimeUntilMidnight() }
+        val resetLabel = remember(nowMillis) { formatTimeUntilMidnight(nowMillis) }
         Text(
             text = resetLabel,
             fontFamily = JetBrainsMonoFontFamily,
@@ -189,7 +201,7 @@ internal fun SevenDayActivityCard(
                     ) {
                         if (frozen) {
                             Icon(
-                                imageVector = Icons.Default.AcUnit,
+                                imageVector = AppIcons.AcUnit,
                                 contentDescription = stringResource(R.string.stats_streak_freeze_used),
                                 tint = Color.White,
                                 modifier = Modifier.size(9.dp)

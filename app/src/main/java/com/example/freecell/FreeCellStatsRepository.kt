@@ -24,7 +24,7 @@ class FreeCellStatsRepository(context: Context) {
     fun getStats(): FreeCellStats {
         val played = prefs.getInt("played", 0)
         val won = prefs.getInt("won", 0)
-        val bestTime = prefs.getInt("best_time", -1).let { if (it > 0) it else null }
+        val bestTime = prefs.getInt("best_time", -1).let { if (it >= 0) it else null }
         val bestMoves = prefs.getInt("best_moves", -1).let { if (it > 0) it else null }
         val currStreak = prefs.getInt("curr_streak", 0)
         val maxStreak = prefs.getInt("max_streak", 0)

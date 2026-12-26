@@ -328,7 +328,9 @@ internal fun DailySweepHeaderRow(
         ) {
             streakPill()
             sweepPill()
-            nextPill(Modifier)
+            if (nextDailyGame != null) {
+                nextPill(Modifier)
+            }
         }
     } else {
         Row(
@@ -338,7 +340,9 @@ internal fun DailySweepHeaderRow(
         ) {
             streakPill()
             sweepPill()
-            nextPill(Modifier.weight(1f, fill = false))
+            if (nextDailyGame != null) {
+                nextPill(Modifier.weight(1f, fill = false))
+            }
         }
     }
 }

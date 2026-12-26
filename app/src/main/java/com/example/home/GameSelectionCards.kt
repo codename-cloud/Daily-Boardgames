@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -61,16 +60,11 @@ internal fun GameSelectionCard(
         else -> Color(0xFF16A34A)
     }
     val successSolid = if (colorblindMode) ColorblindSuccessLight else Color(0xFF16A34A)
-    val isSoftenedCompleted = isCompletedToday && !entry.isInProgress
-    val borderWidth = when {
-        entry.isInProgress -> 1.5.dp
-        isCompletedToday -> 1.25.dp
-        else -> 1.25.dp
-    }
-    val borderColor = when {
-        isSoftenedCompleted -> successColor.copy(alpha = if (isDark || isOledMode) 0.44f else 0.50f)
-        isCompletedToday -> successColor.copy(alpha = 0.72f)
-        else -> colors.cardBorder
+    val borderWidth = if (entry.isInProgress) 1.5.dp else 1.25.dp
+    val borderColor = if (isCompletedToday) {
+        successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+    } else {
+        colors.cardBorder
     }
 
     Column(
@@ -102,9 +96,7 @@ internal fun GameSelectionCard(
         ) {
             GameTileArtwork(
                 entry = entry,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(if (isSoftenedCompleted) 0.74f else 1f)
+                modifier = Modifier.fillMaxSize()
             )
 
             if (isCompletedToday) {
@@ -166,7 +158,7 @@ internal fun GameSelectionCard(
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp,
-                color = if (isSoftenedCompleted) colors.primaryText.copy(alpha = 0.76f) else colors.primaryText,
+                color = colors.primaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -204,12 +196,11 @@ internal fun CompactGameRowCard(
         isDark || isOledMode -> Color(0xFF4ADE80)
         else -> Color(0xFF16A34A)
     }
-    val isSoftenedCompleted = isCompletedToday && !entry.isInProgress
     val borderWidth = 1.25.dp
-    val borderColor = when {
-        isSoftenedCompleted -> successColor.copy(alpha = if (isDark || isOledMode) 0.44f else 0.50f)
-        isCompletedToday -> successColor.copy(alpha = 0.72f)
-        else -> colors.cardBorder
+    val borderColor = if (isCompletedToday) {
+        successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+    } else {
+        colors.cardBorder
     }
 
     Row(
@@ -245,9 +236,7 @@ internal fun CompactGameRowCard(
         ) {
             GameTileArtwork(
                 entry = entry,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(if (isSoftenedCompleted) 0.74f else 1f)
+                modifier = Modifier.fillMaxSize()
             )
             if (isCompletedToday) {
                 Box(
@@ -278,7 +267,7 @@ internal fun CompactGameRowCard(
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.5.sp,
-                color = if (isSoftenedCompleted) colors.primaryText.copy(alpha = 0.76f) else colors.primaryText,
+                color = colors.primaryText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

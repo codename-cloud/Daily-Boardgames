@@ -187,9 +187,6 @@
     <string name="stats_sweep_short">Sweep</string>
     <string name="stats_streak_freeze_used">Streak Freeze used</string>
     <string name="stats_daily_sweep_completed">Daily Sweep completed</string>
-    <string name="stats_last_30_days">Last 30 Days</string>
-    <string name="stats_heatmap_less">Less</string>
-    <string name="stats_heatmap_more">More</string>
     <string name="stats_days_short">%1$dd</string>
 
     <!-- Additional settings & streak dialog strings -->
@@ -228,15 +225,10 @@
     <string name="streak_freeze_max_status">Max freezes banked · 1 earned per 7-day sweep</string>
     <string name="streak_freeze_next_status">Next freeze in %1$d %2$s (1 per 7-day sweep)</string>
 
-    <!-- Home cards, heatmap, splash & celebration -->
+    <!-- Home cards, splash & celebration -->
     <string name="splash_icon_cd">%1$s app icon</string>
     <string name="celebration_single_board">Daily board conquered today!</string>
     <string name="celebration_all_boards">All %1$d daily boards conquered today!</string>
-    <string name="heatmap_summary">%1$d active • %2$d sweeps • %3$s</string>
-    <string name="heatmap_cd_sweep">%1$s: Daily Sweep</string>
-    <string name="heatmap_cd_frozen">%1$s: Streak Freeze used</string>
-    <string name="heatmap_cd_won">%1$s: %2$d of %3$d won</string>
-    <string name="heatmap_cd_none">%1$s: No wins</string>
 
     <!-- GitHub updater dialog -->
     <string name="update_dialog_title">GitHub Updates</string>

@@ -123,16 +123,6 @@ fun AllGamesStatsDialog(
                     isDark = isDark
                 )
 
-                // 30-day activity heatmap trend
-                ThirtyDayActivityHeatmapCard(
-                    games = games,
-                    trackedGameDestinations = trackedGameDestinations,
-                    dailyStreaks = dailyStreaks,
-                    dailySweepStreak = dailySweepStreak,
-                    colors = colors,
-                    isDark = isDark
-                )
-
                 // Per-game rows
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     games.forEach { entry ->

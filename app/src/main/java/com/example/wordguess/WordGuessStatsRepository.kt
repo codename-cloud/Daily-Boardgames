@@ -2,6 +2,7 @@ package com.example.wordguess
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,7 +65,7 @@ class WordGuessStatsRepository(context: Context) {
             won = prefs.getInt("${keyPrefix}won", 0),
             currentStreak = prefs.getInt("${keyPrefix}current_streak", 0),
             maxStreak = prefs.getInt("${keyPrefix}max_streak", 0),
-            bestTimeSeconds = if (best >= 0) best else null,
+            bestTimeSeconds = if (best > 0) best else null,
             guessDistribution = distribution
         )
     }
@@ -116,7 +117,7 @@ class WordGuessStatsRepository(context: Context) {
             put("submittedGuesses", JSONArray(saved.submittedGuesses))
             put("currentInput", saved.currentInput)
             put("isHardMode", saved.isHardMode)
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("isHurdleMode", saved.isHurdleMode)
             put("hurdleRound", saved.hurdleRound)
             put("hurdleTargetWords", JSONArray(saved.hurdleTargetWords))

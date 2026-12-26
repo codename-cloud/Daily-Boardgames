@@ -261,13 +261,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val normalized = rawWord.trim().uppercase()
         if (normalized.length < 2) return
 
-        if (state.status == GameStatus.READY) {
-            startTimer()
-        }
-
         when (val result = WordConnectEngine.submitWord(state.game, normalized)) {
             is WordConnectSubmitResult.TargetWordFound -> {
                 val nextGame = result.nextState
+                if (state.status == GameStatus.READY && !nextGame.isWon) {
+                    startTimer()
+                }
                 if (state.isSoundEnabled && !nextGame.isWon) {
                     val step = (nextGame.foundWords.size - 1).coerceIn(0, 12)
                     soundManager.playAscendingChime(step)
@@ -290,6 +289,9 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             }
 
             is WordConnectSubmitResult.BonusWordFound -> {
+                if (state.status == GameStatus.READY) {
+                    startTimer()
+                }
                 statsRepository.recordBonusWordFound(state.difficulty, state.game.puzzle.seedWord.length)
                 if (state.isSoundEnabled) soundManager.playFlag()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -458,8 +460,20 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
         val currentState = _uiState.value
         val time = currentState.timerSeconds
-        val previousBest = currentState.statsByMode[currentState.difficulty]?.bestTimeSeconds
         val completedGame = solvedGame.copy(isWon = true)
+        val effectiveDifficulty = if (currentState.difficulty == WordConnectDifficulty.PROGRESSIVE) {
+            when (completedGame.puzzle.seedWord.length) {
+                4 -> WordConnectDifficulty.FOUR_LETTERS
+                5 -> WordConnectDifficulty.FIVE_LETTERS
+                6 -> WordConnectDifficulty.SIX_LETTERS
+                7 -> WordConnectDifficulty.SEVEN_LETTERS
+                8 -> WordConnectDifficulty.EIGHT_LETTERS
+                else -> WordConnectDifficulty.FOUR_LETTERS
+            }
+        } else {
+            currentState.difficulty
+        }
+        val previousBest = currentState.statsByMode[effectiveDifficulty]?.bestTimeSeconds
         val updatedStats = statsRepository.recordPuzzleSolved(
             difficulty = currentState.difficulty,
             wordLength = completedGame.puzzle.seedWord.length,
@@ -513,12 +527,22 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
+            val baseSeconds = _uiState.value.timerSeconds
+            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
             while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                _uiState.update { it.copy(timerSeconds = nextSeconds) }
-                if (nextSeconds % 5 == 0) {
-                    persistCurrentBoardState()
+                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
+                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
+                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
+                delay(delayMs)
+                if (!isActive) break
+                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
+                    .toInt()
+                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
+                if (actualSeconds > _uiState.value.timerSeconds) {
+                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
+                    if (actualSeconds % 5 == 0) {
+                        persistCurrentBoardState()
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SolitaireUiState(
     val game: SolitaireGameState = SolitaireGameState(),
@@ -52,6 +54,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private val undoStack = mutableListOf<SolitaireGameState>()
     private var initialDeal: SolitaireGameState = SolitaireGameState()
     private var timerJob: Job? = null
+    private var dealJob: Job? = null
     private var autoCompleteJob: Job? = null
     private var currentGameRecorded = false
 
@@ -87,6 +90,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         if (saved != null && !saved.game.isWon && (saved.game.moves > 0 || saved.timerSeconds > 0)) {
             statsRepository.setPreferredDrawMode(saved.game.drawMode)
             timerJob?.cancel()
+            dealJob?.cancel()
             autoCompleteJob?.cancel()
             undoStack.clear()
             currentGameRecorded = false
@@ -162,16 +166,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         timerJob?.cancel()
+        dealJob?.cancel()
         autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        initialDeal = SolitaireEngine.newDeal(drawMode = drawMode)
-
         _uiState.update {
             it.copy(
-                game = initialDeal,
-                dealGeneration = it.dealGeneration + 1,
+                game = it.game.copy(drawMode = drawMode),
                 status = GameStatus.READY,
                 timerSeconds = 0,
                 selection = null,
@@ -184,10 +186,35 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 statsByMode = statsRepository.getAllStats()
             )
         }
+
+        dealJob = viewModelScope.launch {
+            val deal = withContext(Dispatchers.Default) {
+                SolitaireEngine.newDeal(drawMode = drawMode)
+            }
+            if (!isActive) return@launch
+            initialDeal = deal
+            _uiState.update {
+                it.copy(
+                    game = deal,
+                    dealGeneration = it.dealGeneration + 1,
+                    status = GameStatus.READY,
+                    timerSeconds = 0,
+                    selection = null,
+                    canUndo = false,
+                    canAutoComplete = false,
+                    isAutoCompleting = false,
+                    isPaused = false,
+                    isNewBestTime = false,
+                    showVictoryDialog = false,
+                    statsByMode = statsRepository.getAllStats()
+                )
+            }
+        }
     }
 
     fun restartCurrentDeal() {
         timerJob?.cancel()
+        dealJob?.cancel()
         autoCompleteJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
@@ -237,14 +264,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onStockClick() {
-        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON || _uiState.value.isAutoCompleting) return
+        if (dealJob?.isActive == true || _uiState.value.isPaused || _uiState.value.status == GameStatus.WON || _uiState.value.isAutoCompleting) return
         val next = SolitaireEngine.drawFromStock(_uiState.value.game) ?: return
         applyMove(next, isCardPlace = false)
     }
 
     fun onWasteClick() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
+        if (dealJob?.isActive == true || state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         if (state.game.waste.isEmpty()) return
 
         val singleTap = AppSettingsStore.settings.value.solitaireSingleTapAutoMove
@@ -272,7 +299,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onFoundationClick(foundationIdx: Int) {
         val state = _uiState.value
-        if (state.status == GameStatus.WON || state.isAutoCompleting) return
+        if (dealJob?.isActive == true || state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         val sel = state.selection
 
         if (sel != null) {
@@ -299,7 +326,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onTableauCardClick(col: Int, cardIndex: Int) {
         val state = _uiState.value
-        if (state.status == GameStatus.WON || state.isAutoCompleting) return
+        if (dealJob?.isActive == true || state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         val pile = state.game.tableau.getOrNull(col) ?: return
 
         val sel = state.selection
@@ -522,12 +549,22 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
+            val baseSeconds = _uiState.value.timerSeconds
+            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
             while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                _uiState.update { it.copy(timerSeconds = nextSeconds) }
-                if (nextSeconds % 5 == 0) {
-                    persistCurrentBoardState()
+                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
+                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
+                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
+                delay(delayMs)
+                if (!isActive) break
+                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
+                    .toInt()
+                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
+                if (actualSeconds > _uiState.value.timerSeconds) {
+                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
+                    if (actualSeconds % 5 == 0) {
+                        persistCurrentBoardState()
+                    }
                 }
             }
         }
@@ -537,6 +574,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         super.onCleared()
         persistCurrentBoardState()
         timerJob?.cancel()
+        dealJob?.cancel()
         autoCompleteJob?.cancel()
         soundManager.release()
     }

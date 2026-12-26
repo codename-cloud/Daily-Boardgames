@@ -138,6 +138,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private val hapticManager = HapticManager(application)
 
     private var timerJob: Job? = null
+    private var generationJob: Job? = null
     private var errorFlashJob: Job? = null
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
@@ -296,6 +297,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             )
         }
         timerJob?.cancel()
+        generationJob?.cancel()
         errorFlashJob?.cancel()
         mistakeResetBannerJob?.cancel()
         currentGameRecorded = false
@@ -311,7 +313,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             seenCuratedIds
         }
 
-        viewModelScope.launch {
+        generationJob = viewModelScope.launch {
             val puzzle = withContext(Dispatchers.Default) {
                 NonogramGenerator.generatePuzzle(
                     difficulty = difficulty,
@@ -319,6 +321,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     excludePuzzleIds = effectiveExcluded
                 )
             }
+            if (!isActive) return@launch
             if (puzzle.id in allCuratedIds) {
                 statsRepository.markCuratedPuzzlePlayed(difficulty, puzzle.id)
             }
@@ -713,12 +716,22 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
+            val baseSeconds = _uiState.value.timerSeconds
+            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
             while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                _uiState.update { it.copy(timerSeconds = nextSeconds) }
-                if (nextSeconds % 5 == 0) {
-                    persistCurrentBoardState()
+                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
+                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
+                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
+                delay(delayMs)
+                if (!isActive) break
+                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
+                    .toInt()
+                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
+                if (actualSeconds > _uiState.value.timerSeconds) {
+                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
+                    if (actualSeconds % 5 == 0) {
+                        persistCurrentBoardState()
+                    }
                 }
             }
         }
@@ -728,6 +741,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         persistCurrentBoardState()
         timerJob?.cancel()
+        generationJob?.cancel()
         errorFlashJob?.cancel()
         mistakeResetBannerJob?.cancel()
         soundManager.release()

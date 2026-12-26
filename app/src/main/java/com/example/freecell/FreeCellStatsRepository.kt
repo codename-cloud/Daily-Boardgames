@@ -3,6 +3,7 @@ package com.example.freecell
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.cards.CardSerialization
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONObject
 
 data class FreeCellSavedGame(
@@ -59,7 +60,7 @@ class FreeCellStatsRepository(context: Context) {
         val obj = JSONObject().apply {
             put("game", gameStateToJson(saved.game))
             put("initialDeal", gameStateToJson(saved.initialDeal))
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("isAutoFoundationEnabled", saved.isAutoFoundationEnabled)
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()

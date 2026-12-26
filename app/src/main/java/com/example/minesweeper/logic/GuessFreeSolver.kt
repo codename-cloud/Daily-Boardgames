@@ -334,7 +334,7 @@ class GuessFreeSolver(
             val varIndex = compVars.withIndex().associate { (idx, cell) -> cell to idx }
             val clueConstraints = compClues.map { clueIdx ->
                 val (cr, cc, rem) = frontier[clueIdx]
-                val indices = frontierNeighbors[cr to cc]!!.map { varIndex.getValue(it) }.toIntArray()
+                val indices = frontierNeighbors[cr to cc].orEmpty().map { varIndex.getValue(it) }.toIntArray()
                 indices to rem
             }
 

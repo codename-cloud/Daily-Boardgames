@@ -130,6 +130,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     private val undoStack = mutableListOf<List<List<SudokuCell>>>()
     private var timerJob: Job? = null
+    private var generationJob: Job? = null
     private var mistakeResetBannerJob: Job? = null
     private var currentGameRecorded = false
     private var nextBurstId = 1L
@@ -253,16 +254,18 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             statsRepository.recordGameFinished(_uiState.value.difficulty, won = false, timeSeconds = _uiState.value.timerSeconds)
         }
         timerJob?.cancel()
+        generationJob?.cancel()
         mistakeResetBannerJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
         _uiState.update { it.copy(difficulty = difficulty) }
 
-        viewModelScope.launch {
+        generationJob = viewModelScope.launch {
             val board = withContext(Dispatchers.Default) {
                 SudokuGenerator.generatePuzzle(difficulty)
             }
+            if (!isActive) return@launch
             val emptyCount = board.sumOf { row -> row.count { it.value == 0 } }
             _uiState.update {
                 it.copy(
@@ -327,6 +330,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         val (r, c) = state.selectedCell ?: return
         val cell = state.board.getOrNull(r)?.getOrNull(c) ?: return
         if (cell.isGiven) return
+        if (state.isNotesMode && cell.value != 0) return
 
         if (state.status == GameStatus.READY) {
             startTimer()
@@ -335,7 +339,6 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.add(state.board)
 
         if (state.isNotesMode) {
-            if (cell.value != 0) return
             val newNotes = if (digit in cell.notes) cell.notes - digit else cell.notes + digit
             val updatedBoard = state.board.mapIndexed { rowIdx, rowList ->
                 rowList.mapIndexed { colIdx, cur ->
@@ -594,12 +597,22 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
+            val baseSeconds = _uiState.value.timerSeconds
+            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
             while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                _uiState.update { it.copy(timerSeconds = nextSeconds) }
-                if (nextSeconds % 5 == 0) {
-                    persistCurrentBoardState()
+                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
+                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
+                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
+                delay(delayMs)
+                if (!isActive) break
+                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
+                    .toInt()
+                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
+                if (actualSeconds > _uiState.value.timerSeconds) {
+                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
+                    if (actualSeconds % 5 == 0) {
+                        persistCurrentBoardState()
+                    }
                 }
             }
         }
@@ -609,6 +622,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         super.onCleared()
         persistCurrentBoardState()
         timerJob?.cancel()
+        generationJob?.cancel()
         mistakeResetBannerJob?.cancel()
         soundManager.release()
     }

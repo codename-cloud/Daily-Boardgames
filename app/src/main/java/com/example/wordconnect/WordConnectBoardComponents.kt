@@ -155,10 +155,7 @@ internal fun CrosswordGridBoard(
                                 else -> Color(0xFF94A3B8)
                             }
 
-                            val solvedWordsAtCell = coordToSolvedWords[coord]
-                            val canDefine = onSolvedWordsTapped != null &&
-                                isRevealed &&
-                                !solvedWordsAtCell.isNullOrEmpty()
+                            val nonEmptySolved = coordToSolvedWords[coord]?.takeIf { it.isNotEmpty() }
 
                             Box(
                                 modifier = Modifier
@@ -175,16 +172,16 @@ internal fun CrosswordGridBoard(
                                         shape = RoundedCornerShape(cornerRadius)
                                     )
                                     .then(
-                                        if (canDefine) {
+                                        if (onSolvedWordsTapped != null && isRevealed && nonEmptySolved != null) {
                                             Modifier
                                                 .semantics {
-                                                    contentDescription = "Define ${solvedWordsAtCell!!.joinToString(" or ")}"
+                                                    contentDescription = "Define ${nonEmptySolved.joinToString(" or ")}"
                                                 }
                                                 .clickable(
                                                     role = Role.Button,
                                                     onClickLabel = "See definition"
                                                 ) {
-                                                    onSolvedWordsTapped?.invoke(solvedWordsAtCell!!.distinct())
+                                                    onSolvedWordsTapped.invoke(nonEmptySolved.distinct())
                                                 }
                                         } else {
                                             Modifier

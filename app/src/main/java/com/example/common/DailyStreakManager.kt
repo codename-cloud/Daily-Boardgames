@@ -280,6 +280,10 @@ class DailyStreakManager(
         }
 
         val lastWinDate = currentStreakData.lastWinDate
+        val lastEpochDay = lastWinDate?.let { EpochDayCalendar.parseDateToEpochDay(it) }
+        if (lastEpochDay != null && lastEpochDay > todayEpochDay) {
+            return StreakWinResult(currentStreakData, isFirstWinToday = false)
+        }
         val gapDates = if (lastWinDate != null) datesBetweenExclusive(lastWinDate, todayEpochDay) else null
         val bridgedByFreeze = enableFreeze &&
             lastWinDate != null &&

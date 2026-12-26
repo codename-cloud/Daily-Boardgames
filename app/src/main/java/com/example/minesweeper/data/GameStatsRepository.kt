@@ -2,6 +2,7 @@ package com.example.minesweeper.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.minesweeper.model.Cell
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
@@ -129,7 +130,7 @@ class GameStatsRepository(context: Context) {
             put("cols", cols)
             put("minesCount", saved.difficulty.mines)
             put("description", saved.difficulty.description)
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("interactionMode", saved.interactionMode.name)
             put("isExpertRotated", saved.isExpertRotated)
             put("mines", mines.toString())

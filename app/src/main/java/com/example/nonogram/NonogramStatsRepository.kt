@@ -2,6 +2,7 @@ package com.example.nonogram
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -104,7 +105,7 @@ class NonogramStatsRepository(context: Context) {
             put("size", saved.size)
             put("solution", solArr)
             put("playerGrid", gridArr)
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("mistakes", saved.mistakes.coerceAtLeast(0))
             put("resetCount", saved.resetCount.coerceAtLeast(0))
             put("activeTool", saved.activeTool.name)

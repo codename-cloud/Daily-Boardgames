@@ -29,11 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,7 +133,7 @@ fun SettingsDialog(
     var isBackupBusy by remember { mutableStateOf(false) }
     var pendingRestoreConfirm by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf(AppSettingsPage.LANDING) }
-    val coroutineScope = rememberCoroutineScope()
+    val currentOnBackupRestored by rememberUpdatedState(onBackupRestored)
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -146,10 +143,7 @@ fun SettingsDialog(
             isBackupBusy = true
             backupStatusMessage = "Saving backup..."
             backupStatusIsError = false
-            coroutineScope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    BackupRestoreManager.exportToUri(context.applicationContext, uri)
-                }
+            BackupRestoreManager.exportAsync(context, uri) { result ->
                 backupStatusMessage = result.message
                 backupStatusIsError = !result.success
                 isBackupBusy = false
@@ -163,21 +157,20 @@ fun SettingsDialog(
             isBackupBusy = true
             backupStatusMessage = "Restoring backup..."
             backupStatusIsError = false
-            coroutineScope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    BackupRestoreManager.importFromUri(context.applicationContext, uri)
-                }
+            BackupRestoreManager.importAsync(context, uri) { result ->
                 backupStatusMessage = result.message
                 backupStatusIsError = !result.success
                 isBackupBusy = false
                 if (result.success) {
-                    onBackupRestored?.invoke()
+                    currentOnBackupRestored?.invoke()
                 }
             }
         }
     }
 
-    if (useCategorizedAppLanding && currentPage != AppSettingsPage.LANDING) {
+    if (isBackupBusy) {
+        BackHandler { /* Wait for active backup or restore to finish. */ }
+    } else if (useCategorizedAppLanding && currentPage != AppSettingsPage.LANDING) {
         BackHandler {
             currentPage = AppSettingsPage.LANDING
         }
@@ -199,7 +192,7 @@ fun SettingsDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isBackupBusy) onDismiss() },
         containerColor = dialogContainer,
         title = {
             Row(
@@ -845,6 +838,7 @@ fun SettingsDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
+                enabled = !isBackupBusy,
                 modifier = Modifier.testTag("close_haptic_settings_button")
             ) {
                 Text("Done")

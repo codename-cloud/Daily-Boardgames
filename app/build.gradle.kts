@@ -1,6 +1,4 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.Properties
 
 plugins {
@@ -33,8 +31,7 @@ android {
     val ciBuildTimestamp = (project.findProperty("buildTimestamp") as? String)
       ?.trim()
       ?.replace("\"", "")
-      ?.takeIf { it.isNotEmpty() }
-      ?: Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
+      .orEmpty()
 
     applicationId = "com.aistudio.dailyboardgames"
     minSdk = 24

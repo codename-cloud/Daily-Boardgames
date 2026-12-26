@@ -290,7 +290,7 @@ internal fun normalizeGithubRepo(raw: String): String? {
 
 internal fun parseBuildRunNumber(text: String?): Long? {
     if (text.isNullOrBlank()) return null
-    val buildTagMatch = Regex("""(?:build[-_\s#]*|#)([0-9]+)""", RegexOption.IGNORE_CASE).find(text)
+    val buildTagMatch = Regex("""\bbuild[-_\s#]*([0-9]+)""", RegexOption.IGNORE_CASE).find(text)
     if (buildTagMatch != null) {
         return buildTagMatch.groupValues[1].toLongOrNull()
     }
@@ -451,16 +451,6 @@ internal fun isRemoteBuildNewer(
         return remoteCode > localVersionCode
     }
 
-    if (localCommitSha.isNotBlank() &&
-        !remote.commitSha.isNullOrBlank() &&
-        !localCommitSha.startsWith(remote.commitSha, ignoreCase = true) &&
-        !remote.commitSha.startsWith(localCommitSha, ignoreCase = true) &&
-        remote.runNumber != null &&
-        localRunNumber > 0
-    ) {
-        return remote.runNumber >= localRunNumber.toLong()
-    }
-
     return false
 }
 
@@ -598,7 +588,7 @@ internal object GitHubApiParser {
                 (2L + parsedRunNumber).toInt()
             parsedRunNumber != null -> (30000L + parsedRunNumber).toInt()
             versionParts.size >= 3 ->
-                versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+                versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
             else -> null
         }
         val changelogEntries = formatStructuredChangelog(bodyText, isCommitMessage = false)
@@ -659,7 +649,8 @@ internal object GitHubApiParser {
                     it.headBranch.equals("main", ignoreCase = true) ||
                     it.headBranch.equals("master", ignoreCase = true)
                 val isAllowedEvent = it.event == null ||
-                    !it.event.equals("pull_request", ignoreCase = true)
+                    (!it.event.equals("pull_request", ignoreCase = true) &&
+                        !it.event.equals("pull_request_target", ignoreCase = true))
                 it.status.equals("completed", ignoreCase = true) &&
                     it.conclusion.equals("success", ignoreCase = true) &&
                     it.runNumber != null &&
@@ -668,8 +659,9 @@ internal object GitHubApiParser {
                     isAllowedEvent
             }
             .sortedByDescending { it.runNumber ?: 0L }
-            .map { run ->
-                val runNum = run.runNumber!!
+            .mapNotNull { run ->
+                val runNum = run.runNumber ?: return@mapNotNull null
+                val browserUrl = run.htmlUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val shortSha = run.headSha?.take(7)
                 val commitMsg = run.headCommit?.message?.trim().orEmpty()
                 val changelogEntries = formatStructuredChangelog(commitMsg, isCommitMessage = true)
@@ -692,7 +684,7 @@ internal object GitHubApiParser {
                         emptyList()
                     },
                     publishedAt = run.updatedAt ?: run.createdAt.orEmpty(),
-                    browserUrl = run.htmlUrl!!,
+                    browserUrl = browserUrl,
                     apkDownloadUrl = null
                 )
             }

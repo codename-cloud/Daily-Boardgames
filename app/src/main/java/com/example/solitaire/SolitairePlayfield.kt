@@ -367,7 +367,11 @@ internal fun SolitairePlayfield(
                 }
 
                 val drawnFromStock = prevGame != null && prevGame.stock.size > game.stock.size
-                val prevStockIds = if (drawnFromStock) prevGame!!.stock.map { it.id }.toSet() else emptySet()
+                val prevStockIds = if (prevGame != null && prevGame.stock.size > game.stock.size) {
+                    prevGame.stock.map { it.id }.toSet()
+                } else {
+                    emptySet()
+                }
                 val visibleWaste = if (game.drawMode == SolitaireDrawMode.DRAW_3) {
                     game.waste.takeLast(3)
                 } else {

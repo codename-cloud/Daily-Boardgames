@@ -437,11 +437,28 @@ object WordConnectEngine {
         if (intersections == 0) return false
 
         // Keep layout compact inside viewport bounds
-        val allRows = grid.keys.map { it.row } + coords.map { it.row }
-        val allCols = grid.keys.map { it.col } + coords.map { it.col }
-        val spanRows = (allRows.max() - allRows.min()) + 1
-        val spanCols = (allCols.max() - allCols.min()) + 1
+        val (spanRows, spanCols) = combinedSpan(grid, coords)
         return spanRows <= MAX_GRID_ROWS && spanCols <= MAX_GRID_COLS
+    }
+
+    private fun combinedSpan(grid: Map<GridCoord, Char>, coords: List<GridCoord>): Pair<Int, Int> {
+        var minR = Int.MAX_VALUE
+        var maxR = Int.MIN_VALUE
+        var minC = Int.MAX_VALUE
+        var maxC = Int.MIN_VALUE
+        for (coord in grid.keys) {
+            if (coord.row < minR) minR = coord.row
+            if (coord.row > maxR) maxR = coord.row
+            if (coord.col < minC) minC = coord.col
+            if (coord.col > maxC) maxC = coord.col
+        }
+        for (coord in coords) {
+            if (coord.row < minR) minR = coord.row
+            if (coord.row > maxR) maxR = coord.row
+            if (coord.col < minC) minC = coord.col
+            if (coord.col > maxC) maxC = coord.col
+        }
+        return (maxR - minR + 1) to (maxC - minC + 1)
     }
 
     private fun addWordToGrid(
@@ -464,10 +481,7 @@ object WordConnectEngine {
     ): Int {
         val coords = candidate.coords()
         val intersections = coords.count { it in grid }
-        val allRows = grid.keys.map { it.row } + coords.map { it.row }
-        val allCols = grid.keys.map { it.col } + coords.map { it.col }
-        val spanRows = (allRows.max() - allRows.min()) + 1
-        val spanCols = (allCols.max() - allCols.min()) + 1
+        val (spanRows, spanCols) = combinedSpan(grid, coords)
         val area = spanRows * spanCols
         val balancePenalty = kotlin.math.abs(spanRows - spanCols) * 3
         val hCount = placed.count { it.orientation == WordOrientation.HORIZONTAL }

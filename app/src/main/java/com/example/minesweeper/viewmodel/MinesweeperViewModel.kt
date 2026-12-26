@@ -170,6 +170,8 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onScreenPaused() {
+        generationJob?.cancel()
+        generationJob = null
         timerJob?.cancel()
         persistCurrentBoardState()
     }
@@ -189,6 +191,15 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun startNewGame(difficulty: Difficulty = _uiState.value.difficulty) {
+        val currentState = _uiState.value
+        if (currentState.status == GameStatus.RUNNING) {
+            statsRepository.recordGameFinished(
+                type = currentState.difficulty.type,
+                won = false,
+                timeSeconds = currentState.timerSeconds
+            )
+            loadStats()
+        }
         statsRepository.saveLastDifficulty(difficulty)
         generationJob?.cancel()
         generationJob = null
@@ -409,9 +420,6 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             val unrevealedUnflagged = neighbors.filter { !it.isRevealed && !it.isFlagged }
             if (unrevealedUnflagged.isEmpty()) return
 
-            if (currentState.isSoundEnabled) soundManager.playChord()
-            if (currentState.isHapticsEnabled) hapticManager.performRevealHaptic()
-
             var currentBoard = board
             var hitMine = false
             var trippedCell: Cell? = null
@@ -427,6 +435,8 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
             if (hitMine && trippedCell != null) {
                 handleGameOver(trippedCell.row, trippedCell.col)
             } else {
+                if (currentState.isSoundEnabled) soundManager.playChord()
+                if (currentState.isHapticsEnabled) hapticManager.performRevealHaptic()
                 for (neighbor in unrevealedUnflagged) {
                     currentBoard = cascadeReveal(neighbor.row, neighbor.col, currentBoard)
                 }
@@ -673,12 +683,22 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
+            val baseSeconds = _uiState.value.timerSeconds
+            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
             while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                delay(1000)
-                val nextSeconds = (_uiState.value.timerSeconds + 1).coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                _uiState.update { it.copy(timerSeconds = nextSeconds) }
-                if (nextSeconds % 5 == 0) {
-                    persistCurrentBoardState()
+                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
+                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
+                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
+                delay(delayMs)
+                if (!isActive) break
+                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
+                    .toInt()
+                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
+                if (actualSeconds > _uiState.value.timerSeconds) {
+                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
+                    if (actualSeconds % 5 == 0) {
+                        persistCurrentBoardState()
+                    }
                 }
             }
         }

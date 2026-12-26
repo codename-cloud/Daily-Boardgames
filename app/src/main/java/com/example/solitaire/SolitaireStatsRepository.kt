@@ -3,6 +3,7 @@ package com.example.solitaire
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.cards.CardSerialization
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONObject
 
 data class SolitaireSavedGame(
@@ -79,6 +80,14 @@ class SolitaireStatsRepository(context: Context) {
             if (newBestMoves != null) putInt("${prefix}best_moves", newBestMoves)
             putInt("${prefix}curr_streak", newCurrStreak)
             putInt("${prefix}max_streak", newMaxStreak)
+            if (mode == SolitaireDrawMode.DRAW_1) {
+                remove("played")
+                remove("won")
+                remove("best_time")
+                remove("best_moves")
+                remove("curr_streak")
+                remove("max_streak")
+            }
             apply()
         }
         return SolitaireStats(newPlayed, newWon, newBestTime, newBestMoves, newCurrStreak, newMaxStreak)
@@ -88,7 +97,7 @@ class SolitaireStatsRepository(context: Context) {
         val obj = JSONObject().apply {
             put("game", gameStateToJson(saved.game))
             put("initialDeal", gameStateToJson(saved.initialDeal))
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }

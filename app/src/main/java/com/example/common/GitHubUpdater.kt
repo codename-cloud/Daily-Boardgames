@@ -33,6 +33,7 @@ object GitHubUpdateManager {
     private const val UPDATES_SUBDIR = "updates"
     private const val UPDATE_APK_FILENAME = "update.apk"
     private const val UPDATE_PART_FILENAME = "update.apk.part"
+    private const val MAX_APK_BYTES = 150L * 1024L * 1024L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val client = OkHttpClient.Builder()
@@ -204,15 +205,21 @@ object GitHubUpdateManager {
             )
         }
 
-        activeDownloadJob = scope.launch {
+        val job = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 performApkDownload(appContext, url, build.tagOrVersion)
             }
-            activeDownloadJob = null
+            if (!isActive) return@launch
             _uiState.update { it.copy(downloadState = result) }
             if (result is ApkDownloadState.ReadyToInstall && onReadyToInstall != null) {
                 val installResult = launchApkInstaller(appContext, File(result.apkPath))
                 onReadyToInstall(installResult)
+            }
+        }
+        activeDownloadJob = job
+        job.invokeOnCompletion {
+            if (activeDownloadJob === job) {
+                activeDownloadJob = null
             }
         }
     }
@@ -235,79 +242,95 @@ object GitHubUpdateManager {
                 .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
                 .build()
 
-            downloadClient.newCall(request).execute().use { response ->
-                val finalUrl = response.request.url.toString()
-                if (!isTrustedApkDownloadUrl(finalUrl)) {
-                    return ApkDownloadState.Error("Refused redirect to an untrusted host.")
+            val call = downloadClient.newCall(request)
+            val cancelHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
+                if (cause is CancellationException) {
+                    call.cancel()
                 }
-                if (!response.isSuccessful) {
-                    return ApkDownloadState.Error("Download failed (HTTP ${response.code}).")
-                }
-                val body = response.body
-                    ?: return ApkDownloadState.Error("Download returned an empty response.")
-                val totalBytes = body.contentLength()
-                var downloaded = 0L
-                var lastReportedPercent = -1
-                var lastReportedBytes = 0L
+            }
+            try {
+                call.execute().use { response ->
+                    val finalUrl = response.request.url.toString()
+                    if (!isTrustedApkDownloadUrl(finalUrl)) {
+                        return ApkDownloadState.Error("Refused redirect to an untrusted host.")
+                    }
+                    if (!response.isSuccessful) {
+                        return ApkDownloadState.Error("Download failed (HTTP ${response.code}).")
+                    }
+                    val body = response.body
+                        ?: return ApkDownloadState.Error("Download returned an empty response.")
+                    val totalBytes = body.contentLength()
+                    if (totalBytes > MAX_APK_BYTES) {
+                        return ApkDownloadState.Error("Update file is too large to download safely.")
+                    }
+                    var downloaded = 0L
+                    var lastReportedPercent = -1
+                    var lastReportedBytes = 0L
 
-                body.byteStream().use { input ->
-                    partFile.outputStream().use { output ->
-                        val buffer = ByteArray(16 * 1024)
-                        while (true) {
-                            if (!kotlin.coroutines.coroutineContext.isActive) {
-                                throw CancellationException("Download cancelled")
-                            }
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
+                    body.byteStream().use { input ->
+                        partFile.outputStream().use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                if (!kotlin.coroutines.coroutineContext.isActive) {
+                                    throw CancellationException("Download cancelled")
+                                }
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                downloaded += read
+                                if (downloaded > MAX_APK_BYTES) {
+                                    return ApkDownloadState.Error("Update file is too large to download safely.")
+                                }
+                                output.write(buffer, 0, read)
 
-                            val percent = if (totalBytes > 0L) {
-                                ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                            } else {
-                                null
-                            }
-                            val shouldReport = if (percent != null) {
-                                percent != lastReportedPercent
-                            } else {
-                                downloaded - lastReportedBytes >= 128L * 1024L
-                            }
-                            if (shouldReport) {
-                                if (percent != null) lastReportedPercent = percent
-                                lastReportedBytes = downloaded
-                                _uiState.update {
-                                    it.copy(
-                                        downloadState = ApkDownloadState.Downloading(
-                                            progressPercent = percent,
-                                            downloadedBytes = downloaded,
-                                            totalBytes = totalBytes
+                                val percent = if (totalBytes > 0L) {
+                                    ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                } else {
+                                    null
+                                }
+                                val shouldReport = if (percent != null) {
+                                    percent != lastReportedPercent
+                                } else {
+                                    downloaded - lastReportedBytes >= 128L * 1024L
+                                }
+                                if (shouldReport) {
+                                    if (percent != null) lastReportedPercent = percent
+                                    lastReportedBytes = downloaded
+                                    _uiState.update {
+                                        it.copy(
+                                            downloadState = ApkDownloadState.Downloading(
+                                                progressPercent = percent,
+                                                downloadedBytes = downloaded,
+                                                totalBytes = totalBytes
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
+                            output.flush()
                         }
-                        output.flush()
                     }
-                }
 
-                if (downloaded <= 0L) {
-                    partFile.delete()
-                    return ApkDownloadState.Error("Downloaded file was empty.")
+                    if (downloaded <= 0L) {
+                        partFile.delete()
+                        return ApkDownloadState.Error("Downloaded file was empty.")
+                    }
+                    verifyDownloadedApkCompatibility(context, partFile)?.let { errorMessage ->
+                        partFile.delete()
+                        return ApkDownloadState.Error(errorMessage)
+                    }
+                    if (apkFile.exists()) apkFile.delete()
+                    if (!partFile.renameTo(apkFile)) {
+                        partFile.copyTo(apkFile, overwrite = true)
+                        partFile.delete()
+                    }
+                    ApkDownloadState.ReadyToInstall(
+                        apkPath = apkFile.absolutePath,
+                        versionLabel = versionLabel,
+                        fileSizeBytes = apkFile.length()
+                    )
                 }
-                if (apkFile.exists()) apkFile.delete()
-                if (!partFile.renameTo(apkFile)) {
-                    partFile.copyTo(apkFile, overwrite = true)
-                    partFile.delete()
-                }
-                verifyDownloadedApkCompatibility(context, apkFile)?.let { errorMessage ->
-                    apkFile.delete()
-                    return ApkDownloadState.Error(errorMessage)
-                }
-                ApkDownloadState.ReadyToInstall(
-                    apkPath = apkFile.absolutePath,
-                    versionLabel = versionLabel,
-                    fileSizeBytes = apkFile.length()
-                )
+            } finally {
+                cancelHandle?.dispose()
             }
         } catch (ce: CancellationException) {
             partFile.delete()
@@ -438,11 +461,17 @@ object GitHubUpdateManager {
         }
     }
 
-    private fun fetchCheckResult(repo: String): GitHubCheckStatus {
+    private suspend fun fetchCheckResult(repo: String): GitHubCheckStatus {
         return try {
             val releases = fetchReleases(repo)
             val builds = if (releases.isNotEmpty()) {
-                val workflowRuns = runCatching { fetchWorkflowRuns(repo) }.getOrDefault(emptyList())
+                val workflowRuns = try {
+                    fetchWorkflowRuns(repo)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 val latestRun = workflowRuns.firstOrNull()
                 val latestRelease = releases.first()
                 if (latestRun != null &&
@@ -484,6 +513,8 @@ object GitHubUpdateManager {
                     changelogEntries = latestBuild.changelogEntries
                 )
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             GitHubCheckStatus.Error(
                 e.localizedMessage?.takeIf { it.isNotBlank() }
@@ -492,43 +523,67 @@ object GitHubUpdateManager {
         }
     }
 
-    private fun fetchReleases(repo: String): List<GitHubBuildInfo> {
+    private suspend fun fetchReleases(repo: String): List<GitHubBuildInfo> {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$repo/releases?per_page=100")
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (response.code == 404) return emptyList()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("GitHub API error (${response.code}) checking releases.")
+        val call = client.newCall(request)
+        val cancelHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) {
+                call.cancel()
             }
-            val body = response.body?.string().orEmpty()
-            return GitHubApiParser.parseSortedReleases(repo, body)
+        }
+        return try {
+            call.execute().use { response ->
+                if (response.code == 404) return emptyList()
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("GitHub API error (${response.code}) checking releases.")
+                }
+                val body = response.body?.string().orEmpty()
+                GitHubApiParser.parseSortedReleases(repo, body)
+            }
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
-    private fun fetchWorkflowRuns(repo: String): List<GitHubBuildInfo> {
+    private suspend fun fetchWorkflowRuns(repo: String): List<GitHubBuildInfo> {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$repo/actions/runs?status=completed&per_page=30")
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (response.code == 404) return emptyList()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("GitHub API error (${response.code}) checking workflow builds.")
+        val call = client.newCall(request)
+        val cancelHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) {
+                call.cancel()
             }
-            val body = response.body?.string().orEmpty()
-            return GitHubApiParser.parseSuccessfulWorkflowRuns(repo, body)
+        }
+        return try {
+            call.execute().use { response ->
+                if (response.code == 404) return emptyList()
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("GitHub API error (${response.code}) checking workflow builds.")
+                }
+                val body = response.body?.string().orEmpty()
+                GitHubApiParser.parseSuccessfulWorkflowRuns(repo, body)
+            }
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
     fun openExternalUrl(context: Context, url: String): Boolean {
+        val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank()) {
+            return false
+        }
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                 if (context !is Activity) {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }

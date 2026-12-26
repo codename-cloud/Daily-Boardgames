@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import kotlinx.coroutines.CoroutineScope
+import java.util.EnumMap
 import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
@@ -83,6 +84,7 @@ class SoundManager {
 
         private const val SAMPLE_RATE = 22050
         private const val STALE_SOUND_DROP_MS = 180L
+        private const val MAX_CACHED_TRACKS = 8
         private val audioExecutor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "DailyBoardgames-Audio").apply { isDaemon = true }
         }
@@ -90,9 +92,9 @@ class SoundManager {
         private val lock = Any()
         private var pendingPlay: PendingPlay? = null
         private var isDrainScheduled = false
-        private var lastQueuedMs = 0L
+        private val lastQueuedMsByClip = EnumMap<SoundClip, Long>(SoundClip::class.java)
 
-        private val cachedTracks = mutableMapOf<SoundClip, AudioTrack>()
+        private val cachedTracks = LinkedHashMap<SoundClip, AudioTrack>(16, 0.75f, true)
         private var activeClip: SoundClip? = null
 
         @Volatile
@@ -130,14 +132,15 @@ class SoundManager {
             val nowMs = System.nanoTime() / 1_000_000L
             val shouldSchedule: Boolean
             synchronized(lock) {
-                if (minIntervalMs > 0L && nowMs - lastQueuedMs < minIntervalMs) {
+                val lastMs = lastQueuedMsByClip[clip]
+                if (minIntervalMs > 0L && lastMs != null && nowMs - lastMs < minIntervalMs) {
                     return
                 }
                 val existing = pendingPlay
                 if (existing != null && existing.minIntervalMs == 0L && minIntervalMs > 0L) {
                     return
                 }
-                lastQueuedMs = nowMs
+                lastQueuedMsByClip[clip] = nowMs
                 pendingPlay = PendingPlay(
                     clip = clip,
                     samples = samples,
@@ -152,7 +155,7 @@ class SoundManager {
             if (shouldSchedule) {
                 try {
                     audioExecutor.execute { drainPending() }
-                } catch (_: Throwable) {
+                } catch (_: Exception) {
                     synchronized(lock) {
                         isDrainScheduled = false
                         pendingPlay = null
@@ -188,7 +191,7 @@ class SoundManager {
                             if (prevTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
                                 prevTrack.stop()
                             }
-                        } catch (_: Throwable) {}
+                        } catch (_: Exception) {}
                     }
                 }
 
@@ -205,12 +208,26 @@ class SoundManager {
                         existing.play()
                         activeClip = clip
                         return
-                    } catch (_: Throwable) {
+                    } catch (_: Exception) {
                         try {
                             existing.release()
-                        } catch (_: Throwable) {}
+                        } catch (_: Exception) {}
                         cachedTracks.remove(clip)
                     }
+                }
+
+                while (cachedTracks.size >= MAX_CACHED_TRACKS) {
+                    val eldest = cachedTracks.entries.iterator().next()
+                    val eldestTrack = eldest.value
+                    cachedTracks.remove(eldest.key)
+                    try {
+                        if (eldestTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                            eldestTrack.stop()
+                        }
+                    } catch (_: Exception) {}
+                    try {
+                        eldestTrack.release()
+                    } catch (_: Exception) {}
                 }
 
                 val created = createStaticTrack(samples)
@@ -218,7 +235,7 @@ class SoundManager {
                 created.play()
                 cachedTracks[clip] = created
                 activeClip = clip
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
                 activeClip = null
             }
         }
@@ -258,11 +275,11 @@ class SoundManager {
                             if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
                                 track.stop()
                             }
-                        } catch (_: Throwable) {}
+                        } catch (_: Exception) {}
                     }
                     activeClip = null
                 }
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
 
@@ -277,15 +294,15 @@ class SoundManager {
                             if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
                                 track.stop()
                             }
-                        } catch (_: Throwable) {}
+                        } catch (_: Exception) {}
                         try {
                             track.release()
-                        } catch (_: Throwable) {}
+                        } catch (_: Exception) {}
                     }
                     cachedTracks.clear()
                     activeClip = null
                 }
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
 

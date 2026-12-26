@@ -1,7 +1,13 @@
 package com.example.common
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,6 +20,27 @@ object BackupRestoreManager {
     private const val BACKUP_APP_ID = "daily_boardgames"
     private const val BACKUP_VERSION = 1
     private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun exportAsync(context: Context, uri: Uri, onComplete: (BackupResult) -> Unit) {
+        val appContext = context.applicationContext
+        ioScope.launch {
+            val result = exportToUri(appContext, uri)
+            withContext(Dispatchers.Main) {
+                onComplete(result)
+            }
+        }
+    }
+
+    fun importAsync(context: Context, uri: Uri, onComplete: (BackupResult) -> Unit) {
+        val appContext = context.applicationContext
+        ioScope.launch {
+            val result = importFromUri(appContext, uri)
+            withContext(Dispatchers.Main) {
+                onComplete(result)
+            }
+        }
+    }
 
     private val ALL_PREFS_STORES = listOf(
         "minesweeper_settings_prefs",
@@ -103,25 +130,27 @@ object BackupRestoreManager {
                 val storeName = keys.next()
                 if (storeName !in knownStores) continue
                 val storeObj = storesObj.optJSONObject(storeName) ?: continue
-                val prefs = context.getSharedPreferences(storeName, Context.MODE_PRIVATE)
-                val editor = prefs.edit().clear()
+                val ops = mutableListOf<(SharedPreferences.Editor) -> Unit>()
                 val entryKeys = storeObj.keys()
                 while (entryKeys.hasNext()) {
                     val key = entryKeys.next()
                     val encoded = storeObj.optJSONObject(key) ?: continue
-                    applyEntry(editor, key, encoded)
+                    parseEntryOp(key, encoded)?.let { ops.add(it) }
                 }
+                if (ops.isEmpty()) continue
+                val prefs = context.getSharedPreferences(storeName, Context.MODE_PRIVATE)
+                val editor = prefs.edit().clear()
+                ops.forEach { it(editor) }
                 editor.apply()
                 restoredStores++
             }
 
-            AppSettingsStore.init(context)
-            AppSettingsStore.reloadFromPrefs()
-            AppSettingsStore.syncLauncherIconAlias(context)
-
             if (restoredStores == 0) {
                 BackupResult(false, "No valid data was found in this backup.")
             } else {
+                AppSettingsStore.init(context)
+                AppSettingsStore.reloadFromPrefs()
+                AppSettingsStore.syncLauncherIconAlias(context)
                 BackupResult(true, "Backup restored ($restoredStores data sections).")
             }
         } catch (_: Exception) {
@@ -159,21 +188,40 @@ object BackupRestoreManager {
         else -> null
     }
 
-    private fun applyEntry(editor: android.content.SharedPreferences.Editor, key: String, obj: JSONObject) {
-        when (obj.optString("t")) {
-            "b" -> editor.putBoolean(key, obj.optBoolean("v"))
-            "i" -> editor.putInt(key, obj.optInt("v"))
-            "l" -> editor.putLong(key, obj.optLong("v"))
-            "f" -> editor.putFloat(key, obj.optDouble("v", 0.0).toFloat())
-            "s" -> editor.putString(key, obj.optString("v"))
-            "ss" -> {
-                val arr = obj.optJSONArray("v") ?: return
+    private fun parseEntryOp(key: String, obj: JSONObject): ((SharedPreferences.Editor) -> Unit)? {
+        if (!obj.has("v") || obj.isNull("v")) return null
+        val raw = obj.opt("v") ?: return null
+        return when (obj.optString("t")) {
+            "b" -> (raw as? Boolean)?.let { value -> { editor -> editor.putBoolean(key, value) } }
+            "i" -> (raw as? Number)?.let { num ->
+                val intVal = num.toInt()
+                if (raw is Int || raw is Short || raw is Byte || (raw is Long && raw == intVal.toLong())) {
+                    { editor -> editor.putInt(key, intVal) }
+                } else null
+            }
+            "l" -> (raw as? Number)?.let { num ->
+                val longVal = num.toLong()
+                if (raw is Long || raw is Int || raw is Short || raw is Byte) {
+                    { editor -> editor.putLong(key, longVal) }
+                } else null
+            }
+            "f" -> (raw as? Number)?.let { num ->
+                val floatVal = num.toDouble().toFloat()
+                if (floatVal.isFinite()) {
+                    { editor -> editor.putFloat(key, floatVal) }
+                } else null
+            }
+            "s" -> (raw as? String)?.let { value -> { editor -> editor.putString(key, value) } }
+            "ss" -> (raw as? JSONArray)?.let { arr ->
                 val set = mutableSetOf<String>()
                 for (idx in 0 until arr.length()) {
-                    set.add(arr.optString(idx))
+                    val item = arr.opt(idx) as? String ?: return null
+                    set.add(item)
                 }
-                editor.putStringSet(key, set)
+                val op: (SharedPreferences.Editor) -> Unit = { editor -> editor.putStringSet(key, set) }
+                op
             }
+            else -> null
         }
     }
 }

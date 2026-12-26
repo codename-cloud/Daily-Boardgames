@@ -2,6 +2,7 @@ package com.example.sudoku
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -75,7 +76,7 @@ class SudokuStatsRepository(context: Context) {
         val obj = JSONObject().apply {
             put("difficulty", saved.difficulty.name)
             put("board", boardArr)
-            put("timerSeconds", saved.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("mistakes", saved.mistakes.coerceAtLeast(0))
             put("resetCount", saved.resetCount.coerceAtLeast(0))
             put("isNotesMode", saved.isNotesMode)

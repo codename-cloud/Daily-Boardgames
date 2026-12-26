@@ -205,7 +205,7 @@ object AppSettingsStore {
         )
         val defaultRepo = normalizeGithubRepo(BuildConfig.DEFAULT_GITHUB_REPO).orEmpty()
         val storedRepo = prefs.getString("github_repo", null).orEmpty()
-        val effectiveRepo = defaultRepo.ifEmpty { storedRepo }
+        val effectiveRepo = storedRepo.ifEmpty { defaultRepo }
         val storedOled = prefs.getBoolean("oled_mode", false)
         val solitaireHandedness = loadEnum("solitaire_handedness", Handedness.LEFT_HANDED)
         val spiderHandedness = loadEnum("spider_handedness", Handedness.RIGHT_HANDED)
@@ -342,15 +342,12 @@ object AppSettingsStore {
 
     fun setThemeMode(context: Context, mode: ThemeMode) {
         init(context)
+        prefs.edit().putString("theme_mode", mode.name).apply()
         if (mode == ThemeMode.LIGHT) {
-            prefs.edit()
-                .putString("theme_mode", mode.name)
-                .putBoolean("oled_mode", false)
-                .apply()
             _settings.update { it.copy(themeMode = mode, isOledMode = false) }
         } else {
-            prefs.edit().putString("theme_mode", mode.name).apply()
-            _settings.update { it.copy(themeMode = mode) }
+            val savedOled = prefs.getBoolean("oled_mode", false)
+            _settings.update { it.copy(themeMode = mode, isOledMode = savedOled) }
         }
     }
 

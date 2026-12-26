@@ -244,15 +244,7 @@ object FreeCellEngine {
      */
     fun isSafeToAutoFoundation(state: FreeCellGameState, card: PlayingCard): Boolean {
         if (card.rank.value <= 2) return true
-        val minOppositeRank = state.foundations
-            .filterIndexed { _, pile ->
-                val top = pile.lastOrNull()
-                top == null || top.isRed != card.isRed
-            }
-            .minOfOrNull { it.lastOrNull()?.rank?.value ?: 0 } ?: 0
-        // If we haven't even started an opposite-color foundation, rank 3 isn't safe yet unless minOpposite >= 2
-        // Specifically: need both opposite-color suits to have at least rank - 1 (or rank - 2? Classic FreeCell rule:
-        // safe if both opposite-color foundations have reached at least card.rank - 1, OR card.rank == 2)
+        // Classic FreeCell rule: safe if both opposite-color foundations have reached at least card.rank - 1, OR card.rank <= 2
         val oppositeRed = !card.isRed
         val oppositeSuitsCount = state.foundations.count { it.lastOrNull()?.isRed == oppositeRed }
         val minOpp = if (oppositeSuitsCount < 2) 0 else {
@@ -260,7 +252,7 @@ object FreeCellEngine {
                 .filter { it.lastOrNull()?.isRed == oppositeRed }
                 .minOf { it.last().rank.value }
         }
-        return card.rank.value <= minOpp + 1 && minOppositeRank >= 0
+        return card.rank.value <= minOpp + 1
     }
 
     fun stepSafeAutoFoundation(state: FreeCellGameState): FreeCellGameState? {

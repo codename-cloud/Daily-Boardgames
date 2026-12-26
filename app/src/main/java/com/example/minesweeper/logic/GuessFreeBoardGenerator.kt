@@ -83,10 +83,11 @@ object GuessFreeBoardGenerator {
         for (round in 0 until maxRestartRounds) {
             if (round > 0) {
                 // Start from a fresh random seed every alternate round, or perturb the global best
-                activeGrid = if (round % 2 == 1 || globalBestGrid == null) {
+                val best = globalBestGrid
+                activeGrid = if (round % 2 == 1 || best == null) {
                     randomCandidateGrid()
                 } else {
-                    cloneGrid(globalBestGrid!!)
+                    cloneGrid(best)
                 }
                 activeReport = GuessFreeSolver(rows, cols, totalMines, activeGrid)
                     .solveReport(safeRow, safeCol)

@@ -2,6 +2,7 @@ package com.example.wordconnect
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -74,7 +75,7 @@ class WordConnectStatsRepository(context: Context) {
             puzzlesSolved = prefs.getInt("${keyPrefix}puzzles_solved", 0),
             wordsFoundTotal = prefs.getInt("${keyPrefix}words_found_total", 0),
             bonusWordsTotal = prefs.getInt("${keyPrefix}bonus_words_total", 0),
-            bestTimeSeconds = if (best >= 0) best else null
+            bestTimeSeconds = if (best > 0) best else null
         )
     }
 
@@ -92,8 +93,15 @@ class WordConnectStatsRepository(context: Context) {
     fun recordBonusWordFound(difficulty: WordConnectDifficulty = getDifficulty(), wordLength: Int? = null) {
         val effectiveDiff = resolveEffectiveDifficulty(difficulty, wordLength)
         val prefix = "${effectiveDiff.name}_"
-        val cur = prefs.getInt("${prefix}bonus_words_total", 0)
-        prefs.edit().putInt("${prefix}bonus_words_total", cur + 1).apply()
+        val useLegacy = effectiveDiff == WordConnectDifficulty.FOUR_LETTERS &&
+            !prefs.contains("${prefix}bonus_words_total") &&
+            prefs.contains("bonus_words_total")
+        val cur = prefs.getInt(if (useLegacy) "bonus_words_total" else "${prefix}bonus_words_total", 0)
+        prefs.edit().apply {
+            putInt("${prefix}bonus_words_total", cur + 1)
+            if (useLegacy) remove("bonus_words_total")
+            apply()
+        }
     }
 
     fun recordPuzzleSolved(difficulty: WordConnectDifficulty, wordLength: Int?, targetWordsCount: Int, timeSeconds: Int): WordConnectStats {
@@ -110,10 +118,12 @@ class WordConnectStatsRepository(context: Context) {
             putInt("current_puzzle_number", getCurrentPuzzleNumber() + 1)
             putInt("${prefix}puzzles_solved", cur.puzzlesSolved + 1)
             putInt("${prefix}words_found_total", cur.wordsFoundTotal + targetWordsCount)
+            putInt("${prefix}bonus_words_total", cur.bonusWordsTotal)
             putInt("${prefix}best_time", newBest)
             if (effectiveDiff == WordConnectDifficulty.FOUR_LETTERS) {
                 remove("puzzles_solved")
                 remove("words_found_total")
+                remove("bonus_words_total")
                 remove("best_time")
             }
             apply()
@@ -142,7 +152,7 @@ class WordConnectStatsRepository(context: Context) {
                 "bonusProgressTowardHint",
                 board.bonusProgressTowardHint.coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
             )
-            put("timerSeconds", board.timerSeconds.coerceIn(0, 999))
+            put("timerSeconds", board.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }

@@ -116,16 +116,9 @@ object WordDefinitionRepository {
                     add(word.dropLast(4) to "Present participle")
                 }
             }
-            if (word.length >= 5 && word.endsWith("ER")) {
-                add(word.dropLast(2) to "Comparative or agent form")
-                add(word.dropLast(1) to "Comparative or agent form")
-            }
             if (word.length >= 6 && word.endsWith("EST")) {
                 add(word.dropLast(3) to "Superlative form")
                 add(word.dropLast(2) to "Superlative form")
-            }
-            if (word.length >= 5 && word.endsWith("LY")) {
-                add(word.dropLast(2) to "Adverb form")
             }
         }
 

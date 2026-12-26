@@ -810,8 +810,8 @@ private fun SpiderPlayfield(
 
             // Layer 2: Keyed animated playing cards across the 10 tableau columns
             val dealtFromStock = prevGame != null && prevGame.stock.size > game.stock.size
-            val prevStockUids = if (dealtFromStock) {
-                prevGame!!.stock.map { it.uid }.toSet()
+            val prevStockUids = if (prevGame != null && prevGame.stock.size > game.stock.size) {
+                prevGame.stock.map { it.uid }.toSet()
             } else {
                 emptySet()
             }

@@ -42,12 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.Handedness
 import com.example.common.ResolvedBoardThemeColors
 import com.example.ui.theme.LocalColorblindMode
@@ -284,7 +286,7 @@ private fun WordGuessTileView(
         if (colorblindMode && effectiveEval == LetterEvaluation.CORRECT) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Correct position",
+                contentDescription = stringResource(R.string.wg_cd_correct_position),
                 tint = Color.White.copy(alpha = 0.92f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -385,8 +387,9 @@ internal fun WordGuessKeyboard(
                     isDark -> Color.White.copy(alpha = 0.55f)
                     else -> Color(0xFF0F172A).copy(alpha = 0.55f)
                 }
+                val enterLabel = stringResource(R.string.wg_key_enter)
                 ActionKey(
-                    label = "ENTER",
+                    label = enterLabel,
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
@@ -397,7 +400,7 @@ internal fun WordGuessKeyboard(
                     modifier = Modifier.weight(1.55f)
                 ) {
                     Text(
-                        text = "ENTER",
+                        text = enterLabel,
                         color = enterTextColor,
                         fontFamily = OutfitFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -408,8 +411,9 @@ internal fun WordGuessKeyboard(
             }
 
             val backspaceKey: @Composable () -> Unit = {
+                val backspaceLabel = stringResource(R.string.wg_key_backspace)
                 ActionKey(
-                    label = "Backspace",
+                    label = backspaceLabel,
                     height = keyHeight,
                     isDark = isDark,
                     isOledMode = isOledMode,
@@ -421,7 +425,7 @@ internal fun WordGuessKeyboard(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Backspace,
-                        contentDescription = "Backspace",
+                        contentDescription = backspaceLabel,
                         tint = if (isDark) Color.White else Color(0xFF0F172A),
                         modifier = Modifier.size(if (compactHeight) 19.dp else 22.dp)
                     )
@@ -504,7 +508,7 @@ private fun LetterKey(
             .background(bg)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Letter $letter",
+                onClickLabel = stringResource(R.string.wg_cd_letter, letter.toString()),
                 onClick = onClick
             )
             .testTag("wordguess_key_${letter.lowercaseChar()}"),

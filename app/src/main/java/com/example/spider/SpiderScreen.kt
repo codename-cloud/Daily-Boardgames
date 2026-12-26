@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +77,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.cards.AnimatedBoardCard
 import com.example.cards.BoardCardPlacement
 import com.example.cards.CardBackTheme
@@ -105,6 +107,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -164,7 +167,7 @@ fun SpiderScreen(
     val isCustomFelt = appSettings.spiderTableFelt != CardTableFelt.DEFAULT
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -183,10 +186,10 @@ fun SpiderScreen(
                     .gameHudInsetsPadding()
             ) {
                 ArcadeGameHUD(
-                title = "Spider Solitaire",
+                title = stringResource(R.string.game_title_spider),
                 leftCounterValue = game.moves,
                 leftCounterTag = "spider_moves_counter",
-                leftCounterLabel = "MOVES",
+                leftCounterLabel = stringResource(R.string.hud_label_moves),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -216,12 +219,12 @@ fun SpiderScreen(
                         },
                         isOledMode = uiState.isOledMode,
                         accentColor = Color(0xFF7C3AED),
-                        contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
+                        contentDescriptionLabel = stringResource(R.string.spider_switch_suit_cd, game.suitMode.label),
                         testTag = "spider_mode_label"
                     )
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
-                            label = "Auto-Finish",
+                            label = stringResource(R.string.action_auto_finish),
                             selected = true,
                             isOledMode = uiState.isOledMode,
                             accentColor = if (com.example.ui.theme.LocalColorblindMode.current) {
@@ -234,7 +237,7 @@ fun SpiderScreen(
                         )
                     }
                     ArcadePillButton(
-                        label = "Undo",
+                        label = stringResource(R.string.action_undo),
                         selected = false,
                         enabled = uiState.canUndo && !uiState.isAutoCompleting,
                         isOledMode = uiState.isOledMode,
@@ -259,13 +262,13 @@ fun SpiderScreen(
                         },
                         isOledMode = uiState.isOledMode,
                         accentColor = Color(0xFF7C3AED),
-                        contentDescriptionLabel = "Switch Spider suit mode: ${game.suitMode.label}",
+                        contentDescriptionLabel = stringResource(R.string.spider_switch_suit_cd, game.suitMode.label),
                         testTag = "spider_mode_label"
                     )
                 },
                 subRowRightContent = { _ ->
                     ArcadePillButton(
-                        label = "Undo",
+                        label = stringResource(R.string.action_undo),
                         selected = false,
                         enabled = uiState.canUndo && !uiState.isAutoCompleting,
                         isOledMode = uiState.isOledMode,
@@ -310,7 +313,7 @@ fun SpiderScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Spider Solitaire",
+                        gameTitle = stringResource(R.string.game_title_spider),
                         subtitle = game.suitMode.label,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -358,17 +361,17 @@ fun SpiderScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Spider Solitaire",
+            gameLabel = stringResource(R.string.game_title_spider),
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SPIDER_SOLITAIRE)
         ArcadeVictoryDialog(
-            title = "Spider Cleared!",
+            title = stringResource(R.string.spider_victory_title),
             subtitle = if (showTimer) {
-                "Completed all 8 runs in ${formatGameTime(uiState.timerSeconds)} (${game.moves} moves)!"
+                stringResource(R.string.spider_victory_timed, formatGameTime(uiState.timerSeconds), game.moves)
             } else {
-                "Completed all 8 runs in ${game.moves} moves!"
+                stringResource(R.string.spider_victory_untimed, game.moves)
             },
             isNewBest = uiState.isNewBestTime,
             newBestTimeLabel = formatNewBestCaption(
@@ -424,7 +427,7 @@ fun SpiderScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SPIDER_SOLITAIRE, it)
             },
-            leftCounterSettingTitle = "Show Moves Counter",
+            leftCounterSettingTitle = stringResource(R.string.settings_show_moves_counter),
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -437,7 +440,7 @@ fun SpiderScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Suit Difficulty",
+                            text = stringResource(R.string.spider_suit_difficulty_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -474,7 +477,7 @@ fun SpiderScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -529,7 +532,7 @@ fun SpiderScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingSuitModeSwitch,
-        gameTitle = "Spider Solitaire",
+        gameTitle = stringResource(R.string.game_title_spider),
         isOledMode = uiState.isOledMode,
         labelFor = { it.label },
         onConfirmSwitch = { target ->
@@ -539,353 +542,3 @@ fun SpiderScreen(
         onDismiss = { pendingSuitModeSwitch = null }
     )
 }
-
-private data class SpiderCardEntry(
-    val uid: Int,
-    val placement: BoardCardPlacement,
-    val tapCol: Int,
-    val tapCardIndex: Int
-)
-
-private class PrevSpiderStateRef(
-    var dealGen: Int = -1,
-    var game: SpiderGameState? = null
-)
-
-@Composable
-private fun SpiderPlayfield(
-    game: SpiderGameState,
-    dealGeneration: Int,
-    selection: SpiderSelection?,
-    handedness: Handedness,
-    highlightEmptyColumns: Boolean,
-    isOledMode: Boolean,
-    isLandscape: Boolean,
-    onStockClick: () -> Unit,
-    onTableauCardClick: (Int, Int) -> Unit,
-    cardBackTheme: CardBackTheme = CardBackTheme.PURPLE,
-    boardBackground: Color = Color.Unspecified,
-    isDarkFelt: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val prevRef = remember { PrevSpiderStateRef() }
-    val prevGame = if (prevRef.dealGen == dealGeneration) prevRef.game else null
-    SideEffect {
-        prevRef.dealGen = dealGeneration
-        prevRef.game = game
-    }
-
-    val colors = rememberArcadeThemeColors(isOledMode)
-    val tableauScrollState = rememberScrollState()
-    LaunchedEffect(dealGeneration) {
-        tableauScrollState.scrollTo(0)
-    }
-
-    BoxWithConstraints(
-        modifier = modifier
-            .padding(
-                horizontal = if (isLandscape) 8.dp else 5.dp,
-                vertical = if (isLandscape) 3.dp else 6.dp
-            )
-            .testTag("spider_board")
-    ) {
-        val density = LocalDensity.current
-        val gap = 2.5.dp
-        val boardMaxWidth = maxWidth
-        val boardMaxHeight = maxHeight
-        val rowSpacing = if (isLandscape) 4.dp else 9.dp
-        val widthBasedCardWidth = ((boardMaxWidth - gap * 9) / 10f).coerceAtMost(64.dp)
-        val maxCardHeightForLayout = if (isLandscape) {
-            (boardMaxHeight * 0.245f).coerceAtLeast(44.dp)
-        } else {
-            180.dp
-        }
-        val cardWidth = minOf(widthBasedCardWidth, maxCardHeightForLayout * 0.70f)
-        val cardHeight = cardWidth / 0.70f
-        val cornerFont = (cardWidth.value * 0.24f).coerceIn(9f, 14f).sp
-        val centerFont = (cardWidth.value * 0.42f).coerceIn(14f, 24f).sp
-
-        val boardSizeKey = remember(boardMaxWidth, boardMaxHeight) {
-            with(density) {
-                (boardMaxWidth.toPx().roundToInt().toLong() shl 32) or
-                    (boardMaxHeight.toPx().roundToInt().toLong() and 0xFFFFFFFFL)
-            }
-        }
-
-        val isLeftHanded = handedness == Handedness.LEFT_HANDED
-        val colGap = ((boardMaxWidth - cardWidth * 10) / 9f).coerceAtLeast(0.dp)
-        val colStep = cardWidth + colGap
-        val stockOffsetPx = if (isLeftHanded) {
-            Offset.Zero
-        } else {
-            with(density) { Offset((colStep * 9).toPx(), 0f) }
-        }
-        val tableauTopY = cardHeight + rowSpacing
-        val tableauAvailableHeight = (boardMaxHeight - tableauTopY).coerceAtLeast(48.dp)
-
-        val defaultFaceDownStep = if (isLandscape) 6.dp else 7.dp
-        val minFaceDownStep = 3.5.dp
-        val defaultFaceUpStep = maxOf(18.dp, cardHeight * 0.28f)
-        val minFaceUpStep = maxOf(17.dp, cardHeight * 0.275f)
-
-        val colOffsets = List(10) { col ->
-            val pile = game.tableau[col]
-            computeTableauCascadeOffsets(
-                faceUpFlags = pile.map { it.isFaceUp },
-                availableHeight = tableauAvailableHeight,
-                cardHeight = cardHeight,
-                defaultFaceDownStep = defaultFaceDownStep,
-                minFaceDownStep = minFaceDownStep,
-                defaultFaceUpStep = defaultFaceUpStep,
-                minFaceUpStep = minFaceUpStep
-            )
-        }
-        val maxColBottom = colOffsets.maxOfOrNull { offsets ->
-            if (offsets.isEmpty()) cardHeight else offsets.last() + cardHeight
-        } ?: cardHeight
-        val isTableauOverflowing = maxColBottom > tableauAvailableHeight
-        val tableauContentHeight = if (isTableauOverflowing) {
-            maxColBottom + 10.dp
-        } else {
-            tableauAvailableHeight
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .scrollable(
-                    state = tableauScrollState,
-                    orientation = Orientation.Vertical,
-                    enabled = isTableauOverflowing,
-                    reverseDirection = true,
-                    flingBehavior = ScrollableDefaults.flingBehavior()
-                )
-        ) {
-            // Layer 1a: Scrollable empty tableau column slots (measures scroll bounds)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = tableauTopY)
-                    .height(tableauAvailableHeight)
-                    .clipToBounds()
-                    .verticalScroll(tableauScrollState, enabled = false)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(tableauContentHeight),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    for (col in 0 until 10) {
-                        val isEmptyCol = game.tableau[col].isEmpty()
-                        Box(
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .fillMaxHeight()
-                                .testTag("spider_tableau_$col")
-                        ) {
-                            EmptyCardSlot(
-                                label = "",
-                                isHighlighted = highlightEmptyColumns && isEmptyCol,
-                                isOledMode = isOledMode,
-                                onDarkFelt = isDarkFelt,
-                                cornerRadius = 4.dp,
-                                onClick = remember(col, onTableauCardClick) { { onTableauCardClick(col, 0) } },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Layer 1b: Pinned top row (8 completed suit piles + spacer + stock) masking scrolled cards underneath
-            val effectiveBoardBg = if (boardBackground != Color.Unspecified) boardBackground else colors.screenBackground
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(tableauTopY)
-                    .zIndex(45f)
-                    .background(effectiveBoardBg)
-                    .pointerInput(Unit) {
-                        detectTapGestures {}
-                    }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(cardHeight),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    val completedSlotsSection: @Composable () -> Unit = {
-                        for (slot in 0 until 8) {
-                            val completedSuit = game.completedSuits.getOrNull(slot)
-                            if (completedSuit != null) {
-                                PlayingCardView(
-                                    card = PlayingCard(suit = completedSuit, rank = Rank.KING, isFaceUp = true),
-                                    isOledMode = isOledMode,
-                                    cornerFontSize = cornerFont,
-                                    centerFontSize = centerFont,
-                                    cornerRadius = 4.dp,
-                                    cardWidth = cardWidth,
-                                    cardHeight = cardHeight,
-                                    modifier = Modifier
-                                        .size(width = cardWidth, height = cardHeight)
-                                        .testTag("spider_completed_$slot")
-                                )
-                            } else {
-                                EmptyCardSlot(
-                                    label = "K",
-                                    isOledMode = isOledMode,
-                                    onDarkFelt = isDarkFelt,
-                                    cornerRadius = 4.dp,
-                                    modifier = Modifier
-                                        .width(cardWidth)
-                                        .testTag("spider_completed_$slot")
-                                )
-                            }
-                        }
-                    }
-
-                    val stockSlotSection: @Composable () -> Unit = {
-                        Box(
-                            modifier = Modifier
-                                .width(cardWidth)
-                                .height(cardHeight)
-                                .testTag("spider_stock_pile")
-                        ) {
-                            if (game.stock.isEmpty()) {
-                                EmptyCardSlot(
-                                    label = "✓",
-                                    isOledMode = isOledMode,
-                                    onDarkFelt = isDarkFelt,
-                                    cornerRadius = 4.dp,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                PlayingCardView(
-                                    card = game.stock.last().card,
-                                    isOledMode = isOledMode,
-                                    cardBackTheme = cardBackTheme,
-                                    cornerRadius = 4.dp,
-                                    cardWidth = cardWidth,
-                                    cardHeight = cardHeight,
-                                    onClick = onStockClick,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Color.Black.copy(alpha = 0.65f))
-                                        .clickable(role = Role.Button, onClick = onStockClick)
-                                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "${game.stockDealsRemaining}",
-                                        color = Color.White,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (isLeftHanded) {
-                        stockSlotSection()
-                        Spacer(modifier = Modifier.width(cardWidth))
-                        completedSlotsSection()
-                    } else {
-                        completedSlotsSection()
-                        Spacer(modifier = Modifier.width(cardWidth))
-                        stockSlotSection()
-                    }
-                }
-            }
-
-            // Layer 2: Keyed animated playing cards across the 10 tableau columns
-            val dealtFromStock = prevGame != null && prevGame.stock.size > game.stock.size
-            val prevStockUids = if (prevGame != null && prevGame.stock.size > game.stock.size) {
-                prevGame.stock.map { it.uid }.toSet()
-            } else {
-                emptySet()
-            }
-
-            val placements = buildList {
-                for (col in 0 until 10) {
-                    val pile = game.tableau[col]
-                    if (pile.isNotEmpty()) {
-                        val offsets = colOffsets[col]
-                        val colX = colStep * col
-                        pile.forEachIndexed { idx, spiderCard ->
-                            val isSelected = selection != null &&
-                                selection.col == col &&
-                                idx >= selection.cardIndex
-                            val justDealt = dealtFromStock && spiderCard.uid in prevStockUids
-                            val targetPx = with(density) {
-                                Offset(colX.toPx(), (tableauTopY + offsets[idx]).toPx())
-                            }
-                            add(
-                                SpiderCardEntry(
-                                    uid = spiderCard.uid,
-                                    placement = BoardCardPlacement(
-                                        card = spiderCard.card,
-                                        pileKey = "spider_tableau_$col",
-                                        targetOffsetPx = targetPx,
-                                        entranceOriginPx = if (justDealt) stockOffsetPx else null,
-                                        entranceDelayMs = if (justDealt) col * 24 else 0,
-                                        entranceFlip = justDealt,
-                                        restZIndex = 10f + idx * 0.5f,
-                                        isSelected = isSelected,
-                                        applyTableauScroll = true
-                                    ),
-                                    tapCol = col,
-                                    tapCardIndex = idx
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-
-            for (entry in placements) {
-                key("spider_${entry.uid}") {
-                    val onCardClick = remember(entry.tapCol, entry.tapCardIndex, onTableauCardClick) {
-                        { onTableauCardClick(entry.tapCol, entry.tapCardIndex) }
-                    }
-                    AnimatedBoardCard(
-                        placement = entry.placement,
-                        onClick = onCardClick,
-                        cardWidth = cardWidth,
-                        cardHeight = cardHeight,
-                        dealGeneration = dealGeneration,
-                        boardSizeKey = boardSizeKey,
-                        isOledMode = isOledMode,
-                        cornerFont = cornerFont,
-                        centerFont = centerFont,
-                        cardBackTheme = cardBackTheme,
-                        tableauScrollPx = { tableauScrollState.value.toFloat() }
-                    )
-                }
-            }
-
-            TableauScrollIndicator(
-                scrollState = tableauScrollState,
-                contentHeight = tableauContentHeight,
-                viewportHeight = tableauAvailableHeight,
-                onDarkFelt = isDarkFelt,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = tableauTopY)
-                    .height(tableauAvailableHeight)
-                    .zIndex(48f)
-            )
-        }
-    }
-}
-

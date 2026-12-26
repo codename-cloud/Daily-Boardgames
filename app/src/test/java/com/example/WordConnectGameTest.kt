@@ -108,18 +108,16 @@ class WordConnectGameTest {
     }
 
     @Test
-    fun testProgressiveDifficultyScalesUpToSevenAndEightLetters() {
-        val p1 = WordConnectEngine.generatePuzzle(1, WordConnectDifficulty.PROGRESSIVE)
-        val p4 = WordConnectEngine.generatePuzzle(4, WordConnectDifficulty.PROGRESSIVE)
-        val p7 = WordConnectEngine.generatePuzzle(7, WordConnectDifficulty.PROGRESSIVE)
-        val p11 = WordConnectEngine.generatePuzzle(11, WordConnectDifficulty.PROGRESSIVE)
-        val p16 = WordConnectEngine.generatePuzzle(16, WordConnectDifficulty.PROGRESSIVE)
-
-        assertEquals(4, p1.wheelLetters.size)
-        assertEquals(5, p4.wheelLetters.size)
-        assertEquals(6, p7.wheelLetters.size)
-        assertEquals(7, p11.wheelLetters.size)
-        assertEquals(8, p16.wheelLetters.size)
+    fun testRandomDifficultyProducesValidFourToEightLetterPuzzles() {
+        val observedSizes = mutableSetOf<Int>()
+        for (n in 1..40) {
+            val puzzle = WordConnectEngine.generatePuzzle(n, WordConnectDifficulty.RANDOM)
+            assertTrue("Unexpected wheel size ${puzzle.wheelLetters.size}", puzzle.wheelLetters.size in 4..8)
+            assertEquals(puzzle.seedWord.length, puzzle.wheelLetters.size)
+            assertTrue("Puzzle #$n has too few words", puzzle.placedWords.size >= 3)
+            observedSizes.add(puzzle.wheelLetters.size)
+        }
+        assertTrue("Expected RANDOM to cover multiple sizes, got $observedSizes", observedSizes.size >= 4)
     }
 
     @Test

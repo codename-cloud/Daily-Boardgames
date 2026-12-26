@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.cards.CardTableFelt
 import com.example.cards.rememberCardBoardBackground
 import com.example.common.AppSettingsStore
@@ -65,6 +67,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 
@@ -121,7 +124,7 @@ fun SolitaireScreen(
     val isCustomFelt = appSettings.solitaireTableFelt != CardTableFelt.DEFAULT
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val game = uiState.game
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -149,10 +152,10 @@ fun SolitaireScreen(
                     }
                 }
                 ArcadeGameHUD(
-                title = "Solitaire",
+                title = stringResource(R.string.game_title_solitaire),
                 leftCounterValue = game.moves,
                 leftCounterTag = "solitaire_moves_counter",
-                leftCounterLabel = "MOVES",
+                leftCounterLabel = stringResource(R.string.hud_label_moves),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -173,12 +176,12 @@ fun SolitaireScreen(
                         optionLabel = { it.label },
                         onSelect = onSelectDrawMode,
                         isOledMode = uiState.isOledMode,
-                        contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
+                        contentDescriptionLabel = stringResource(R.string.solitaire_switch_draw_cd, game.drawMode.label),
                         testTag = "solitaire_draw_mode_label"
                     )
                     if (uiState.canAutoComplete && !uiState.isAutoCompleting) {
                         ArcadePillButton(
-                            label = "Auto-Finish",
+                            label = stringResource(R.string.action_auto_finish),
                             selected = true,
                             isOledMode = uiState.isOledMode,
                             accentColor = if (com.example.ui.theme.LocalColorblindMode.current) {
@@ -191,7 +194,7 @@ fun SolitaireScreen(
                         )
                     }
                     ArcadePillButton(
-                        label = "Undo",
+                        label = stringResource(R.string.action_undo),
                         selected = false,
                         enabled = uiState.canUndo,
                         isOledMode = uiState.isOledMode,
@@ -207,13 +210,13 @@ fun SolitaireScreen(
                         optionLabel = { it.label },
                         onSelect = onSelectDrawMode,
                         isOledMode = uiState.isOledMode,
-                        contentDescriptionLabel = "Switch Solitaire draw mode: ${game.drawMode.label}",
+                        contentDescriptionLabel = stringResource(R.string.solitaire_switch_draw_cd, game.drawMode.label),
                         testTag = "solitaire_draw_mode_label"
                     )
                 },
                 subRowRightContent = { _ ->
                     ArcadePillButton(
-                        label = "Undo",
+                        label = stringResource(R.string.action_undo),
                         selected = false,
                         enabled = uiState.canUndo,
                         isOledMode = uiState.isOledMode,
@@ -260,7 +263,7 @@ fun SolitaireScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Solitaire",
+                        gameTitle = stringResource(R.string.game_title_solitaire),
                         subtitle = game.drawMode.label,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -280,17 +283,17 @@ fun SolitaireScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Solitaire",
+            gameLabel = stringResource(R.string.game_title_solitaire),
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SOLITAIRE)
         ArcadeVictoryDialog(
-            title = "Solitaire Cleared!",
+            title = stringResource(R.string.solitaire_victory_title),
             subtitle = if (showTimer) {
-                "Completed in ${formatGameTime(uiState.timerSeconds)} with ${game.moves} moves!"
+                stringResource(R.string.solitaire_victory_timed, formatGameTime(uiState.timerSeconds), game.moves)
             } else {
-                "Completed in ${game.moves} moves!"
+                stringResource(R.string.solitaire_victory_untimed, game.moves)
             },
             isNewBest = uiState.isNewBestTime,
             newBestTimeLabel = formatNewBestCaption(
@@ -346,7 +349,7 @@ fun SolitaireScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SOLITAIRE, it)
             },
-            leftCounterSettingTitle = "Show Moves Counter",
+            leftCounterSettingTitle = stringResource(R.string.settings_show_moves_counter),
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -359,7 +362,7 @@ fun SolitaireScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Draw Mode",
+                            text = stringResource(R.string.solitaire_draw_mode_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -378,7 +381,7 @@ fun SolitaireScreen(
                                 }
                             }
                             ArcadePillButton(
-                                label = "Draw 1",
+                                label = stringResource(R.string.solitaire_draw_1),
                                 selected = game.drawMode == SolitaireDrawMode.DRAW_1,
                                 isOledMode = uiState.isOledMode,
                                 onClick = { onSelectDrawMode(SolitaireDrawMode.DRAW_1) },
@@ -386,7 +389,7 @@ fun SolitaireScreen(
                                 testTag = "solitaire_draw1_pill"
                             )
                             ArcadePillButton(
-                                label = "Draw 3",
+                                label = stringResource(R.string.solitaire_draw_3),
                                 selected = game.drawMode == SolitaireDrawMode.DRAW_3,
                                 isOledMode = uiState.isOledMode,
                                 onClick = { onSelectDrawMode(SolitaireDrawMode.DRAW_3) },
@@ -403,7 +406,7 @@ fun SolitaireScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -456,11 +459,13 @@ fun SolitaireScreen(
         )
     }
 
+    val draw1Label = stringResource(R.string.solitaire_draw_1)
+    val draw3Label = stringResource(R.string.solitaire_draw_3)
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingDrawModeSwitch,
-        gameTitle = "Solitaire",
+        gameTitle = stringResource(R.string.game_title_solitaire),
         isOledMode = uiState.isOledMode,
-        labelFor = { if (it == SolitaireDrawMode.DRAW_1) "Draw 1" else "Draw 3" },
+        labelFor = { if (it == SolitaireDrawMode.DRAW_1) draw1Label else draw3Label },
         onConfirmSwitch = { target ->
             viewModel.showSettingsDialog(false)
             viewModel.setDrawMode(target)

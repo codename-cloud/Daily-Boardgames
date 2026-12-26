@@ -40,10 +40,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.nonogram.NonogramCrossIcon
 import com.example.nonogram.NonogramFillIcon
 import com.example.nonogram.NonogramSecondaryActionButton
@@ -148,7 +150,7 @@ internal fun WordAndNonogramTutorialIllustration(
                     }
                 }
             }
-            ArcadePillButton(label = "Hard Mode", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+            ArcadePillButton(label = stringResource(R.string.tutorial_wg_hard_mode), selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
         }
 
         TutorialVisualType.WORD_GUESS_HURDLE -> Column(
@@ -191,7 +193,7 @@ internal fun WordAndNonogramTutorialIllustration(
                     }
                 }
                 Text(
-                    text = "Round 5/5 • 2 tries left",
+                    text = stringResource(R.string.tutorial_wg_hurdle_sample),
                     color = secondaryTextColor,
                     fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.SemiBold,
@@ -377,7 +379,7 @@ internal fun WordAndNonogramTutorialIllustration(
         ) {
             TutorialWheelButtonPreview(
                 icon = Icons.Default.MenuBook,
-                label = "Bonus Words",
+                label = stringResource(R.string.tutorial_wc_bonus_words),
                 badgeText = "3",
                 accent = accent,
                 isDark = isDark,
@@ -391,7 +393,7 @@ internal fun WordAndNonogramTutorialIllustration(
             )
             TutorialWheelButtonPreview(
                 icon = Icons.Default.Lightbulb,
-                label = "Hint Earned",
+                label = stringResource(R.string.tutorial_wc_hint_earned),
                 badgeText = "+1",
                 accent = accent,
                 isDark = isDark,
@@ -405,14 +407,14 @@ internal fun WordAndNonogramTutorialIllustration(
         ) {
             TutorialWheelButtonPreview(
                 icon = Icons.Default.Shuffle,
-                label = "Shuffle",
+                label = stringResource(R.string.action_shuffle),
                 accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
             )
             TutorialWheelButtonPreview(
                 icon = Icons.Default.Lightbulb,
-                label = "Hint",
+                label = stringResource(R.string.action_hint),
                 badgeText = "2",
                 accent = accent,
                 isDark = isDark,
@@ -420,7 +422,7 @@ internal fun WordAndNonogramTutorialIllustration(
             )
             TutorialWheelButtonPreview(
                 icon = Icons.Default.SkipNext,
-                label = "Skip",
+                label = stringResource(R.string.action_skip),
                 accent = accent,
                 isDark = isDark,
                 isOledMode = isOledMode
@@ -453,7 +455,7 @@ internal fun WordAndNonogramTutorialIllustration(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NonogramToolToggleButton(
-                label = "Fill",
+                label = stringResource(R.string.tutorial_nonogram_fill),
                 iconContent = { tint -> NonogramFillIcon(tint = tint) },
                 selected = false,
                 selectedBg = accent,
@@ -465,7 +467,7 @@ internal fun WordAndNonogramTutorialIllustration(
                     .defaultMinSize(minHeight = 48.dp)
             )
             NonogramToolToggleButton(
-                label = "Cross",
+                label = stringResource(R.string.tutorial_nonogram_cross),
                 iconContent = { tint -> NonogramCrossIcon(tint = tint) },
                 selected = true,
                 selectedBg = Color(0xFF0284C7),
@@ -492,7 +494,7 @@ internal fun WordAndNonogramTutorialIllustration(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NonogramSecondaryActionButton(
-                label = "Zoom 1.5×",
+                label = stringResource(R.string.tutorial_nonogram_zoom_sample),
                 icon = Icons.Default.ZoomIn,
                 selected = true,
                 accentColor = accent,
@@ -501,7 +503,7 @@ internal fun WordAndNonogramTutorialIllustration(
                 modifier = Modifier.defaultMinSize(minHeight = 40.dp)
             )
             NonogramSecondaryActionButton(
-                label = "Pan Grid",
+                label = stringResource(R.string.tutorial_nonogram_pan_grid),
                 icon = Icons.Default.OpenWith,
                 selected = false,
                 isOledMode = isOledMode,

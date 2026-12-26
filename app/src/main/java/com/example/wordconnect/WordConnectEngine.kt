@@ -3,12 +3,36 @@ package com.example.wordconnect
 import kotlin.random.Random
 
 enum class WordConnectDifficulty(val label: String) {
-    PROGRESSIVE("Progressive"),
+    RANDOM("Random"),
     FOUR_LETTERS("4 Letters"),
     FIVE_LETTERS("5 Letters"),
     SIX_LETTERS("6 Letters"),
     SEVEN_LETTERS("7 Letters"),
-    EIGHT_LETTERS("8 Letters")
+    EIGHT_LETTERS("8 Letters");
+
+    companion object {
+        val FIXED_SIZES: List<WordConnectDifficulty> = listOf(
+            FOUR_LETTERS,
+            FIVE_LETTERS,
+            SIX_LETTERS,
+            SEVEN_LETTERS,
+            EIGHT_LETTERS
+        )
+
+        fun fromWordLength(wordLength: Int?): WordConnectDifficulty = when (wordLength) {
+            4 -> FOUR_LETTERS
+            5 -> FIVE_LETTERS
+            6 -> SIX_LETTERS
+            7 -> SEVEN_LETTERS
+            8 -> EIGHT_LETTERS
+            else -> FOUR_LETTERS
+        }
+
+        fun fromStoredName(raw: String?): WordConnectDifficulty {
+            if (raw == null || raw == "PROGRESSIVE") return RANDOM
+            return entries.firstOrNull { it.name == raw } ?: RANDOM
+        }
+    }
 }
 
 enum class WordOrientation {
@@ -136,9 +160,14 @@ object WordConnectEngine {
         saved: WordConnectSavedBoard,
         unlimitedHints: Boolean = false
     ): WordConnectGameState? {
+        val generationDifficulty = if (saved.difficulty == WordConnectDifficulty.RANDOM) {
+            WordConnectDifficulty.fromWordLength(saved.seedWord.length)
+        } else {
+            saved.difficulty
+        }
         val puzzle = generatePuzzle(
             puzzleNumber = saved.puzzleNumber,
-            difficulty = saved.difficulty
+            difficulty = generationDifficulty
         )
         if (!puzzle.seedWord.equals(saved.seedWord, ignoreCase = true)) {
             return null
@@ -187,34 +216,25 @@ object WordConnectEngine {
 
     fun generatePuzzle(
         puzzleNumber: Int,
-        difficulty: WordConnectDifficulty = WordConnectDifficulty.PROGRESSIVE
+        difficulty: WordConnectDifficulty = WordConnectDifficulty.RANDOM
     ): CrosswordPuzzle {
         val safeNumber = puzzleNumber.coerceAtLeast(1)
-        val seedPool = when (difficulty) {
+        val effectiveDifficulty = if (difficulty == WordConnectDifficulty.RANDOM) {
+            val sizeRng = Random(safeNumber * 48271L + 137L)
+            WordConnectDifficulty.FIXED_SIZES[sizeRng.nextInt(WordConnectDifficulty.FIXED_SIZES.size)]
+        } else {
+            difficulty
+        }
+        val seedPool = when (effectiveDifficulty) {
             WordConnectDifficulty.FOUR_LETTERS -> WordConnectDictionary.SEEDS_4
             WordConnectDifficulty.FIVE_LETTERS -> WordConnectDictionary.SEEDS_5
             WordConnectDifficulty.SIX_LETTERS -> WordConnectDictionary.SEEDS_6
             WordConnectDifficulty.SEVEN_LETTERS -> WordConnectDictionary.SEEDS_7
             WordConnectDifficulty.EIGHT_LETTERS -> WordConnectDictionary.SEEDS_8
-            WordConnectDifficulty.PROGRESSIVE -> when {
-                safeNumber <= 2 -> WordConnectDictionary.SEEDS_4
-                safeNumber <= 5 -> WordConnectDictionary.SEEDS_5
-                safeNumber <= 9 -> WordConnectDictionary.SEEDS_6
-                safeNumber <= 14 -> WordConnectDictionary.SEEDS_7
-                else -> WordConnectDictionary.SEEDS_8
-            }
+            WordConnectDifficulty.RANDOM -> WordConnectDictionary.SEEDS_4
         }
 
-        val poolOffset = when (difficulty) {
-            WordConnectDifficulty.PROGRESSIVE -> when {
-                safeNumber <= 2 -> safeNumber - 1
-                safeNumber <= 5 -> safeNumber - 3
-                safeNumber <= 9 -> safeNumber - 6
-                safeNumber <= 14 -> safeNumber - 10
-                else -> safeNumber - 15
-            }
-            else -> safeNumber - 1
-        }
+        val poolOffset = safeNumber - 1
         val seedIndex = ((poolOffset % seedPool.size) + seedPool.size) % seedPool.size
         val seedWord = seedPool[seedIndex]
 

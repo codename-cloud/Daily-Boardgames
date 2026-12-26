@@ -29,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -416,6 +418,7 @@ fun MinesweeperBoard(
         }
 
         if (effectiveZoom > 1.02f) {
+            val resetZoomCd = stringResource(R.string.cd_reset_board_zoom)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -423,7 +426,7 @@ fun MinesweeperBoard(
                     .clickable(role = Role.Button) {
                         latestOnZoomScaleChange(1f)
                     }
-                    .semantics { contentDescription = "Reset board zoom to fit" }
+                    .semantics { contentDescription = resetZoomCd }
                     .testTag("minesweeper_zoom_reset_chip"),
                 contentAlignment = Alignment.Center
             ) {

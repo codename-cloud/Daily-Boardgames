@@ -1,17 +1,11 @@
 package com.example.home
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,7 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -30,14 +23,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
@@ -57,12 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,8 +56,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
-import com.example.common.DailyStreak
 import com.example.common.DailyStreakDialog
 import com.example.common.GitHubUpdateDialog
 import com.example.common.GitHubUpdateManager
@@ -82,47 +66,11 @@ import com.example.common.SettingsDialog
 import com.example.common.SoundManager
 import com.example.common.WelcomeTutorialDialog
 import com.example.common.rememberArcadeThemeColors
-import com.example.ui.theme.ColorblindSuccessDark
 import com.example.ui.theme.ColorblindSuccessLight
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
-enum class GameDestination {
-    MINESWEEPER,
-    SOLITAIRE,
-    FREECELL,
-    SPIDER_SOLITAIRE,
-    SUDOKU,
-    WORD_GUESS,
-    WORD_CONNECT,
-    NONOGRAM
-}
-
-data class GameOverviewStats(
-    val played: Int = 0,
-    val won: Int = 0,
-    val bestTimeSeconds: Int? = null,
-    val bestStreak: Int = 0,
-    val isSolvedOnlyStyle: Boolean = false
-) {
-    val winRatePercent: Int
-        get() = if (played > 0) (won * 100) / played else 0
-}
-
-data class GameMenuEntry(
-    val destination: GameDestination,
-    val title: String,
-    val wins: Int,
-    val dailyStreak: DailyStreak,
-    val isInProgress: Boolean,
-    val accentColor: Color,
-    val testTag: String,
-    val statsSummary: GameOverviewStats = GameOverviewStats()
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StartScreen(
     games: List<GameMenuEntry>,
@@ -226,567 +174,234 @@ fun StartScreen(
             containerColor = colors.screenBackground,
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colors.screenBackground)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Simplified Top Bar
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .fillMaxSize()
+                    .background(colors.screenBackground)
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Daily Boardgames",
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 21.sp,
-                        color = colors.primaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val availableUpdate = updateState.availableUpdate
-                        if (availableUpdate != null) {
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = "Open GitHub Update",
-                                        onClick = { showUpdateDialog = true }
-                                    )
-                                    .testTag("home_update_available_badge"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = 36.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(
-                                            if (LocalColorblindMode.current) {
-                                                ColorblindSuccessLight
-                                            } else {
-                                                Color(0xFF16A34A)
-                                            }
-                                        )
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.SystemUpdate,
-                                        contentDescription = "Update available",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = "Update",
-                                        color = Color.White,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-
-                        IconButton(
-                            onClick = { showAllStatsDialog = true },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("home_stats_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.BarChart,
-                                contentDescription = "All Game Statistics",
-                                tint = colors.primaryText
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { showSettingsDialog = true },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("home_settings_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "App Settings",
-                                tint = colors.primaryText
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Adaptive Grid of Games
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                val fontScale = LocalDensity.current.fontScale
-                val forcedCompactCards = fontScale >= com.example.common.COMPACT_CARDS_FONT_SCALE_THRESHOLD
-                val isCompactCards = forcedCompactCards || settings.compactHomeCards
-                val columns = when {
-                    forcedCompactCards -> if (maxWidth >= 900.dp) 2 else 1
-                    isCompactCards -> if (maxWidth >= 640.dp) 2 else 1
-                    maxWidth >= 1050.dp -> 6
-                    maxWidth >= 580.dp -> 3
-                    else -> 2
-                }
-
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                // Simplified Top Bar
+                Column(
                     modifier = Modifier
-                        .widthIn(max = 960.dp)
-                        .fillMaxSize()
-                        .testTag("start_screen_game_grid"),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    // Daily Sweep status & quick-play pill row across top
-                    item(span = { GridItemSpan(columns) }) {
-                        val allCompleted = totalTrackedGames > 0 && completedTodayCount >= totalTrackedGames
-                        val remainingToday = (totalTrackedGames - completedTodayCount).coerceAtLeast(0)
-                        val counterPulseScale by animateFloatAsState(
-                            targetValue = if (showDailySweepCelebration) 1.14f else 1f,
-                            animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
-                            label = "daily_sweep_pill_pulse"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 21.sp,
+                            color = colors.primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
                         )
 
-                        val hasSweepStreak = dailySweepStreak.currentStreak > 0
-                        val streakBg = if (hasSweepStreak) {
-                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.12f)
-                        } else {
-                            colors.pillInactiveBg
-                        }
-                        val streakBorder = if (hasSweepStreak) {
-                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.45f else 0.35f)
-                        } else {
-                            colors.cardBorder
-                        }
-                        val streakIconTint = if (hasSweepStreak) {
-                            Color(0xFFF97316)
-                        } else {
-                            colors.secondaryText
-                        }
-                        val streakTextColor = if (hasSweepStreak) {
-                            if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
-                        } else {
-                            colors.secondaryText
-                        }
-
-                        val colorblindMode = LocalColorblindMode.current
-                        val sweepAccent = when {
-                            colorblindMode && isDark -> ColorblindSuccessDark
-                            colorblindMode -> ColorblindSuccessLight
-                            else -> Color(0xFF16A34A)
-                        }
-                        val sweepBg = if (allCompleted) {
-                            sweepAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
-                        } else {
-                            colors.pillInactiveBg
-                        }
-                        val sweepBorder = if (allCompleted) {
-                            sweepAccent.copy(alpha = if (isDark) 0.55f else 0.38f)
-                        } else {
-                            colors.cardBorder
-                        }
-                        val sweepIconTint = if (allCompleted) {
-                            when {
-                                colorblindMode -> sweepAccent
-                                isDark -> Color(0xFF22C55E)
-                                else -> Color(0xFF15803D)
-                            }
-                        } else {
-                            colors.secondaryText
-                        }
-                        val sweepTextColor = if (allCompleted) {
-                            when {
-                                colorblindMode -> sweepAccent
-                                isDark -> Color(0xFF4ADE80)
-                                else -> Color(0xFF15803D)
-                            }
-                        } else {
-                            colors.primaryText
-                        }
-                        val sweepLabel = if (allCompleted) "Daily Sweep!" else "$remainingToday left"
-
-                        val pillSpacing = if (forcedCompactCards) 8.dp else 6.dp
-                        val pillHorizontalPadding = if (forcedCompactCards) 10.dp else 8.dp
-                        val nextHorizontalPadding = if (forcedCompactCards) 11.dp else 9.dp
-                        val pillTextSize = if (forcedCompactCards) 11.5.sp else 11.sp
-                        val pillIconSize = if (forcedCompactCards) 14.dp else 13.dp
-
-                        val streakPill: @Composable () -> Unit = {
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = "View Daily Sweep Streak: ${dailySweepStreak.currentStreak} days",
-                                        onClick = { showDailySweepStreakDialog = true }
-                                    )
-                                    .testTag("home_daily_sweep_streak_pill"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = 36.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(streakBg)
-                                        .border(1.dp, streakBorder, RoundedCornerShape(14.dp))
-                                        .padding(horizontal = pillHorizontalPadding, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = streakIconTint,
-                                        modifier = Modifier.size(pillIconSize)
-                                    )
-                                    Text(
-                                        text = "${dailySweepStreak.currentStreak}d Streak",
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = pillTextSize,
-                                        color = streakTextColor,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                    if (dailySweepStreak.freezesAvailable > 0) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.AcUnit,
-                                                contentDescription = "${dailySweepStreak.freezesAvailable} streak freezes available",
-                                                tint = Color(0xFF38BDF8),
-                                                modifier = Modifier.size((pillIconSize.value - 1f).dp)
-                                            )
-                                            Text(
-                                                text = dailySweepStreak.freezesAvailable.toString(),
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = (pillTextSize.value - 0.5f).sp,
-                                                color = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        val sweepPill: @Composable () -> Unit = {
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = if (allCompleted) {
-                                            "Daily Sweep completed! View today's wins"
-                                        } else {
-                                            "$remainingToday daily games left. View today's wins"
-                                        },
-                                        onClick = { showDailyWinsDialog = true }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .graphicsLayer {
-                                            scaleX = counterPulseScale
-                                            scaleY = counterPulseScale
-                                        }
-                                        .defaultMinSize(minHeight = 36.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(sweepBg)
-                                        .border(1.dp, sweepBorder, RoundedCornerShape(14.dp))
-                                        .padding(horizontal = pillHorizontalPadding, vertical = 6.dp)
-                                        .testTag("home_daily_sweep_status_pill"),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = sweepIconTint,
-                                        modifier = Modifier.size(pillIconSize)
-                                    )
-                                    Text(
-                                        text = sweepLabel,
-                                        fontFamily = if (allCompleted) OutfitFontFamily else JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = pillTextSize,
-                                        color = sweepTextColor,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-
-                            val nextPill: @Composable (Modifier) -> Unit = { boxModifier ->
-                                if (nextDailyGame != null) {
-                                    val shortcutLabel = if (nextDailyGame.isInProgress) {
-                                        "Resume: ${nextDailyGame.title}"
-                                    } else {
-                                        "Next: ${nextDailyGame.title}"
-                                    }
-                                    val nextPillBg = run {
-                                        var c = nextDailyGame.accentColor
-                                        repeat(8) {
-                                            if (c.luminance() <= 0.17f) return@run c
-                                            c = lerp(c, Color.Black, 0.12f)
-                                        }
-                                        c
-                                    }
-                                    Box(
-                                        modifier = boxModifier
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .clickable(
-                                                role = Role.Button,
-                                                onClickLabel = shortcutLabel,
-                                                onClick = { onSelectGame(nextDailyGame.destination) }
-                                            )
-                                            .testTag("home_play_next_button"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .defaultMinSize(minHeight = 36.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(nextPillBg)
-                                                .padding(horizontal = nextHorizontalPadding, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(pillIconSize + 1.dp)
-                                            )
-                                            Text(
-                                                text = shortcutLabel,
-                                                fontFamily = OutfitFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = pillTextSize,
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (forcedCompactCards) {
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    streakPill()
-                                    sweepPill()
-                                    nextPill(Modifier)
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    streakPill()
-                                    sweepPill()
-                                    nextPill(Modifier.weight(1f, fill = false))
-                                }
-                            }
-                    }
-
-                    items(trackedGames, key = { it.destination.name }) { entry ->
-                        val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        if (isCompactCards) {
-                            CompactGameRowCard(
-                                entry = entry.copy(dailyStreak = liveStreak),
-                                isOledMode = settings.isOledMode,
-                                isDark = isDark,
-                                onClick = { onSelectGame(entry.destination) },
-                                onStreakClick = {
-                                    selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                },
-                                modifier = Modifier.animateItem()
-                            )
-                        } else {
-                            GameSelectionCard(
-                                entry = entry.copy(dailyStreak = liveStreak),
-                                isOledMode = settings.isOledMode,
-                                isDark = isDark,
-                                onClick = { onSelectGame(entry.destination) },
-                                onStreakClick = {
-                                    selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                },
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                    }
-
-                    if (otherGames.isNotEmpty()) {
-                        item(
-                            key = "other_games_folder_header",
-                            span = { GridItemSpan(columns) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            val chevronRotation by animateFloatAsState(
-                                targetValue = if (isOtherGamesExpanded) 180f else 0f,
-                                animationSpec = tween(durationMillis = 200),
-                                label = "other_games_chevron_rotation"
-                            )
-                            val folderShape = RoundedCornerShape(10.dp)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(folderShape)
-                                    .background(colors.cardBackground)
-                                    .border(1.dp, colors.cardBorder, folderShape)
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = if (isOtherGamesExpanded) {
-                                            "Collapse Other Games"
-                                        } else {
-                                            "Expand Other Games"
-                                        },
-                                        onClick = { isOtherGamesExpanded = !isOtherGamesExpanded }
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 9.dp)
-                                    .testTag("other_games_folder_header"),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isOtherGamesExpanded) {
-                                            Icons.Default.FolderOpen
-                                        } else {
-                                            Icons.Default.Folder
-                                        },
-                                        contentDescription = null,
-                                        tint = Color(0xFF60A5FA),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "Other Games",
-                                            fontFamily = OutfitFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.5.sp,
-                                            color = colors.primaryText
+                            val availableUpdate = updateState.availableUpdate
+                            if (availableUpdate != null) {
+                                val openUpdateLabel = stringResource(R.string.cd_open_github_update)
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClickLabel = openUpdateLabel,
+                                            onClick = { showUpdateDialog = true }
                                         )
-                                        Text(
-                                            text = "Not counted toward Daily Sweep",
-                                            fontSize = 11.sp,
-                                            color = colors.secondaryText
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        .testTag("home_update_available_badge"),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
+                                    Row(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .background(colors.pillInactiveBg)
-                                            .border(1.dp, colors.cardBorder, RoundedCornerShape(7.dp))
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                if (LocalColorblindMode.current) {
+                                                    ColorblindSuccessLight
+                                                } else {
+                                                    Color(0xFF16A34A)
+                                                }
+                                            )
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
+                                        Icon(
+                                            imageVector = Icons.Default.SystemUpdate,
+                                            contentDescription = stringResource(R.string.cd_update_available),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(15.dp)
+                                        )
                                         Text(
-                                            text = "${otherGames.size}",
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = colors.primaryText,
-                                            modifier = Modifier.testTag("other_games_count")
+                                            text = stringResource(R.string.home_update_badge),
+                                            color = Color.White,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = if (isOtherGamesExpanded) "Collapse" else "Expand",
-                                        tint = colors.secondaryText,
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .graphicsLayer { rotationZ = chevronRotation }
-                                    )
                                 }
+                            }
+
+                            IconButton(
+                                onClick = { showAllStatsDialog = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("home_stats_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.BarChart,
+                                    contentDescription = stringResource(R.string.cd_all_game_statistics),
+                                    tint = colors.primaryText
+                                )
+                            }
+
+                            IconButton(
+                                onClick = { showSettingsDialog = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("home_settings_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = stringResource(R.string.home_app_settings),
+                                    tint = colors.primaryText
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Adaptive Grid of Games
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    val fontScale = LocalDensity.current.fontScale
+                    val forcedCompactCards = fontScale >= com.example.common.COMPACT_CARDS_FONT_SCALE_THRESHOLD
+                    val isCompactCards = forcedCompactCards || settings.compactHomeCards
+                    val columns = when {
+                        forcedCompactCards -> if (maxWidth >= 900.dp) 2 else 1
+                        isCompactCards -> if (maxWidth >= 640.dp) 2 else 1
+                        maxWidth >= 1050.dp -> 6
+                        maxWidth >= 580.dp -> 3
+                        else -> 2
+                    }
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        modifier = Modifier
+                            .widthIn(max = 960.dp)
+                            .fillMaxSize()
+                            .testTag("start_screen_game_grid"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item(span = { GridItemSpan(columns) }) {
+                            DailySweepHeaderRow(
+                                dailySweepStreak = dailySweepStreak,
+                                completedTodayCount = completedTodayCount,
+                                totalTrackedGames = totalTrackedGames,
+                                nextDailyGame = nextDailyGame,
+                                showDailySweepCelebration = showDailySweepCelebration,
+                                forcedCompactCards = forcedCompactCards,
+                                isDark = isDark,
+                                colors = colors,
+                                onStreakClick = { showDailySweepStreakDialog = true },
+                                onSweepStatusClick = { showDailyWinsDialog = true },
+                                onPlayNextGame = onSelectGame
+                            )
+                        }
+
+                        items(trackedGames, key = { it.destination.name }) { entry ->
+                            val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                            if (isCompactCards) {
+                                CompactGameRowCard(
+                                    entry = entry.copy(dailyStreak = liveStreak),
+                                    isOledMode = settings.isOledMode,
+                                    isDark = isDark,
+                                    onClick = { onSelectGame(entry.destination) },
+                                    onStreakClick = {
+                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                    },
+                                    modifier = Modifier.animateItem()
+                                )
+                            } else {
+                                GameSelectionCard(
+                                    entry = entry.copy(dailyStreak = liveStreak),
+                                    isOledMode = settings.isOledMode,
+                                    isDark = isDark,
+                                    onClick = { onSelectGame(entry.destination) },
+                                    onStreakClick = {
+                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                    },
+                                    modifier = Modifier.animateItem()
+                                )
                             }
                         }
 
-                        if (isOtherGamesExpanded) {
-                            items(otherGames, key = { it.destination.name }) { entry ->
-                                val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                                if (isCompactCards) {
-                                    CompactGameRowCard(
-                                        entry = entry.copy(dailyStreak = liveStreak),
-                                        isOledMode = settings.isOledMode,
-                                        isDark = isDark,
-                                        onClick = { onSelectGame(entry.destination) },
-                                        onStreakClick = {
-                                            selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                        },
-                                        modifier = Modifier.animateItem()
-                                    )
-                                } else {
-                                    GameSelectionCard(
-                                        entry = entry.copy(dailyStreak = liveStreak),
-                                        isOledMode = settings.isOledMode,
-                                        isDark = isDark,
-                                        onClick = { onSelectGame(entry.destination) },
-                                        onStreakClick = {
-                                            selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                        },
-                                        modifier = Modifier.animateItem()
-                                    )
+                        if (otherGames.isNotEmpty()) {
+                            item(
+                                key = "other_games_folder_header",
+                                span = { GridItemSpan(columns) }
+                            ) {
+                                OtherGamesFolderHeader(
+                                    otherGamesCount = otherGames.size,
+                                    isExpanded = isOtherGamesExpanded,
+                                    colors = colors,
+                                    onClick = { isOtherGamesExpanded = !isOtherGamesExpanded },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+
+                            if (isOtherGamesExpanded) {
+                                items(otherGames, key = { it.destination.name }) { entry ->
+                                    val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                                    if (isCompactCards) {
+                                        CompactGameRowCard(
+                                            entry = entry.copy(dailyStreak = liveStreak),
+                                            isOledMode = settings.isOledMode,
+                                            isDark = isDark,
+                                            onClick = { onSelectGame(entry.destination) },
+                                            onStreakClick = {
+                                                selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                            },
+                                            modifier = Modifier.animateItem()
+                                        )
+                                    } else {
+                                        GameSelectionCard(
+                                            entry = entry.copy(dailyStreak = liveStreak),
+                                            isOledMode = settings.isOledMode,
+                                            isDark = isDark,
+                                            onClick = { onSelectGame(entry.destination) },
+                                            onStreakClick = {
+                                                selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
+                                            },
+                                            modifier = Modifier.animateItem()
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
         }
 
         DailySweepCelebrationOverlay(
@@ -812,7 +427,7 @@ fun StartScreen(
         DailyStreakDialog(
             streak = dailySweepStreak,
             isOledMode = settings.isOledMode,
-            gameLabel = "Daily Sweep",
+            gameLabel = stringResource(R.string.widget_title),
             isDailySweep = true,
             onDismiss = { showDailySweepStreakDialog = false }
         )
@@ -823,6 +438,7 @@ fun StartScreen(
             trackedGames = trackedGames,
             dailyStreaks = dailyStreaks,
             isOledMode = settings.isOledMode,
+            sweepStreakCount = dailySweepStreak.currentStreak,
             onSelectGame = { dest ->
                 showDailyWinsDialog = false
                 onSelectGame(dest)
@@ -848,7 +464,7 @@ fun StartScreen(
 
     if (showSettingsDialog) {
         SettingsDialog(
-            title = "App Settings",
+            title = stringResource(R.string.home_app_settings),
             isHapticsEnabled = settings.isHapticsEnabled,
             isFlagHapticsEnabled = settings.isFlagHapticsEnabled,
             isOledMode = settings.isOledMode,
@@ -904,7 +520,7 @@ fun StartScreen(
                 showSettingsDialog = false
                 showWelcomeTutorial = true
             },
-            tutorialButtonLabel = "Welcome Tutorial",
+            tutorialButtonLabel = stringResource(R.string.home_welcome_tutorial),
             onOpenAppUpdates = {
                 showSettingsDialog = false
                 showUpdateDialog = true
@@ -935,4 +551,3 @@ fun StartScreen(
         )
     }
 }
-

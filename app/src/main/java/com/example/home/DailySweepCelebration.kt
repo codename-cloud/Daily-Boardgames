@@ -40,9 +40,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
@@ -320,7 +322,7 @@ fun DailySweepCelebrationOverlay(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Daily Sweep!",
+                            text = stringResource(R.string.home_daily_sweep_complete),
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 19.sp,
@@ -344,9 +346,9 @@ fun DailySweepCelebrationOverlay(
 
                     Text(
                         text = if (totalCount == 1) {
-                            "Daily board conquered today!"
+                            stringResource(R.string.celebration_single_board)
                         } else {
-                            "All $totalCount daily boards conquered today!"
+                            stringResource(R.string.celebration_all_boards, totalCount)
                         },
                         fontSize = 13.sp,
                         color = subtitleColor

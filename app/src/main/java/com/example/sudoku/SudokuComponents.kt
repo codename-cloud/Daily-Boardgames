@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.GameBoardTheme
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.ResolvedBoardThemeColors
@@ -336,7 +338,7 @@ internal fun SudokuStatsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Sudoku Statistics",
+                text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_sudoku)),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText
@@ -375,12 +377,12 @@ internal fun SudokuStatsDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        SudokuStatRow("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Games Solved", current.won.toString(), colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
-                        SudokuStatRow("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_games_played), current.played.toString(), colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_games_solved), current.won.toString(), colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_win_rate), "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_best_time), current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_current_streak), current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SudokuStatRow(stringResource(R.string.stats_best_streak), current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -392,7 +394,7 @@ internal fun SudokuStatsDialog(
                         onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
-                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_reset_category), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
@@ -402,7 +404,7 @@ internal fun SudokuStatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_stats_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

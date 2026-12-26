@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.cards.PlayingCard
 import com.example.cards.Rank
@@ -163,5 +164,56 @@ class ExampleRobolectricTest {
         // Word Connect
         WordConnectViewModel(app).setDifficulty(WordConnectDifficulty.SIX_LETTERS)
         assertEquals(WordConnectDifficulty.SIX_LETTERS, WordConnectViewModel(app).uiState.value.difficulty)
+    }
+
+    @Test
+    fun wordConnectRandomModeMigrationAndPerSizePuzzleNumbers() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("word_connect_stats_prefs", Context.MODE_PRIVATE)
+        prefs.edit().clear().putString("difficulty", "PROGRESSIVE").commit()
+
+        val repo = com.example.wordconnect.WordConnectStatsRepository(app)
+        assertEquals(WordConnectDifficulty.RANDOM, repo.getDifficulty())
+
+        // Each letter size tracks its own puzzle number independently
+        assertEquals(1, repo.getCurrentPuzzleNumber(WordConnectDifficulty.FOUR_LETTERS))
+        assertEquals(1, repo.getCurrentPuzzleNumber(WordConnectDifficulty.SIX_LETTERS))
+
+        assertEquals(2, repo.advanceToNextPuzzle(WordConnectDifficulty.SIX_LETTERS))
+        assertEquals(2, repo.getCurrentPuzzleNumber(WordConnectDifficulty.SIX_LETTERS))
+        assertEquals(1, repo.getCurrentPuzzleNumber(WordConnectDifficulty.FOUR_LETTERS))
+
+        repo.recordPuzzleSolved(
+            difficulty = WordConnectDifficulty.RANDOM,
+            wordLength = 4,
+            targetWordsCount = 4,
+            timeSeconds = 25
+        )
+        assertEquals(2, repo.getCurrentPuzzleNumber(WordConnectDifficulty.FOUR_LETTERS))
+        assertEquals(2, repo.getCurrentPuzzleNumber(WordConnectDifficulty.SIX_LETTERS))
+        assertEquals(1, repo.getCurrentPuzzleNumber(WordConnectDifficulty.EIGHT_LETTERS))
+
+        // Saved board from a RANDOM 6-letter puzzle restores deterministically
+        val puzzle = com.example.wordconnect.WordConnectEngine.generatePuzzle(
+            puzzleNumber = 2,
+            difficulty = WordConnectDifficulty.SIX_LETTERS
+        )
+        repo.saveInProgressGame(
+            com.example.wordconnect.WordConnectSavedBoard(
+                puzzleNumber = 2,
+                difficulty = WordConnectDifficulty.RANDOM,
+                seedWord = puzzle.seedWord,
+                wheelOrder = puzzle.wheelLetters.indices.toList(),
+                foundWords = emptySet(),
+                revealedCells = emptySet(),
+                bonusWordsFound = emptyList(),
+                hintsRemaining = 0,
+                bonusProgressTowardHint = 0,
+                timerSeconds = 12
+            )
+        )
+        val restored = com.example.wordconnect.WordConnectEngine.restoreGame(repo.loadInProgressGame()!!)
+        assertEquals(puzzle.seedWord, restored?.puzzle?.seedWord)
+        assertEquals(2, restored?.puzzle?.puzzleNumber)
     }
 }

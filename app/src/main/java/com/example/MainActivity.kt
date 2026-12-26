@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.ComponentCallbacks2
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
@@ -13,6 +14,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -32,8 +35,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.LocalCourtCardStyle
 import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
+import com.example.common.DailySweepDeepLinks
 import com.example.common.GameBoardTheme
 import com.example.common.GameStatus
+import com.example.common.LocalContainerIsLandscape
 import com.example.common.SoundManager
 import com.example.freecell.FreeCellScreen
 import com.example.freecell.FreeCellViewModel
@@ -69,21 +74,41 @@ class MainActivity : ComponentActivity() {
     private val wordConnectViewModel: WordConnectViewModel by viewModels()
     private val nonogramViewModel: NonogramViewModel by viewModels()
 
+    private var pendingDeepLinkGame = mutableStateOf<GameDestination?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DailySweepDeepLinks.parseDestination(intent)?.let { dest ->
+            pendingDeepLinkGame.value = dest
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppSettingsStore.init(applicationContext)
+        pendingDeepLinkGame.value = DailySweepDeepLinks.parseDestination(intent)
         enableEdgeToEdge()
         setContent {
             val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
             val effectiveIsDark = appSettings.resolveIsDark(systemDark)
 
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val isWindowFocused = LocalWindowInfo.current.isWindowFocused
-            var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(null) }
-            var showSplash by rememberSaveable { mutableStateOf(true) }
+            val initialDeepLink = pendingDeepLinkGame.value
+            var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(initialDeepLink) }
+            var showSplash by rememberSaveable { mutableStateOf(initialDeepLink == null) }
+            LaunchedEffect(pendingDeepLinkGame.value) {
+                val target = pendingDeepLinkGame.value
+                if (target != null) {
+                    activeGame = target
+                    showSplash = false
+                    pendingDeepLinkGame.value = null
+                }
+            }
             val shouldKeepScreenOn = activeGame != null && appSettings.keepScreenOnWhilePlaying
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isLandscape = maxWidth > maxHeight && maxWidth >= 480.dp
             val shouldHideStatusBar = appSettings.shouldHideStatusBar(
                 inGame = activeGame != null,
                 isLandscape = isLandscape
@@ -134,6 +159,7 @@ class MainActivity : ComponentActivity() {
                 accentTheme = activeBoardTheme
             ) {
                 CompositionLocalProvider(
+                    LocalContainerIsLandscape provides isLandscape,
                     LocalColorblindMode provides appSettings.colorblindMode,
                     LocalFourColorDeck provides (appSettings.fourColorDeck || appSettings.colorblindMode),
                     LocalCourtCardStyle provides appSettings.courtCardStyle
@@ -226,6 +252,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 }
+            }
             }
         }
     }

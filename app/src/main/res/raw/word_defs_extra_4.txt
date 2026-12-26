@@ -1,0 +1,487 @@
+SETTLE|v|To resolve an argument or come to rest in a place.
+SEVENTH|adj|Constituting number seven in a sequence.
+SEVERAL|det|More than two but not many.
+SEVERE|adj|Very great, intense, or harsh.
+SEWN|adj|Joined or fastened with stitches.
+SEXT|n|A traditional prayer service held around midday.
+SEXY|adj|Attractive, exciting, or appealing.
+SHAG|n|A coarse tangled mass of hair, or a type of cormorant bird.
+SHAM|n|A thing that is not what it purports to be; a fake.
+SHAW|n|A small wood or thicket.
+SHEA|n|A tropical African tree yielding oil-rich nuts.
+SHIM|n|A thin strip of material used to fill a gap or level something.
+SHIV|n|A makeshift sharp blade or knife.
+SHOD|adj|Wearing shoes, especially horseshoes.
+SHORTLY|adv|In a short time; soon.
+SHOULDER|n|The joint connecting the arm to the torso.
+SHOUTER|n|A person who shouts or calls out loudly.
+SHOWER|n|A brief fall of rain, or a spray of water for bathing.
+SHUN|v|To persistently avoid, ignore, or reject.
+SIBS|n|Short for siblings; brothers or sisters.
+SIC|adv|Used in brackets to indicate text is quoted verbatim.
+SICK|adj|Affected by physical or mental illness.
+SILICON|n|A chemical element widely used in computer chips and glass.
+SILK|n|A fine, strong, soft lustrous fiber produced by silkworms.
+SILL|n|A shelf or slab at the foot of a window or doorway.
+SIMILAR|adj|Resembling without being identical.
+SIMP|n|A modern slang term for an overly eager admirer.
+SIMPLY|adv|In a straightforward or plain manner; merely.
+SIMS|n|Short for simulations or simulated characters.
+SINE|n|A trigonometric ratio relating sides of a right triangle.
+SINGER|n|A person who sings, especially professionally.
+SINK|v|To go down below the surface of something.
+SIRE|n|The male parent of an animal, or a respectful title for a king.
+SISTER|n|A female sibling.
+SITU|adv|In its original or natural place, as in the phrase in situ.
+SIX|n|The number equivalent to the product of two and three.
+SIXTEEN|n|The number equivalent to one more than fifteen.
+SIZE|n|The relative extent or dimensions of something.
+SKEW|v|To turn or lean at an oblique angle; distort.
+SKID|v|To slide sideways uncontrollably on a slippery surface.
+SKIM|v|To remove a substance from the surface, or read quickly.
+SKIN|n|The thin outer layer covering the body.
+SKIP|v|To move along lightly, hopping from one foot to the other.
+SKY|n|The region of the atmosphere and outer space seen from Earth.
+SLAG|n|Stony waste matter separated from metals during smelting.
+SLAM|v|To shut with force and a loud noise.
+SLAW|n|Shredded raw cabbage dressed with mayonnaise or vinaigrette.
+SLEW|v|Past tense of slay, or a large number or quantity.
+SLOB|n|A lazy, untidy, or sloppy person.
+SLOG|v|To work hard over a period of time, or trudge heavily.
+SLOW|adj|Moving or operating at a low speed.
+SLUM|n|An overcrowded, run-down urban district.
+SMOG|n|Fog or haze intensified by smoke or air pollution.
+SMOOTH|adj|Having an even and regular surface free of bumps.
+SMUG|adj|Showing excessive pride in oneself or one's achievements.
+SMUT|n|A small flake of soot, or a fungal plant disease.
+SNAG|n|An unexpected obstacle or a sharp tear in fabric.
+SNOB|n|A person with an exaggerated respect for high social status.
+SNOG|v|A British informal term meaning to kiss enthusiastically.
+SNOT|n|A colloquial word for nasal mucus.
+SNOW|n|Atmospheric water vapor frozen into white ice crystals.
+SNUB|v|To rebuff, ignore, or treat someone dismissively.
+SOAK|v|To make or allow to become thoroughly wet.
+SOCCER|n|A team sport played by kicking a ball into a goal.
+SOCIAL|adj|Relating to society or its organization.
+SOCIETY|n|The community of people living together in an ordered group.
+SOCK|n|A garment worn on the foot inside a shoe.
+SOD|n|Grass and the part of the soil beneath it held by roots; turf.
+SOFA|n|A long upholstered seat with a back and arms.
+SOL|n|The fifth note of a musical scale, or a Martian solar day.
+SOLDER|n|A low-melting alloy used to join metal surfaces.
+SOLELY|adv|Not involving anyone or anything else; only.
+SOLIDER|adj|More firm, sturdy, or dependable.
+SOMEHOW|adv|In a way or by means not known or specified.
+SOMEONE|pron|An unknown or unspecified person.
+SOP|n|A thing given to appease someone, or bread dipped in liquid.
+SOT|n|A person who habitually drinks too much.
+SOUGHT|v|Past tense of seek; searched for or tried to obtain.
+SOUP|n|A liquid dish made by boiling meat, fish, or vegetables.
+SOURCE|n|A place, person, or thing from which something comes.
+SOUS|v|To steep or douse in liquid; also a French prefix meaning under.
+SOUTHER|n|A wind or storm blowing from the south.
+SOVIET|adj|Relating to the former Soviet Union or its councils.
+SOWN|adj|Planted by scattering seeds on or in the earth.
+SOX|n|An informal spelling of socks, used in sports team names.
+SOYA|n|Another word for soybean or products made from it.
+SPAY|v|To sterilize a female animal surgically.
+SPEAKER|n|A person who speaks, or a device that reproduces sound.
+SPEC|n|Short for specification.
+SPECIES|n|A group of living organisms capable of interbreeding.
+SPED|v|Past tense of speed; moved quickly.
+SPEECH|n|The expression of thoughts and feelings by spoken words.
+SPIC|n|A derogatory slang term; best avoided in polite speech.
+SPOKEN|adj|Expressed in words; not written.
+SPONSOR|n|A person or organization that funds or supports an event.
+SPREAD|v|To open out over a larger area or distribute widely.
+SPRY|adj|Active, lively, and nimble despite age.
+SPUD|n|An informal word for a potato.
+SPUN|v|Past tense of spin; turned around rapidly.
+SPY|n|A person who secretly gathers confidential information.
+SQUARE|n|A plane figure with four equal sides and four right angles.
+STARTER|n|A person or thing that begins something, or a first course.
+STATUS|n|The relative social, professional, or current standing of something.
+STEADY|adj|Firmly fixed, supported, or balanced; not shaking.
+STOLEN|adj|Taken unlawfully without permission.
+STOW|v|To pack or store an object neatly in a space.
+STRANGER|n|A person whom one does not know.
+STREET|n|A public road in a city or town lined with buildings.
+STRESS|n|Pressure or tension exerted on an object or mind.
+STRETCH|v|To lengthen, widen, or straighten out fully.
+STRICT|adj|Demanding that rules be obeyed carefully and completely.
+STRUCK|v|Past tense of strike; hit forcibly or impressed.
+STY|n|A pen or enclosure for pigs, or an untidy place.
+STYE|n|An inflamed swelling on the edge of an eyelid.
+SUBJECT|n|A person or thing being discussed, studied, or dealt with.
+SUBMIT|v|To accept authority or present a document for review.
+SUCCEED|v|To achieve the desired aim or result.
+SUCCESS|n|The accomplishment of an aim or purpose.
+SUCH|det|Of the type previously or currently mentioned.
+SUCK|v|To draw liquid or air into the mouth by creating suction.
+SUDDEN|adj|Occurring or done quickly and unexpectedly.
+SUDS|n|Froth or lather made from soap and water.
+SUED|v|Past tense of sue; instituted legal proceedings against.
+SUET|n|Hard white fat found around the kidneys of cattle and sheep.
+SUFFER|v|To experience or be subjected to pain or hardship.
+SUGGEST|v|To put forward an idea or plan for consideration.
+SULK|v|To be silent, morose, and resentful out of annoyance.
+SUMMARY|n|A brief statement of the main points of something.
+SUMMER|n|The warmest season of the year.
+SUMMIT|n|The highest point of a hill or mountain, or a high-level meeting.
+SUMO|n|A traditional Japanese style of heavy wrestling.
+SUMP|n|A pit or reservoir where liquid collects before being pumped out.
+SUNK|v|Past tense of sink; descended below a surface.
+SUNN|n|A tropical plant cultivated for its strong fiber.
+SUPPLY|v|To make something needed or wanted available.
+SUPPORT|v|To bear all or part of the weight of, or give encouragement.
+SUPPOSE|v|To assume something is true based on limited evidence.
+SUPREME|adj|Highest in rank, authority, or quality.
+SURELY|adv|Certainly; without a doubt.
+SURGERY|n|Medical treatment involving cutting into the body to repair it.
+SURPLUS|n|An amount left over when requirements have been met.
+SURVEY|v|To examine closely, measure land, or question a group.
+SURVIVE|v|To continue to live or exist despite danger or hardship.
+SUSPECT|v|To have an idea or impression of something without proof.
+SUSS|v|A British informal term meaning to figure out or realize.
+SUSTAIN|v|To strengthen or support physically or mentally over time.
+SWAB|n|A small piece of absorbent material used for cleaning or testing.
+SWAG|n|Bold confidence, or promotional goods and decorative garlands.
+SWAM|v|Past tense of swim; moved through water using limbs.
+SWAP|v|To exchange one thing for another.
+SWAT|v|To hit with a quick, sharp blow, especially an insect.
+SWAY|v|To move slowly and rhythmically backward and forward.
+SWIG|v|To drink in large gulps.
+SWITCH|n|A device for turning electricity on or off, or a change.
+SWOT|v|To study hard, especially for an exam.
+SWUM|v|Past participle of swim.
+SYMBOL|n|A mark or character representing an idea, object, or relationship.
+SYNC|v|To cause things to occur or operate at the same time.
+TACH|n|Short for tachometer, an instrument measuring rotation speed.
+TACT|n|Sensitivity and skill in dealing with difficult issues.
+TAKER|n|A person who takes or accepts something.
+TALENT|n|Natural aptitude or skill.
+TAMER|n|A person who tames wild animals, or a gentler version.
+TARN|n|A small mountain lake.
+TARO|n|A tropical plant with an edible starchy root.
+TASS|n|A small pile or stack, or an archaic term for a cup.
+TAT|n|Cheap shoddy items, or informal short for tattoo.
+TAU|n|The nineteenth letter of the Greek alphabet.
+TAUGHT|v|Past tense of teach; instructed or showed how to do something.
+TAUT|adj|Stretched or pulled tight; not slack.
+TAWS|n|Plural of taw; shooting marbles or the line from which they are shot.
+TAX|n|A compulsory financial charge levied by a government.
+TAXA|n|Plural of taxon; biological classification groups.
+TAXI|n|A licensed car with a driver hired for short trips.
+TEACHER|n|A person who teaches, especially in a school.
+TEAT|n|A nipple or rubber mouthpiece on a feeding bottle.
+TEED|v|Placed a golf ball on a tee.
+TELECOM|n|Short for telecommunications.
+TELL|v|To communicate information or a story to someone.
+TELS|n|Plural of tel; ancient mounds formed by layered ruins.
+TENANT|n|A person who rents land or property from a landlord.
+TENDER|adj|Showing gentleness, kindness, or softness.
+TENNIS|n|A racket sport played across a net on a court.
+TENSION|n|The state of being stretched tight, or mental strain.
+TERN|n|A sleek seabird related to gulls with a forked tail.
+TERRAIN|n|A stretch of land with regard to its physical features.
+TEXT|n|A book or written or printed work.
+THEORY|n|A system of ideas intended to explain something.
+THERAPY|n|Treatment intended to relieve or heal a disorder.
+THEREBY|adv|By that means; as a result of that.
+THEY|pron|Used to refer to two or more people or things.
+THIRTY|n|The number equivalent to the product of three and ten.
+THOUGH|conj|Despite the fact that; although.
+THOUGHT|n|An idea or opinion produced by thinking.
+THRILL|n|A sudden feeling of excitement and pleasure.
+THROUGH|prep|Moving in one side and out of the other side of.
+THROWN|v|Past participle of throw; propelled through the air.
+THRU|prep|An informal spelling of through.
+THY|det|An archaic or poetic word meaning your.
+TIC|n|A habitual spasmodic contraction of muscles.
+TICKET|n|A paper or digital pass granting entry or travel.
+TIFF|n|A petty quarrel or slight disagreement.
+TIKI|n|A carved wooden or stone figure in Polynesian cultures.
+TILL|prep|Up to the point in time or event mentioned; until.
+TILT|v|To move into a sloping position.
+TINE|n|A prong or sharp point of a fork or antler.
+TING|n|A light, clear ringing sound.
+TINT|n|A shade or variety of color.
+TINY|adj|Very small.
+TIPI|n|A portable conical tent used by Indigenous Plains peoples.
+TISSUE|n|Any of the types of material forming animals or plants, or thin paper.
+TITI|n|A small South American monkey, or an evergreen shrub.
+TITS|n|Small songbirds related to chickadees, common in Europe and Asia.
+TODY|n|A tiny brightly colored Caribbean bird.
+TOEA|n|A unit of currency used in Papua New Guinea.
+TOED|adj|Having toes of a specified kind, or touched with a toe.
+TOFF|n|A British informal term for a wealthy upper-class person.
+TOG|v|To dress up or clothe.
+TOILET|n|A fixed receptacle into which waste is flushed.
+TOKE|n|A puff on a cigarette or pipe, or an old small gratuity.
+TOLD|v|Past tense of tell; communicated information.
+TOMB|n|A large vault or chamber for burying the dead.
+TOME|n|A large, heavy, scholarly book.
+TONER|n|A powder used in laser printers, or a skin-care lotion.
+TONG|n|A member or type of fraternal association, or one arm of tongs.
+TONGUE|n|The fleshy muscular organ in the mouth used for tasting and speaking.
+TONIGHT|adv|On the evening or night of the present day.
+TONY|adj|Fashionable among wealthy or stylish people.
+TOOT|n|A short, sharp sound made by a horn or whistle.
+TOR|n|A rocky hill or peak rising sharply above surrounding land.
+TORR|n|A unit of pressure equal to one millimeter of mercury.
+TORY|n|A member or supporter of a conservative political party.
+TOSS|v|To throw lightly or carelessly.
+TOTALLY|adv|Completely; absolutely.
+TOTE|v|To carry something heavy or bulky.
+TOUT|v|To attempt to sell or praise persistently.
+TOWARD|prep|In the direction of.
+TRAD|adj|An informal abbreviation for traditional.
+TRAFFIC|n|Vehicles moving on a road or public highway.
+TRAINER|n|A person who trains people or animals, or a sneaker.
+TRANSIT|n|The carrying of people or things from one place to another.
+TRAVELER|n|A person who is traveling or who often travels.
+TREATY|n|A formally concluded and ratified agreement between countries.
+TREY|n|A playing card, die, or domino with three spots.
+TRIG|adj|Neat, trim, or short for trigonometry.
+TROD|v|Past tense of tread; walked on or along.
+TRON|n|An informal suffix or term in electronics and computing.
+TSAR|n|An emperor of Russia before 1917; also spelled czar.
+TUBER|n|A thickened underground part of a stem or root, like a potato.
+TUCK|v|To push, fold, or turn edges neatly in place.
+TUFF|n|A light porous rock formed by volcanic ash.
+TUFT|n|A bunch of threads, grass, or hair held together at the base.
+TUN|n|A very large cask for wine or beer.
+TUNNEL|n|An artificial underground passage.
+TUSH|n|An informal word for the buttocks.
+TUSK|n|A long pointed tooth projecting from an elephant or walrus.
+TUT|int|An exclamation expressing mild disapproval or impatience.
+TUTU|n|A stiff, flared skirt worn by ballet dancers.
+TWAS|v|An archaic contraction of it was.
+TWEE|adj|Excessively or affectedly quaint, pretty, or sentimental.
+TWELVE|n|The number equivalent to the product of six and two.
+TWENTY|n|The number equivalent to the product of two and ten.
+TWIT|n|A silly or foolish person.
+TYKE|n|A small child, especially a lively one.
+TYPE|n|A category of people or things with common characteristics.
+TYPICAL|adj|Having the distinctive qualities of a particular type.
+TYPO|n|A small mistake in typed or printed text.
+TYRE|n|The British spelling of tire, a rubber covering on a wheel.
+TYRO|n|A beginner or novice.
+TZAR|n|A variant spelling of tsar, a former Russian emperor.
+UDON|n|Thick Japanese noodles made from wheat flour.
+UGHS|n|Plural of ugh; expressions of disgust or dismay.
+UKES|n|Informal short for ukuleles.
+ULNA|n|The thinner and longer of the two bones in the human forearm.
+UMPS|n|Informal short for umpires.
+UNABLE|adj|Lacking the skill, means, or opportunity to do something.
+UNIFORM|adj|Remaining the same in all cases; a standard outfit.
+UNIQUE|adj|Being the only one of its kind.
+UNKNOWN|adj|Not known or familiar.
+UNLESS|conj|Except if; used to introduce a condition.
+UNLIKE|adj|Different from; not similar to.
+UNUSUAL|adj|Not habitually or commonly occurring; remarkable.
+UPDATE|v|To make something more modern or current.
+UPDO|n|A hairstyle in which the hair is swept up and fastened.
+UPGRADE|v|To raise something to a higher standard or better version.
+UPON|prep|More formal term for on.
+UPSCALE|adj|Relatively expensive and designed for affluent consumers.
+URN|n|A tall rounded vase with a base, often for tea or ashes.
+URUS|n|An extinct wild ox of Europe; the aurochs.
+USEFUL|adj|Able to be used for a practical purpose or advantage.
+UTILITY|n|The state of being useful, profitable, or beneficial.
+UVEA|n|The middle vascular layer of the eye containing the iris.
+VALE|n|A valley, often used in place names and poetry.
+VALLEY|n|A low area of land between hills or mountains.
+VAMP|v|To improvise a musical accompaniment, or repair a shoe upper.
+VANE|n|A broad blade attached to a rotating axis or weathercock.
+VARA|n|A Spanish and Portuguese unit of length.
+VARIETY|n|The quality or state of being different or diverse.
+VARIOUS|adj|Different from one another; of different kinds.
+VARS|n|Plural of var; a unit of reactive electric power.
+VARY|v|To differ in size, amount, degree, or nature.
+VAT|n|A large tank or tub used to hold liquid.
+VECTOR|n|A quantity having direction as well as magnitude.
+VEEP|n|An informal term for a vice president.
+VEHICLE|n|A thing used for transporting people or goods on land.
+VEIN|n|A blood vessel carrying blood toward the heart.
+VELVET|n|A closely woven fabric with a soft, thick pile.
+VEND|v|To offer small items for sale.
+VENDOR|n|A person or company offering something for sale.
+VENT|n|An opening allowing air, gas, or liquid to pass out.
+VENTURE|n|A risky or daring journey or business undertaking.
+VERSION|n|A particular form of something differing from earlier forms.
+VERSUS|prep|Against, especially in sports or legal contests.
+VERY|adv|In a high degree; extremely.
+VETERAN|n|A person who has long experience in a field or military service.
+VETO|n|A constitutional right to reject a decision or proposal.
+VEX|v|To make someone feel annoyed, frustrated, or worried.
+VIA|prep|Traveling through or by way of.
+VIBE|n|A person's emotional state or the atmosphere of a place.
+VICTIM|n|A person harmed or injured by an event or action.
+VIDE|v|A Latin word used to direct a reader to see another passage.
+VIE|v|To compete eagerly with someone to achieve something.
+VIED|v|Past tense of vie; competed eagerly.
+VIER|n|A competitor who vies or strives.
+VIEW|n|The ability to see something from a particular place.
+VIEWER|n|A person who looks at or watches something.
+VILE|adj|Extremely unpleasant or morally bad.
+VINE|n|A climbing or trailing woody-stemmed plant, like a grapevine.
+VINO|n|An informal word for wine.
+VIOL|n|A historical bowed stringed instrument with six strings.
+VIOLENT|adj|Using or involving physical force intended to hurt.
+VIRTUAL|adj|Almost or nearly as described, or simulated by software.
+VISIBLE|adj|Able to be seen.
+VISION|n|The faculty or state of being able to see.
+VISUAL|adj|Relating to seeing or sight.
+VITA|n|A brief biographical sketch or curriculum vitae.
+VIVA|int|An exclamation meaning long live.
+VIVE|int|A French exclamation meaning long live.
+VOLT|n|The SI unit of electromotive force or electric potential.
+VOLUME|n|The amount of space an object occupies, or loudness.
+VOTE|n|A formal indication of a choice between candidates or options.
+VOW|n|A solemn promise.
+WACK|adj|A slang term meaning odd, absurd, or bad.
+WAFT|v|To pass gently through the air.
+WAIF|n|A homeless or helpless person, especially a thin child.
+WAIL|n|A prolonged high-pitched cry of pain, grief, or anger.
+WAKE|v|To emerge or cause to emerge from a state of sleep.
+WAKEN|v|To wake from sleep; awaken.
+WALE|n|A raised ridge on fabric or skin.
+WALK|v|To move at a regular pace by lifting each foot in turn.
+WALKER|n|A person who walks, or a frame used for support.
+WALL|n|A continuous vertical structure dividing or enclosing an area.
+WAN|adj|Pale and giving the impression of illness or exhaustion.
+WANDER|v|To walk or move in a leisurely, aimless way.
+WARM|adj|Of or at a fairly high temperature; comfortably heated.
+WARP|v|To become bent or twisted out of shape.
+WARRANT|n|An official document authorizing an action, or a guarantee.
+WARY|adj|Feeling or showing caution about possible dangers.
+WASP|n|A winged stinging insect related to bees and ants.
+WATT|n|The SI unit of electrical power.
+WAVE|n|A ridge of water moving along a surface, or a hand gesture.
+WAVY|adj|Having a series of curving undulations.
+WAWS|n|Plural of waw; the sixth letter of the Hebrew alphabet.
+WAX|n|A moldable substance secreted by bees or derived from petroleum.
+WAXY|adj|Resembling or covered with wax.
+WAY|n|A method, style, or manner of doing something; a road.
+WEAK|adj|Lacking the power to perform physically demanding tasks.
+WEALTH|n|An abundance of valuable possessions or money.
+WEAN|v|To accustom a young mammal to food other than milk.
+WEB|n|A network of fine threads spun by a spider, or the internet.
+WEBCAST|n|A live video or audio broadcast over the internet.
+WEBSITE|n|A set of related web pages under a single domain name.
+WEE|adj|Very small; tiny.
+WEED|n|A wild plant growing where it is not wanted.
+WEEK|n|A period of seven days.
+WEEKEND|n|Saturday and Sunday considered together.
+WEEKLY|adj|Done, produced, or occurring once a week.
+WEEN|v|An archaic or poetic word meaning to think or suppose.
+WEEP|v|To shed tears.
+WEIGHT|n|A body's relative mass or the heaviness of a thing.
+WEIR|n|A low dam built across a river to control water flow.
+WELCOME|v|To greet someone arriving in a polite or friendly way.
+WELD|v|To join metal parts by heating until they melt together.
+WELFARE|n|The health, happiness, and fortunes of a person or group.
+WELL|adv|In a good or satisfactory way; a deep shaft for water.
+WELT|n|A red, swollen mark left on skin by a blow.
+WENS|n|Plural of wen; harmless cysts under the skin.
+WEPT|v|Past tense of weep; shed tears.
+WHAM|int|Used to denote a sudden, loud impact.
+WHEE|int|An exclamation expressing delight or excitement.
+WHEN|adv|At what time.
+WHEREAS|conj|In contrast or comparison with the fact that.
+WHEREBY|adv|By which.
+WHETHER|conj|Expressing a doubt or choice between alternatives.
+WHEW|int|An exclamation expressing relief or exhaustion.
+WHEY|n|The watery part of milk remaining after forming curds.
+WHIM|n|A sudden desire or change of mind.
+WHIR|v|To make a low, continuous, regular sound.
+WHIT|n|A very small part or amount.
+WHIZ|v|To move quickly through the air with a whistling sound.
+WHOLLY|adv|Entirely; fully.
+WHOM|pron|Used instead of who as the object of a verb or preposition.
+WHUP|v|An informal variant of whoop or defeat decisively.
+WHY|adv|For what reason or purpose.
+WICK|n|A strip of porous material drawing fuel up in a candle.
+WIDE|adj|Of great or more than average width.
+WILD|adj|Living or growing in the natural environment; untamed.
+WILE|n|A devious or cunning trick used to persuade.
+WILL|v|Expressing future tense, or strong determination.
+WILT|v|Of a plant or flower, to become limp through heat or lack of water.
+WILY|adj|Skilled at gaining an advantage; crafty.
+WIMP|n|A weak, timid, or cowardly person.
+WINDOW|n|An opening in a wall fitted with glass to admit light.
+WINNER|n|A person or thing that wins something.
+WINY|adj|Having the taste, aroma, or effect of wine.
+WIPER|n|A blade that clears rain from a windshield.
+WIRY|adj|Lean, tough, and sinewy, or resembling wire.
+WISER|adj|Having more experience, knowledge, and good judgment.
+WITH|prep|Accompanied by; possessing.
+WITHIN|prep|Inside the range, limits, or area of something.
+WITHOUT|prep|In the absence of.
+WITNESS|n|A person who sees an event take place.
+WIVE|v|An archaic word meaning to marry a woman.
+WOMB|n|The organ in mammals where offspring develop before birth.
+WONK|n|A person deeply focused on technical policy details.
+WONT|adj|In the habit of doing something; accustomed.
+WOODEN|adj|Made of wood.
+WOOF|n|The deep barking sound made by a dog.
+WORKER|n|A person who does a specified type of work.
+WORTHY|adj|Having or showing the qualities that deserve respect.
+WOVE|v|Past tense of weave; interlaced threads.
+WOW|int|An exclamation expressing astonishment or admiration.
+WRAP|v|To cover or enclose in paper or soft material.
+WRITER|n|A person who writes books, stories, or articles.
+WRITTEN|adj|Expressed in writing rather than speech.
+WRY|adj|Using dry, mocking humor, or twisted to one side.
+WUSS|n|An informal term for a weak or timid person.
+YACK|v|To talk trivially or continuously; chat.
+YANG|n|In Chinese philosophy, the active, bright principle complementing yin.
+YANK|v|To pull with a jerk.
+YARE|adj|An archaic nautical word meaning quick, nimble, or ready.
+YAW|v|To twist or turn about a vertical axis.
+YAWLS|n|Two-masted fore-and-aft-rigged sailing boats.
+YAWN|v|To open the mouth wide and inhale deeply from tiredness.
+YAWP|v|To give a loud, harsh cry or shout.
+YAYS|n|Plural of yay; shouts of joy or approval.
+YEA|adv|An archaic word for yes.
+YEAH|adv|An informal way of saying yes.
+YELL|v|To give a loud, sharp cry.
+YELLOW|n|The color between green and orange in the spectrum.
+YEW|n|A coniferous tree with dark green needles and red berries.
+YIN|n|In Chinese philosophy, the passive, dark principle complementing yang.
+YIP|n|A short, sharp bark made by a small dog.
+YIPE|int|An exclamation of surprise or fear.
+YOBS|n|British slang for rude, rowdy young people.
+YOGA|n|A physical and mental practice involving postures and breathing.
+YOGI|n|A person who is proficient in yoga.
+YOLK|n|The yellow internal part of a bird's egg.
+YORE|n|A long time ago; former times.
+YOW|int|An exclamation of pain or surprise.
+YOWL|n|A loud wailing cry, as of a cat or dog.
+YUCK|int|An exclamation expressing disgust.
+YUKS|n|Informal plural for laughs or hearty jokes.
+YULE|n|An archaic or festive term for the Christmas season.
+YUPS|n|Informal plural of yup; casual affirmative replies.
+ZANY|adj|Amusingly unconventional and eccentric.
+ZAP|v|To strike, destroy, or heat suddenly.
+ZEAL|n|Great energy or enthusiasm for a cause or objective.
+ZED|n|The British name for the letter Z.
+ZEE|n|The American name for the letter Z.
+ZEN|n|A peaceful state of calm attentiveness, or a school of Buddhism.
+ZERO|n|No quantity or number; the figure 0.
+ZEST|n|Great enthusiasm, or the outer peel of citrus fruit.
+ZETA|n|The sixth letter of the Greek alphabet.
+ZIG|n|A sharp turn or bend in a zigzag line.
+ZINC|n|A silvery-white metallic chemical element.
+ZINE|n|A small-circulation self-published magazine.
+ZING|n|Energy, enthusiasm, or a sharp vibrant quality.
+ZIP|n|A fastener with interlocking teeth, or energy and speed.
+ZIT|n|An informal word for a pimple.
+ZITI|n|Tubular pasta similar to penne.
+ZONE|n|An area distinguished by a particular characteristic or use.
+ZONK|v|To fall asleep quickly, or strike hard.
+ZOOM|v|To move very quickly with a humming sound.
+DAMAGE|n|Physical harm that impairs value, usefulness, or normal function.
+HOWEVER|adv|In whatever way, or nevertheless.
+SYSTEM|n|A set of connected things or parts forming a complex whole.

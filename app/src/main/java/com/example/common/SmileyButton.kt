@@ -24,10 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.LocalIsDarkTheme
 
 @Composable
@@ -79,11 +81,13 @@ fun GameResetButton(
         label = "reset_pill_content"
     )
 
-    val contentDesc = when (status) {
-        GameStatus.READY, GameStatus.RUNNING -> "Start a New Game"
-        GameStatus.WON -> "Play New Game"
-        GameStatus.LOST -> "Try New Game"
-    }
+    val contentDesc = stringResource(
+        when (status) {
+            GameStatus.READY, GameStatus.RUNNING -> R.string.cd_start_new_game
+            GameStatus.WON -> R.string.cd_play_new_game
+            GameStatus.LOST -> R.string.cd_try_new_game
+        }
+    )
 
     Box(
         modifier = modifier
@@ -114,7 +118,7 @@ fun GameResetButton(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "New",
+                text = stringResource(R.string.reset_button_label),
                 color = contentColor,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

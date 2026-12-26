@@ -39,11 +39,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.ResetStatsConfirmationDialog
+import com.example.common.ShareResultActionRow
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -98,6 +101,7 @@ internal fun WordGuessLossDialog(
     solvedWords: List<String>,
     isOledMode: Boolean,
     accentColor: Color = Color(0xFFF43F5E),
+    shareText: String? = null,
     onPlayAgain: () -> Unit,
     onBackToHome: () -> Unit,
     onDismiss: () -> Unit
@@ -111,9 +115,9 @@ internal fun WordGuessLossDialog(
         title = {
             Text(
                 text = if (hurdleRound != null) {
-                    "Hurdle Failed (Round $hurdleRound/${WordGuessEngine.HURDLE_ROUNDS})"
+                    stringResource(R.string.wg_loss_title_hurdle, hurdleRound, WordGuessEngine.HURDLE_ROUNDS)
                 } else {
-                    "Out of Guesses"
+                    stringResource(R.string.wg_loss_title_standard)
                 },
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
@@ -133,7 +137,7 @@ internal fun WordGuessLossDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "The mystery word was:",
+                    text = stringResource(R.string.wg_loss_mystery_word),
                     fontSize = 14.sp,
                     color = colors.secondaryText,
                     textAlign = TextAlign.Center
@@ -168,11 +172,19 @@ internal fun WordGuessLossDialog(
                 )
                 if (solvedWords.isNotEmpty()) {
                     Text(
-                        text = "Solved: ${solvedWords.joinToString(" → ")}",
+                        text = stringResource(R.string.wg_loss_solved_prefix, solvedWords.joinToString(" → ")),
                         fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 11.5.sp,
                         color = colors.secondaryText,
                         textAlign = TextAlign.Center
+                    )
+                }
+                if (!shareText.isNullOrBlank()) {
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(R.string.wg_share_clipboard_label),
+                        shareTag = "wordguess_loss_share_button",
+                        copyTag = "wordguess_loss_copy_button"
                     )
                 }
             }
@@ -187,13 +199,13 @@ internal fun WordGuessLossDialog(
                     onClick = onBackToHome,
                     modifier = Modifier.testTag("loss_home_button")
                 ) {
-                    Text("Games")
+                    Text(stringResource(R.string.action_games))
                 }
                 Button(
                     onClick = onPlayAgain,
                     modifier = Modifier.testTag("loss_play_again_button")
                 ) {
-                    Text("Play Again")
+                    Text(stringResource(R.string.action_play_again))
                 }
             }
         },
@@ -228,7 +240,7 @@ internal fun WordGuessStatsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Word Guess Statistics",
+                text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_word_guess)),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText
@@ -269,10 +281,10 @@ internal fun WordGuessStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    SummaryStatBox("Played", current.played.toString(), colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Win %", "${current.winPercentage}%", colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Streak", current.currentStreak.toString(), colors.primaryText, colors.secondaryText)
-                    SummaryStatBox("Best", current.maxStreak.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox(stringResource(R.string.stats_played), current.played.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox(stringResource(R.string.stats_win_pct), "${current.winPercentage}%", colors.primaryText, colors.secondaryText)
+                    SummaryStatBox(stringResource(R.string.stats_streak), current.currentStreak.toString(), colors.primaryText, colors.secondaryText)
+                    SummaryStatBox(stringResource(R.string.wg_stats_best_short), current.maxStreak.toString(), colors.primaryText, colors.secondaryText)
                 }
 
                 Card(
@@ -285,7 +297,7 @@ internal fun WordGuessStatsDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Guess Distribution",
+                            text = stringResource(R.string.wg_stats_guess_distribution),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = colors.primaryText
@@ -348,7 +360,7 @@ internal fun WordGuessStatsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Best Time",
+                            text = stringResource(R.string.stats_best_time),
                             fontSize = 14.sp,
                             color = colors.secondaryText
                         )
@@ -369,7 +381,7 @@ internal fun WordGuessStatsDialog(
                         onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
-                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_reset_category), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
@@ -379,7 +391,7 @@ internal fun WordGuessStatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_stats_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

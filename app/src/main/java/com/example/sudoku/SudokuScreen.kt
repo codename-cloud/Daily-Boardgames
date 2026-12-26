@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -57,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
@@ -76,6 +78,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
@@ -162,10 +165,10 @@ fun SudokuScreen(
                     }
                 }
                 ArcadeGameHUD(
-                title = "Sudoku",
+                title = stringResource(R.string.game_title_sudoku),
                 leftCounterValue = uiState.remainingEmptyCells,
                 leftCounterTag = "sudoku_remaining_counter",
-                leftCounterLabel = "CELLS",
+                leftCounterLabel = stringResource(R.string.hud_label_cells),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -187,12 +190,12 @@ fun SudokuScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = boardThemeColors?.solidAccent,
-                        contentDescriptionLabel = "Switch Sudoku difficulty: ${uiState.difficulty.label}",
+                        contentDescriptionLabel = stringResource(R.string.sudoku_switch_diff_cd, uiState.difficulty.label),
                         modifier = Modifier.padding(end = 6.dp),
                         testTag = "sudoku_difficulty_label"
                     )
                     Text(
-                        text = "Mistakes: ${uiState.mistakes}/3",
+                        text = stringResource(R.string.hud_mistakes_counter, uiState.mistakes),
                         color = if (uiState.mistakes > 0) Color(0xFFF87171) else colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -209,13 +212,13 @@ fun SudokuScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = boardThemeColors?.solidAccent,
-                        contentDescriptionLabel = "Switch Sudoku difficulty: ${uiState.difficulty.label}",
+                        contentDescriptionLabel = stringResource(R.string.sudoku_switch_diff_cd, uiState.difficulty.label),
                         testTag = "sudoku_difficulty_label"
                     )
                 },
                 subRowRightContent = { _ ->
                     Text(
-                        text = "Mistakes: ${uiState.mistakes}/3",
+                        text = stringResource(R.string.hud_mistakes_counter, uiState.mistakes),
                         color = if (uiState.mistakes > 0) Color(0xFFF87171) else colors.secondaryText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -251,7 +254,7 @@ fun SudokuScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "3 mistakes reached — board cleared",
+                        text = stringResource(R.string.banner_three_mistakes_reset),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -259,8 +262,7 @@ fun SudokuScreen(
                 }
             }
 
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val isLandscape = rememberIsLandscapeLayout()
 
             val digitCounts = remember(uiState.board) {
                 val counts = IntArray(10)
@@ -366,7 +368,7 @@ fun SudokuScreen(
 
             val undoButton: @Composable (Modifier) -> Unit = { btnMod ->
                 SudokuActionButton(
-                    label = "Undo",
+                    label = stringResource(R.string.action_undo),
                     selected = false,
                     enabled = uiState.canUndo,
                     isDark = isDark,
@@ -379,7 +381,7 @@ fun SudokuScreen(
             }
             val eraseButton: @Composable (Modifier) -> Unit = { btnMod ->
                 SudokuActionButton(
-                    label = "Erase",
+                    label = stringResource(R.string.action_erase),
                     selected = false,
                     isDark = isDark,
                     isOledMode = uiState.isOledMode,
@@ -391,7 +393,7 @@ fun SudokuScreen(
             }
             val notesButton: @Composable (Modifier) -> Unit = { btnMod ->
                 SudokuActionButton(
-                    label = if (uiState.isNotesMode) "Notes ON" else "Notes",
+                    label = stringResource(if (uiState.isNotesMode) R.string.tutorial_sudoku_notes_on else R.string.sudoku_notes_label),
                     selected = uiState.isNotesMode,
                     isDark = isDark,
                     isOledMode = uiState.isOledMode,
@@ -562,7 +564,7 @@ fun SudokuScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Sudoku",
+                        gameTitle = stringResource(R.string.game_title_sudoku),
                         subtitle = uiState.difficulty.label,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -583,18 +585,18 @@ fun SudokuScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Sudoku",
+            gameLabel = stringResource(R.string.game_title_sudoku),
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SUDOKU)
-        val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
+        val mistakeWord = stringResource(if (uiState.mistakes == 1) R.string.word_mistake_singular else R.string.word_mistake_plural)
         ArcadeVictoryDialog(
-            title = "Sudoku Solved!",
+            title = stringResource(R.string.sudoku_victory_title),
             subtitle = if (showTimer) {
-                "Completed ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)} with ${uiState.mistakes} $mistakeWord."
+                stringResource(R.string.sudoku_victory_timed, uiState.difficulty.label, formatGameTime(uiState.timerSeconds), uiState.mistakes, mistakeWord)
             } else {
-                "Completed ${uiState.difficulty.label} with ${uiState.mistakes} $mistakeWord."
+                stringResource(R.string.sudoku_victory_untimed, uiState.difficulty.label, uiState.mistakes, mistakeWord)
             },
             isNewBest = uiState.isNewBestTime,
             newBestTimeLabel = formatNewBestCaption(
@@ -632,7 +634,7 @@ fun SudokuScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.SUDOKU, it)
             },
-            leftCounterSettingTitle = "Show Remaining Cells Counter",
+            leftCounterSettingTitle = stringResource(R.string.sudoku_show_counter_title),
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -645,7 +647,7 @@ fun SudokuScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Difficulty",
+                            text = stringResource(R.string.settings_difficulty_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -683,13 +685,13 @@ fun SudokuScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Places the number pad on the left or right side in landscape",
+                            text = stringResource(R.string.sudoku_handedness_desc),
                             fontSize = 12.sp,
                             color = colors.secondaryText
                         )
@@ -718,8 +720,8 @@ fun SudokuScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Notes Button First",
-                        subtitle = "Put Notes ahead of Erase & Undo for quicker toggling",
+                        title = stringResource(R.string.sudoku_notes_first_title),
+                        subtitle = stringResource(R.string.sudoku_notes_first_desc),
                         checked = uiState.swapActions,
                         onCheckedChange = { viewModel.setSwapActions(it) },
                         titleColor = colors.primaryText,
@@ -730,8 +732,8 @@ fun SudokuScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Show Remaining Counts",
-                        subtitle = "Display how many of each number remain on the keypad",
+                        title = stringResource(R.string.sudoku_remaining_counts_title),
+                        subtitle = stringResource(R.string.sudoku_remaining_counts_desc),
                         checked = appSettings.sudokuShowRemainingCounts,
                         onCheckedChange = { AppSettingsStore.setSudokuShowRemainingCounts(context, it) },
                         titleColor = colors.primaryText,
@@ -766,7 +768,7 @@ fun SudokuScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingDifficultySwitch,
-        gameTitle = "Sudoku",
+        gameTitle = stringResource(R.string.game_title_sudoku),
         isOledMode = uiState.isOledMode,
         labelFor = { it.shortLabel },
         onConfirmSwitch = { target ->

@@ -116,6 +116,7 @@ fun SplashIntroOverlay(
 
         val interactionSource = remember { MutableInteractionSource() }
 
+        val splashCd = stringResource(R.string.home_splash_cd)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -127,7 +128,7 @@ fun SplashIntroOverlay(
                     indication = null,
                     onClick = onFinished
                 )
-                .semantics { contentDescription = "Daily Boardgames launch animation, tap to continue" }
+                .semantics { contentDescription = splashCd }
                 .testTag("splash_intro_overlay"),
             contentAlignment = Alignment.Center
         ) {
@@ -174,7 +175,7 @@ fun SplashIntroOverlay(
                 ) {
                     Image(
                         painter = painterResource(id = selectedIcon.foregroundRes),
-                        contentDescription = "${selectedIcon.label} app icon",
+                        contentDescription = stringResource(R.string.splash_icon_cd, selectedIcon.label),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
@@ -261,7 +262,7 @@ fun SplashIntroOverlay(
                     Spacer(modifier = Modifier.height(22.dp))
 
                     Text(
-                        text = "Tap anywhere to continue",
+                        text = stringResource(R.string.home_splash_tap_to_continue),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF64748B).copy(alpha = titleProgress.value * 0.85f),

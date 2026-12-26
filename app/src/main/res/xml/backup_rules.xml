@@ -1,3 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+    <include domain="sharedpref" path="minesweeper_settings_prefs.xml" />
+    <include domain="sharedpref" path="minesweeper_stats_prefs.xml" />
+    <include domain="sharedpref" path="word_guess_stats_prefs.xml" />
+    <include domain="sharedpref" path="nonogram_stats_prefs.xml" />
+    <include domain="sharedpref" path="spider_stats_prefs.xml" />
+    <include domain="sharedpref" path="solitaire_stats_prefs.xml" />
+    <include domain="sharedpref" path="freecell_stats_prefs.xml" />
+    <include domain="sharedpref" path="word_connect_stats_prefs.xml" />
+    <include domain="sharedpref" path="sudoku_stats_prefs.xml" />
+    <include domain="sharedpref" path="minesweeper_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="solitaire_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="freecell_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="spider_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="sudoku_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="word_guess_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="word_connect_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="nonogram_daily_streak_prefs.xml" />
+    <include domain="sharedpref" path="daily_sweep_streak_prefs.xml" />
 </full-backup-content>

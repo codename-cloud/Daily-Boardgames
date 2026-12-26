@@ -20,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
 
@@ -73,7 +75,7 @@ internal fun MultiVersionChangelogSection(
             )
             if (showVersionHeaders) {
                 Text(
-                    text = "${changelogs.size} releases",
+                    text = stringResource(R.string.update_releases_count, changelogs.size),
                     fontFamily = JetBrainsMonoFontFamily,
                     fontSize = 10.sp,
                     color = Color(0xFF60A5FA)
@@ -110,7 +112,7 @@ internal fun MultiVersionChangelogSection(
                             }
                             if (index == 0) {
                                 Text(
-                                    text = "Newest",
+                                    text = stringResource(R.string.update_newest_badge),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color(0xFF22C55E)

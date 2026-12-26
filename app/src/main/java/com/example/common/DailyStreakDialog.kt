@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import java.util.Calendar
@@ -158,7 +160,7 @@ fun DailyStreakBadge(
             )
             .clickable(
                 role = Role.Button,
-                onClickLabel = "View Daily Streak: $count days",
+                onClickLabel = stringResource(R.string.streak_view_cd, count),
                 onClick = onClick
             )
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -175,7 +177,7 @@ fun DailyStreakBadge(
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = "${count}d",
+                text = stringResource(R.string.stats_days_short, count),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
@@ -214,7 +216,7 @@ fun DailyStreakDialog(
     val copy = resolveDailyStreakDialogCopy(streak, isDailySweep = isDailySweep)
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && isOledMode
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
     val containerColor = if (effectiveOled) Color(0xFF121212) else MaterialTheme.colorScheme.surface
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -491,7 +493,7 @@ private fun StreakStatsCard(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Current Streak",
+                    text = stringResource(R.string.stats_current_streak),
                     fontSize = 11.sp,
                     color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
@@ -507,7 +509,11 @@ private fun StreakStatsCard(
                         modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                     )
                     Text(
-                        text = "$count ${if (count == 1) "day" else "days"}",
+                        text = stringResource(
+                            R.string.streak_count_days,
+                            count,
+                            stringResource(if (count == 1) R.string.streak_day_singular else R.string.streak_day_plural)
+                        ),
                         fontSize = if (compact) 16.sp else 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFFFB74D)
@@ -517,7 +523,7 @@ private fun StreakStatsCard(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Longest Streak",
+                    text = stringResource(R.string.stats_longest_streak),
                     fontSize = 11.sp,
                     color = Color(0xFFAAAAAA),
                     fontWeight = FontWeight.Medium
@@ -533,7 +539,11 @@ private fun StreakStatsCard(
                         modifier = Modifier.size(if (compact) 17.dp else 19.dp)
                     )
                     Text(
-                        text = "${streak.longestStreak} ${if (streak.longestStreak == 1) "day" else "days"}",
+                        text = stringResource(
+                            R.string.streak_count_days,
+                            streak.longestStreak,
+                            stringResource(if (streak.longestStreak == 1) R.string.streak_day_singular else R.string.streak_day_plural)
+                        ),
                         fontSize = if (compact) 16.sp else 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFFFD54F)
@@ -567,13 +577,13 @@ private fun StreakFreezeCard(
     val subTextColor = if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF475569)
     val statusText = when {
         streak.freezeUsedDate != null ->
-            "Grace day saved your streak! Sweep today to keep it alive."
+            stringResource(R.string.streak_freeze_used_status)
         streak.freezesAvailable >= streak.maxFreezes ->
-            "Max freezes banked · 1 earned per 7-day sweep"
+            stringResource(R.string.streak_freeze_max_status)
         else -> {
             val d = streak.daysUntilNextFreeze
-            val dayWord = if (d == 1) "day" else "days"
-            "Next freeze in $d $dayWord (1 per 7-day sweep)"
+            val dayWord = stringResource(if (d == 1) R.string.streak_day_singular else R.string.streak_day_plural)
+            stringResource(R.string.streak_freeze_next_status, d, dayWord)
         }
     }
 
@@ -610,7 +620,7 @@ private fun StreakFreezeCard(
                         modifier = Modifier.size(if (compact) 15.dp else 16.dp)
                     )
                     Text(
-                        text = "Streak Freeze",
+                        text = stringResource(R.string.stats_streak_freeze),
                         fontSize = if (compact) 12.sp else 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = titleTextColor

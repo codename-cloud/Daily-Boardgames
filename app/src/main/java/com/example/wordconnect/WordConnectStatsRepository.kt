@@ -23,13 +23,8 @@ class WordConnectStatsRepository(context: Context) {
     }
 
     fun getDifficulty(): WordConnectDifficulty {
-        val raw = prefs.getString("difficulty", WordConnectDifficulty.PROGRESSIVE.name)
-            ?: WordConnectDifficulty.PROGRESSIVE.name
-        return try {
-            WordConnectDifficulty.valueOf(raw)
-        } catch (_: Exception) {
-            WordConnectDifficulty.PROGRESSIVE
-        }
+        val raw = prefs.getString("difficulty", WordConnectDifficulty.RANDOM.name)
+        return WordConnectDifficulty.fromStoredName(raw)
     }
 
     fun setDifficulty(difficulty: WordConnectDifficulty) {
@@ -42,36 +37,45 @@ class WordConnectStatsRepository(context: Context) {
         prefs.edit().putBoolean("unlimited_hints", enabled).apply()
     }
 
-    fun getCurrentPuzzleNumber(): Int = prefs.getInt("current_puzzle_number", 1).coerceAtLeast(1)
+    private fun readPuzzlesSolved(effective: WordConnectDifficulty): Int {
+        val prefix = "${effective.name}_"
+        val useLegacy = effective == WordConnectDifficulty.FOUR_LETTERS &&
+            !prefs.contains("${prefix}puzzles_solved") &&
+            prefs.contains("puzzles_solved")
+        val keyPrefix = if (useLegacy) "" else prefix
+        return prefs.getInt("${keyPrefix}puzzles_solved", 0)
+    }
 
-    fun advanceToNextPuzzle(): Int {
-        val next = getCurrentPuzzleNumber() + 1
-        prefs.edit().putInt("current_puzzle_number", next).apply()
+    fun getCurrentPuzzleNumber(difficulty: WordConnectDifficulty): Int {
+        val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
+        val key = "${effective.name}_current_puzzle_number"
+        val fallback = (readPuzzlesSolved(effective) + 1).coerceAtLeast(1)
+        return prefs.getInt(key, fallback).coerceAtLeast(1)
+    }
+
+    fun advanceToNextPuzzle(difficulty: WordConnectDifficulty): Int {
+        val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
+        val next = getCurrentPuzzleNumber(effective) + 1
+        prefs.edit().putInt("${effective.name}_current_puzzle_number", next).apply()
         return next
     }
 
     private fun resolveEffectiveDifficulty(difficulty: WordConnectDifficulty, wordLength: Int?): WordConnectDifficulty {
-        if (difficulty != WordConnectDifficulty.PROGRESSIVE) return difficulty
-        return when (wordLength) {
-            4 -> WordConnectDifficulty.FOUR_LETTERS
-            5 -> WordConnectDifficulty.FIVE_LETTERS
-            6 -> WordConnectDifficulty.SIX_LETTERS
-            7 -> WordConnectDifficulty.SEVEN_LETTERS
-            8 -> WordConnectDifficulty.EIGHT_LETTERS
-            else -> WordConnectDifficulty.FOUR_LETTERS
-        }
+        if (difficulty != WordConnectDifficulty.RANDOM) return difficulty
+        return WordConnectDifficulty.fromWordLength(wordLength)
     }
 
     fun getStats(difficulty: WordConnectDifficulty): WordConnectStats {
-        val prefix = "${difficulty.name}_"
-        val useLegacy = difficulty == WordConnectDifficulty.FOUR_LETTERS &&
+        val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
+        val prefix = "${effective.name}_"
+        val useLegacy = effective == WordConnectDifficulty.FOUR_LETTERS &&
             !prefs.contains("${prefix}puzzles_solved") &&
             prefs.contains("puzzles_solved")
         val keyPrefix = if (useLegacy) "" else prefix
 
         val best = prefs.getInt("${keyPrefix}best_time", -1)
         return WordConnectStats(
-            currentPuzzleNumber = getCurrentPuzzleNumber(),
+            currentPuzzleNumber = getCurrentPuzzleNumber(effective),
             puzzlesSolved = prefs.getInt("${keyPrefix}puzzles_solved", 0),
             wordsFoundTotal = prefs.getInt("${keyPrefix}words_found_total", 0),
             bonusWordsTotal = prefs.getInt("${keyPrefix}bonus_words_total", 0),
@@ -80,14 +84,7 @@ class WordConnectStatsRepository(context: Context) {
     }
 
     fun getAllStats(): Map<WordConnectDifficulty, WordConnectStats> {
-        val boardSizes = listOf(
-            WordConnectDifficulty.FOUR_LETTERS,
-            WordConnectDifficulty.FIVE_LETTERS,
-            WordConnectDifficulty.SIX_LETTERS,
-            WordConnectDifficulty.SEVEN_LETTERS,
-            WordConnectDifficulty.EIGHT_LETTERS
-        )
-        return boardSizes.associateWith { getStats(it) }
+        return WordConnectDifficulty.FIXED_SIZES.associateWith { getStats(it) }
     }
 
     fun recordBonusWordFound(difficulty: WordConnectDifficulty = getDifficulty(), wordLength: Int? = null) {
@@ -115,7 +112,7 @@ class WordConnectStatsRepository(context: Context) {
 
         val prefix = "${effectiveDiff.name}_"
         prefs.edit().apply {
-            putInt("current_puzzle_number", getCurrentPuzzleNumber() + 1)
+            putInt("${prefix}current_puzzle_number", getCurrentPuzzleNumber(effectiveDiff) + 1)
             putInt("${prefix}puzzles_solved", cur.puzzlesSolved + 1)
             putInt("${prefix}words_found_total", cur.wordsFoundTotal + targetWordsCount)
             putInt("${prefix}bonus_words_total", cur.bonusWordsTotal)
@@ -162,7 +159,12 @@ class WordConnectStatsRepository(context: Context) {
         return try {
             val obj = JSONObject(raw)
             val puzzleNumber = obj.getInt("puzzleNumber")
-            val difficulty = WordConnectDifficulty.valueOf(obj.getString("difficulty"))
+            val rawDiff = obj.getString("difficulty")
+            val difficulty = if (rawDiff == "PROGRESSIVE") {
+                WordConnectDifficulty.RANDOM
+            } else {
+                WordConnectDifficulty.valueOf(rawDiff)
+            }
             val seedWord = obj.getString("seedWord")
 
             val wheelArr = obj.optJSONArray("wheelOrder")
@@ -241,12 +243,6 @@ class WordConnectStatsRepository(context: Context) {
     }
 
     fun resetStats() {
-        listOf(
-            WordConnectDifficulty.FOUR_LETTERS,
-            WordConnectDifficulty.FIVE_LETTERS,
-            WordConnectDifficulty.SIX_LETTERS,
-            WordConnectDifficulty.SEVEN_LETTERS,
-            WordConnectDifficulty.EIGHT_LETTERS
-        ).forEach { resetStats(it) }
+        WordConnectDifficulty.FIXED_SIZES.forEach { resetStats(it) }
     }
 }

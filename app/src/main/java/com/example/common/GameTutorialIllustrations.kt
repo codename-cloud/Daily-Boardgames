@@ -25,9 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.cards.EmptyCardSlot
 import com.example.cards.CardBackTheme
 import com.example.cards.PlayingCard
@@ -233,7 +235,7 @@ internal fun TutorialIllustration(
         ) {
             if (visualType == TutorialVisualType.SOL_CONTROLS || visualType == TutorialVisualType.SPIDER_CONTROLS) {
                 ArcadePillButton(
-                    label = "Auto-Finish",
+                    label = stringResource(R.string.action_auto_finish),
                     selected = true,
                     isOledMode = isOledMode,
                     accentColor = Color(0xFF16A34A),
@@ -245,7 +247,7 @@ internal fun TutorialIllustration(
                 isOledMode = isOledMode,
                 onClick = {}
             )
-            ArcadePillButton(label = "Undo", selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = stringResource(R.string.action_undo), selected = false, isOledMode = isOledMode, onClick = {})
         }
 
         TutorialVisualType.FC_TOP_CELLS -> Row(
@@ -379,9 +381,9 @@ internal fun TutorialIllustration(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ArcadePillButton(label = "1 Suit", selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
-            ArcadePillButton(label = "2 Suits", selected = false, isOledMode = isOledMode, onClick = {})
-            ArcadePillButton(label = "4 Suits", selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = stringResource(R.string.tutorial_spider_1_suit), selected = true, isOledMode = isOledMode, accentColor = accent, onClick = {})
+            ArcadePillButton(label = stringResource(R.string.tutorial_spider_2_suits), selected = false, isOledMode = isOledMode, onClick = {})
+            ArcadePillButton(label = stringResource(R.string.tutorial_spider_4_suits), selected = false, isOledMode = isOledMode, onClick = {})
         }
 
         TutorialVisualType.SUDOKU_GRID -> MiniSudokuBox(
@@ -485,9 +487,9 @@ internal fun TutorialIllustration(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ArcadePillButton(label = "Undo", selected = false, isOledMode = isOledMode, onClick = {})
-                ArcadePillButton(label = "Erase", selected = false, isOledMode = isOledMode, onClick = {})
-                ArcadePillButton(label = "Notes ON", selected = true, isOledMode = isOledMode, onClick = {})
+                ArcadePillButton(label = stringResource(R.string.action_undo), selected = false, isOledMode = isOledMode, onClick = {})
+                ArcadePillButton(label = stringResource(R.string.action_erase), selected = false, isOledMode = isOledMode, onClick = {})
+                ArcadePillButton(label = stringResource(R.string.tutorial_sudoku_notes_on), selected = true, isOledMode = isOledMode, onClick = {})
             }
         }
 

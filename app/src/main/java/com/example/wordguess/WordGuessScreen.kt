@@ -53,6 +53,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
@@ -78,7 +80,10 @@ import com.example.common.SettingsOptionDivider
 import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
@@ -154,15 +159,14 @@ fun WordGuessScreen(
     val themeAccent = boardThemeColors?.solidAccent ?: Color(0xFFE11D48)
     val themeInkAccent = boardThemeColors?.inkAccent ?: Color(0xFFF43F5E)
     val isDark = LocalIsDarkTheme.current
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     val activeMode = uiState.game.activeMode
     val modeLabel = when {
-        uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
-        uiState.game.isHardMode -> "Hard"
-        else -> "Standard"
+        uiState.game.isHurdleMode -> stringResource(R.string.wg_mode_hurdle_round, uiState.game.hurdleRound, WordGuessEngine.HURDLE_ROUNDS)
+        uiState.game.isHardMode -> stringResource(R.string.wg_mode_hard)
+        else -> stringResource(R.string.wg_mode_standard)
     }
     val activeGuessDisplay = when {
         uiState.game.isHurdleMode && uiState.game.hurdleRound == WordGuessEngine.HURDLE_ROUNDS -> {
@@ -173,12 +177,12 @@ fun WordGuessScreen(
             } else {
                 (uiState.game.currentRowIndex - prefilled + 1).coerceIn(1, finaleTotal)
             }
-            "Try $finaleTry/$finaleTotal"
+            stringResource(R.string.wg_try_counter, finaleTry, finaleTotal)
         }
         uiState.game.isWon || uiState.game.isLost || uiState.game.isHurdleRoundCleared ->
-            "Guess ${uiState.game.guessesUsed}/${WordGuessEngine.MAX_GUESSES}"
+            stringResource(R.string.wg_guess_counter, uiState.game.guessesUsed, WordGuessEngine.MAX_GUESSES)
         else ->
-            "Guess ${uiState.game.currentRowIndex + 1}/${WordGuessEngine.MAX_GUESSES}"
+            stringResource(R.string.wg_guess_counter, uiState.game.currentRowIndex + 1, WordGuessEngine.MAX_GUESSES)
     }
 
     Scaffold(
@@ -232,10 +236,10 @@ fun WordGuessScreen(
                     }
                 }
                 ArcadeGameHUD(
-                title = "Word Guess",
+                title = stringResource(R.string.game_title_word_guess),
                 leftCounterValue = uiState.game.guessesRemaining,
                 leftCounterTag = "wordguess_remaining_counter",
-                leftCounterLabel = "GUESSES",
+                leftCounterLabel = stringResource(R.string.hud_label_guesses),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -251,11 +255,7 @@ fun WordGuessScreen(
                 landscapeActionsContent = {
                     val isElevatedMode = uiState.game.isHurdleMode || uiState.game.isHardMode
                     ArcadeModeQuickSwitchChip(
-                        label = when {
-                            uiState.game.isHurdleMode -> "Hurdle ${uiState.game.hurdleRound}/5"
-                            uiState.game.isHardMode -> "Hard"
-                            else -> "Standard"
-                        },
+                        label = modeLabel,
                         selected = activeMode,
                         options = WordGuessMode.entries,
                         optionLabel = { it.label },
@@ -263,7 +263,7 @@ fun WordGuessScreen(
                         isOledMode = uiState.isOledMode,
                         accentColor = themeInkAccent,
                         isHighlighted = isElevatedMode,
-                        contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                        contentDescriptionLabel = stringResource(R.string.wg_switch_mode_cd, modeLabel),
                         modifier = Modifier.padding(end = 6.dp),
                         testTag = "wordguess_mode_label"
                     )
@@ -289,7 +289,7 @@ fun WordGuessScreen(
                                 isOledMode = uiState.isOledMode,
                                 accentColor = themeInkAccent,
                                 isHighlighted = isElevatedMode,
-                                contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                                contentDescriptionLabel = stringResource(R.string.wg_switch_mode_cd, modeLabel),
                                 testTag = "wordguess_mode_label"
                             )
                             HurdleRoundProgressPills(
@@ -312,7 +312,7 @@ fun WordGuessScreen(
                             isOledMode = uiState.isOledMode,
                             accentColor = themeInkAccent,
                             isHighlighted = isElevatedMode,
-                            contentDescriptionLabel = "Switch Word Guess mode: $modeLabel",
+                            contentDescriptionLabel = stringResource(R.string.wg_switch_mode_cd, modeLabel),
                             testTag = "wordguess_mode_label"
                         )
                     }
@@ -466,11 +466,15 @@ fun WordGuessScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Word Guess",
+                        gameTitle = stringResource(R.string.game_title_word_guess),
                         subtitle = when {
-                            uiState.game.isHurdleMode -> "Hurdle • Round ${uiState.game.hurdleRound}/${WordGuessEngine.HURDLE_ROUNDS}"
-                            uiState.game.isHardMode -> "Hard Mode"
-                            else -> "Standard"
+                            uiState.game.isHurdleMode -> stringResource(
+                                R.string.wg_mode_hurdle_paused,
+                                uiState.game.hurdleRound,
+                                WordGuessEngine.HURDLE_ROUNDS
+                            )
+                            uiState.game.isHardMode -> stringResource(R.string.tutorial_wg_hard_mode)
+                            else -> stringResource(R.string.wg_mode_standard)
                         },
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -488,32 +492,62 @@ fun WordGuessScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Word Guess",
+            gameLabel = stringResource(R.string.game_title_word_guess),
             onDismiss = {
                 viewModel.showDailyStreakDialog(false)
             }
         )
     } else if (uiState.showVictoryDialog) {
         val guesses = uiState.game.guessesUsed
-        val guessWord = if (guesses == 1) "guess" else "guesses"
+        val guessWord = if (guesses == 1) {
+            stringResource(R.string.wg_word_guess_singular)
+        } else {
+            stringResource(R.string.wg_word_guess_plural)
+        }
         val title = if (uiState.game.isHurdleMode) {
-            "Hurdle Cleared!"
+            stringResource(R.string.wg_hurdle_victory_title)
         } else {
             WordGuessEngine.winCompliment(guesses)
         }
         val subtitle = if (uiState.game.isHurdleMode) {
             val finalTries = (guesses - (WordGuessEngine.HURDLE_ROUNDS - 1)).coerceIn(1, 2)
-            val tryWord = if (finalTries == 1) "try" else "tries"
-            if (showTimer) {
-                "All 5 words solved in ${formatGameTime(uiState.timerSeconds)}! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+            val tryWord = if (finalTries == 1) {
+                stringResource(R.string.wg_word_try_singular)
             } else {
-                "All 5 words solved! Cracked ${uiState.game.targetWord} on Round 5 ($finalTries $tryWord)."
+                stringResource(R.string.wg_word_try_plural)
+            }
+            if (showTimer) {
+                stringResource(
+                    R.string.wg_hurdle_victory_timed,
+                    formatGameTime(uiState.timerSeconds),
+                    uiState.game.targetWord,
+                    finalTries,
+                    tryWord
+                )
+            } else {
+                stringResource(
+                    R.string.wg_hurdle_victory_untimed,
+                    uiState.game.targetWord,
+                    finalTries,
+                    tryWord
+                )
             }
         } else {
             if (showTimer) {
-                "You solved ${uiState.game.targetWord} in $guesses $guessWord (${formatGameTime(uiState.timerSeconds)})."
+                stringResource(
+                    R.string.wg_victory_timed,
+                    uiState.game.targetWord,
+                    guesses,
+                    guessWord,
+                    formatGameTime(uiState.timerSeconds)
+                )
             } else {
-                "You solved ${uiState.game.targetWord} in $guesses $guessWord."
+                stringResource(
+                    R.string.wg_victory_untimed,
+                    uiState.game.targetWord,
+                    guesses,
+                    guessWord
+                )
             }
         }
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.WORD_GUESS)
@@ -541,23 +575,52 @@ fun WordGuessScreen(
                 }
             },
             detailContent = {
-                WordGuessDefinitionCard(
-                    word = uiState.game.targetWord,
-                    accentColor = themeInkAccent,
-                    isOledMode = uiState.isOledMode,
-                    showHeaderWord = true
-                )
+                val colorblindMode = LocalColorblindMode.current
+                val shareText = remember(uiState.game, uiState.timerSeconds, showTimer, colorblindMode) {
+                    ShareResultUtils.buildWordGuessShareText(
+                        game = uiState.game,
+                        colorblindMode = colorblindMode,
+                        timerSeconds = if (showTimer) uiState.timerSeconds else null
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    WordGuessDefinitionCard(
+                        word = uiState.game.targetWord,
+                        accentColor = themeInkAccent,
+                        isOledMode = uiState.isOledMode,
+                        showHeaderWord = true
+                    )
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(R.string.wg_share_clipboard_label),
+                        shareTag = "wordguess_share_button",
+                        copyTag = "wordguess_copy_button"
+                    )
+                }
             }
         )
     }
 
     if (uiState.showLossDialog) {
+        val colorblindMode = LocalColorblindMode.current
+        val lossShareText = remember(uiState.game, colorblindMode) {
+            ShareResultUtils.buildWordGuessShareText(
+                game = uiState.game,
+                colorblindMode = colorblindMode,
+                timerSeconds = null
+            )
+        }
         WordGuessLossDialog(
             targetWord = uiState.game.targetWord,
             hurdleRound = if (uiState.game.isHurdleMode) uiState.game.hurdleRound else null,
             solvedWords = uiState.game.hurdleSolvedAnswers,
             isOledMode = uiState.isOledMode,
             accentColor = themeInkAccent,
+            shareText = lossShareText,
             onPlayAgain = { viewModel.startNewGame() },
             onBackToHome = {
                 viewModel.dismissLossDialog()
@@ -569,7 +632,7 @@ fun WordGuessScreen(
 
     if (uiState.showSettingsDialog) {
         SettingsDialog(
-            title = "Word Guess Settings",
+            title = stringResource(R.string.wg_settings_title),
             isOledMode = uiState.isOledMode,
             showThemeSection = false,
             showSoundAndHapticsSection = false,
@@ -581,7 +644,7 @@ fun WordGuessScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_GUESS, it)
             },
-            leftCounterSettingTitle = "Show Guesses Counter",
+            leftCounterSettingTitle = stringResource(R.string.wg_show_counter_title),
             boardTheme = boardTheme,
             onSelectBoardTheme = { theme ->
                 AppSettingsStore.setGameBoardTheme(context, GameDestination.WORD_GUESS, theme)
@@ -602,7 +665,7 @@ fun WordGuessScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Game Mode",
+                            text = stringResource(R.string.wg_game_mode_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -633,9 +696,9 @@ fun WordGuessScreen(
                         }
                         Text(
                             text = when (activeMode) {
-                                WordGuessMode.STANDARD -> "Classic 5-letter word with up to 6 guesses."
-                                WordGuessMode.HARD -> "Must reuse revealed green and yellow hints in later guesses."
-                                WordGuessMode.HURDLE -> "5-round gauntlet: solved words carry over to open the next round, leaving 2 tries on Round 5."
+                                WordGuessMode.STANDARD -> stringResource(R.string.wg_mode_standard_desc)
+                                WordGuessMode.HARD -> stringResource(R.string.wg_mode_hard_desc)
+                                WordGuessMode.HURDLE -> stringResource(R.string.wg_mode_hurdle_desc)
                             },
                             fontSize = 12.sp,
                             color = colors.secondaryText
@@ -649,7 +712,7 @@ fun WordGuessScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -707,7 +770,7 @@ fun WordGuessScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingModeSwitch,
-        gameTitle = "Word Guess",
+        gameTitle = stringResource(R.string.game_title_word_guess),
         isOledMode = uiState.isOledMode,
         labelFor = { it.label },
         onConfirmSwitch = { target ->

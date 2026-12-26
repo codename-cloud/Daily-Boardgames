@@ -43,11 +43,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.LocalIsDarkTheme
 
 internal enum class AppSettingsPage {
@@ -117,7 +119,7 @@ internal fun AppSettingsFolderCard(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Open $title",
+                contentDescription = stringResource(R.string.cd_open_game, title),
                 tint = subTextColor,
                 modifier = Modifier.size(22.dp)
             )
@@ -188,9 +190,9 @@ internal fun ThemeSettingsSection(
     val effectiveOled = LocalIsDarkTheme.current && isOledMode
     val canUseOled = themeMode != ThemeMode.LIGHT
     val subtitleText = when (themeMode) {
-        ThemeMode.SYSTEM -> "Follows your device appearance"
-        ThemeMode.LIGHT -> "Always use light appearance"
-        ThemeMode.DARK -> "Always use dark appearance"
+        ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system_desc)
+        ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light_desc)
+        ThemeMode.DARK -> stringResource(R.string.settings_theme_dark_desc)
     }
 
     Column(
@@ -199,7 +201,7 @@ internal fun ThemeSettingsSection(
     ) {
         Column {
             Text(
-                text = "Appearance",
+                text = stringResource(R.string.settings_section_appearance),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = titleColor
@@ -232,9 +234,9 @@ internal fun ThemeSettingsSection(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 listOf(
-                    ThemeMode.SYSTEM to "System",
-                    ThemeMode.LIGHT to "Light",
-                    ThemeMode.DARK to "Dark"
+                    ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                    ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                    ThemeMode.DARK to stringResource(R.string.settings_theme_dark)
                 ).forEach { (mode, label) ->
                     val isSelected = themeMode == mode
                     Surface(
@@ -266,11 +268,11 @@ internal fun ThemeSettingsSection(
     SettingsOptionDivider()
 
     SettingsSwitchRow(
-        title = "OLED Pure Black Mode",
+        title = stringResource(R.string.settings_oled_mode_title),
         subtitle = if (canUseOled) {
-            "Pure #000000 theme when dark mode is active"
+            stringResource(R.string.settings_oled_desc_enabled)
         } else {
-            "Select System or Dark appearance to use OLED Pure Black"
+            stringResource(R.string.settings_oled_desc_disabled)
         },
         checked = canUseOled && isOledMode,
         onCheckedChange = { enabled ->
@@ -294,9 +296,9 @@ internal fun HideStatusBarSection(
     subTextColor: Color
 ) {
     val subtitleText = when (mode) {
-        HideStatusBarMode.OFF -> "Always show the system status bar"
-        HideStatusBarMode.LANDSCAPE -> "Hide the status bar during games in landscape"
-        HideStatusBarMode.ALWAYS -> "Hide the status bar whenever playing a game"
+        HideStatusBarMode.OFF -> stringResource(R.string.settings_status_bar_off_desc)
+        HideStatusBarMode.LANDSCAPE -> stringResource(R.string.settings_status_bar_landscape_desc)
+        HideStatusBarMode.ALWAYS -> stringResource(R.string.settings_status_bar_always_desc)
     }
 
     Column(
@@ -305,7 +307,7 @@ internal fun HideStatusBarSection(
     ) {
         Column {
             Text(
-                text = "Hide Status Bar",
+                text = stringResource(R.string.settings_hide_status_bar_title),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = titleColor
@@ -391,8 +393,8 @@ internal fun SoundAndMasterHapticsSection(
         }
         needsDivider = true
         SettingsSwitchRow(
-            title = "Sound Effects",
-            subtitle = "Play audio cues for moves and wins",
+            title = stringResource(R.string.settings_sound_effects_title),
+            subtitle = stringResource(R.string.settings_sound_effects_desc),
             checked = isSoundEnabled,
             onCheckedChange = onToggleSound,
             titleColor = titleColor,
@@ -414,7 +416,7 @@ internal fun SoundAndMasterHapticsSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Sound Volume",
+                        text = stringResource(R.string.settings_sound_volume_title),
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.5.sp,
                         color = if (isSoundEnabled) titleColor else titleColor.copy(alpha = 0.5f)
@@ -448,8 +450,8 @@ internal fun SoundAndMasterHapticsSection(
     }
 
     SettingsSwitchRow(
-        title = "Vibrations & Haptics",
-        subtitle = "Enable all tactile feedback",
+        title = stringResource(R.string.settings_haptics_title),
+        subtitle = stringResource(R.string.settings_haptics_desc),
         checked = isHapticsEnabled,
         onCheckedChange = onToggleMasterHaptics,
         titleColor = titleColor,
@@ -470,7 +472,7 @@ internal fun SoundAndMasterHapticsSection(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Haptic Strength",
+                text = stringResource(R.string.settings_haptic_strength_title),
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.5.sp,
                 color = if (isHapticsEnabled) titleColor else titleColor.copy(alpha = 0.5f)
@@ -554,13 +556,13 @@ internal fun AppIconSelectorSection(
     ) {
         Column {
             Text(
-                text = "App Icon",
+                text = stringResource(R.string.settings_app_icon_title),
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = titleColor
             )
             Text(
-                text = "Choose how the app icon looks on your home screen",
+                text = stringResource(R.string.settings_app_icon_desc),
                 fontSize = 12.sp,
                 color = subTextColor
             )
@@ -607,7 +609,7 @@ internal fun AppIconSelectorSection(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(R.string.action_selected),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
@@ -632,7 +634,7 @@ internal fun AppIconSelectorSection(
                                     ) {
                                         Image(
                                             painter = painterResource(id = icon.foregroundRes),
-                                            contentDescription = "${icon.label} app icon preview",
+                                            contentDescription = stringResource(R.string.settings_app_icon_preview_cd, icon.label),
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -654,7 +656,7 @@ internal fun AppIconSelectorSection(
                                     )
                                     if (icon == AppLauncherIcon.MEDALLION) {
                                         Text(
-                                            text = "Default",
+                                            text = stringResource(R.string.settings_default_badge),
                                             fontSize = 10.5.sp,
                                             color = if (isSelected) {
                                                 MaterialTheme.colorScheme.primary

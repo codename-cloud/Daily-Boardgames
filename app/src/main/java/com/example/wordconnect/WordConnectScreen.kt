@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
@@ -77,6 +79,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
@@ -141,13 +144,16 @@ fun WordConnectScreen(
     val themeAccent = boardThemeColors?.solidAccent ?: WordConnectAccent
     val themeInkAccent = boardThemeColors?.inkAccent ?: WordConnectAccent
     val isDark = LocalIsDarkTheme.current
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     var activeDraggedWord by remember { mutableStateOf("") }
     val puzzle = uiState.game.puzzle
-    val puzzleMetaLabel = "Puzzle #${puzzle.puzzleNumber}"
+    val puzzleMetaLabel = if (uiState.difficulty == WordConnectDifficulty.RANDOM) {
+        stringResource(R.string.wc_puzzle_meta_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
+    } else {
+        stringResource(R.string.wc_puzzle_meta, puzzle.puzzleNumber)
+    }
 
     Scaffold(
         modifier = modifier
@@ -200,10 +206,10 @@ fun WordConnectScreen(
                     }
                 }
                 ArcadeGameHUD(
-                title = "Word Connect",
+                title = stringResource(R.string.game_title_word_connect),
                 leftCounterValue = uiState.game.wordsRemaining,
                 leftCounterTag = "wordconnect_remaining_counter",
-                leftCounterLabel = "WORDS",
+                leftCounterLabel = stringResource(R.string.hud_label_words),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -225,7 +231,7 @@ fun WordConnectScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = themeAccent,
-                        contentDescriptionLabel = "Switch Word Connect difficulty: ${uiState.difficulty.label}",
+                        contentDescriptionLabel = stringResource(R.string.wc_switch_diff_cd, uiState.difficulty.label),
                         modifier = Modifier.padding(end = 6.dp),
                         testTag = "wordconnect_difficulty_label"
                     )
@@ -247,7 +253,7 @@ fun WordConnectScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = themeAccent,
-                        contentDescriptionLabel = "Switch Word Connect difficulty: ${uiState.difficulty.label}",
+                        contentDescriptionLabel = stringResource(R.string.wc_switch_diff_cd, uiState.difficulty.label),
                         testTag = "wordconnect_difficulty_label"
                     )
                 },
@@ -392,14 +398,14 @@ fun WordConnectScreen(
                             onRandomHint = viewModel::useRandomHint,
                             onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
                             onSkipPuzzle = viewModel::skipToNextPuzzle,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+                            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
                         )
                     }
                 }
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Word Connect",
+                        gameTitle = stringResource(R.string.game_title_word_connect),
                         subtitle = puzzleMetaLabel,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -417,7 +423,7 @@ fun WordConnectScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Word Connect",
+            gameLabel = stringResource(R.string.game_title_word_connect),
             onDismiss = {
                 viewModel.showDailyStreakDialog(false)
             }
@@ -425,12 +431,17 @@ fun WordConnectScreen(
     } else if (uiState.showVictoryDialog) {
         val wordCount = uiState.game.puzzle.targetWords.size
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.WORD_CONNECT)
+        val victoryTitle = if (uiState.difficulty == WordConnectDifficulty.RANDOM) {
+            stringResource(R.string.wc_victory_title_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
+        } else {
+            stringResource(R.string.wc_victory_title, puzzle.puzzleNumber)
+        }
         ArcadeVictoryDialog(
-            title = "Puzzle #${uiState.game.puzzle.puzzleNumber} Cleared!",
+            title = victoryTitle,
             subtitle = if (showTimer) {
-                "You solved all $wordCount words in ${formatGameTime(uiState.timerSeconds)}."
+                stringResource(R.string.wc_victory_timed, wordCount, formatGameTime(uiState.timerSeconds))
             } else {
-                "You solved all $wordCount words!"
+                stringResource(R.string.wc_victory_untimed, wordCount)
             },
             isNewBest = uiState.isNewBestTime,
             newBestTimeLabel = formatNewBestCaption(
@@ -476,7 +487,7 @@ fun WordConnectScreen(
 
     if (uiState.showSettingsDialog) {
         SettingsDialog(
-            title = "Word Connect Settings",
+            title = stringResource(R.string.wc_settings_title),
             isOledMode = uiState.isOledMode,
             showThemeSection = false,
             showSoundAndHapticsSection = false,
@@ -488,7 +499,7 @@ fun WordConnectScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.WORD_CONNECT, it)
             },
-            leftCounterSettingTitle = "Show Words Remaining Counter",
+            leftCounterSettingTitle = stringResource(R.string.wc_show_counter_title),
             boardTheme = boardTheme,
             onSelectBoardTheme = { theme ->
                 AppSettingsStore.setGameBoardTheme(context, GameDestination.WORD_CONNECT, theme)
@@ -505,13 +516,13 @@ fun WordConnectScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Wheel Difficulty",
+                            text = stringResource(R.string.wc_wheel_difficulty_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Higher difficulties add more letters to the wheel",
+                            text = stringResource(R.string.wc_wheel_difficulty_desc),
                             fontSize = 12.sp,
                             color = colors.secondaryText
                         )
@@ -544,8 +555,8 @@ fun WordConnectScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Unlimited Hints",
-                        subtitle = "Use lightbulb hints freely",
+                        title = stringResource(R.string.wc_unlimited_hints_title),
+                        subtitle = stringResource(R.string.wc_unlimited_hints_desc),
                         checked = uiState.game.unlimitedHints,
                         onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
                         titleColor = colors.primaryText,
@@ -560,13 +571,13 @@ fun WordConnectScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Swaps the letter wheel side in landscape",
+                            text = stringResource(R.string.wc_handedness_desc),
                             fontSize = 12.sp,
                             color = colors.secondaryText
                         )
@@ -622,7 +633,7 @@ fun WordConnectScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingDifficultySwitch,
-        gameTitle = "Word Connect",
+        gameTitle = stringResource(R.string.game_title_word_connect),
         isOledMode = uiState.isOledMode,
         labelFor = { it.label },
         onConfirmSwitch = { target ->

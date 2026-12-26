@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.common.DailyStreak
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.ColorblindSuccessDark
@@ -62,6 +64,7 @@ fun DailyWinsDialog(
     trackedGames: List<GameMenuEntry>,
     dailyStreaks: Map<GameDestination, DailyStreak>,
     isOledMode: Boolean,
+    sweepStreakCount: Int = 0,
     onSelectGame: (GameDestination) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -314,6 +317,26 @@ fun DailyWinsDialog(
                                 )
                         )
                     }
+                }
+
+                if (completedCount > 0) {
+                    val completedTitles = trackedGames.filter { entry ->
+                        (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
+                    }.map { it.title }
+                    val sweepShareText = ShareResultUtils.buildDailySweepShareText(
+                        completedCount = completedCount,
+                        totalCount = totalCount,
+                        sweepStreak = sweepStreakCount,
+                        completedTitles = completedTitles,
+                        allCompleted = allCompleted
+                    )
+                    ShareResultActionRow(
+                        shareText = sweepShareText,
+                        clipboardLabel = "Daily Boardgames Progress",
+                        shareTag = "daily_wins_share_button",
+                        copyTag = "daily_wins_copy_button",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 Text(

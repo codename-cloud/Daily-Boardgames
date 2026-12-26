@@ -29,12 +29,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.minesweeper.model.InteractionMode
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
@@ -45,17 +47,16 @@ fun MinesweeperModeToggleButton(
     isOledMode: Boolean = false,
     onToggle: () -> Unit
 ) {
-    val description = if (currentMode == InteractionMode.DIG) {
-        "Dig mode. Tap to switch to Flag mode"
-    } else {
-        "Flag mode. Tap to switch to Dig mode"
-    }
+    val description = stringResource(
+        if (currentMode == InteractionMode.DIG) R.string.minesweeper_cd_dig_mode else R.string.minesweeper_cd_flag_mode
+    )
+    val switchLabel = stringResource(R.string.minesweeper_cd_switch_mode)
     Box(
         modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Switch between Dig and Flag mode",
+                onClickLabel = switchLabel,
                 onClick = onToggle
             )
             .semantics { contentDescription = description }
@@ -97,7 +98,7 @@ fun MinesweeperModeTogglePill(
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "DIG",
+                text = stringResource(R.string.minesweeper_mode_dig),
                 color = Color.White,
                 fontSize = 11.5.sp,
                 letterSpacing = 0.4.sp,
@@ -110,7 +111,7 @@ fun MinesweeperModeTogglePill(
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "FLAG",
+                text = stringResource(R.string.minesweeper_mode_flag),
                 color = Color.White,
                 fontSize = 11.5.sp,
                 letterSpacing = 0.4.sp,
@@ -144,11 +145,12 @@ fun MinesweeperZoomChip(
         else -> Color(0xFF334155)
     }
 
+    val cycleZoomCd = stringResource(R.string.minesweeper_cd_cycle_zoom)
     Box(
         modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Cycle Minesweeper board zoom" }
+            .semantics { contentDescription = cycleZoomCd }
             .testTag("minesweeper_zoom_button"),
         contentAlignment = Alignment.Center
     ) {

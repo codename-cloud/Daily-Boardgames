@@ -44,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -138,7 +140,7 @@ fun WelcomeTutorialDialog(
                     }
                     Column {
                         Text(
-                            text = "Quick Guide",
+                            text = stringResource(R.string.welcome_guide_title),
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
@@ -146,7 +148,7 @@ fun WelcomeTutorialDialog(
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Step ${currentStepIndex + 1} of ${steps.size}",
+                            text = stringResource(R.string.tutorial_step_counter, currentStepIndex + 1, steps.size),
                             fontFamily = JetBrainsMonoFontFamily,
                             fontSize = 11.sp,
                             color = colors.secondaryText
@@ -161,7 +163,7 @@ fun WelcomeTutorialDialog(
                         modifier = Modifier.testTag("welcome_tutorial_skip_button")
                     ) {
                         Text(
-                            text = "Skip",
+                            text = stringResource(R.string.action_skip),
                             color = colors.secondaryText,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -257,7 +259,7 @@ fun WelcomeTutorialDialog(
                         onClick = { currentStepIndex-- },
                         modifier = Modifier.testTag("welcome_tutorial_back_button")
                     ) {
-                        Text("Back")
+                        Text(stringResource(R.string.action_back))
                     }
                 }
                 Button(
@@ -274,7 +276,7 @@ fun WelcomeTutorialDialog(
                     )
                 ) {
                     Text(
-                        text = if (isLastStep) "Get Started" else "Next",
+                        text = stringResource(if (isLastStep) R.string.tutorial_action_get_started else R.string.tutorial_action_next),
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
@@ -333,7 +335,7 @@ private fun WelcomeTutorialIllustration(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "7d Streak",
+                                text = stringResource(R.string.welcome_sample_streak),
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.5.sp,
@@ -343,7 +345,7 @@ private fun WelcomeTutorialIllustration(
                             )
                         }
                         Text(
-                            text = "Sweep streak",
+                            text = stringResource(R.string.welcome_sample_sweep_streak),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.secondaryText,
@@ -377,7 +379,7 @@ private fun WelcomeTutorialIllustration(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "2 left",
+                                text = stringResource(R.string.welcome_sample_left),
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.5.sp,
@@ -387,7 +389,7 @@ private fun WelcomeTutorialIllustration(
                             )
                         }
                         Text(
-                            text = "Today's wins",
+                            text = stringResource(R.string.welcome_sample_todays_wins),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.secondaryText,
@@ -412,7 +414,7 @@ private fun WelcomeTutorialIllustration(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "0 left → Daily Sweep!",
+                        text = stringResource(R.string.welcome_sample_sweep_banner),
                         fontFamily = OutfitFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -441,19 +443,19 @@ private fun WelcomeTutorialIllustration(
             ) {
                 MiniFeatureChip(
                     icon = Icons.Default.Settings,
-                    label = "OLED Black",
+                    label = stringResource(R.string.welcome_chip_oled),
                     accent = Color(0xFF38BDF8),
                     colors = colors
                 )
                 MiniFeatureChip(
                     icon = Icons.Default.Tune,
-                    label = "Handedness",
+                    label = stringResource(R.string.welcome_chip_handedness),
                     accent = Color(0xFF34D399),
                     colors = colors
                 )
                 MiniFeatureChip(
                     icon = Icons.AutoMirrored.Filled.HelpOutline,
-                    label = "Tutorials",
+                    label = stringResource(R.string.welcome_chip_tutorials),
                     accent = Color(0xFFFBBF24),
                     colors = colors
                 )
@@ -492,7 +494,7 @@ private fun TrackedGamesSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "$trackedCount of ${orderedGames.size} tracked",
+                text = stringResource(R.string.welcome_tracked_count, trackedCount, orderedGames.size),
                 fontFamily = JetBrainsMonoFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -500,7 +502,7 @@ private fun TrackedGamesSelector(
                 modifier = Modifier.testTag("welcome_tracked_games_count")
             )
             Text(
-                text = if (trackedCount <= 1) "At least 1 required" else "Tap to toggle",
+                text = stringResource(if (trackedCount <= 1) R.string.welcome_min_one_required else R.string.welcome_tap_to_toggle),
                 fontSize = 11.sp,
                 fontWeight = if (trackedCount <= 1) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (trackedCount <= 1) {

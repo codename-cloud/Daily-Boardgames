@@ -40,10 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.cards.Suit
 import com.example.home.GameDestination
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -363,7 +365,7 @@ fun GameTutorialDialog(
                     }
                     Column {
                         Text(
-                            text = "${gameTitleFor(game)} Tutorial",
+                            text = stringResource(R.string.tutorial_dialog_title, gameTitleFor(game)),
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
@@ -371,7 +373,7 @@ fun GameTutorialDialog(
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Step ${currentStepIndex + 1} of ${steps.size}",
+                            text = stringResource(R.string.tutorial_step_counter, currentStepIndex + 1, steps.size),
                             fontFamily = JetBrainsMonoFontFamily,
                             fontSize = 11.sp,
                             color = colors.secondaryText
@@ -386,7 +388,7 @@ fun GameTutorialDialog(
                         modifier = Modifier.testTag("tutorial_skip_button")
                     ) {
                         Text(
-                            text = "Skip",
+                            text = stringResource(R.string.action_skip),
                             color = colors.secondaryText,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -479,7 +481,7 @@ fun GameTutorialDialog(
                         onClick = { currentStepIndex-- },
                         modifier = Modifier.testTag("tutorial_back_button")
                     ) {
-                        Text("Back")
+                        Text(stringResource(R.string.action_back))
                     }
                 }
                 Button(
@@ -494,7 +496,7 @@ fun GameTutorialDialog(
                     modifier = Modifier.testTag(if (isLastStep) "tutorial_done_button" else "tutorial_next_button")
                 ) {
                     Text(
-                        text = if (isLastStep) "Start Playing" else "Next",
+                        text = stringResource(if (isLastStep) R.string.tutorial_action_start_playing else R.string.tutorial_action_next),
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )

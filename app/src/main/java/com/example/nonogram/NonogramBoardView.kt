@@ -41,6 +41,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -197,6 +199,7 @@ fun NonogramBoardView(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("nonogram_board"),
         contentAlignment = Alignment.Center
     ) {
@@ -311,6 +314,8 @@ fun NonogramBoardView(
         ) {
             // Top Row: Corner Zoom Reset Chip + Sticky Column Clues
             Row(verticalAlignment = Alignment.Bottom) {
+                val resetBoardZoomCd = stringResource(R.string.cd_reset_board_zoom)
+                val resetZoomShortCd = stringResource(R.string.nonogram_cd_reset_zoom)
                 Box(
                     modifier = Modifier
                         .size(width = rowGutterWidth, height = colGutterHeight)
@@ -320,7 +325,7 @@ fun NonogramBoardView(
                                     .clickable(role = Role.Button) {
                                         latestOnZoomScaleChange(1f)
                                     }
-                                    .semantics { contentDescription = "Reset board zoom to fit" }
+                                    .semantics { contentDescription = resetBoardZoomCd }
                                     .testTag("nonogram_zoom_reset_chip")
                             } else {
                                 Modifier
@@ -339,7 +344,7 @@ fun NonogramBoardView(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Reset zoom",
+                                contentDescription = resetZoomShortCd,
                                 tint = fillBlockColor,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -520,6 +525,7 @@ fun NonogramBoardView(
                 }
 
                 // Interactive N×N Grid Viewport (supports 1-finger stroke & 2-finger pan when zoomed)
+                val gridCd = stringResource(R.string.nonogram_cd_grid, size, size)
                 Box(
                     modifier = Modifier
                         .size(width = viewportGridWidth, height = viewportGridHeight)
@@ -527,7 +533,7 @@ fun NonogramBoardView(
                         .clipToBounds()
                         .border(1.dp, minorLineColor, RectangleShape)
                         .semantics {
-                            contentDescription = "Nonogram ${size} by ${size} puzzle grid"
+                            contentDescription = gridCd
                         }
                         .testTag("nonogram_grid")
                         .pointerInput(puzzle.id, size, isWon, baseCellSide, viewportGridWidth, viewportGridHeight) {

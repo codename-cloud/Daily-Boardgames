@@ -23,12 +23,12 @@ import kotlinx.coroutines.launch
 data class WordConnectUiState(
     val game: WordConnectGameState = WordConnectEngine.createGame(
         puzzleNumber = 1,
-        difficulty = WordConnectDifficulty.PROGRESSIVE,
+        difficulty = WordConnectDifficulty.FOUR_LETTERS,
         hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
         bonusProgressTowardHint = 0,
         unlimitedHints = false
     ),
-    val difficulty: WordConnectDifficulty = WordConnectDifficulty.PROGRESSIVE,
+    val difficulty: WordConnectDifficulty = WordConnectDifficulty.RANDOM,
     val status: GameStatus = GameStatus.READY,
     val timerSeconds: Int = 0,
     val isPaused: Boolean = false,
@@ -92,40 +92,47 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun restoreOrLoadCurrentPuzzle() {
         val difficulty = statsRepository.getDifficulty()
-        val puzzleNumber = statsRepository.getCurrentPuzzleNumber()
         val unlimitedHints = statsRepository.isUnlimitedHints()
         val saved = statsRepository.loadInProgressGame()
-        if (saved != null && saved.puzzleNumber == puzzleNumber && saved.difficulty == difficulty) {
-            val restored = WordConnectEngine.restoreGame(
-                saved = saved,
-                unlimitedHints = unlimitedHints
-            )
-            if (restored != null) {
-                timerJob?.cancel()
-                feedbackJob?.cancel()
-                victoryDialogJob?.cancel()
-                puzzleWinRecorded = false
+        if (saved != null && saved.difficulty == difficulty) {
+            val resolvedSize = if (difficulty == WordConnectDifficulty.RANDOM) {
+                WordConnectDifficulty.fromWordLength(saved.seedWord.length)
+            } else {
+                difficulty
+            }
+            val expectedPuzzleNumber = statsRepository.getCurrentPuzzleNumber(resolvedSize)
+            if (saved.puzzleNumber == expectedPuzzleNumber) {
+                val restored = WordConnectEngine.restoreGame(
+                    saved = saved,
+                    unlimitedHints = unlimitedHints
+                )
+                if (restored != null) {
+                    timerJob?.cancel()
+                    feedbackJob?.cancel()
+                    victoryDialogJob?.cancel()
+                    puzzleWinRecorded = false
 
-                val hasProgress = restored.foundWords.isNotEmpty() ||
-                    restored.revealedCells.isNotEmpty() ||
-                    restored.bonusWordsFound.isNotEmpty() ||
-                    saved.timerSeconds > 0
-                _uiState.update {
-                    it.copy(
-                        game = restored,
-                        difficulty = difficulty,
-                        status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
-                        timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
-                        isPaused = false,
-                        isNewBestTime = false,
-                        feedbackMessage = null,
-                        keyboardPreview = "",
-                        showVictoryDialog = false,
-                        showDailyStreakDialog = false,
-                        statsByMode = statsRepository.getAllStats()
-                    )
+                    val hasProgress = restored.foundWords.isNotEmpty() ||
+                        restored.revealedCells.isNotEmpty() ||
+                        restored.bonusWordsFound.isNotEmpty() ||
+                        saved.timerSeconds > 0
+                    _uiState.update {
+                        it.copy(
+                            game = restored,
+                            difficulty = difficulty,
+                            status = if (hasProgress) GameStatus.RUNNING else GameStatus.READY,
+                            timerSeconds = saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS),
+                            isPaused = false,
+                            isNewBestTime = false,
+                            feedbackMessage = null,
+                            keyboardPreview = "",
+                            showVictoryDialog = false,
+                            showDailyStreakDialog = false,
+                            statsByMode = statsRepository.getAllStats()
+                        )
+                    }
+                    return
                 }
-                return
             }
         }
 
@@ -182,10 +189,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         puzzleWinRecorded = false
         statsRepository.clearInProgressGame()
 
-        val puzzleNumber = statsRepository.getCurrentPuzzleNumber()
+        val targetSize = if (difficulty == WordConnectDifficulty.RANDOM) {
+            WordConnectDifficulty.FIXED_SIZES.random()
+        } else {
+            difficulty
+        }
+        val puzzleNumber = statsRepository.getCurrentPuzzleNumber(targetSize)
         val nextGame = WordConnectEngine.createGame(
             puzzleNumber = puzzleNumber,
-            difficulty = difficulty,
+            difficulty = targetSize,
             hintsRemaining = WordConnectEngine.DEFAULT_HINTS_PER_GAME,
             bonusProgressTowardHint = 0,
             unlimitedHints = statsRepository.isUnlimitedHints()
@@ -244,9 +256,16 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (state.isPaused) return
         if (state.isSoundEnabled) soundManager.playClick()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-        val nextNumber = statsRepository.advanceToNextPuzzle()
+        val currentSize = WordConnectDifficulty.fromWordLength(state.game.puzzle.seedWord.length)
+        val nextNumber = statsRepository.advanceToNextPuzzle(currentSize)
         loadCurrentPuzzle(state.difficulty)
-        triggerFeedback("Puzzle #$nextNumber", durationMs = 1400L)
+        val loadedPuzzle = _uiState.value.game.puzzle
+        val feedback = if (state.difficulty == WordConnectDifficulty.RANDOM) {
+            "${loadedPuzzle.wheelLetters.size}L · Puzzle #${loadedPuzzle.puzzleNumber}"
+        } else {
+            "Puzzle #$nextNumber"
+        }
+        triggerFeedback(feedback, durationMs = 1400L)
     }
 
     fun onWheelNodeStepped() {
@@ -350,7 +369,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (state.isPaused || state.game.isWon) return
 
         if (!state.game.unlimitedHints && state.game.hintsRemaining <= 0) {
-            triggerFeedback("Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words to earn a hint!")
+            val needed = (WordConnectEngine.BONUS_WORDS_PER_HINT - state.game.bonusProgressTowardHint)
+                .coerceIn(1, WordConnectEngine.BONUS_WORDS_PER_HINT)
+            val wordLabel = if (needed == 1) "word" else "words"
+            triggerFeedback("Find $needed bonus $wordLabel to earn a hint!")
             return
         }
 
@@ -461,15 +483,8 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val currentState = _uiState.value
         val time = currentState.timerSeconds
         val completedGame = solvedGame.copy(isWon = true)
-        val effectiveDifficulty = if (currentState.difficulty == WordConnectDifficulty.PROGRESSIVE) {
-            when (completedGame.puzzle.seedWord.length) {
-                4 -> WordConnectDifficulty.FOUR_LETTERS
-                5 -> WordConnectDifficulty.FIVE_LETTERS
-                6 -> WordConnectDifficulty.SIX_LETTERS
-                7 -> WordConnectDifficulty.SEVEN_LETTERS
-                8 -> WordConnectDifficulty.EIGHT_LETTERS
-                else -> WordConnectDifficulty.FOUR_LETTERS
-            }
+        val effectiveDifficulty = if (currentState.difficulty == WordConnectDifficulty.RANDOM) {
+            WordConnectDifficulty.fromWordLength(completedGame.puzzle.seedWord.length)
         } else {
             currentState.difficulty
         }

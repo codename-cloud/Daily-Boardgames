@@ -7,81 +7,53 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.ResolvedBoardThemeColors
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
-import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 @Composable
 internal fun CrosswordGridBoard(
@@ -118,10 +90,34 @@ internal fun CrosswordGridBoard(
         val gap = if (cols >= 9 || rows >= 9) 3.dp else 4.dp
         val maxTileW = (maxWidth - gap * (cols - 1)) / cols
         val maxTileH = (maxHeight - gap * (rows - 1)) / rows
-        val tileSize = minOf(maxTileW, maxTileH).coerceIn(22.dp, 46.dp)
+        val baseTileSize = minOf(maxTileW, maxTileH).coerceIn(22.dp, 46.dp)
+        val canZoom = baseTileSize < 34.dp || cols >= 8 || rows >= 8
+        var isZoomed by remember(puzzle.puzzleNumber, cols, rows) { mutableStateOf(false) }
+        val tileSize = if (canZoom && isZoomed) {
+            (baseTileSize * 1.5f).coerceIn(36.dp, 50.dp)
+        } else {
+            baseTileSize
+        }
         val cornerRadius = (tileSize.value * 0.2f).coerceIn(4f, 8f).dp
         val letterSize = (tileSize.value * 0.52f).coerceIn(12f, 24f).sp
+        val hScrollState = rememberScrollState()
+        val vScrollState = rememberScrollState()
 
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (canZoom && isZoomed) {
+                        Modifier
+                            .horizontalScroll(hScrollState)
+                            .verticalScroll(vScrollState)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(gap),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -173,13 +169,18 @@ internal fun CrosswordGridBoard(
                                     )
                                     .then(
                                         if (onSolvedWordsTapped != null && isRevealed && nonEmptySolved != null) {
+                                            val defineLabel = stringResource(
+                                                R.string.wc_define_word_label,
+                                                nonEmptySolved.joinToString(" or ")
+                                            )
+                                            val seeDefLabel = stringResource(R.string.wc_see_definition)
                                             Modifier
                                                 .semantics {
-                                                    contentDescription = "Define ${nonEmptySolved.joinToString(" or ")}"
+                                                    contentDescription = defineLabel
                                                 }
                                                 .clickable(
                                                     role = Role.Button,
-                                                    onClickLabel = "See definition"
+                                                    onClickLabel = seeDefLabel
                                                 ) {
                                                     onSolvedWordsTapped.invoke(nonEmptySolved.distinct())
                                                 }
@@ -203,6 +204,58 @@ internal fun CrosswordGridBoard(
                             }
                         }
                     }
+                }
+            }
+        }
+        }
+
+        if (canZoom) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(48.dp)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (isZoomed) {
+                            stringResource(R.string.wc_cd_zoom_reset)
+                        } else {
+                            stringResource(R.string.wc_cd_zoom_in)
+                        },
+                        onClick = { isZoomed = !isZoomed }
+                    )
+                    .testTag("wordconnect_zoom_button"),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isZoomed) {
+                                accentColor.copy(alpha = 0.92f)
+                            } else if (isDark || effectiveOled) {
+                                Color(0xFF1E293B).copy(alpha = 0.88f)
+                            } else {
+                                Color.White.copy(alpha = 0.92f)
+                            }
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (isZoomed) accentColor else Color(0xFF64748B).copy(alpha = 0.5f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isZoomed) Icons.Default.ZoomOut else Icons.Default.ZoomIn,
+                        contentDescription = if (isZoomed) {
+                            stringResource(R.string.wc_cd_zoom_out)
+                        } else {
+                            stringResource(R.string.wc_cd_zoom_in)
+                        },
+                        tint = if (isZoomed) Color.White else if (isDark || effectiveOled) Color(0xFFE2E8F0) else Color(0xFF0F172A),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -302,591 +355,3 @@ internal fun WordPreviewBar(
         }
     }
 }
-
-@Composable
-internal fun WordWheelDeck(
-    game: WordConnectGameState,
-    isDark: Boolean,
-    isOledMode: Boolean,
-    maxWheelDiameter: Dp,
-    accentColor: Color = WordConnectAccent,
-    boardThemeColors: ResolvedBoardThemeColors? = null,
-    onDragWordChanged: (String) -> Unit,
-    onWheelNodeStepped: () -> Unit,
-    onSubmitWord: (String) -> Unit,
-    onShuffle: () -> Unit,
-    onRandomHint: () -> Unit,
-    onOpenBonusWords: () -> Unit,
-    onSkipPuzzle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val wheelSize = maxWheelDiameter
-    val hintBadgeText = when {
-        game.unlimitedHints -> "∞"
-        game.hintsRemaining > 0 -> game.hintsRemaining.toString()
-        else -> null
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 368.dp)
-            .height(wheelSize + 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        // Top-Left: Shuffle
-        WheelSideButton(
-            icon = Icons.Default.Shuffle,
-            label = "Shuffle",
-            contentDescription = "Shuffle Letters",
-            badgeText = null,
-            isDark = isDark,
-            isOledMode = isOledMode,
-            accentColor = accentColor,
-            boardThemeColors = boardThemeColors,
-            onClick = onShuffle,
-            testTag = "wordconnect_shuffle_button",
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 6.dp, top = 2.dp)
-        )
-
-        // Top-Right: Hint
-        val hintBonusFraction = if (game.unlimitedHints) {
-            null
-        } else {
-            (game.bonusProgressTowardHint.toFloat() / WordConnectEngine.BONUS_WORDS_PER_HINT.toFloat())
-                .coerceIn(0f, 1f)
-        }
-        val outOfHints = !game.unlimitedHints && game.hintsRemaining == 0
-        WheelSideButton(
-            icon = Icons.Default.Lightbulb,
-            label = "Hint",
-            contentDescription = if (game.unlimitedHints) {
-                "Reveal Letter Hint (unlimited remaining)"
-            } else {
-                "Reveal Letter Hint (${game.hintsRemaining} remaining, ${game.bonusProgressTowardHint} of ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words toward next hint)"
-            },
-            badgeText = hintBadgeText,
-            progressFraction = hintBonusFraction,
-            progressStepCount = game.bonusWordsFound.size,
-            isDimmed = outOfHints,
-            isDark = isDark,
-            isOledMode = isOledMode,
-            accentColor = accentColor,
-            boardThemeColors = boardThemeColors,
-            onClick = onRandomHint,
-            testTag = "wordconnect_hint_button",
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 6.dp, top = 2.dp)
-        )
-
-        // Bottom-Left: Bonus Words Book
-        WheelSideButton(
-            icon = Icons.Default.MenuBook,
-            label = "Bonus",
-            contentDescription = "Bonus Words (${game.bonusWordsFound.size})",
-            badgeText = game.bonusWordsFound.size.takeIf { it > 0 }?.toString(),
-            isDark = isDark,
-            isOledMode = isOledMode,
-            accentColor = accentColor,
-            boardThemeColors = boardThemeColors,
-            onClick = onOpenBonusWords,
-            testTag = "wordconnect_bonus_button",
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 6.dp, bottom = 2.dp)
-        )
-
-        // Bottom-Right: Skip to Next Puzzle
-        WheelSideButton(
-            icon = Icons.Default.SkipNext,
-            label = "Skip",
-            contentDescription = "Skip to New Puzzle",
-            badgeText = null,
-            isDark = isDark,
-            isOledMode = isOledMode,
-            accentColor = accentColor,
-            boardThemeColors = boardThemeColors,
-            onClick = onSkipPuzzle,
-            testTag = "wordconnect_skip_button",
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 6.dp, bottom = 2.dp)
-        )
-
-        CircularLetterWheel(
-            orderedLetters = game.orderedWheelLetters,
-            isWon = game.isWon,
-            wheelDiameter = wheelSize,
-            isDark = isDark,
-            isOledMode = isOledMode,
-            accentColor = accentColor,
-            boardThemeColors = boardThemeColors,
-            onDragWordChanged = onDragWordChanged,
-            onWheelNodeStepped = onWheelNodeStepped,
-            onSubmitWord = onSubmitWord
-        )
-    }
-}
-
-@Composable
-private fun WheelSideButton(
-    icon: ImageVector,
-    label: String,
-    contentDescription: String,
-    badgeText: String?,
-    isDark: Boolean,
-    isOledMode: Boolean,
-    accentColor: Color = WordConnectAccent,
-    boardThemeColors: ResolvedBoardThemeColors? = null,
-    progressFraction: Float? = null,
-    progressStepCount: Int = 0,
-    isDimmed: Boolean = false,
-    onClick: () -> Unit,
-    testTag: String,
-    modifier: Modifier = Modifier
-) {
-    val effectiveOled = isDark && isOledMode
-    val bg = boardThemeColors?.surfaceBackground ?: when {
-        effectiveOled -> Color(0xFF141821)
-        isDark -> Color(0xFF1E293B)
-        else -> Color.White
-    }
-    val borderColor = boardThemeColors?.borderColor ?: when {
-        effectiveOled -> Color(0xFF2D3748)
-        isDark -> Color(0xFF334155)
-        else -> Color(0xFFCBD5E1)
-    }
-    val iconTint = if (isDark) Color.White else Color(0xFF1E293B)
-    val labelColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
-
-    val progressAnimatable = remember { Animatable(progressFraction ?: 0f) }
-    var lastProgressTarget by remember { mutableFloatStateOf(progressFraction ?: 0f) }
-    var lastStepCount by remember { mutableIntStateOf(progressStepCount) }
-
-    LaunchedEffect(progressFraction, progressStepCount) {
-        val target = progressFraction ?: 0f
-        val prevTarget = lastProgressTarget
-        val prevStep = lastStepCount
-        lastProgressTarget = target
-        lastStepCount = progressStepCount
-
-        if (progressFraction == null) {
-            progressAnimatable.snapTo(0f)
-        } else if (progressStepCount < prevStep) {
-            // New or skipped puzzle: reset immediately without animating backward
-            progressAnimatable.snapTo(target)
-        } else if (target == 0f && prevTarget > 0f && progressStepCount > prevStep) {
-            // Completed the 3rd bonus word: finish the circle counterclockwise, then snap to 0
-            progressAnimatable.animateTo(1f, tween(durationMillis = 280))
-            delay(180L)
-            progressAnimatable.snapTo(0f)
-        } else if (target > prevTarget) {
-            // If a rapid bonus word interrupted the completed-ring hold, restart from 0
-            if (progressAnimatable.value > target) {
-                progressAnimatable.snapTo(0f)
-            }
-            progressAnimatable.animateTo(target, tween(durationMillis = 280))
-        } else {
-            progressAnimatable.snapTo(target)
-        }
-    }
-
-    val animatedProgress = progressAnimatable.value
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Box(
-            modifier = Modifier.size(54.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (progressFraction != null) {
-                Canvas(modifier = Modifier.size(52.dp)) {
-                    val strokePx = 2.5.dp.toPx()
-                    drawCircle(
-                        color = borderColor.copy(alpha = 0.55f),
-                        style = Stroke(width = strokePx)
-                    )
-                    if (animatedProgress > 0.005f) {
-                        drawArc(
-                            color = accentColor,
-                            startAngle = -90f,
-                            sweepAngle = -animatedProgress * 360f,
-                            useCenter = false,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .border(
-                        width = if (progressFraction != null) 1.dp else 1.5.dp,
-                        color = borderColor,
-                        shape = CircleShape
-                    )
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = contentDescription,
-                        onClick = onClick
-                    )
-                    .testTag(testTag),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = contentDescription,
-                    tint = iconTint,
-                    modifier = Modifier
-                        .size(22.dp)
-                        .alpha(if (isDimmed) 0.45f else 1f)
-                )
-            }
-
-            if (badgeText != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accentColor)
-                        .border(1.dp, if (isDark) Color(0xFF0F172A) else Color.White, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = badgeText,
-                        color = Color.White,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
-
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = labelColor,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
-
-@Composable
-private fun CircularLetterWheel(
-    orderedLetters: List<Pair<Int, Char>>,
-    isWon: Boolean,
-    wheelDiameter: Dp,
-    isDark: Boolean,
-    isOledMode: Boolean,
-    accentColor: Color = WordConnectAccent,
-    boardThemeColors: ResolvedBoardThemeColors? = null,
-    onDragWordChanged: (String) -> Unit,
-    onWheelNodeStepped: () -> Unit,
-    onSubmitWord: (String) -> Unit
-) {
-    val effectiveOled = isDark && isOledMode
-    val density = LocalDensity.current
-    val letterCount = orderedLetters.size.coerceAtLeast(1)
-
-    val nodeDiameter = when {
-        letterCount <= 5 -> 50.dp
-        letterCount == 6 -> 45.dp
-        letterCount == 7 -> 41.dp
-        else -> 37.dp
-    }
-    val letterFontSize = when {
-        letterCount <= 5 -> 24.sp
-        letterCount == 6 -> 21.sp
-        letterCount == 7 -> 19.sp
-        else -> 17.sp
-    }
-
-    val wheelSizePx = with(density) { wheelDiameter.toPx() }
-    val nodeDiameterPx = with(density) { nodeDiameter.toPx() }
-    val nodeRadiusPx = nodeDiameterPx / 2f
-    val ringRadiusPx = (wheelSizePx / 2f) - nodeRadiusPx - with(density) { 10.dp.toPx() }
-    val center = Offset(wheelSizePx / 2f, wheelSizePx / 2f)
-
-    val nodeCenters = remember(orderedLetters, wheelSizePx, ringRadiusPx) {
-        orderedLetters.indices.map { index ->
-            val angle = (-PI / 2.0) + (2.0 * PI * index.toDouble() / letterCount.toDouble())
-            Offset(
-                x = center.x + (ringRadiusPx * cos(angle)).toFloat(),
-                y = center.y + (ringRadiusPx * sin(angle)).toFloat()
-            )
-        }
-    }
-
-    var tappedPositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
-    var swipePositions by remember(orderedLetters) { mutableStateOf<List<Int>>(emptyList()) }
-    var pressedPosition by remember(orderedLetters) { mutableStateOf<Int?>(null) }
-    var dragPointer by remember(orderedLetters) { mutableStateOf<Offset?>(null) }
-
-    val latestOrderedLetters by rememberUpdatedState(orderedLetters)
-    val latestNodeCenters by rememberUpdatedState(nodeCenters)
-    val latestOnDragWordChanged by rememberUpdatedState(onDragWordChanged)
-    val latestOnStepped by rememberUpdatedState(onWheelNodeStepped)
-    val latestOnSubmit by rememberUpdatedState(onSubmitWord)
-    val latestIsWon by rememberUpdatedState(isWon)
-
-    LaunchedEffect(orderedLetters, isWon) {
-        tappedPositions = emptyList()
-        swipePositions = emptyList()
-        pressedPosition = null
-        dragPointer = null
-        latestOnDragWordChanged("")
-    }
-
-    val activePositions = if (swipePositions.isNotEmpty()) swipePositions else tappedPositions
-    val canSubmitTapped = tappedPositions.size >= 3 && swipePositions.isEmpty() && !isWon
-
-    val wheelBg = when {
-        boardThemeColors != null -> boardThemeColors.surfaceBackground.copy(
-            alpha = if (effectiveOled) 1f else 0.94f
-        )
-        effectiveOled -> Color(0xFF0E131D)
-        isDark -> Color(0xFF1E293B).copy(alpha = 0.92f)
-        else -> Color.White.copy(alpha = 0.94f)
-    }
-    val wheelBorder = boardThemeColors?.borderColor ?: when {
-        effectiveOled -> Color(0xFF283548)
-        isDark -> Color(0xFF334155)
-        else -> Color(0xFFCBD5E1)
-    }
-
-    Box(
-        modifier = Modifier
-            .size(wheelDiameter)
-            .clip(CircleShape)
-            .background(wheelBg)
-            .border(2.dp, wheelBorder, CircleShape)
-            .pointerInput(orderedLetters) {
-                val hitRadius = nodeRadiusPx * 1.18f
-                val touchSlopPx = viewConfiguration.touchSlop
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = true)
-                    if (latestIsWon) return@awaitEachGesture
-                    val initialHit = latestNodeCenters.indexOfFirst { c ->
-                        hypot(down.position.x - c.x, down.position.y - c.y) <= hitRadius
-                    }
-                    if (initialHit < 0) return@awaitEachGesture
-
-                    down.consume()
-                    val downPos = down.position
-                    var didEnterSwipe = false
-                    var currentSwipe = emptyList<Int>()
-                    pressedPosition = initialHit
-
-                    fun wordFor(positions: List<Int>): String =
-                        positions.joinToString("") { pos ->
-                            latestOrderedLetters[pos].second.toString()
-                        }
-
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: break
-                        if (!change.pressed) {
-                            change.consume()
-                            break
-                        }
-                        change.consume()
-
-                        val hitPos = latestNodeCenters.indexOfFirst { c ->
-                            hypot(change.position.x - c.x, change.position.y - c.y) <= hitRadius
-                        }
-
-                        if (!didEnterSwipe) {
-                            val movedDistance = hypot(
-                                change.position.x - downPos.x,
-                                change.position.y - downPos.y
-                            )
-                            val draggedToOtherNode = hitPos >= 0 && hitPos != initialHit
-                            if (draggedToOtherNode || movedDistance > touchSlopPx) {
-                                didEnterSwipe = true
-                                pressedPosition = null
-                                tappedPositions = emptyList()
-                                currentSwipe = listOf(initialHit)
-                                if (draggedToOtherNode) {
-                                    currentSwipe = currentSwipe + hitPos
-                                }
-                                swipePositions = currentSwipe
-                                dragPointer = change.position
-                                latestOnStepped()
-                                latestOnDragWordChanged(wordFor(currentSwipe))
-                            }
-                        } else {
-                            dragPointer = change.position
-                            if (hitPos >= 0) {
-                                val previousPos = currentSwipe.dropLast(1).lastOrNull()
-                                if (previousPos != null && hitPos == previousPos) {
-                                    currentSwipe = currentSwipe.dropLast(1)
-                                    swipePositions = currentSwipe
-                                    latestOnStepped()
-                                    latestOnDragWordChanged(wordFor(currentSwipe))
-                                } else if (hitPos !in currentSwipe) {
-                                    currentSwipe = currentSwipe + hitPos
-                                    swipePositions = currentSwipe
-                                    latestOnStepped()
-                                    latestOnDragWordChanged(wordFor(currentSwipe))
-                                }
-                            }
-                        }
-                    }
-
-                    pressedPosition = null
-                    if (didEnterSwipe) {
-                        val submitted = wordFor(currentSwipe)
-                        swipePositions = emptyList()
-                        dragPointer = null
-                        latestOnDragWordChanged("")
-                        if (submitted.length >= 2) {
-                            latestOnSubmit(submitted)
-                        }
-                    } else {
-                        val nextTapped = when {
-                            initialHit == tappedPositions.lastOrNull() -> tappedPositions.dropLast(1)
-                            initialHit !in tappedPositions -> tappedPositions + initialHit
-                            else -> tappedPositions
-                        }
-                        if (nextTapped != tappedPositions) {
-                            tappedPositions = nextTapped
-                            latestOnStepped()
-                            latestOnDragWordChanged(wordFor(nextTapped))
-                        }
-                    }
-                }
-            }
-            .testTag("wordconnect_wheel")
-    ) {
-        // Connector path behind nodes
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (activePositions.isNotEmpty()) {
-                val points = activePositions.map { pos -> nodeCenters[pos] }.toMutableList()
-                dragPointer?.let { pointer ->
-                    points.add(pointer)
-                }
-                if (points.size >= 2) {
-                    val path = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        for (i in 1 until points.size) {
-                            lineTo(points[i].x, points[i].y)
-                        }
-                    }
-                    drawPath(
-                        path = path,
-                        color = accentColor.copy(alpha = 0.72f),
-                        style = Stroke(
-                            width = 9.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round
-                        )
-                    )
-                }
-            }
-        }
-
-        // Letter nodes positioned around the circle
-        orderedLetters.forEachIndexed { pos, (letterIdx, ch) ->
-            val nodeCenter = nodeCenters[pos]
-            val isSelected = pos in activePositions
-            val isPressed = pos == pressedPosition && !isSelected
-            val nodeBg = when {
-                isSelected -> accentColor
-                isPressed -> accentColor.copy(alpha = 0.25f)
-                else -> Color.Transparent
-            }
-            val letterColor = when {
-                isSelected -> Color.White
-                isDark -> Color.White
-                else -> Color(0xFF0F172A)
-            }
-
-            Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = (nodeCenter.x - nodeRadiusPx).roundToInt(),
-                            y = (nodeCenter.y - nodeRadiusPx).roundToInt()
-                        )
-                    }
-                    .size(nodeDiameter)
-                    .clip(CircleShape)
-                    .background(nodeBg)
-                    .testTag("wordconnect_wheel_letter_$letterIdx"),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = ch.toString(),
-                    color = letterColor,
-                    fontFamily = OutfitFontFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = letterFontSize,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        // Center checkmark submit button shown after 3+ tapped letters
-        AnimatedVisibility(
-            visible = canSubmitTapped,
-            enter = fadeIn(tween(150)) + scaleIn(
-                initialScale = 0.72f,
-                animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f)
-            ),
-            exit = fadeOut(tween(110)) + scaleOut(targetScale = 0.75f),
-            modifier = Modifier.align(Alignment.Center)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (com.example.ui.theme.LocalColorblindMode.current) {
-                            com.example.ui.theme.ColorblindSuccessLight
-                        } else {
-                            Color(0xFF16A34A)
-                        }
-                    )
-                    .border(2.dp, Color.White.copy(alpha = 0.92f), CircleShape)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = "Submit spelled word"
-                    ) {
-                        val wordToSubmit = tappedPositions.joinToString("") { pos ->
-                            orderedLetters[pos].second.toString()
-                        }
-                        tappedPositions = emptyList()
-                        dragPointer = null
-                        onDragWordChanged("")
-                        if (wordToSubmit.length >= 3) {
-                            onSubmitWord(wordToSubmit)
-                        }
-                    }
-                    .testTag("wordconnect_submit_check_button"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Submit spelled word",
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-        }
-    }
-}
-

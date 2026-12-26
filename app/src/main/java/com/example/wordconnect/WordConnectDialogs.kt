@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -51,11 +50,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
@@ -74,8 +75,6 @@ internal fun WordConnectBonusWordsDialog(
 ) {
     val context = LocalContext.current
     val colors = rememberArcadeThemeColors(isOledMode)
-    val progressRatio = (progressTowardHint.toFloat() / WordConnectEngine.BONUS_WORDS_PER_HINT.toFloat())
-        .coerceIn(0f, 1f)
     var selectedWord by remember(bonusWords) { mutableStateOf<String?>(null) }
     val selectedDefinition = remember(selectedWord) {
         selectedWord?.let { WordDefinitionRepository.lookup(context, it) }
@@ -86,7 +85,7 @@ internal fun WordConnectBonusWordsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Bonus Words",
+                text = stringResource(R.string.tutorial_wc_bonus_words),
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
@@ -102,40 +101,10 @@ internal fun WordConnectBonusWordsDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Valid extra words earn hints for this puzzle! Find ${WordConnectEngine.BONUS_WORDS_PER_HINT} bonus words for +1 Hint.",
+                    text = stringResource(R.string.wc_bonus_dialog_desc, WordConnectEngine.BONUS_WORDS_PER_HINT),
                     fontSize = 13.sp,
                     color = colors.secondaryText
                 )
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Next Hint Progress",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = colors.primaryText
-                        )
-                        Text(
-                            text = "$progressTowardHint / ${WordConnectEngine.BONUS_WORDS_PER_HINT}",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = accentColor
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = { progressRatio },
-                        color = accentColor,
-                        trackColor = colors.pillInactiveBg,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                }
 
                 if (bonusWords.isEmpty()) {
                     Card(
@@ -144,7 +113,7 @@ internal fun WordConnectBonusWordsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No bonus words found in this puzzle yet. Swipe or tap extra 3+ letter words from the wheel!",
+                            text = stringResource(R.string.wc_bonus_empty),
                             fontSize = 13.sp,
                             color = colors.secondaryText,
                             modifier = Modifier.padding(12.dp)
@@ -152,7 +121,7 @@ internal fun WordConnectBonusWordsDialog(
                     }
                 } else {
                     Text(
-                        text = "Tap any word to view its offline definition.",
+                        text = stringResource(R.string.wc_bonus_tap_hint),
                         fontSize = 12.sp,
                         color = colors.secondaryText
                     )
@@ -177,7 +146,7 @@ internal fun WordConnectBonusWordsDialog(
                                     )
                                     .clickable(
                                         role = Role.Button,
-                                        onClickLabel = "Define $word"
+                                        onClickLabel = stringResource(R.string.wc_define_word_label, word)
                                     ) {
                                         selectedWord = if (isSelected) null else word
                                     }
@@ -217,7 +186,7 @@ internal fun WordConnectBonusWordsDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )
@@ -315,7 +284,7 @@ internal fun WordDefinitionDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_definition_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )
@@ -394,7 +363,7 @@ fun WordDefinitionCard(
                 )
             } else {
                 Text(
-                    text = "No offline definition available for this word.",
+                    text = stringResource(R.string.wc_no_definition),
                     fontSize = 13.sp,
                     fontStyle = FontStyle.Italic,
                     color = bodyColor
@@ -415,22 +384,9 @@ internal fun WordConnectStatsDialog(
     onReset: (WordConnectDifficulty) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val statDifficulties = listOf(
-        WordConnectDifficulty.FOUR_LETTERS,
-        WordConnectDifficulty.FIVE_LETTERS,
-        WordConnectDifficulty.SIX_LETTERS,
-        WordConnectDifficulty.SEVEN_LETTERS,
-        WordConnectDifficulty.EIGHT_LETTERS
-    )
-    val initialTab = if (currentDifficulty == WordConnectDifficulty.PROGRESSIVE || !statDifficulties.contains(currentDifficulty)) {
-        when (activeWheelLetterCount) {
-            4 -> WordConnectDifficulty.FOUR_LETTERS
-            5 -> WordConnectDifficulty.FIVE_LETTERS
-            6 -> WordConnectDifficulty.SIX_LETTERS
-            7 -> WordConnectDifficulty.SEVEN_LETTERS
-            8 -> WordConnectDifficulty.EIGHT_LETTERS
-            else -> WordConnectDifficulty.FOUR_LETTERS
-        }
+    val statDifficulties = WordConnectDifficulty.FIXED_SIZES
+    val initialTab = if (currentDifficulty == WordConnectDifficulty.RANDOM || !statDifficulties.contains(currentDifficulty)) {
+        WordConnectDifficulty.fromWordLength(activeWheelLetterCount)
     } else {
         currentDifficulty
     }
@@ -450,7 +406,7 @@ internal fun WordConnectStatsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Word Connect Statistics",
+                text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_word_connect)),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText
@@ -492,11 +448,11 @@ internal fun WordConnectStatsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    StatColumn("Puzzles", stats.puzzlesSolved.toString(), colors.primaryText, colors.secondaryText)
-                    StatColumn("Words", stats.wordsFoundTotal.toString(), colors.primaryText, colors.secondaryText)
-                    StatColumn("Bonus", stats.bonusWordsTotal.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn(stringResource(R.string.wc_stats_puzzles), stats.puzzlesSolved.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn(stringResource(R.string.wc_stats_words), stats.wordsFoundTotal.toString(), colors.primaryText, colors.secondaryText)
+                    StatColumn(stringResource(R.string.wc_stats_bonus), stats.bonusWordsTotal.toString(), colors.primaryText, colors.secondaryText)
                     StatColumn(
-                        "Hints",
+                        stringResource(R.string.wc_stats_hints),
                         if (unlimitedHints) "∞" else hintsRemaining.toString(),
                         colors.primaryText,
                         colors.secondaryText
@@ -520,7 +476,7 @@ internal fun WordConnectStatsDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Current Puzzle",
+                                text = stringResource(R.string.wc_stats_current_puzzle),
                                 fontSize = 14.sp,
                                 color = colors.secondaryText
                             )
@@ -538,7 +494,7 @@ internal fun WordConnectStatsDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Best Time",
+                                text = stringResource(R.string.stats_best_time),
                                 fontSize = 14.sp,
                                 color = colors.secondaryText
                             )
@@ -560,7 +516,11 @@ internal fun WordConnectStatsDialog(
                         onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
-                        Text("Reset ${selectedTab.label} Stats", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(
+                            stringResource(R.string.wc_reset_mode_stats, selectedTab.label),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             }
@@ -570,7 +530,7 @@ internal fun WordConnectStatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_stats_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

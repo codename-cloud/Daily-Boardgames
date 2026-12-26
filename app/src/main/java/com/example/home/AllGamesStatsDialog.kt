@@ -38,12 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.DailyStreak
 import com.example.common.formatGameTime
 import com.example.common.formatTimeUntilMidnight
@@ -85,7 +87,7 @@ fun AllGamesStatsDialog(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "All Statistics",
+                    text = stringResource(R.string.stats_all_title),
                     fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
@@ -121,6 +123,16 @@ fun AllGamesStatsDialog(
                     isDark = isDark
                 )
 
+                // 30-day activity heatmap trend
+                ThirtyDayActivityHeatmapCard(
+                    games = games,
+                    trackedGameDestinations = trackedGameDestinations,
+                    dailyStreaks = dailyStreaks,
+                    dailySweepStreak = dailySweepStreak,
+                    colors = colors,
+                    isDark = isDark
+                )
+
                 // Per-game rows
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     games.forEach { entry ->
@@ -136,7 +148,7 @@ fun AllGamesStatsDialog(
                                 .border(1.dp, colors.cardBorder, cardShape)
                                 .clickable(
                                     role = Role.Button,
-                                    onClickLabel = "Play ${entry.title}",
+                                    onClickLabel = stringResource(R.string.cd_play_game, entry.title),
                                     onClick = { onSelectGame(entry.destination) }
                                 )
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -182,7 +194,7 @@ fun AllGamesStatsDialog(
                                         }
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Won today",
+                                            contentDescription = stringResource(R.string.stats_won_today),
                                             tint = checkTint,
                                             modifier = Modifier.size(14.dp)
                                         )
@@ -198,7 +210,7 @@ fun AllGamesStatsDialog(
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
-                                            text = "${streak.currentStreak}d",
+                                            text = stringResource(R.string.stats_days_short, streak.currentStreak),
                                             fontFamily = JetBrainsMonoFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.5.sp,
@@ -211,7 +223,7 @@ fun AllGamesStatsDialog(
                                     }
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Open ${entry.title}",
+                                        contentDescription = stringResource(R.string.cd_open_game, entry.title),
                                         tint = colors.secondaryText,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -224,44 +236,44 @@ fun AllGamesStatsDialog(
                             ) {
                                 if (stats.isSolvedOnlyStyle) {
                                     StatCell(
-                                        label = "Solved",
+                                        label = stringResource(R.string.stats_solved),
                                         value = stats.won.toString(),
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                     StatCell(
-                                        label = "Best Time",
+                                        label = stringResource(R.string.stats_best_time),
                                         value = formatCompactSeconds(stats.bestTimeSeconds),
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                     StatCell(
-                                        label = "Best Daily",
-                                        value = "${streak.longestStreak}d",
+                                        label = stringResource(R.string.stats_best_daily),
+                                        value = stringResource(R.string.stats_days_short, streak.longestStreak),
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                 } else {
                                     StatCell(
-                                        label = "Won / Played",
+                                        label = stringResource(R.string.stats_won_played),
                                         value = "${stats.won}/${stats.played}",
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                     StatCell(
-                                        label = "Win %",
+                                        label = stringResource(R.string.stats_win_pct),
                                         value = "${stats.winRatePercent}%",
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                     StatCell(
-                                        label = "Best Time",
+                                        label = stringResource(R.string.stats_best_time),
                                         value = formatCompactSeconds(stats.bestTimeSeconds),
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
                                     )
                                     StatCell(
-                                        label = "Streak",
+                                        label = stringResource(R.string.stats_streak),
                                         value = stats.bestStreak.toString(),
                                         primaryColor = colors.primaryText,
                                         secondaryColor = colors.secondaryText
@@ -278,7 +290,7 @@ fun AllGamesStatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_all_stats_button")
             ) {
-                Text("Done")
+                Text(stringResource(R.string.action_done))
             }
         }
     )
@@ -305,7 +317,7 @@ private fun LifetimeStatsHeroBanner(
     ) {
         HeroStatSegment(
             value = totalWins.toString(),
-            label = "Total Wins",
+            label = stringResource(R.string.stats_total_wins),
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
             emphasize = true,
@@ -319,7 +331,7 @@ private fun LifetimeStatsHeroBanner(
         )
         HeroStatSegment(
             value = totalPlayed.toString(),
-            label = "Played",
+            label = stringResource(R.string.stats_played),
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
             modifier = Modifier.weight(1f)
@@ -332,7 +344,7 @@ private fun LifetimeStatsHeroBanner(
         )
         HeroStatSegment(
             value = if (totalPlayed > 0) "$winRatePercent%" else "—",
-            label = "Win Rate",
+            label = stringResource(R.string.stats_win_rate),
             valueColor = if (totalPlayed > 0) MaterialTheme.colorScheme.primary else colors.secondaryText,
             labelColor = colors.secondaryText,
             modifier = Modifier.weight(1f)
@@ -395,267 +407,6 @@ private fun StatCell(
             color = primaryColor,
             maxLines = 1
         )
-    }
-}
-
-private data class CalendarDayInfo(
-    val dateKey: String,
-    val dayLetter: String,
-    val isToday: Boolean
-)
-
-@Composable
-private fun SevenDayActivityCard(
-    games: List<GameMenuEntry>,
-    trackedGameDestinations: Set<GameDestination>,
-    dailyStreaks: Map<GameDestination, DailyStreak>,
-    dailySweepStreak: DailyStreak,
-    colors: com.example.common.ArcadeThemeColors,
-    isDark: Boolean
-) {
-    val days = remember {
-        val todayEpochDay = EpochDayCalendar.currentLocalEpochDay()
-        List(7) { idx ->
-            val epochDay = todayEpochDay - (6L - idx)
-            CalendarDayInfo(
-                dateKey = EpochDayCalendar.epochDayToDateString(epochDay),
-                dayLetter = EpochDayCalendar.dayOfWeekLetter(epochDay),
-                isToday = idx == 6
-            )
-        }
-    }
-
-    val sweepCount = days.count { day -> day.dateKey in dailySweepStreak.recentWinDates }
-    val cardShape = RoundedCornerShape(10.dp)
-    val emptyCellColor = if (isDark) Color(0xFF1F2937) else Color(0xFFE2E8F0)
-    val sweepGold = Color(0xFFF59E0B)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(colors.pillInactiveBg.copy(alpha = if (isDark) 0.55f else 0.45f))
-            .border(1.dp, colors.cardBorder, cardShape)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .testTag("seven_day_streak_calendar"),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Past 7 Days",
-                fontFamily = OutfitFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = colors.primaryText
-            )
-            Text(
-                text = "$sweepCount/7 sweeps",
-                fontFamily = JetBrainsMonoFontFamily,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (sweepCount > 0) {
-                    if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
-                } else {
-                    colors.secondaryText
-                }
-            )
-        }
-        val resetLabel = remember { formatTimeUntilMidnight() }
-        Text(
-            text = resetLabel,
-            fontFamily = JetBrainsMonoFontFamily,
-            fontSize = 10.sp,
-            color = colors.secondaryText,
-            modifier = Modifier.testTag("all_games_reset_countdown")
-        )
-
-        // Weekday headers
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                days.forEach { day ->
-                    Text(
-                        text = day.dayLetter,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 9.5.sp,
-                        fontWeight = if (day.isToday) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (day.isToday) MaterialTheme.colorScheme.primary else colors.secondaryText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(14.dp)
-                    )
-                }
-            }
-        }
-
-        // Daily Sweep row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Sweep",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.primaryText,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                val colorblindMode = LocalColorblindMode.current
-                days.forEach { day ->
-                    val swept = day.dateKey in dailySweepStreak.recentWinDates
-                    val frozen = !swept && day.dateKey in dailySweepStreak.frozenDates
-                    val someWon = games.any { entry ->
-                        val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-                        day.dateKey in streak.recentWinDates
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                when {
-                                    swept -> sweepGold
-                                    frozen -> Color(0xFF38BDF8)
-                                    someWon -> sweepGold.copy(alpha = if (isDark) 0.30f else 0.28f)
-                                    else -> emptyCellColor
-                                }
-                            )
-                            .then(
-                                if (day.isToday && !swept) {
-                                    Modifier.border(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                        RoundedCornerShape(4.dp)
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (frozen) {
-                            Icon(
-                                imageVector = Icons.Default.AcUnit,
-                                contentDescription = "Streak Freeze used",
-                                tint = Color.White,
-                                modifier = Modifier.size(9.dp)
-                            )
-                        } else if (colorblindMode && swept) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Daily Sweep completed",
-                                tint = Color(0xFF0F172A),
-                                modifier = Modifier.size(10.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Per-game rows (tracked Daily Sweep games first, then optional Other Games divider)
-        val sweepGames = games.filter { it.destination in trackedGameDestinations }.ifEmpty { games }
-        val otherGames = games.filter { it.destination !in trackedGameDestinations }
-            .takeIf { sweepGames.size < games.size }
-            .orEmpty()
-
-        sweepGames.forEach { entry ->
-            HeatmapGameRow(
-                entry = entry,
-                days = days,
-                dailyStreaks = dailyStreaks,
-                emptyCellColor = emptyCellColor,
-                labelColor = colors.secondaryText
-            )
-        }
-
-        if (otherGames.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 3.dp, bottom = 1.dp)
-                    .testTag("all_stats_heatmap_other_divider"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                HorizontalDivider(
-                    color = colors.cardBorder,
-                    thickness = 1.dp,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "Other Games",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.secondaryText,
-                    maxLines = 1
-                )
-                HorizontalDivider(
-                    color = colors.cardBorder,
-                    thickness = 1.dp,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            otherGames.forEach { entry ->
-                HeatmapGameRow(
-                    entry = entry,
-                    days = days,
-                    dailyStreaks = dailyStreaks,
-                    emptyCellColor = emptyCellColor,
-                    labelColor = colors.secondaryText
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeatmapGameRow(
-    entry: GameMenuEntry,
-    days: List<CalendarDayInfo>,
-    dailyStreaks: Map<GameDestination, DailyStreak>,
-    emptyCellColor: Color,
-    labelColor: Color
-) {
-    val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = entry.title,
-            fontSize = 10.5.sp,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 6.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            days.forEach { day ->
-                val won = day.dateKey in streak.recentWinDates
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(
-                            if (won) entry.accentColor else emptyCellColor
-                        )
-                )
-            }
-        }
     }
 }
 

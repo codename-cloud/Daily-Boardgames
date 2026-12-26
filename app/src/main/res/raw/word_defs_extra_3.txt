@@ -1,0 +1,550 @@
+MARL|n|A crumbly mixture of clay and calcium carbonate used as fertilizer.
+MART|n|A trading center or marketplace.
+MASH|v|To crush into a soft, pulpy mass.
+MASK|n|A covering worn over the face for protection or disguise.
+MASSIVE|adj|Very large, heavy, and solid.
+MASTER|n|A person who has great skill or authority.
+MATCHER|n|A person or thing that pairs or compares items.
+MATTER|n|Physical substance, or a subject under consideration.
+MATURE|adj|Fully developed physically, mentally, or emotionally.
+MAUL|v|To wound or handle roughly.
+MAW|n|The jaws or throat of a voracious animal.
+MAX|n|The greatest possible amount or degree.
+MAXI|adj|Unusually large or long in style.
+MAXIMUM|n|The highest or greatest amount possible.
+MAYA|n|A member of an ancient Mesoamerican civilization.
+MAZE|n|A confusing network of paths and passages.
+MAZY|adj|Full of confusing twists and turns like a maze.
+MEAD|n|An alcoholic beverage made from fermented honey and water.
+MEASURE|v|To find the size, amount, or degree of something.
+MEDICAL|adj|Relating to the science or practice of medicine.
+MEDIUM|adj|About halfway between two extremes of size or amount.
+MEEK|adj|Quiet, gentle, and easily imposed upon.
+MEGA|adj|Very large or impressive.
+MELD|v|To blend or combine smoothly.
+MEMO|n|A brief written message or note.
+MEMORY|n|The ability to store and recall information.
+MEND|v|To repair something that is broken or worn.
+MENTAL|adj|Relating to the mind.
+MENTION|v|To refer to briefly without going into detail.
+MENU|n|A list of available dishes or options.
+MERELY|adv|Just; only.
+MERGER|n|The combining of two or more companies into one.
+MESH|n|Material made of a network of wire or thread.
+MESS|n|A dirty or untidy state of things.
+MESSAGE|n|A verbal, written, or recorded communication.
+META|adj|Referring to itself or its own conventions.
+METE|v|To dispense or allot something, such as justice.
+METH|n|A strong synthetic stimulant drug.
+METHOD|n|A particular procedure for doing something.
+MEWL|v|To cry feebly or whimper.
+MICA|n|A shiny mineral that splits into thin transparent sheets.
+MICK|n|A slang term sometimes used for a person of Irish descent.
+MIDDLE|n|The point or position equidistant from the edges.
+MIDI|adj|Of medium length, especially between the knee and ankle.
+MIFF|v|To annoy or offend slightly.
+MIKE|n|A microphone.
+MILD|adj|Gentle and not severe or harsh.
+MILK|n|A white liquid produced by mammals to feed their young.
+MILL|n|A building fitted with machinery for grinding grain or manufacturing.
+MILLER|n|A person who owns or works in a grain mill.
+MILLION|n|The number equal to one thousand thousand.
+MILO|n|A type of drought-resistant grain sorghum.
+MILT|n|The reproductive fluid of male fish.
+MIME|n|Acting out a story using gestures without speech.
+MINE|pron|Belonging to me.
+MINERAL|n|A solid, naturally occurring inorganic substance.
+MINIMAL|adj|Of a minimum amount, quantity, or degree.
+MINIMUM|n|The least or smallest amount possible.
+MINUTE|n|A period of time equal to sixty seconds.
+MINX|n|A lively, mischievous, or cheeky young woman.
+MIRE|n|A stretch of swampy or muddy ground.
+MIRK|n|Darkness or gloom; also spelled murk.
+MIRROR|n|A reflective surface that forms an image.
+MIRY|adj|Muddy or swampy.
+MISS|v|To fail to hit, reach, or catch something.
+MISSION|n|An important task or assignment.
+MIST|n|A cloud of tiny water droplets in the air near the ground.
+MISTAKE|n|An error or misunderstanding.
+MITT|n|A mitten or padded glove used in sports or cooking.
+MIX|v|To combine two or more substances together.
+MIXTURE|n|A substance made by blending other substances together.
+MOBILE|adj|Able to move or be moved freely.
+MOCK|v|To tease or ridicule in a scornful way.
+MODERN|adj|Relating to the present or recent times.
+MODULE|n|A self-contained unit forming part of a larger system.
+MOIL|v|To work hard or churn continuously.
+MOLD|n|A hollow container for shaping liquid, or a fuzzy fungus.
+MOLL|n|A slang term for a gangster's companion.
+MOLT|v|To shed feathers, hair, or skin seasonally.
+MOM|n|A mother.
+MOMENT|n|A very brief period of time.
+MONITOR|v|To observe and check the progress or quality of something.
+MONK|n|A member of a religious community of men living under vows.
+MONKEY|n|A small to medium-sized primate with a long tail.
+MONO|adj|Single or using a single sound channel.
+MONTHLY|adj|Occurring or produced once every month.
+MOOD|n|A temporary state of mind or feeling.
+MOON|n|The natural satellite orbiting the Earth.
+MORN|n|A poetic term for morning.
+MORRIS|n|A traditional English folk dance.
+MORT|n|A large quantity, or a salmon in its third year.
+MOSTLY|adv|As regards the greater part or number; mainly.
+MOTE|n|A tiny piece of a substance; a speck.
+MOTHER|n|A female parent.
+MOTION|n|The action or process of moving or being moved.
+MOTS|n|Witty sayings or clever remarks.
+MOVE|v|To change place or position.
+MOWER|n|A machine used for cutting grass.
+MOWN|adj|Cut down with a blade or mower.
+MUCH|det|A large amount or degree of.
+MUCK|n|Dirt, mud, or messy waste.
+MUD|n|Soft, sticky matter made of earth and water.
+MUFF|n|A warm tube-shaped covering for the hands.
+MUG|n|A large cup with a handle, used for hot drinks.
+MUM|adj|Silent; quiet.
+MUMP|v|To sulk, mope, or beg.
+MUON|n|An unstable elementary subatomic particle similar to an electron.
+MURDER|n|The unlawful, premeditated killing of a person.
+MURK|n|Darkness or thick mist that makes it hard to see.
+MUSEUM|n|A building displaying objects of historical, artistic, or scientific interest.
+MUSH|n|A soft, wet, pulpy mass or thick porridge.
+MUSICAL|adj|Relating to music or fond of music.
+MUSK|n|A strong-smelling substance used in making perfume.
+MUSS|v|To make untidy or messy.
+MUTE|adj|Refraining from speech or temporarily silenced.
+MUTT|n|A mixed-breed dog.
+MUTUAL|adj|Experienced or done by each of two or more parties toward the other.
+MYSELF|pron|Used to refer to the speaker personally.
+MYSTERY|n|Something difficult or impossible to understand or explain.
+MYTH|n|A traditional story explaining natural or social phenomena.
+NAB|v|To catch or seize suddenly.
+NARC|n|A slang term for an undercover narcotics officer.
+NARK|v|To inform on someone or irritate someone.
+NARROW|adj|Of small width compared to length.
+NATIVE|adj|Associated with the place or circumstances of a person's birth.
+NATURAL|adj|Existing in or caused by nature rather than made by people.
+NAVE|n|The central part of a church building.
+NAVY|n|The branch of a nation's armed forces operating at sea.
+NAY|adv|No; used in voting or formal speech.
+NEARBY|adj|Not far away.
+NEARLY|adv|Very close to; almost.
+NEED|v|To require something essential or very important.
+NEITHER|conj|Not one nor the other of two things.
+NERVOUS|adj|Easily agitated, worried, or anxious.
+NETWORK|n|A group of interconnected people, devices, or systems.
+NEUTRAL|adj|Not supporting either side in a conflict or disagreement.
+NEWER|adj|More recent than another.
+NEXT|adj|Coming immediately after the present one.
+NIB|n|The pointed metal tip of a pen.
+NICER|adj|More pleasant or agreeable than another.
+NIGH|adv|Near in time or place.
+NIL|n|Nothing; zero.
+NOB|n|A person of wealth or high social position.
+NOBODY|pron|No person; no one.
+NOES|n|Votes or answers of no.
+NOG|n|A wooden peg or block, or a rich spiced drink.
+NOIR|adj|Relating to a style of dark, moody crime fiction or film.
+NOON|n|Twelve o'clock in the daytime; midday.
+NORMAL|adj|Conforming to a standard; usual or typical.
+NORTHER|n|A strong wind or storm blowing from the north.
+NOSH|v|To eat food enthusiastically or have a snack.
+NOSY|adj|Overly curious about other people's business.
+NOTABLE|adj|Worthy of attention or remarkable.
+NOTHING|pron|Not anything; no single thing.
+NOTION|n|A conception of or belief about something.
+NOWHERE|adv|Not in or to any place.
+NUB|n|The crux or central point, or a small protruding lump.
+NUCLEAR|adj|Relating to the nucleus of an atom or atomic energy.
+NUKE|v|To heat food in a microwave, or attack with nuclear weapons.
+NULL|adj|Having no value or legal force; empty.
+NUMB|adj|Deprived of physical sensation or feeling.
+NUMBER|n|An arithmetical value used in counting and calculating.
+OAF|n|A clumsy, awkward, or unintelligent person.
+OAST|n|A kiln used for drying hops.
+OBEY|v|To follow a command, law, or rule.
+OBIT|n|A short notice announcing a person's death.
+OBJECT|n|A material thing that can be seen and touched.
+OBOE|n|A woodwind instrument with a double reed and clear tone.
+OBTAIN|v|To get, acquire, or secure something.
+OBVIOUS|adj|Easily perceived or understood; clear.
+ODOR|n|A distinctive smell, especially an unpleasant one.
+OFF|adv|Away from a place or position, or not switched on.
+OFFENSE|n|A breach of a law or rule, or an act of upsetting someone.
+OFFICE|n|A room or building used for business or professional work.
+OFFICER|n|A person holding a position of command or authority.
+OFFSET|v|To counteract something by having an opposing force or effect.
+OFT|adv|An archaic or poetic word for often.
+OILY|adj|Containing, covered with, or resembling oil.
+OLDER|adj|Having lived or existed for a longer time.
+OLE|int|A shout of approval or encouragement.
+OMEN|n|An event regarded as a sign of good or bad things to come.
+OMIT|v|To leave out or exclude.
+ONGOING|adj|Continuing; still in progress.
+ONLINE|adj|Connected to or available through the internet.
+ONLY|adv|And no one or nothing more; solely.
+ONUS|n|A burden of duty or responsibility.
+ONYX|n|A banded gemstone variety of quartz, often black.
+OOH|int|An exclamation expressing wonder, awe, or delight.
+OOZE|v|To slowly trickle or seep out.
+OOZY|adj|Slimy, muddy, or slowly leaking.
+OPED|n|A newspaper article expressing a writer's opinion.
+OPERATE|v|To control the functioning of a machine or process.
+OPES|v|An archaic or poetic form of opens.
+OPINION|n|A view or judgment formed about something.
+OPTICAL|adj|Relating to sight or light.
+OPTION|n|A thing that is or may be chosen.
+OPUS|n|A musical composition or major artistic work.
+ORC|n|A fictional monstrous creature in fantasy stories.
+ORGANIC|adj|Relating to or derived from living matter.
+ORGY|n|A wild, excessive celebration or indulgence.
+ORIGIN|n|The point or place where something begins or arises.
+ORYX|n|A large African antelope with long straight horns.
+ORZO|n|A short pasta shaped like large grains of rice.
+OTTO|n|An essential oil distilled from flower petals, especially roses.
+OUCH|int|An exclamation expressing sudden pain.
+OUST|v|To drive out or expel from a position or place.
+OUTCOME|n|The way a thing turns out; a result.
+OUTDOOR|adj|Done, situated, or used outside in the open air.
+OUTLOOK|n|A person's point of view or general attitude toward life.
+OUTPUT|n|The amount of something produced by a person or machine.
+OVA|n|The plural of ovum; egg cells.
+OVAL|adj|Having a rounded, slightly elongated egg-like shape.
+OVERALL|adj|Taking everything into account; general.
+OVUM|n|A mature female reproductive cell.
+OXEN|n|Plural of ox; large domesticated cattle used for work.
+OXFORD|n|A style of laced leather shoe, or a type of cotton shirt fabric.
+PACIFIC|adj|Peaceful in character or intent.
+PACK|v|To fill a container or bag for storage or travel.
+PACKAGE|n|An object or group of objects wrapped or boxed together.
+PAD|n|A thick piece of soft material used for protection or writing.
+PAID|adj|Having received money for work or a debt.
+PAINTER|n|An artist or worker who applies paint.
+PALL|v|To become less appealing or interesting through overuse.
+PANG|n|A sudden sharp pain or painful emotion.
+PAP|n|Soft or bland food, or trivial entertainment.
+PAPA|n|An affectionate term for a father.
+PARA|n|A short form for paragraph or paratrooper.
+PARD|n|An archaic or poetic word for leopard or partner.
+PARR|n|A young salmon living in freshwater before migrating to sea.
+PARTIAL|adj|Existing only in part; incomplete.
+PARTLY|adv|To some extent; not completely.
+PASSAGE|n|A corridor, path, or section of a written work.
+PASSION|n|A strong and barely controllable feeling or enthusiasm.
+PASSIVE|adj|Accepting what happens without active response or resistance.
+PATE|n|A smooth paste of finely ground meat or vegetables.
+PATIENT|adj|Able to accept delay or trouble without getting angry.
+PATRON|n|A customer or supporter of an organization or artist.
+PAVE|v|To cover a surface with flat stones, bricks, or asphalt.
+PAW|n|An animal's foot having claws and pads.
+PAWL|n|A pivoted catch that fits into a toothed wheel to prevent backward motion.
+PAWN|n|The smallest chess piece, or something left as security for a loan.
+PAYABLE|adj|Required to be paid; due.
+PAYMENT|n|The action of paying someone or the amount paid.
+PEAK|n|The pointed top of a mountain or the highest point of something.
+PEC|n|A colloquial term for a chest muscle.
+PECK|v|To strike or pick up quickly with a beak.
+PEE|v|To pass urine.
+PEED|v|Past tense of pee.
+PEEK|v|To look quickly or furtively.
+PEEP|v|To look quietly through a narrow opening, or make a small high sound.
+PENALTY|n|A punishment imposed for breaking a law, rule, or contract.
+PEND|v|To await decision or settlement.
+PENSION|n|A regular payment made to someone who has retired.
+PEON|n|A person who performs low-status or menial work.
+PEOPLE|n|Human beings in general or considered collectively.
+PEP|n|Energy, liveliness, and high spirits.
+PERCENT|n|One part in every hundred.
+PERFECT|adj|Having all required elements without any flaw.
+PERFORM|v|To carry out an action, task, or artistic piece.
+PERHAPS|adv|Used to express uncertainty or possibility; maybe.
+PERIOD|n|A length or portion of time.
+PERK|n|An extra benefit or advantage given with a job or status.
+PERMIT|v|To allow someone to do something.
+PERSON|n|A human being regarded as an individual.
+PERT|adj|Lively, attractive, or cheerfully saucy.
+PERTAIN|v|To be appropriate, related, or applicable to.
+PERV|n|A colloquial derogatory term for someone acting inappropriately.
+PESO|n|The basic unit of currency in several countries, including Mexico.
+PESTER|v|To trouble or annoy with frequent requests or interruptions.
+PEW|n|A long wooden bench with a back in a church.
+PHAT|adj|A slang term meaning excellent or attractive.
+PHOENIX|n|A mythical bird that rises reborn from its own ashes.
+PHRASE|n|A small group of words standing together as a unit.
+PICK|v|To choose or select from a group.
+PIED|adj|Having two or more different colors in blotches.
+PIKE|n|A long freshwater fish, or a weapon with a pointed head.
+PILL|n|A small round mass of solid medicine swallowed whole.
+PIMP|v|To customize or decorate flashily, or act illegally as a broker.
+PINK|n|A pale reddish-purple color.
+PION|n|A short-lived subatomic particle found in cosmic rays.
+PIONEER|n|A person who is among the first to explore or settle a new area.
+PIPE|n|A tube used to convey water, gas, or other substances.
+PIPS|n|Small seeds of fruit, or spots on dice and playing cards.
+PITY|n|A feeling of sorrow and compassion for another's misfortune.
+PLAT|n|A map showing the layout of a piece of land or town.
+PLAYER|n|A person taking part in a sport, game, or musical performance.
+PLEASE|v|To cause someone to feel happy and satisfied.
+PLEB|n|An ordinary person, especially from the lower social classes.
+PLED|v|A past tense of plead; begged or argued a case.
+PLENTY|pron|A large or sufficient amount or quantity.
+PLOP|v|To fall gently into liquid with a soft sound.
+PLOW|n|A large farming tool used for turning over soil.
+PLOY|n|A clever trick or tactic used to gain an advantage.
+PLUG|n|A device used to stop up a hole or connect to electricity.
+PLUM|n|A sweet oval fruit with smooth skin and a stone.
+PLUS|prep|With the addition of.
+POCK|n|A small mark or pit left on the skin by a blister.
+POCKET|n|A small pouch sewn into clothing for carrying items.
+POETRY|n|Literary work expressing feelings and ideas in verse.
+POI|n|A Hawaiian dish made from mashed taro root.
+POKE|v|To jab or prod with a finger or sharp object.
+POLICE|n|The civil force responsible for maintaining public order.
+POLICY|n|A course or principle of action adopted by an organization.
+POLL|n|The process of voting or surveying public opinion.
+POLO|n|A game played on horseback with mallets and a ball.
+POLS|n|An informal plural term for politicians.
+POLY|n|Short for polyester, polyethylene, or polygon.
+POMP|n|Ceremony and splendid display.
+PONG|n|An unpleasant smell, especially in British slang.
+PONY|n|A horse of a small breed.
+POOD|n|An old Russian unit of weight equal to about 36 pounds.
+POOF|int|A sound representing something vanishing suddenly.
+POOH|int|An exclamation of impatience or dismissal.
+POOL|n|A small area of still water, or a billiards game.
+POON|n|A tropical hardwood tree.
+POOP|n|Solid waste, or informal news and information.
+POP|v|To make a light explosive sound.
+POPE|n|The bishop of Rome and head of the Roman Catholic Church.
+POPULAR|adj|Liked, admired, or enjoyed by many people.
+PORTION|n|A part of a whole; a serving of food.
+POSTER|n|A large printed picture or notice for display.
+POSY|n|A small bunch of flowers.
+POTATO|n|A starchy plant tuber widely eaten as a vegetable.
+POVERTY|n|The state of being extremely poor.
+POWDER|n|Fine dry particles produced by grinding or crushing.
+PRAISE|v|To express warm approval or admiration.
+PRAM|n|A four-wheeled carriage for pushing a baby.
+PRAT|n|A British slang term for a foolish person.
+PRAYER|n|A solemn request or expression of thanks addressed to a deity.
+PRECISE|adj|Marked by exactness and accuracy of expression or detail.
+PREDICT|v|To say or estimate what will happen in the future.
+PREFER|v|To like one thing better than another.
+PREMIER|adj|First in importance, order, or position.
+PREMIUM|n|An amount paid for insurance, or something of superior quality.
+PREP|v|To prepare or make ready.
+PREPARE|v|To make something ready for use or consideration.
+PRETTY|adj|Attractive in a delicate way.
+PREVENT|v|To keep something from happening or arising.
+PRIG|n|A self-righteously proper or fussy person.
+PRIMARY|adj|Of chief importance; principal.
+PRINTER|n|A machine used for printing text or images onto paper.
+PRISON|n|A building where people are legally held as punishment.
+PRIVACY|n|The state of being free from unwanted attention or intrusion.
+PRIVATE|adj|Belonging to or for the use of one particular person or group.
+PROCEED|v|To begin or continue a course of action.
+PROCESS|n|A series of actions or steps taken to achieve a result.
+PROD|v|To poke with a finger, foot, or pointed object.
+PRODUCE|v|To make, manufacture, or create something.
+PRODUCT|n|An article or substance made or refined for sale.
+PROFILE|n|An outline of something, or a short biographical summary.
+PROFIT|n|A financial gain, especially revenue minus expenses.
+PROGRAM|n|A planned series of events or coded software instructions.
+PROJECT|n|An individual or collaborative enterprise planned for a goal.
+PROMOTE|v|To support or advance a cause, product, or person.
+PROP|n|A support object, or an item used on a stage set.
+PROPER|adj|Truly what something is said to be; appropriate.
+PROTECT|v|To keep safe from harm or injury.
+PROTEIN|n|An essential nutrient built from amino acids.
+PROTEST|n|A statement or action expressing disapproval or objection.
+PROVEN|adj|Demonstrated by evidence or argument to be true.
+PROVIDE|v|To make available for use; supply.
+PSI|n|The twenty-third letter of the Greek alphabet.
+PUB|n|A tavern or bar serving drinks and often food.
+PUBLIC|adj|Of or concerning the people as a whole.
+PUBLISH|v|To prepare and issue a book or work for public sale.
+PUCK|n|A hard black rubber disk used in ice hockey.
+PUDS|n|A British informal plural for puddings or desserts.
+PUFF|n|A short, explosive burst of air, smoke, or wind.
+PUG|n|A small dog with a wrinkly face and curled tail.
+PUKE|v|To vomit.
+PULL|v|To exert force to bring something closer.
+PULP|n|A soft, wet, shapeless mass of matter or fruit flesh.
+PULS|n|An old coin or small unit of currency.
+PUMA|n|A large American wild cat; a cougar.
+PUMP|n|A mechanical device that moves fluids or gases.
+PUN|n|A joke exploiting multiple meanings or similar-sounding words.
+PUNG|n|A low, boxlike horse-drawn sleigh.
+PUNK|n|A worthless person, or a rebellious rock music style.
+PUNT|n|A flat-bottomed boat, or a drop kick in football.
+PUNY|adj|Small and weak.
+PUP|n|A young dog, wolf, or seal.
+PUPA|n|An insect in the inactive stage between larva and adult.
+PURPLE|n|A color intermediate between red and blue.
+PURPOSE|n|The reason for which something is done or exists.
+PURSUE|v|To follow in order to catch, achieve, or continue.
+PUS|n|A thick yellowish fluid produced at a site of infection.
+PUSH|v|To exert force on something to move it away.
+PUSS|n|An affectionate or playful name for a cat.
+PUTT|v|To strike a golf ball gently on the putting green.
+PYRE|n|A heap of combustible material built for a ceremonial fire.
+QUAD|n|A four-sided courtyard, or one of four muscles in the thigh.
+QUALIFY|v|To meet the necessary standard or requirements.
+QUALITY|n|The standard of something measured against others.
+QUARTER|n|One of four equal parts; twenty-five cents.
+QUAY|n|A stone or metal platform beside water for loading ships.
+QUIP|n|A witty or clever remark.
+QUIZ|n|A short test of knowledge or trivia.
+RACY|adj|Lively, spirited, or mildly suggestive.
+RADICAL|adj|Relating to or affecting the fundamental nature of something.
+RAILWAY|n|A track made of steel rails along which trains run.
+RAND|n|The basic unit of currency in South Africa.
+RANDOM|adj|Made, done, or happening without a conscious pattern.
+RANGERS|n|People who patrol and protect parks or forests.
+RANK|n|A position in a hierarchy, or an unpleasant smell.
+RANTERS|n|People who speak or shout in a loud, excited way.
+RARELY|adv|Not often; seldom.
+RATH|n|An ancient circular earthen fort in Ireland.
+RATHER|adv|To a certain extent, or by preference.
+RAVE|v|To talk wildly, or praise enthusiastically.
+RAZE|v|To completely destroy a building or town.
+RAZZ|v|To tease or playfully mock someone.
+READER|n|A person who reads or who likes to read.
+READILY|adv|Without hesitation or reluctance; willingly.
+REALITY|n|The state of things as they actually exist.
+REALIZE|v|To become fully aware of something as a fact.
+REALLY|adv|In actual fact; truly.
+RECALL|v|To bring a fact, event, or situation back into one's mind.
+RECEIPT|n|A written acknowledgment that something has been paid or received.
+RECEIVE|v|To be given, presented with, or paid something.
+RECENT|adj|Having happened, begun, or been done not long ago.
+RECK|v|An archaic word meaning to care about or pay heed to.
+RECOVER|v|To return to a normal state of health, mind, or strength.
+REDD|v|To tidy up or clear, or a gravel nest made by spawning fish.
+REDUCE|v|To make smaller or less in amount, degree, or size.
+REEK|v|To smell strongly and unpleasantly.
+REFLECT|v|To throw back heat, light, or sound, or think deeply.
+REFORM|v|To make changes to improve an institution or practice.
+REGARD|v|To consider or think of in a specified way.
+REGIME|n|A government or a system of rules and management.
+REGION|n|An area or division with definable characteristics.
+REGULAR|adj|Arranged in or occurring at uniform intervals.
+RELATE|v|To make or show a connection between things.
+RELATER|n|A person who tells a story or establishes a connection.
+RELEASE|v|To set free or allow to escape from confinement.
+RELIEF|n|A feeling of reassurance after distress or anxiety ends.
+REMAIN|v|To continue to exist or stay in the same place.
+REMOTE|adj|Situated far from main centers; distant.
+REMOVAL|n|The action of taking something away or eliminating it.
+REMOVE|v|To take something away from its position.
+REMS|n|Plural of rem; a unit used to measure radiation dose.
+REND|v|To tear something into two or more pieces.
+RENDER|v|To provide or give, or cause to become.
+REPAINT|v|To paint something again.
+REPEAT|v|To say or do something again.
+REPLACE|v|To put something new in the place of another.
+REPO|n|Short for repossession or repurchase agreement.
+REPORT|n|A spoken or written account of something observed or investigated.
+REPP|n|A strong ribbed fabric used for upholstery; also spelled rep.
+REQUEST|v|To politely or formally ask for something.
+REQUIRE|v|To need for a particular purpose.
+REREAD|v|To read something again.
+RESCUE|v|To save someone from a dangerous or difficult situation.
+RESERVE|v|To set aside for future use or a particular person.
+RESOLVE|v|To settle or find a solution to a problem or dispute.
+RESPECT|n|A feeling of deep admiration for someone or something.
+RESPOND|v|To say or do something in reply.
+RESTORE|v|To bring back to a former condition or position.
+RESULT|n|A consequence, effect, or outcome of something.
+RETIRED|adj|Having left one's job and ceased to work.
+RETRAIN|v|To teach or learn new skills for a different role.
+RETS|v|Soaks flax or hemp in water to soften the fibers.
+REVEAL|v|To make previously unknown information known.
+REVENUE|n|Income, especially of a company or organization.
+REVERSE|v|To move backward or turn something the opposite way.
+REVERT|v|To return to a previous state, practice, or topic.
+REVIEW|n|A formal assessment or critical appraisal of something.
+RHO|n|The seventeenth letter of the Greek alphabet.
+RICK|n|A stack of hay, corn, or straw built in the open air.
+RIFE|adj|Of common occurrence; widespread.
+RIFF|n|A short repeated phrase in popular music or jazz.
+RIFT|n|A crack, split, or break in something, or a serious disagreement.
+RILL|n|A very small stream or brook.
+RIME|n|Frost formed on cold objects by freezing fog or vapor.
+RIMY|adj|Covered with frost or rime.
+RIPER|adj|More fully developed and ready to eat.
+RITZ|n|Ostentatious elegance or luxury.
+RIVE|v|To split or tear apart violently.
+ROAN|adj|Having a coat sprinkled with white or gray hairs.
+ROASTER|n|A device or oven for roasting, or a bird suitable for roasting.
+ROBUST|adj|Strong, healthy, and vigorous.
+ROC|n|A giant mythical bird of prey from Eastern folklore.
+ROCK|n|The solid mineral material forming part of the Earth's surface.
+ROCKET|n|A cylindrical projectile or spacecraft propelled by exhaust.
+ROE|n|The mass of eggs contained in the ovaries of a fish.
+ROLL|v|To move by turning over and over on an axis.
+ROLLER|n|A cylinder that rotates to flatten, spread, or move things.
+ROLLOUT|n|The official launch or introduction of a new product.
+ROOD|n|An old unit of land area equal to a quarter of an acre.
+ROOF|n|The structure forming the upper covering of a building.
+ROPY|adj|Poor in quality, or forming sticky threads.
+ROTL|n|A former unit of weight used in the Middle East and North Africa.
+ROUT|n|A disorderly retreat or decisive defeat.
+ROUTINE|n|A sequence of actions regularly followed.
+ROWER|n|A person who propels a boat with oars.
+RUBE|n|An informal term for an unsophisticated person.
+RUBY|n|A deep red precious gemstone.
+RUCK|n|A wrinkle or crease, or a loose scramble in rugby.
+RUDD|n|A European freshwater fish of the carp family.
+RUE|v|To bitterly regret something.
+RUFF|n|A pleated collar, or a ring of feathers around a bird's neck.
+RUIN|v|To reduce to a state of decay, collapse, or destruction.
+RUNE|n|A letter of an ancient Germanic alphabet.
+RUNNER|n|A person or animal that runs, or a long narrow rug.
+RUSK|n|A dry, crisp biscuit or twice-baked bread slice.
+RUTH|n|An archaic word for pity or compassion.
+SAC|n|A pouch or bag-like structure in an animal or plant.
+SACK|n|A large bag made of coarse material for storing goods.
+SACRED|adj|Regarded with great reverence and respect; holy.
+SAFER|adj|More protected from danger or risk.
+SAFETY|n|The condition of being protected from harm or danger.
+SAGA|n|A long story of heroic achievement or a series of events.
+SALARY|n|A fixed regular payment for employment.
+SAMPLE|n|A small part or quantity intended to show what the whole is like.
+SANER|adj|More sensible, rational, or mentally sound.
+SANK|v|Past tense of sink; went down below the surface.
+SARI|n|A garment of long draped cloth worn in South Asia.
+SASH|n|A strip of cloth worn around the waist or over one shoulder.
+SASS|n|Impudent or cheeky talk.
+SATISFY|v|To meet the expectations, needs, or desires of.
+SAVER|n|A person or thing that saves money, time, or lives.
+SAWN|adj|Cut with a saw.
+SCAB|n|A dry protective crust forming over a healing wound.
+SCAM|n|A dishonest scheme or fraud.
+SCAT|v|To go away quickly, or improvise jazz syllables.
+SCHEME|n|A large-scale systematic plan or clever arrangement.
+SCHOOL|n|An institution for educating children or students.
+SCIENCE|n|The systematic study of the physical and natural world.
+SCOW|n|A flat-bottomed boat used for carrying bulk goods.
+SCRATCH|v|To score or mark a surface with something sharp.
+SCREEN|n|A flat surface on which images or data are displayed.
+SCUM|n|A layer of dirt or froth on the surface of a liquid.
+SECOND|adj|Constituting number two in a sequence.
+SECTOR|n|An area or portion distinct from others.
+SECURE|adj|Fixed or fastened so as not to give way; safe.
+SEED|n|A flowering plant's unit of reproduction.
+SEEK|v|To attempt to find or obtain something.
+SEEM|v|To give the impression of being something.
+SEGMENT|n|Each of the parts into which something is divided.
+SELECT|v|To carefully choose as being the best or most suitable.
+SELL|v|To give or hand over in exchange for money.
+SELLER|n|A person who sells something.
+SENIOR|adj|Of higher rank, age, or standing.
+SEPT|n|A clan or division of a family, especially in Ireland.
+SERF|n|An agricultural laborer bound to work on a feudal estate.
+SERIES|n|A number of things or events coming one after another.
+SERIOUS|adj|Demanding careful consideration or showing deep sincerity.
+SERVER|n|A person who serves food, or a computer serving a network.
+SERVICE|n|The action of helping or doing work for someone.
+SESSION|n|A period devoted to a particular activity.
+SETT|n|A badger's burrow, or a rectangular paving stone.

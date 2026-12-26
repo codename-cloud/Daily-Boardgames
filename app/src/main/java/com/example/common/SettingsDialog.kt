@@ -13,13 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,10 +34,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
 import com.example.cards.CourtCardStyle
@@ -49,7 +48,7 @@ import com.example.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun SettingsDialog(
-    title: String = "Game Settings",
+    title: String = stringResource(R.string.cd_game_settings),
     isHapticsEnabled: Boolean = true,
     isFlagHapticsEnabled: Boolean = true,
     isOledMode: Boolean,
@@ -71,7 +70,7 @@ fun SettingsDialog(
     showSoundAndHapticsSection: Boolean = false,
     showFlagHapticsSection: Boolean = false,
     onOpenTutorial: (() -> Unit)? = null,
-    tutorialButtonLabel: String = "Watch Tutorial",
+    tutorialButtonLabel: String = stringResource(R.string.settings_watch_tutorial),
     showAppUpdatesOption: Boolean = false,
     onOpenAppUpdates: (() -> Unit)? = null,
     showDailyWinsSelector: Boolean = false,
@@ -115,7 +114,7 @@ fun SettingsDialog(
     onToggleTimer: ((Boolean) -> Unit)? = null,
     isLeftCounterEnabled: Boolean? = null,
     onToggleLeftCounter: ((Boolean) -> Unit)? = null,
-    leftCounterSettingTitle: String = "Show Counter",
+    leftCounterSettingTitle: String = stringResource(R.string.settings_show_counter),
     gameOptionsContent: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -136,12 +135,15 @@ fun SettingsDialog(
     val currentOnBackupRestored by rememberUpdatedState(onBackupRestored)
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
 
+    val savingBackupMsg = stringResource(R.string.settings_saving_backup)
+    val restoringBackupMsg = stringResource(R.string.settings_restoring_backup)
+
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null && !isBackupBusy) {
             isBackupBusy = true
-            backupStatusMessage = "Saving backup..."
+            backupStatusMessage = savingBackupMsg
             backupStatusIsError = false
             BackupRestoreManager.exportAsync(context, uri) { result ->
                 backupStatusMessage = result.message
@@ -155,7 +157,7 @@ fun SettingsDialog(
     ) { uri ->
         if (uri != null && !isBackupBusy) {
             isBackupBusy = true
-            backupStatusMessage = "Restoring backup..."
+            backupStatusMessage = restoringBackupMsg
             backupStatusIsError = false
             BackupRestoreManager.importAsync(context, uri) { result ->
                 backupStatusMessage = result.message
@@ -178,8 +180,8 @@ fun SettingsDialog(
 
     val headerTitle = when {
         !useCategorizedAppLanding -> title
-        currentPage == AppSettingsPage.LOOK_AND_FEEL -> "Look and Feel"
-        currentPage == AppSettingsPage.HOME_AND_GAMES -> "Home and Games"
+        currentPage == AppSettingsPage.LOOK_AND_FEEL -> stringResource(R.string.settings_page_look_and_feel)
+        currentPage == AppSettingsPage.HOME_AND_GAMES -> stringResource(R.string.settings_page_home_and_games)
         else -> title
     }
 
@@ -208,7 +210,7 @@ fun SettingsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to $title",
+                            contentDescription = stringResource(R.string.cd_back_to, title),
                             tint = titleColor
                         )
                     }
@@ -236,234 +238,82 @@ fun SettingsDialog(
             ) {
                 if (useCategorizedAppLanding) {
                     when (currentPage) {
-                        AppSettingsPage.LANDING -> {
-                            val folderCardColor = if (effectiveOledMode) {
-                                Color(0xFF1A1A1A)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                AppSettingsFolderCard(
-                                    title = "Look and Feel",
-                                    subtitle = "Theme, layout, sound, haptics & icon",
-                                    icon = Icons.Default.Palette,
-                                    iconTint = MaterialTheme.colorScheme.primary,
-                                    containerColor = folderCardColor,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    testTag = "settings_folder_look_and_feel",
-                                    onClick = { currentPage = AppSettingsPage.LOOK_AND_FEEL }
-                                )
+                        AppSettingsPage.LANDING -> AppSettingsLandingPage(
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            onOpenTutorial = onOpenTutorial,
+                            tutorialButtonLabel = tutorialButtonLabel,
+                            showAppUpdatesOption = showAppUpdatesOption,
+                            availableUpdateTag = updateState.availableUpdate?.tagOrVersion,
+                            onOpenLookAndFeel = { currentPage = AppSettingsPage.LOOK_AND_FEEL },
+                            onOpenHomeAndGames = { currentPage = AppSettingsPage.HOME_AND_GAMES },
+                            onOpenUpdates = openUpdates
+                        )
 
-                                AppSettingsFolderCard(
-                                    title = "Home and Games",
-                                    subtitle = "Restart, screen, order, backup & streaks",
-                                    icon = Icons.Default.SportsEsports,
-                                    iconTint = MaterialTheme.colorScheme.tertiary,
-                                    containerColor = folderCardColor,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    testTag = "settings_folder_home_and_games",
-                                    onClick = { currentPage = AppSettingsPage.HOME_AND_GAMES }
-                                )
+                        AppSettingsPage.LOOK_AND_FEEL -> AppSettingsLookAndFeelPage(
+                            showThemeSection = showThemeSection,
+                            themeMode = themeMode,
+                            isOledMode = isOledMode,
+                            effectiveOledMode = effectiveOledMode,
+                            onSelectThemeMode = onSelectThemeMode
+                                ?: { mode -> AppSettingsStore.setThemeMode(context, mode) },
+                            onToggleOledMode = onToggleOledMode,
+                            colorblindMode = colorblindMode,
+                            onToggleColorblindMode = onToggleColorblindMode,
+                            showCompactHomeCardsOption = showCompactHomeCardsOption,
+                            forcedCompactCardsByFontScale = forcedCompactCardsByFontScale,
+                            compactHomeCards = compactHomeCards,
+                            onToggleCompactHomeCards = onToggleCompactHomeCards,
+                            showSoundAndHapticsSection = showSoundAndHapticsSection,
+                            isSoundEnabled = isSoundEnabled,
+                            onToggleSound = onToggleSound,
+                            soundVolume = soundVolume,
+                            onChangeSoundVolume = onChangeSoundVolume,
+                            isHapticsEnabled = isHapticsEnabled,
+                            onToggleMasterHaptics = onToggleMasterHaptics,
+                            hapticStrength = hapticStrength,
+                            onSelectHapticStrength = onSelectHapticStrength,
+                            showAppIconSelector = showAppIconSelector,
+                            selectedAppIcon = selectedAppIcon,
+                            onSelectAppIcon = onSelectAppIcon,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
 
-                                if (onOpenTutorial != null || showAppUpdatesOption) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                }
-
-                                if (onOpenTutorial != null) {
-                                    TutorialActionButton(
-                                        label = tutorialButtonLabel,
-                                        onClick = onOpenTutorial
-                                    )
-                                }
-
-                                if (showAppUpdatesOption) {
-                                    AppUpdatesActionButton(
-                                        availableTag = updateState.availableUpdate?.tagOrVersion,
-                                        onClick = openUpdates
-                                    )
-                                }
-                            }
-                        }
-
-                        AppSettingsPage.LOOK_AND_FEEL -> {
-                            var hasPrevious = false
-                            if (showThemeSection) {
-                                ThemeSettingsSection(
-                                    themeMode = themeMode,
-                                    isOledMode = isOledMode,
-                                    onSelectThemeMode = onSelectThemeMode
-                                        ?: { mode -> AppSettingsStore.setThemeMode(context, mode) },
-                                    onToggleOledMode = onToggleOledMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (onToggleColorblindMode != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                ColorblindModeSettingRow(
-                                    enabled = colorblindMode,
-                                    onToggle = onToggleColorblindMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showCompactHomeCardsOption && onToggleCompactHomeCards != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                SettingsSwitchRow(
-                                    title = "Compact List Cards",
-                                    subtitle = if (forcedCompactCardsByFontScale) {
-                                        "System font size is too large to disable Compact List Cards."
-                                    } else {
-                                        "Show single-row game cards on the home screen"
-                                    },
-                                    checked = forcedCompactCardsByFontScale || compactHomeCards,
-                                    onCheckedChange = { enabled ->
-                                        if (!forcedCompactCardsByFontScale) {
-                                            onToggleCompactHomeCards(enabled)
-                                        }
-                                    },
-                                    enabled = !forcedCompactCardsByFontScale,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    switchTestTag = "compact_home_cards_switch"
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showSoundAndHapticsSection) {
-                                SoundAndMasterHapticsSection(
-                                    isSoundEnabled = isSoundEnabled,
-                                    onToggleSound = onToggleSound,
-                                    soundVolume = soundVolume,
-                                    onChangeSoundVolume = onChangeSoundVolume,
-                                    isHapticsEnabled = isHapticsEnabled,
-                                    onToggleMasterHaptics = onToggleMasterHaptics,
-                                    hapticStrength = hapticStrength,
-                                    onSelectHapticStrength = onSelectHapticStrength,
-                                    effectiveOledMode = effectiveOledMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    leadingDivider = hasPrevious
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showAppIconSelector && onSelectAppIcon != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                AppIconSelectorSection(
-                                    selectedIcon = selectedAppIcon,
-                                    onSelectIcon = onSelectAppIcon,
-                                    effectiveOledMode = effectiveOledMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor
-                                )
-                            }
-                        }
-
-                        AppSettingsPage.HOME_AND_GAMES -> {
-                            var hasPrevious = false
-                            if (showConfirmRestartOption && onToggleConfirmRestart != null) {
-                                SettingsSwitchRow(
-                                    title = "Confirm Game Restart",
-                                    subtitle = "Ask before restarting an active game",
-                                    checked = confirmRestartInProgress,
-                                    onCheckedChange = onToggleConfirmRestart,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    switchTestTag = "confirm_restart_switch"
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showKeepScreenOnOption && onToggleKeepScreenOn != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                SettingsSwitchRow(
-                                    title = "Keep Screen On",
-                                    subtitle = "Prevent the screen from sleeping while playing a game",
-                                    checked = keepScreenOnWhilePlaying,
-                                    onCheckedChange = onToggleKeepScreenOn,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    switchTestTag = "keep_screen_on_switch"
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showHideStatusBarOption && onSelectHideStatusBarMode != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                HideStatusBarSection(
-                                    mode = hideStatusBarMode,
-                                    onSelectMode = onSelectHideStatusBarMode,
-                                    effectiveOledMode = effectiveOledMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showDailyWinsSelector && onToggleDailyWinsGame != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                HomeOrderAndDailyWinsSection(
-                                    gameOrder = gameOrder,
-                                    dailyWinsGames = dailyWinsGames,
-                                    onToggleDailyWinsGame = onToggleDailyWinsGame,
-                                    onMoveGameOrder = onMoveGameOrder,
-                                    effectiveOledMode = effectiveOledMode,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showBackupRestoreOption) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                BackupRestoreSection(
-                                    statusMessage = backupStatusMessage,
-                                    statusIsError = backupStatusIsError,
-                                    isBusy = isBackupBusy,
-                                    titleColor = titleColor,
-                                    subTextColor = subTextColor,
-                                    onExportClick = {
-                                        exportBackupLauncher.launch(BackupRestoreManager.suggestedFileName())
-                                    },
-                                    onRestoreClick = {
-                                        pendingRestoreConfirm = true
-                                    }
-                                )
-                                hasPrevious = true
-                            }
-
-                            if (showResetStreaksOption && onResetAllDailyStreaks != null) {
-                                if (hasPrevious) {
-                                    SettingsOptionDivider()
-                                }
-                                ResetDailyStreaksSection(
-                                    streaksJustReset = streaksJustReset,
-                                    subTextColor = subTextColor,
-                                    onRequestConfirm = { showResetStreaksConfirm = true }
-                                )
-                            }
-                        }
+                        AppSettingsPage.HOME_AND_GAMES -> AppSettingsHomeAndGamesPage(
+                            showConfirmRestartOption = showConfirmRestartOption,
+                            confirmRestartInProgress = confirmRestartInProgress,
+                            onToggleConfirmRestart = onToggleConfirmRestart,
+                            showKeepScreenOnOption = showKeepScreenOnOption,
+                            keepScreenOnWhilePlaying = keepScreenOnWhilePlaying,
+                            onToggleKeepScreenOn = onToggleKeepScreenOn,
+                            showHideStatusBarOption = showHideStatusBarOption,
+                            hideStatusBarMode = hideStatusBarMode,
+                            onSelectHideStatusBarMode = onSelectHideStatusBarMode,
+                            showDailyWinsSelector = showDailyWinsSelector,
+                            gameOrder = gameOrder,
+                            dailyWinsGames = dailyWinsGames,
+                            onToggleDailyWinsGame = onToggleDailyWinsGame,
+                            onMoveGameOrder = onMoveGameOrder,
+                            showBackupRestoreOption = showBackupRestoreOption,
+                            backupStatusMessage = backupStatusMessage,
+                            backupStatusIsError = backupStatusIsError,
+                            isBackupBusy = isBackupBusy,
+                            onExportClick = {
+                                exportBackupLauncher.launch(BackupRestoreManager.suggestedFileName())
+                            },
+                            onRestoreClick = {
+                                pendingRestoreConfirm = true
+                            },
+                            showResetStreaksOption = showResetStreaksOption,
+                            streaksJustReset = streaksJustReset,
+                            onResetAllDailyStreaks = onResetAllDailyStreaks,
+                            onRequestResetStreaksConfirm = { showResetStreaksConfirm = true },
+                            effectiveOledMode = effectiveOledMode,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor
+                        )
                     }
                 } else {
                     val hasGameplaySection = gameOptionsContent != null ||
@@ -484,7 +334,8 @@ fun SettingsDialog(
 
                     if (hasGameplaySection) {
                         SettingsSectionHeader(
-                            title = "Gameplay",
+                            title = stringResource(R.string.settings_section_gameplay),
+                            tagKey = "gameplay",
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -500,8 +351,8 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Single-Tap Auto-Move",
-                            subtitle = "Instantly move cards to foundations or tableau with a single tap",
+                            title = stringResource(R.string.settings_single_tap_auto_move_title),
+                            subtitle = stringResource(R.string.settings_single_tap_auto_move_desc),
                             checked = singleTapAutoMove,
                             onCheckedChange = onToggleSingleTapAutoMove,
                             titleColor = titleColor,
@@ -515,10 +366,9 @@ fun SettingsDialog(
                             SettingsOptionDivider()
                         }
                         hasPreviousSection = true
-
                         SettingsSwitchRow(
-                            title = "Flag Placement Haptic",
-                            subtitle = "Vibrate when planting or removing a flag",
+                            title = stringResource(R.string.settings_flag_haptics_title),
+                            subtitle = stringResource(R.string.settings_flag_haptics_desc),
                             checked = isFlagHapticsEnabled,
                             onCheckedChange = onToggleFlagHaptics,
                             enabled = isHapticsEnabled,
@@ -533,7 +383,8 @@ fun SettingsDialog(
                             SettingsOptionDivider()
                         }
                         SettingsSectionHeader(
-                            title = "Display",
+                            title = stringResource(R.string.settings_section_display),
+                            tagKey = "display",
                             color = MaterialTheme.colorScheme.primary
                         )
                         hasPreviousSection = false
@@ -561,7 +412,7 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Show Timer",
+                            title = stringResource(R.string.settings_show_timer),
                             subtitle = null,
                             checked = isTimerEnabled,
                             onCheckedChange = onToggleTimer,
@@ -576,7 +427,8 @@ fun SettingsDialog(
                             SettingsOptionDivider()
                         }
                         SettingsSectionHeader(
-                            title = "Appearance",
+                            title = stringResource(R.string.settings_section_appearance),
+                            tagKey = "appearance",
                             color = MaterialTheme.colorScheme.primary
                         )
                         hasPreviousSection = false
@@ -687,11 +539,11 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Compact List Cards",
+                            title = stringResource(R.string.settings_compact_list_cards_title),
                             subtitle = if (forcedCompactCardsByFontScale) {
-                                "System font size is too large to disable Compact List Cards."
+                                stringResource(R.string.settings_compact_list_cards_forced_desc)
                             } else {
-                                "Show single-row game cards on the home screen"
+                                stringResource(R.string.settings_compact_list_cards_desc)
                             },
                             checked = forcedCompactCardsByFontScale || compactHomeCards,
                             onCheckedChange = { enabled ->
@@ -744,8 +596,8 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Confirm Game Restart",
-                            subtitle = "Ask before restarting an active game",
+                            title = stringResource(R.string.settings_confirm_restart_title),
+                            subtitle = stringResource(R.string.settings_confirm_restart_desc),
                             checked = confirmRestartInProgress,
                             onCheckedChange = onToggleConfirmRestart,
                             titleColor = titleColor,
@@ -760,8 +612,8 @@ fun SettingsDialog(
                         }
                         hasPreviousSection = true
                         SettingsSwitchRow(
-                            title = "Keep Screen On",
-                            subtitle = "Prevent the screen from sleeping while playing a game",
+                            title = stringResource(R.string.settings_keep_screen_on_title),
+                            subtitle = stringResource(R.string.settings_keep_screen_on_desc),
                             checked = keepScreenOnWhilePlaying,
                             onCheckedChange = onToggleKeepScreenOn,
                             titleColor = titleColor,
@@ -841,7 +693,7 @@ fun SettingsDialog(
                 enabled = !isBackupBusy,
                 modifier = Modifier.testTag("close_haptic_settings_button")
             ) {
-                Text("Done")
+                Text(stringResource(R.string.action_done))
             }
         }
     )
@@ -852,14 +704,14 @@ fun SettingsDialog(
             containerColor = dialogContainer,
             title = {
                 Text(
-                    text = "Reset All Daily Streaks?",
+                    text = stringResource(R.string.settings_reset_streaks_dialog_title),
                     fontWeight = FontWeight.Bold,
                     color = titleColor
                 )
             },
             text = {
                 Text(
-                    text = "This will reset your current daily streaks for all games and Daily Sweep back to 0 while keeping your longest streaks. This cannot be undone.",
+                    text = stringResource(R.string.settings_reset_streaks_dialog_body),
                     fontSize = 14.sp,
                     color = subTextColor
                 )
@@ -869,7 +721,7 @@ fun SettingsDialog(
                     onClick = { showResetStreaksConfirm = false },
                     modifier = Modifier.testTag("cancel_reset_daily_streaks_button")
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
             confirmButton = {
@@ -885,7 +737,7 @@ fun SettingsDialog(
                     ),
                     modifier = Modifier.testTag("confirm_reset_daily_streaks_button")
                 ) {
-                    Text("Reset", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_reset), fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -897,14 +749,14 @@ fun SettingsDialog(
             containerColor = dialogContainer,
             title = {
                 Text(
-                    text = "Restore From Backup?",
+                    text = stringResource(R.string.settings_restore_backup_dialog_title),
                     fontWeight = FontWeight.Bold,
                     color = titleColor
                 )
             },
             text = {
                 Text(
-                    text = "This will replace your current settings, daily streaks, and game statistics with the contents of the backup file.",
+                    text = stringResource(R.string.settings_restore_backup_dialog_body),
                     fontSize = 14.sp,
                     color = subTextColor
                 )
@@ -914,7 +766,7 @@ fun SettingsDialog(
                     onClick = { pendingRestoreConfirm = false },
                     modifier = Modifier.testTag("cancel_restore_backup_button")
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
             confirmButton = {
@@ -925,7 +777,7 @@ fun SettingsDialog(
                     },
                     modifier = Modifier.testTag("confirm_restore_backup_button")
                 ) {
-                    Text("Choose File", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_choose_file), fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -942,6 +794,7 @@ fun SettingsDialog(
 @Composable
 private fun SettingsSectionHeader(
     title: String,
+    tagKey: String,
     color: Color
 ) {
     Text(
@@ -953,6 +806,6 @@ private fun SettingsSectionHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 2.dp, bottom = 6.dp)
-            .testTag("settings_section_${title.lowercase()}")
+            .testTag("settings_section_$tagKey")
     )
 }

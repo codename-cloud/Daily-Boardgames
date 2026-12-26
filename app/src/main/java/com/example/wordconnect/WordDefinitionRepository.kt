@@ -45,9 +45,13 @@ object WordDefinitionRepository {
                 R.raw.word_defs_e_l,
                 R.raw.word_defs_m_r,
                 R.raw.word_defs_s_z,
-                R.raw.word_defs_wordguess
+                R.raw.word_defs_wordguess,
+                R.raw.word_defs_extra_1,
+                R.raw.word_defs_extra_2,
+                R.raw.word_defs_extra_3,
+                R.raw.word_defs_extra_4
             )
-            val map = HashMap<String, WordDefinition>(3000)
+            val map = HashMap<String, WordDefinition>(5500)
             for (resId in rawResIds) {
                 resources.openRawResource(resId).bufferedReader().useLines { lines ->
                     lines.forEach { rawLine ->

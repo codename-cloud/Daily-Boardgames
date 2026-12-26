@@ -41,11 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.home.GameDestination
 
 /**
@@ -65,8 +67,8 @@ fun <T> ModeSwitchConfirmationDialog(
         RestartConfirmationDialog(
             gameTitle = gameTitle,
             isOledMode = isOledMode,
-            title = "Switch to ${labelFor(target)}?",
-            confirmLabel = "Switch",
+            title = stringResource(R.string.dialog_switch_mode_title, labelFor(target)),
+            confirmLabel = stringResource(R.string.action_switch),
             onConfirm = {
                 onDismiss()
                 onConfirmSwitch(target)
@@ -82,9 +84,9 @@ fun RestartConfirmationDialog(
     isOledMode: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Restart $gameTitle?",
-    message: String = "Your current board progress will be lost.",
-    confirmLabel: String = "Restart"
+    title: String = stringResource(R.string.dialog_restart_title, gameTitle),
+    message: String = stringResource(R.string.dialog_restart_message),
+    confirmLabel: String = stringResource(R.string.action_restart)
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     AlertDialog(
@@ -111,7 +113,7 @@ fun RestartConfirmationDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_restart_button")
             ) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
         confirmButton = {
@@ -139,11 +141,15 @@ fun DealResetDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    val title = if (isInProgress) "Reset $gameTitle?" else "New $gameTitle Deal?"
-    val message = if (isInProgress) {
-        "Your current progress on this deal will be lost. Start a new deal or replay this one from the beginning."
+    val title = if (isInProgress) {
+        stringResource(R.string.dialog_deal_reset_title, gameTitle)
     } else {
-        "Start a new deal or replay this one from the beginning."
+        stringResource(R.string.dialog_deal_new_title, gameTitle)
+    }
+    val message = if (isInProgress) {
+        stringResource(R.string.dialog_deal_reset_message)
+    } else {
+        stringResource(R.string.dialog_deal_new_message)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -184,7 +190,7 @@ fun DealResetDialog(
                         .heightIn(min = 48.dp)
                         .testTag("confirm_restart_accept_button")
                 ) {
-                    Text("New Deal", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_new_deal), fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onReplayDeal,
@@ -193,7 +199,7 @@ fun DealResetDialog(
                         .heightIn(min = 48.dp)
                         .testTag("confirm_replay_deal_button")
                 ) {
-                    Text("Replay Current Deal", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_replay_current_deal), fontWeight = FontWeight.SemiBold)
                 }
                 TextButton(
                     onClick = onDismiss,
@@ -202,7 +208,7 @@ fun DealResetDialog(
                         .heightIn(min = 48.dp)
                         .testTag("cancel_restart_button")
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         },
@@ -218,13 +224,15 @@ fun ResetStatsConfirmationDialog(
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
-    val subject = categoryLabel?.takeIf { it.isNotBlank() }?.let { "$it statistics" } ?: "statistics"
+    val subject = categoryLabel?.takeIf { it.isNotBlank() }?.let {
+        stringResource(R.string.dialog_reset_stats_subject, it)
+    } ?: stringResource(R.string.dialog_reset_stats_subject_default)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Reset Statistics?",
+                text = stringResource(R.string.dialog_reset_stats_title),
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
                 color = colors.primaryText
@@ -232,7 +240,7 @@ fun ResetStatsConfirmationDialog(
         },
         text = {
             Text(
-                text = "Resetting $subject will permanently clear your saved wins, streaks, and best records for this category.",
+                text = stringResource(R.string.dialog_reset_stats_body, subject),
                 fontSize = 14.sp,
                 color = colors.secondaryText,
                 modifier = Modifier.testTag("confirm_reset_stats_dialog")
@@ -243,7 +251,7 @@ fun ResetStatsConfirmationDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel_reset_stats_button")
             ) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
         confirmButton = {
@@ -255,7 +263,7 @@ fun ResetStatsConfirmationDialog(
                 ),
                 modifier = Modifier.testTag("confirm_reset_stats_button")
             ) {
-                Text("Reset", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.action_reset), fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -330,10 +338,6 @@ fun ArcadeVictoryDialog(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (detailContent != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    detailContent()
-                }
                 if (isNewBest) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
@@ -348,7 +352,7 @@ fun ArcadeVictoryDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "NEW BEST TIME!",
+                            text = stringResource(R.string.dialog_new_best_time),
                             color = Color(0xFF60A5FA),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
@@ -374,6 +378,10 @@ fun ArcadeVictoryDialog(
                         )
                     }
                 }
+                if (detailContent != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    detailContent()
+                }
             }
         },
         confirmButton = {
@@ -391,7 +399,7 @@ fun ArcadeVictoryDialog(
                             .testTag("victory_next_game_button")
                     ) {
                         Text(
-                            text = "Next: ${gameTitleFor(nextDailyGame)}",
+                            text = stringResource(R.string.dialog_next_game, gameTitleFor(nextDailyGame)),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -414,7 +422,7 @@ fun ArcadeVictoryDialog(
                                 .weight(1f)
                                 .testTag("victory_home_button")
                         ) {
-                            Text("Games")
+                            Text(stringResource(R.string.action_games))
                         }
                         OutlinedButton(
                             onClick = onPlayAgain,
@@ -422,7 +430,7 @@ fun ArcadeVictoryDialog(
                                 .weight(1f)
                                 .testTag("victory_play_again_button")
                         ) {
-                            Text("Play Again")
+                            Text(stringResource(R.string.action_play_again))
                         }
                     }
                 }
@@ -436,14 +444,14 @@ fun ArcadeVictoryDialog(
                         onClick = onBackToHome,
                         modifier = Modifier.testTag("victory_home_button")
                     ) {
-                        Text("Games")
+                        Text(stringResource(R.string.action_games))
                     }
                     Button(
                         onClick = onPlayAgain,
                         colors = primaryBtnColors,
                         modifier = Modifier.testTag("victory_play_again_button")
                     ) {
-                        Text("Play Again", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_play_again), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -512,7 +520,7 @@ fun GamePausedOverlay(
                 }
 
                 Text(
-                    text = "$gameTitle Paused",
+                    text = stringResource(R.string.dialog_paused_title, gameTitle),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.primaryText,
@@ -523,7 +531,7 @@ fun GamePausedOverlay(
                 val infoLine = when {
                     !subtitle.isNullOrBlank() && showTimer -> "$subtitle • $formattedTime"
                     !subtitle.isNullOrBlank() -> subtitle
-                    showTimer -> "Elapsed Time: $formattedTime"
+                    showTimer -> stringResource(R.string.dialog_paused_elapsed, formattedTime)
                     else -> null
                 }
                 if (infoLine != null) {
@@ -550,7 +558,7 @@ fun GamePausedOverlay(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Resume Game", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_resume_game), fontWeight = FontWeight.Bold)
                 }
 
                 if (onBackToHome != null) {
@@ -558,7 +566,7 @@ fun GamePausedOverlay(
                         onClick = onBackToHome,
                         modifier = Modifier.testTag("paused_back_home_button")
                     ) {
-                        Text("Back to Games")
+                        Text(stringResource(R.string.action_back_to_games))
                     }
                 }
             }

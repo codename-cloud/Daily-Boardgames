@@ -23,14 +23,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.DailyStreakBadge
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.ColorblindSuccessDark
@@ -58,11 +61,16 @@ internal fun GameSelectionCard(
         else -> Color(0xFF16A34A)
     }
     val successSolid = if (colorblindMode) ColorblindSuccessLight else Color(0xFF16A34A)
-    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
-    val borderColor = if (isCompletedToday) {
-        successColor.copy(alpha = 0.78f)
-    } else {
-        colors.cardBorder
+    val isSoftenedCompleted = isCompletedToday && !entry.isInProgress
+    val borderWidth = when {
+        entry.isInProgress -> 1.5.dp
+        isCompletedToday -> 1.25.dp
+        else -> 1.25.dp
+    }
+    val borderColor = when {
+        isSoftenedCompleted -> successColor.copy(alpha = if (isDark || isOledMode) 0.44f else 0.50f)
+        isCompletedToday -> successColor.copy(alpha = 0.72f)
+        else -> colors.cardBorder
     }
 
     Column(
@@ -74,7 +82,7 @@ internal fun GameSelectionCard(
             .then(
                 if (isCompletedToday) {
                     Modifier.background(
-                        successColor.copy(alpha = if (isDark || isOledMode) 0.09f else 0.06f)
+                        successColor.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
                     )
                 } else {
                     Modifier
@@ -83,7 +91,7 @@ internal fun GameSelectionCard(
             .border(borderWidth, borderColor, shape)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Play ${entry.title}",
+                onClickLabel = stringResource(R.string.cd_play_game, entry.title),
                 onClick = onClick
             )
     ) {
@@ -94,7 +102,9 @@ internal fun GameSelectionCard(
         ) {
             GameTileArtwork(
                 entry = entry,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (isSoftenedCompleted) 0.74f else 1f)
             )
 
             if (colorblindMode && isCompletedToday) {
@@ -109,7 +119,7 @@ internal fun GameSelectionCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Completed today",
+                        contentDescription = stringResource(R.string.home_completed_today),
                         tint = successColor,
                         modifier = Modifier.size(18.dp)
                     )
@@ -134,7 +144,7 @@ internal fun GameSelectionCard(
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = "Resume",
+                        text = stringResource(R.string.home_resume_label),
                         color = Color.White,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -156,7 +166,7 @@ internal fun GameSelectionCard(
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.5.sp,
-                color = colors.primaryText,
+                color = if (isSoftenedCompleted) colors.primaryText.copy(alpha = 0.76f) else colors.primaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -194,11 +204,12 @@ internal fun CompactGameRowCard(
         isDark || isOledMode -> Color(0xFF4ADE80)
         else -> Color(0xFF16A34A)
     }
-    val borderWidth = if (isCompletedToday) 1.75.dp else 1.dp
-    val borderColor = if (isCompletedToday) {
-        successColor.copy(alpha = 0.78f)
-    } else {
-        colors.cardBorder
+    val isSoftenedCompleted = isCompletedToday && !entry.isInProgress
+    val borderWidth = 1.25.dp
+    val borderColor = when {
+        isSoftenedCompleted -> successColor.copy(alpha = if (isDark || isOledMode) 0.44f else 0.50f)
+        isCompletedToday -> successColor.copy(alpha = 0.72f)
+        else -> colors.cardBorder
     }
 
     Row(
@@ -210,7 +221,7 @@ internal fun CompactGameRowCard(
             .then(
                 if (isCompletedToday) {
                     Modifier.background(
-                        successColor.copy(alpha = if (isDark || isOledMode) 0.09f else 0.06f)
+                        successColor.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
                     )
                 } else {
                     Modifier
@@ -219,7 +230,7 @@ internal fun CompactGameRowCard(
             .border(borderWidth, borderColor, shape)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Play ${entry.title}",
+                onClickLabel = stringResource(R.string.cd_play_game, entry.title),
                 onClick = onClick
             )
             .padding(8.dp),
@@ -234,7 +245,9 @@ internal fun CompactGameRowCard(
         ) {
             GameTileArtwork(
                 entry = entry,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (isSoftenedCompleted) 0.74f else 1f)
             )
             if (colorblindMode && isCompletedToday) {
                 Box(
@@ -248,7 +261,7 @@ internal fun CompactGameRowCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Completed today",
+                        contentDescription = stringResource(R.string.home_completed_today),
                         tint = successColor,
                         modifier = Modifier.size(15.dp)
                     )
@@ -265,13 +278,13 @@ internal fun CompactGameRowCard(
                 fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.5.sp,
-                color = colors.primaryText,
+                color = if (isSoftenedCompleted) colors.primaryText.copy(alpha = 0.76f) else colors.primaryText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (entry.isInProgress) {
                 Text(
-                    text = "Resume",
+                    text = stringResource(R.string.home_resume_label),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = when {

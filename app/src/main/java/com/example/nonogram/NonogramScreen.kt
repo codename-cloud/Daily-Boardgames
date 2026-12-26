@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +70,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
@@ -89,6 +91,7 @@ import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.gameTitleFor
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
@@ -184,10 +187,10 @@ fun NonogramScreen(
                     else -> Color(0xFFDC2626)
                 }
                 ArcadeGameHUD(
-                title = "Nonogram",
+                title = stringResource(R.string.game_title_nonogram),
                 leftCounterValue = uiState.remainingCellsToFill,
                 leftCounterTag = "nonogram_remaining_counter",
-                leftCounterLabel = "SQUARES",
+                leftCounterLabel = stringResource(R.string.hud_label_squares),
                 timerSeconds = uiState.timerSeconds,
                 status = uiState.status,
                 isOledMode = uiState.isOledMode,
@@ -209,13 +212,13 @@ fun NonogramScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = accent,
-                        contentDescriptionLabel = "Switch Nonogram size: ${uiState.difficulty.shortLabel}",
+                        contentDescriptionLabel = stringResource(R.string.nonogram_switch_size_cd, uiState.difficulty.shortLabel),
                         modifier = Modifier.padding(end = 6.dp),
                         testTag = "nonogram_difficulty_label"
                     )
                     if (uiState.checkMistakes) {
                         Text(
-                            text = "Mistakes: ${uiState.mistakes}/3",
+                            text = stringResource(R.string.hud_mistakes_counter, uiState.mistakes),
                             color = if (uiState.mistakes > 0) mistakeAlertColor else colors.secondaryText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -233,16 +236,16 @@ fun NonogramScreen(
                         onSelect = onQuickSelectDifficulty,
                         isOledMode = uiState.isOledMode,
                         accentColor = accent,
-                        contentDescriptionLabel = "Switch Nonogram size: ${uiState.difficulty.shortLabel}",
+                        contentDescriptionLabel = stringResource(R.string.nonogram_switch_size_cd, uiState.difficulty.shortLabel),
                         testTag = "nonogram_difficulty_label"
                     )
                 },
                 subRowRightContent = { _ ->
                     Text(
                         text = if (uiState.checkMistakes) {
-                            "Mistakes: ${uiState.mistakes}/3"
+                            stringResource(R.string.hud_mistakes_counter, uiState.mistakes)
                         } else {
-                            "Free Play"
+                            stringResource(R.string.nonogram_free_play)
                         },
                         color = if (uiState.checkMistakes && uiState.mistakes > 0) {
                             mistakeAlertColor
@@ -283,7 +286,7 @@ fun NonogramScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "3 mistakes reached — board cleared",
+                        text = stringResource(R.string.banner_three_mistakes_reset),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -291,8 +294,7 @@ fun NonogramScreen(
                 }
             }
 
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val isLandscape = rememberIsLandscapeLayout()
             var boardZoomScale by rememberSaveable(uiState.puzzle?.id) { mutableFloatStateOf(1f) }
             val nextZoomScale = when {
                 boardZoomScale < 1.25f -> 1.5f
@@ -300,22 +302,24 @@ fun NonogramScreen(
                 else -> 1.0f
             }
             val roundedZoomTenths = (boardZoomScale * 10f).roundToInt()
-            val zoomLabelText = if (roundedZoomTenths % 10 == 0) {
-                "Zoom ${roundedZoomTenths / 10}×"
-            } else {
-                "Zoom ${roundedZoomTenths / 10f}×"
-            }
+            val zoomLabelText = stringResource(
+                R.string.nonogram_zoom_label,
+                if (roundedZoomTenths % 10 == 0) (roundedZoomTenths / 10).toString() else (roundedZoomTenths / 10f).toString()
+            )
+            val cycleZoomCd = stringResource(R.string.nonogram_cd_cycle_zoom)
             val isZoomed = boardZoomScale > 1.02f
             val showZoomButton = (uiState.puzzle?.size ?: 0) > 5
             val zoomIcon = if (boardZoomScale >= 1.75f) Icons.Default.ZoomOut else Icons.Default.ZoomIn
 
             val isFillSelected = uiState.activeTool == NonogramTool.FILL
             val isCrossSelected = uiState.activeTool == NonogramTool.CROSS
+            val fillLabel = stringResource(R.string.tutorial_nonogram_fill)
+            val crossLabel = stringResource(R.string.tutorial_nonogram_cross)
 
             val renderTools: @Composable (Modifier, Modifier) -> Unit = { fillMod, crossMod ->
                 if (uiState.swapTools) {
                     NonogramToolToggleButton(
-                        label = "Cross",
+                        label = crossLabel,
                         iconContent = { tint -> NonogramCrossIcon(tint = tint) },
                         selected = isCrossSelected,
                         selectedBg = Color(0xFF0284C7),
@@ -326,7 +330,7 @@ fun NonogramScreen(
                         modifier = crossMod.testTag("nonogram_tool_cross")
                     )
                     NonogramToolToggleButton(
-                        label = "Fill",
+                        label = fillLabel,
                         iconContent = { tint -> NonogramFillIcon(tint = tint) },
                         selected = isFillSelected,
                         selectedBg = accent,
@@ -338,7 +342,7 @@ fun NonogramScreen(
                     )
                 } else {
                     NonogramToolToggleButton(
-                        label = "Fill",
+                        label = fillLabel,
                         iconContent = { tint -> NonogramFillIcon(tint = tint) },
                         selected = isFillSelected,
                         selectedBg = accent,
@@ -349,7 +353,7 @@ fun NonogramScreen(
                         modifier = fillMod.testTag("nonogram_tool_fill")
                     )
                     NonogramToolToggleButton(
-                        label = "Cross",
+                        label = crossLabel,
                         iconContent = { tint -> NonogramCrossIcon(tint = tint) },
                         selected = isCrossSelected,
                         selectedBg = Color(0xFF0284C7),
@@ -418,7 +422,7 @@ fun NonogramScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .semantics { contentDescription = "Cycle Nonogram board zoom" }
+                                    .semantics { contentDescription = cycleZoomCd }
                                     .testTag("nonogram_zoom_button")
                             )
                         }
@@ -513,7 +517,7 @@ fun NonogramScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Nonogram",
+                        gameTitle = stringResource(R.string.game_title_nonogram),
                         subtitle = uiState.difficulty.label,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -534,20 +538,25 @@ fun NonogramScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Nonogram",
+            gameLabel = stringResource(R.string.game_title_nonogram),
             onDismiss = { viewModel.showDailyStreakDialog(false) }
         )
     } else if (uiState.showVictoryDialog) {
         val puzzle = uiState.puzzle
-        val mistakeWord = if (uiState.mistakes == 1) "mistake" else "mistakes"
-        val subtitle = (if (showTimer) {
-            "Solved ${uiState.difficulty.label} in ${formatGameTime(uiState.timerSeconds)}"
+        val mistakeWord = stringResource(if (uiState.mistakes == 1) R.string.word_mistake_singular else R.string.word_mistake_plural)
+        val baseSubtitle = if (showTimer) {
+            stringResource(R.string.nonogram_victory_timed, uiState.difficulty.label, formatGameTime(uiState.timerSeconds))
         } else {
-            "Solved ${uiState.difficulty.label}"
-        }) + if (uiState.checkMistakes) " with ${uiState.mistakes} $mistakeWord." else "."
+            stringResource(R.string.nonogram_victory_untimed, uiState.difficulty.label)
+        }
+        val subtitle = if (uiState.checkMistakes) {
+            stringResource(R.string.nonogram_victory_with_mistakes, baseSubtitle, uiState.mistakes, mistakeWord)
+        } else {
+            stringResource(R.string.nonogram_victory_no_mistakes, baseSubtitle)
+        }
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
         ArcadeVictoryDialog(
-            title = puzzle?.title ?: "Picture Solved!",
+            title = puzzle?.title ?: stringResource(R.string.nonogram_victory_fallback_title),
             subtitle = subtitle,
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
@@ -601,7 +610,7 @@ fun NonogramScreen(
             onToggleLeftCounter = {
                 AppSettingsStore.setLeftCounterEnabled(context, GameDestination.NONOGRAM, it)
             },
-            leftCounterSettingTitle = "Show Remaining Squares Counter",
+            leftCounterSettingTitle = stringResource(R.string.nonogram_show_counter_title),
             onOpenTutorial = {
                 viewModel.showSettingsDialog(false)
                 showTutorialDialog = true
@@ -614,7 +623,7 @@ fun NonogramScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Grid Size",
+                            text = stringResource(R.string.nonogram_grid_size_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
@@ -652,13 +661,13 @@ fun NonogramScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Layout Handedness",
+                            text = stringResource(R.string.settings_layout_handedness),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Moves the tool dock to the left or right side in landscape",
+                            text = stringResource(R.string.nonogram_handedness_desc),
                             fontSize = 12.sp,
                             color = colors.secondaryText
                         )
@@ -687,8 +696,8 @@ fun NonogramScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Check Mistakes",
-                        subtitle = "Highlight wrong fills (3 mistakes clear board)",
+                        title = stringResource(R.string.nonogram_check_mistakes_title),
+                        subtitle = stringResource(R.string.nonogram_check_mistakes_desc),
                         checked = uiState.checkMistakes,
                         onCheckedChange = { viewModel.setCheckMistakes(it) },
                         titleColor = colors.primaryText,
@@ -699,8 +708,8 @@ fun NonogramScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Auto-Cross Completed Lines",
-                        subtitle = "Fill ✕ on empty cells once a line is solved",
+                        title = stringResource(R.string.nonogram_auto_cross_title),
+                        subtitle = stringResource(R.string.nonogram_auto_cross_desc),
                         checked = uiState.autoCrossLines,
                         onCheckedChange = { viewModel.setAutoCrossLines(it) },
                         titleColor = colors.primaryText,
@@ -711,8 +720,8 @@ fun NonogramScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Drag to Fill",
-                        subtitle = "Swipe across squares to mark multiple cells in one stroke",
+                        title = stringResource(R.string.nonogram_drag_to_fill_title),
+                        subtitle = stringResource(R.string.nonogram_drag_to_fill_desc),
                         checked = uiState.dragToFill,
                         onCheckedChange = { viewModel.setDragToFill(it) },
                         titleColor = colors.primaryText,
@@ -723,8 +732,8 @@ fun NonogramScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Swap Fill & Cross",
-                        subtitle = "Put Cross before Fill in the tool dock",
+                        title = stringResource(R.string.nonogram_swap_tools_title),
+                        subtitle = stringResource(R.string.nonogram_swap_tools_desc),
                         checked = uiState.swapTools,
                         onCheckedChange = { viewModel.setSwapTools(it) },
                         titleColor = colors.primaryText,
@@ -759,7 +768,7 @@ fun NonogramScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingDifficultySwitch,
-        gameTitle = "Nonogram",
+        gameTitle = stringResource(R.string.game_title_nonogram),
         isOledMode = uiState.isOledMode,
         labelFor = { it.shortLabel },
         onConfirmSwitch = { target ->

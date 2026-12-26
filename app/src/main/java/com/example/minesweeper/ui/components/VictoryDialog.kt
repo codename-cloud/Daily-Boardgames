@@ -18,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.ColorblindAlertDark
 import com.example.ui.theme.ColorblindAlertLight
@@ -61,7 +63,7 @@ fun GameOverDialog(
                     modifier = Modifier.size(24.dp)
                 )
                 Text(
-                    text = "Game Over",
+                    text = stringResource(R.string.minesweeper_game_over_title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = colors.primaryText,
@@ -71,7 +73,7 @@ fun GameOverDialog(
         },
         text = {
             Text(
-                text = "You triggered a mine! Tap View Board to inspect the field or try a fresh board.",
+                text = stringResource(R.string.minesweeper_game_over_body),
                 fontSize = 14.sp,
                 color = colors.secondaryText,
                 textAlign = TextAlign.Center,
@@ -92,7 +94,7 @@ fun GameOverDialog(
                         .fillMaxWidth()
                         .testTag("play_again_button")
                 ) {
-                    Text("Play Again", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_play_again), fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onDismiss,
@@ -100,7 +102,7 @@ fun GameOverDialog(
                         .fillMaxWidth()
                         .testTag("view_board_button")
                 ) {
-                    Text("View Board")
+                    Text(stringResource(R.string.action_view_board))
                 }
                 if (onBackToHome != null) {
                     TextButton(
@@ -109,7 +111,7 @@ fun GameOverDialog(
                             .fillMaxWidth()
                             .testTag("game_over_home_button")
                     ) {
-                        Text("Back to Games")
+                        Text(stringResource(R.string.action_back_to_games))
                     }
                 }
             }

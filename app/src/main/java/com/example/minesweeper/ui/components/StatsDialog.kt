@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
@@ -50,9 +52,9 @@ fun StatsDialog(
     val currentStats = stats[selectedTab] ?: DifficultyStats()
 
     val tabs = listOf(
-        DifficultyType.BEGINNER to "Beginner",
-        DifficultyType.INTERMEDIATE to "Intermediate",
-        DifficultyType.EXPERT to "Expert"
+        DifficultyType.BEGINNER to stringResource(R.string.minesweeper_diff_beginner),
+        DifficultyType.INTERMEDIATE to stringResource(R.string.minesweeper_diff_intermediate),
+        DifficultyType.EXPERT to stringResource(R.string.minesweeper_diff_expert)
     )
 
     AlertDialog(
@@ -60,7 +62,7 @@ fun StatsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Minesweeper Statistics",
+                text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_minesweeper)),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText
@@ -115,37 +117,37 @@ fun StatsDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         StatRow(
-                            label = "Games Played",
+                            label = stringResource(R.string.stats_games_played),
                             value = currentStats.played.toString(),
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
                         )
                         StatRow(
-                            label = "Games Won",
+                            label = stringResource(R.string.stats_games_won),
                             value = currentStats.won.toString(),
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
                         )
                         StatRow(
-                            label = "Win Rate",
+                            label = stringResource(R.string.stats_win_rate),
                             value = "${currentStats.winPercentage}%",
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
                         )
                         StatRow(
-                            label = "Best Time",
+                            label = stringResource(R.string.stats_best_time),
                             value = currentStats.bestTimeSeconds?.let(::formatGameTime) ?: "—",
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
                         )
                         StatRow(
-                            label = "Current Streak",
+                            label = stringResource(R.string.stats_current_streak),
                             value = currentStats.currentStreak.toString(),
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
                         )
                         StatRow(
-                            label = "Best Streak",
+                            label = stringResource(R.string.stats_best_streak),
                             value = currentStats.maxStreak.toString(),
                             labelColor = colors.secondaryText,
                             valueColor = colors.primaryText
@@ -164,7 +166,7 @@ fun StatsDialog(
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
                         Text(
-                            text = "Reset Category",
+                            text = stringResource(R.string.action_reset_category),
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 12.sp
                         )
@@ -177,7 +179,7 @@ fun StatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_stats_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

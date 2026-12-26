@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +45,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.common.AppSettingsStore
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.common.ArcadeGameHUD
@@ -62,6 +64,7 @@ import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
 import com.example.common.rememberArcadeThemeColors
+import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
 import com.example.minesweeper.model.Difficulty
@@ -123,8 +126,7 @@ fun MinesweeperScreen(
     val isDark = LocalIsDarkTheme.current
     val effectiveOled = isDark && uiState.isOledMode
 
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = rememberIsLandscapeLayout()
 
     // When the screen is physically rotated, synchronize the board orientation without resetting game state
     LaunchedEffect(isLandscape) {
@@ -183,10 +185,10 @@ fun MinesweeperScreen(
                     }
                 }
                 ArcadeGameHUD(
-                    title = "Minesweeper",
+                    title = stringResource(R.string.game_title_minesweeper),
                     leftCounterValue = uiState.remainingMines,
                     leftCounterTag = "counter_mines",
-                    leftCounterLabel = "MINES",
+                    leftCounterLabel = stringResource(R.string.hud_label_mines),
                     leftCounterIsWarning = uiState.remainingMines < 0,
                     timerSeconds = uiState.timerSeconds,
                     status = uiState.status,
@@ -219,7 +221,7 @@ fun MinesweeperScreen(
                             isOptionSelected = { it.type == uiState.difficulty.type },
                             onSelect = onQuickSelectDifficulty,
                             isOledMode = uiState.isOledMode,
-                            contentDescriptionLabel = "Switch Minesweeper difficulty: ${uiState.difficulty.name}",
+                            contentDescriptionLabel = stringResource(R.string.minesweeper_switch_diff_cd, uiState.difficulty.name),
                             modifier = Modifier.padding(start = 2.dp),
                             testTag = "minesweeper_difficulty_label"
                         )
@@ -233,7 +235,7 @@ fun MinesweeperScreen(
                             isOptionSelected = { it.type == uiState.difficulty.type },
                             onSelect = onQuickSelectDifficulty,
                             isOledMode = uiState.isOledMode,
-                            contentDescriptionLabel = "Switch Minesweeper difficulty: ${uiState.difficulty.name}",
+                            contentDescriptionLabel = stringResource(R.string.minesweeper_switch_diff_cd, uiState.difficulty.name),
                             testTag = "minesweeper_difficulty_label"
                         )
                     },
@@ -292,7 +294,7 @@ fun MinesweeperScreen(
 
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
-                        gameTitle = "Minesweeper",
+                        gameTitle = stringResource(R.string.game_title_minesweeper),
                         subtitle = uiState.difficulty.name,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
@@ -314,7 +316,7 @@ fun MinesweeperScreen(
         DailyStreakDialog(
             streak = uiState.dailyStreak,
             isOledMode = uiState.isOledMode,
-            gameLabel = "Minesweeper",
+            gameLabel = stringResource(R.string.game_title_minesweeper),
             onDismiss = {
                 viewModel.showDailyStreakDialog(false)
             }
@@ -323,11 +325,11 @@ fun MinesweeperScreen(
         if (uiState.status == GameStatus.WON) {
             val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.MINESWEEPER)
             ArcadeVictoryDialog(
-                title = "Victory!",
+                title = stringResource(R.string.minesweeper_victory_title),
                 subtitle = if (showTimer) {
-                    "You cleared the ${uiState.difficulty.name} board in ${formatGameTime(uiState.timerSeconds)}."
+                    stringResource(R.string.minesweeper_victory_timed, uiState.difficulty.name, formatGameTime(uiState.timerSeconds))
                 } else {
-                    "You cleared the ${uiState.difficulty.name} board!"
+                    stringResource(R.string.minesweeper_victory_untimed, uiState.difficulty.name)
                 },
                 isNewBest = uiState.isNewBestTime,
                 newBestTimeLabel = formatNewBestCaption(
@@ -389,7 +391,7 @@ fun MinesweeperScreen(
             },
             isLeftCounterEnabled = showMinesCounter,
             onToggleLeftCounter = { AppSettingsStore.setLeftCounterEnabled(context, GameDestination.MINESWEEPER, it) },
-            leftCounterSettingTitle = "Show Mines Counter",
+            leftCounterSettingTitle = stringResource(R.string.minesweeper_show_counter_title),
             isTimerEnabled = showTimer,
             onToggleTimer = { AppSettingsStore.setTimerEnabled(context, GameDestination.MINESWEEPER, it) },
             onOpenTutorial = {
@@ -404,7 +406,7 @@ fun MinesweeperScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Difficulty",
+                            text = stringResource(R.string.settings_difficulty_title),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = if (uiState.isOledMode) Color.White else MaterialTheme.colorScheme.onSurface
@@ -425,7 +427,7 @@ fun MinesweeperScreen(
                                 }
                             }
                             ArcadePillButton(
-                                label = "Beginner",
+                                label = stringResource(R.string.minesweeper_diff_beginner),
                                 selected = uiState.difficulty.type == DifficultyType.BEGINNER,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
@@ -434,7 +436,7 @@ fun MinesweeperScreen(
                                 testTag = "diff_beginner"
                             )
                             ArcadePillButton(
-                                label = "Interm.",
+                                label = stringResource(R.string.minesweeper_diff_interm_short),
                                 selected = uiState.difficulty.type == DifficultyType.INTERMEDIATE,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
@@ -443,7 +445,7 @@ fun MinesweeperScreen(
                                 testTag = "diff_intermediate"
                             )
                             ArcadePillButton(
-                                label = "Expert",
+                                label = stringResource(R.string.minesweeper_diff_expert),
                                 selected = uiState.difficulty.type == DifficultyType.EXPERT,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = colors.pillActiveBg,
@@ -460,8 +462,8 @@ fun MinesweeperScreen(
                     val dialogSubColor = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
 
                     SettingsSwitchRow(
-                        title = "Dim Satisfied Numbers",
-                        subtitle = "Fade numbers that already have the matching number of nearby flags",
+                        title = stringResource(R.string.minesweeper_dim_satisfied_title),
+                        subtitle = stringResource(R.string.minesweeper_dim_satisfied_desc),
                         checked = appSettings.minesweeperDimSatisfiedNumbers,
                         onCheckedChange = { AppSettingsStore.setMinesweeperDimSatisfiedNumbers(context, it) },
                         titleColor = dialogTitleColor,
@@ -472,8 +474,8 @@ fun MinesweeperScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Over-Flag Warning",
-                        subtitle = "Highlight numbers in red when too many adjacent flags are placed",
+                        title = stringResource(R.string.minesweeper_over_flag_title),
+                        subtitle = stringResource(R.string.minesweeper_over_flag_desc),
                         checked = appSettings.minesweeperOverFlagWarning,
                         onCheckedChange = { AppSettingsStore.setMinesweeperOverFlagWarning(context, it) },
                         titleColor = dialogTitleColor,
@@ -484,8 +486,8 @@ fun MinesweeperScreen(
                     SettingsOptionDivider()
 
                     SettingsSwitchRow(
-                        title = "Hold Number to Highlight",
-                        subtitle = "Press and hold a revealed number to highlight its 8 surrounding squares",
+                        title = stringResource(R.string.minesweeper_highlight_neighbors_title),
+                        subtitle = stringResource(R.string.minesweeper_highlight_neighbors_desc),
                         checked = appSettings.minesweeperHighlightNeighbors,
                         onCheckedChange = { AppSettingsStore.setMinesweeperHighlightNeighbors(context, it) },
                         titleColor = dialogTitleColor,
@@ -520,7 +522,7 @@ fun MinesweeperScreen(
 
     ModeSwitchConfirmationDialog(
         pendingTarget = pendingDifficultySwitch,
-        gameTitle = "Minesweeper",
+        gameTitle = stringResource(R.string.game_title_minesweeper),
         isOledMode = uiState.isOledMode,
         labelFor = { it.name },
         onConfirmSwitch = { target ->

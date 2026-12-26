@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.formatGameTime
 import com.example.common.rememberArcadeThemeColors
@@ -52,7 +54,7 @@ internal fun SpiderStatsDialog(
         containerColor = colors.dialogSurface,
         title = {
             Text(
-                text = "Spider Statistics",
+                text = stringResource(R.string.spider_stats_title),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText
@@ -102,13 +104,13 @@ internal fun SpiderStatsDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        SpiderStatLine("Games Played", current.played.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Games Won", current.won.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Win Rate", "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Best Time", current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Fewest Moves", current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Current Streak", current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
-                        SpiderStatLine("Best Streak", current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_games_played), current.played.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_games_won), current.won.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_win_rate), "${current.winPercentage}%", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_best_time), current.bestTimeSeconds?.let(::formatGameTime) ?: "—", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_fewest_moves), current.bestMoves?.toString() ?: "—", colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_current_streak), current.currentStreak.toString(), colors.secondaryText, colors.primaryText)
+                        SpiderStatLine(stringResource(R.string.stats_best_streak), current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -120,7 +122,7 @@ internal fun SpiderStatsDialog(
                         onClick = { showResetConfirm = true },
                         modifier = Modifier.testTag("reset_stats_button")
                     ) {
-                        Text("Reset Category", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_reset_category), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
                 }
             }
@@ -130,7 +132,7 @@ internal fun SpiderStatsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_stats_button")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

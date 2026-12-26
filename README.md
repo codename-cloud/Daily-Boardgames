@@ -152,7 +152,7 @@
     </tr>
     <tr>
       <td align="center"><strong>Word Connect</strong><br /><img src="docs/images/tiles/word-connect.svg" alt="Word Connect tile artwork" width="240" /></td>
-      <td><strong>Progressive</strong> or fixed <strong>4–8 letter</strong> word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words.</td>
+      <td><strong>Random</strong> or fixed <strong>4–8 letter</strong> word wheels paired with crossword-style boards, letter shuffling, skip option, and letter hints earned by discovering bonus words.</td>
     </tr>
   </tbody>
 </table>

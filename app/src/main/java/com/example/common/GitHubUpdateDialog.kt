@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +59,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OutfitFontFamily
 import java.io.File
@@ -112,7 +114,7 @@ fun GitHubUpdateDialog(
                     )
                 }
                 Text(
-                    text = "GitHub Updates",
+                    text = stringResource(R.string.update_dialog_title),
                     fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
@@ -144,7 +146,7 @@ fun GitHubUpdateDialog(
                             .testTag("installed_build_field")
                     ) {
                         Text(
-                            text = "Installed",
+                            text = stringResource(R.string.update_installed_label),
                             fontSize = 10.5.sp,
                             color = colors.secondaryText
                         )
@@ -180,9 +182,9 @@ fun GitHubUpdateDialog(
                         )
                         Text(
                             text = if (updateState.status is GitHubCheckStatus.Checking) {
-                                "Checking…"
+                                stringResource(R.string.update_checking_short)
                             } else {
-                                "Check"
+                                stringResource(R.string.update_check_action)
                             },
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
@@ -200,9 +202,9 @@ fun GitHubUpdateDialog(
                         ) {
                             Text(
                                 text = if (configuredRepo.isNotBlank()) {
-                                    "Linked to $configuredRepo on GitHub. Tap Check for Updates to check for newer releases or workflow builds."
+                                    stringResource(R.string.update_idle_linked, configuredRepo)
                                 } else {
-                                    "Install an APK built from GitHub Actions or Releases to link this app automatically to its repository."
+                                    stringResource(R.string.update_idle_unlinked)
                                 },
                                 fontSize = 12.5.sp,
                                 lineHeight = 18.sp,
@@ -226,7 +228,7 @@ fun GitHubUpdateDialog(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking GitHub releases & workflow builds...",
+                                    text = stringResource(R.string.update_checking_message),
                                     fontSize = 12.5.sp,
                                     color = colors.primaryText
                                 )
@@ -253,13 +255,13 @@ fun GitHubUpdateDialog(
                                     )
                                     Column {
                                         Text(
-                                            text = "You're up to date!",
+                                            text = stringResource(R.string.update_up_to_date_title),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = colors.primaryText
                                         )
                                         Text(
-                                            text = "Latest on ${status.repo}: ${status.latestLabel}",
+                                            text = stringResource(R.string.update_up_to_date_latest, status.repo, status.latestLabel),
                                             fontSize = 12.sp,
                                             color = colors.secondaryText
                                         )
@@ -271,7 +273,7 @@ fun GitHubUpdateDialog(
                                 }
                                 if (upToDateEntries.isNotEmpty()) {
                                     ChangelogListSection(
-                                        heading = "Latest Build Changes",
+                                        heading = stringResource(R.string.update_latest_build_changes),
                                         items = upToDateEntries,
                                         colors = colors,
                                         isOledMode = isOledMode
@@ -302,9 +304,9 @@ fun GitHubUpdateDialog(
                                     Column {
                                         Text(
                                             text = if (build.source == GitHubBuildInfo.Source.RELEASE) {
-                                                "New Release Available: ${build.tagOrVersion}"
+                                                stringResource(R.string.update_new_release, build.tagOrVersion)
                                             } else {
-                                                "New Build Available: ${build.tagOrVersion}"
+                                                stringResource(R.string.update_new_build, build.tagOrVersion)
                                             },
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
@@ -346,7 +348,7 @@ fun GitHubUpdateDialog(
                                 }
                                 if (versionChangelogs.isNotEmpty()) {
                                     MultiVersionChangelogSection(
-                                        heading = "What's New",
+                                        heading = stringResource(R.string.update_whats_new),
                                         changelogs = versionChangelogs,
                                         colors = colors,
                                         isOledMode = isOledMode
@@ -373,9 +375,17 @@ fun GitHubUpdateDialog(
                                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 val progressText = if (downloadState.progressPercent != null && downloadState.totalBytes > 0L) {
-                                                    "Downloading ${downloadState.progressPercent}% (${formatApkByteSize(downloadState.downloadedBytes)} / ${formatApkByteSize(downloadState.totalBytes)})"
+                                                    stringResource(
+                                                        R.string.update_downloading_pct,
+                                                        downloadState.progressPercent,
+                                                        formatApkByteSize(downloadState.downloadedBytes),
+                                                        formatApkByteSize(downloadState.totalBytes)
+                                                    )
                                                 } else {
-                                                    "Downloading ${formatApkByteSize(downloadState.downloadedBytes)}..."
+                                                    stringResource(
+                                                        R.string.update_downloading_bytes,
+                                                        formatApkByteSize(downloadState.downloadedBytes)
+                                                    )
                                                 }
                                                 Text(
                                                     text = progressText,
@@ -406,7 +416,7 @@ fun GitHubUpdateDialog(
                                                         .align(Alignment.End)
                                                         .testTag("cancel_github_download_button")
                                                 ) {
-                                                    Text("Cancel")
+                                                    Text(stringResource(R.string.action_cancel))
                                                 }
                                             }
                                         }
@@ -414,7 +424,10 @@ fun GitHubUpdateDialog(
                                         is ApkDownloadState.ReadyToInstall -> {
                                             if (!canInstallUnknownApps) {
                                                 Text(
-                                                    text = "Update downloaded (${formatApkByteSize(downloadState.fileSizeBytes)}). Allow \"Install unknown apps\" once to install it directly.",
+                                                    text = stringResource(
+                                                        R.string.update_needs_permission_msg,
+                                                        formatApkByteSize(downloadState.fileSizeBytes)
+                                                    ),
                                                     fontSize = 12.sp,
                                                     lineHeight = 16.sp,
                                                     color = colors.secondaryText
@@ -423,7 +436,7 @@ fun GitHubUpdateDialog(
                                                     onClick = {
                                                         installError = null
                                                         if (!GitHubUpdateManager.openUnknownSourcesSettings(context)) {
-                                                            installError = "Could not open install permission settings."
+                                                            installError = context.getString(R.string.update_permission_error)
                                                         }
                                                     },
                                                     colors = ButtonDefaults.buttonColors(
@@ -435,14 +448,18 @@ fun GitHubUpdateDialog(
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
                                                     Text(
-                                                        text = "Allow App Installs",
+                                                        text = stringResource(R.string.update_allow_installs),
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     )
                                                 }
                                             } else {
                                                 Text(
-                                                    text = "Ready to install ${downloadState.versionLabel} (${formatApkByteSize(downloadState.fileSizeBytes)}).",
+                                                    text = stringResource(
+                                                        R.string.update_ready_to_install,
+                                                        downloadState.versionLabel,
+                                                        formatApkByteSize(downloadState.fileSizeBytes)
+                                                    ),
                                                     fontSize = 12.sp,
                                                     color = colors.secondaryText
                                                 )
@@ -455,7 +472,7 @@ fun GitHubUpdateDialog(
                                                                 canInstallUnknownApps = false
                                                             }
                                                             ApkInstallResult.MissingFile -> {
-                                                                installError = "Downloaded file is missing. Tap Download again."
+                                                                installError = context.getString(R.string.update_missing_file_retrying)
                                                                 GitHubUpdateManager.downloadUpdate(context, build) { autoRes ->
                                                                     if (autoRes is ApkInstallResult.NeedsPermission) {
                                                                         canInstallUnknownApps = false
@@ -486,7 +503,7 @@ fun GitHubUpdateDialog(
                                                             .size(18.dp)
                                                     )
                                                     Text(
-                                                        text = "Install Update",
+                                                        text = stringResource(R.string.update_install_action),
                                                         color = Color.White,
                                                         fontWeight = FontWeight.Bold
                                                     )
@@ -514,7 +531,7 @@ fun GitHubUpdateDialog(
                                                                 canInstallUnknownApps = false
                                                             }
                                                             ApkInstallResult.MissingFile -> {
-                                                                installError = "Downloaded APK could not be found."
+                                                                installError = context.getString(R.string.update_missing_file)
                                                             }
                                                             is ApkInstallResult.Failed -> {
                                                                 installError = res.message
@@ -540,9 +557,9 @@ fun GitHubUpdateDialog(
                                                 )
                                                 Text(
                                                     text = if (downloadState is ApkDownloadState.Error) {
-                                                        "Retry Download & Install"
+                                                        stringResource(R.string.update_retry_download_install)
                                                     } else {
-                                                        "Download & Install Update"
+                                                        stringResource(R.string.update_download_install)
                                                     },
                                                     color = Color.White,
                                                     fontWeight = FontWeight.Bold
@@ -559,6 +576,8 @@ fun GitHubUpdateDialog(
                                         )
                                     }
 
+                                    val browserCd = stringResource(R.string.update_browser_cd)
+                                    val changesCd = stringResource(R.string.update_changes_cd)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -567,13 +586,13 @@ fun GitHubUpdateDialog(
                                             onClick = {
                                                 val opened = GitHubUpdateManager.openExternalUrl(context, fallbackBrowserUrl)
                                                 if (!opened) {
-                                                    browserLaunchError = "No browser app found to open $fallbackBrowserUrl"
+                                                    browserLaunchError = context.getString(R.string.update_no_browser_error, fallbackBrowserUrl)
                                                 }
                                             },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .heightIn(min = 48.dp)
-                                                .semantics { contentDescription = "Download APK in browser" }
+                                                .semantics { contentDescription = browserCd }
                                                 .testTag("open_github_update_button"),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
@@ -586,7 +605,7 @@ fun GitHubUpdateDialog(
                                                     .size(15.dp)
                                             )
                                             Text(
-                                                text = "Browser",
+                                                text = stringResource(R.string.update_browser_label),
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 overflow = TextOverflow.Ellipsis,
@@ -598,13 +617,13 @@ fun GitHubUpdateDialog(
                                             onClick = {
                                                 val opened = GitHubUpdateManager.openExternalUrl(context, build.browserUrl)
                                                 if (!opened) {
-                                                    browserLaunchError = "No browser app found to open ${build.browserUrl}"
+                                                    browserLaunchError = context.getString(R.string.update_no_browser_error, build.browserUrl)
                                                 }
                                             },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .heightIn(min = 48.dp)
-                                                .semantics { contentDescription = "View changes on GitHub" }
+                                                .semantics { contentDescription = changesCd }
                                                 .testTag("view_github_release_button"),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
@@ -617,7 +636,7 @@ fun GitHubUpdateDialog(
                                                     .size(15.dp)
                                             )
                                             Text(
-                                                text = "Changes",
+                                                text = stringResource(R.string.update_changes_label),
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 overflow = TextOverflow.Ellipsis,
@@ -631,7 +650,7 @@ fun GitHubUpdateDialog(
                                         onClick = {
                                             val opened = GitHubUpdateManager.openExternalUrl(context, fallbackBrowserUrl)
                                             if (!opened) {
-                                                browserLaunchError = "No browser app found to open $fallbackBrowserUrl"
+                                                browserLaunchError = context.getString(R.string.update_no_browser_error, fallbackBrowserUrl)
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(
@@ -652,9 +671,9 @@ fun GitHubUpdateDialog(
                                         )
                                         Text(
                                             text = if (build.source == GitHubBuildInfo.Source.RELEASE) {
-                                                "Open Release on GitHub"
+                                                stringResource(R.string.update_open_release_github)
                                             } else {
-                                                "Open Workflow Run on GitHub"
+                                                stringResource(R.string.update_open_workflow_github)
                                             },
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold
@@ -673,7 +692,7 @@ fun GitHubUpdateDialog(
                                         .testTag("ignore_github_update_button")
                                 ) {
                                     Text(
-                                        text = "Ignore This Update",
+                                        text = stringResource(R.string.update_ignore_action),
                                         color = colors.secondaryText,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 13.sp
@@ -718,7 +737,7 @@ fun GitHubUpdateDialog(
                 }
 
                 Text(
-                    text = "Downloads APKs from GitHub into cache and launches Android's installer.",
+                    text = stringResource(R.string.update_footer_note),
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     color = colors.secondaryText
@@ -730,7 +749,7 @@ fun GitHubUpdateDialog(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("close_github_update_dialog")
             ) {
-                Text("Close")
+                Text(stringResource(R.string.action_close))
             }
         }
     )

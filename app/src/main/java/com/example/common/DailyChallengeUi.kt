@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -65,28 +66,25 @@ fun DailyChallengeHudChip(
     val pillShape = RoundedCornerShape(999.dp)
 
     val containerColor = when {
-        isDailyChallenge && isCompletedToday -> Color(0xFF10B981).copy(alpha = if (isDark) 0.20f else 0.14f)
-        isDailyChallenge -> accentColor.copy(alpha = if (isDark) 0.20f else 0.14f)
-        else -> colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.92f)
+        !isDailyChallenge -> colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.92f)
+        isCompletedToday -> Color(0xFF10B981).copy(alpha = if (isDark) 0.20f else 0.14f)
+        else -> accentColor.copy(alpha = if (isDark) 0.20f else 0.14f)
     }
     val borderColor = when {
-        isDailyChallenge && isCompletedToday -> Color(0xFF10B981).copy(alpha = 0.72f)
-        isDailyChallenge -> accentColor.copy(alpha = 0.72f)
-        isOledMode -> Color(0xFF2D3748)
-        else -> colors.cardBorder
+        !isDailyChallenge -> if (isOledMode) Color(0xFF2D3748) else colors.cardBorder
+        isCompletedToday -> Color(0xFF10B981).copy(alpha = 0.72f)
+        else -> accentColor.copy(alpha = 0.72f)
     }
     val contentColor = when {
-        isDailyChallenge && isCompletedToday -> completedGreen
-        isDailyChallenge -> accentColor
+        !isDailyChallenge -> colors.secondaryText
         isCompletedToday -> completedGreen
-        else -> colors.secondaryText
+        else -> accentColor
     }
 
     val cdText = when {
-        isDailyChallenge && isCompletedToday -> stringResource(R.string.cd_daily_challenge_active_done)
-        isDailyChallenge -> stringResource(R.string.cd_daily_challenge_active)
-        isCompletedToday -> stringResource(R.string.cd_daily_challenge_inactive_done)
-        else -> stringResource(R.string.cd_daily_challenge_inactive)
+        !isDailyChallenge -> stringResource(R.string.daily_challenge_status_random)
+        isCompletedToday -> stringResource(R.string.cd_daily_challenge_active_done)
+        else -> stringResource(R.string.cd_daily_challenge_active)
     }
 
     Box(
@@ -394,52 +392,87 @@ fun DailyChallengeSettingsRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
-                selected = isDailyChallenge,
-                onClick = onSelectDaily,
-                label = {
-                    Text(
-                        text = dailyLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (isDailyChallenge) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (isCompletedToday) Icons.Default.Check else Icons.Default.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
+            val isSelectedDaily = isDailyChallenge
+            val dailyBg = if (isSelectedDaily) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            }
+            val dailyBorder = if (isSelectedDaily) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            }
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("settings_mode_daily_chip")
-            )
-            FilterChip(
-                selected = !isDailyChallenge,
-                onClick = onSelectRandom,
-                label = {
-                    Text(
-                        text = stringResource(R.string.daily_challenge_settings_random_label),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (!isDailyChallenge) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = AppIcons.Shuffle,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                },
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(dailyBg)
+                    .border(if (isSelectedDaily) 1.5.dp else 1.dp, dailyBorder, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onSelectDaily)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("settings_mode_daily_chip"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = if (isCompletedToday) Icons.Default.Check else Icons.Default.DateRange,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (isSelectedDaily) MaterialTheme.colorScheme.primary else titleColor
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = dailyLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelectedDaily) FontWeight.Bold else FontWeight.Medium,
+                    color = titleColor
+                )
+            }
+
+            val isSelectedRandom = !isDailyChallenge
+            val randomBg = if (isSelectedRandom) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            }
+            val randomBorder = if (isSelectedRandom) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            }
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("settings_mode_random_chip")
-            )
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(randomBg)
+                    .border(if (isSelectedRandom) 1.5.dp else 1.dp, randomBorder, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onSelectRandom)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("settings_mode_random_chip"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = AppIcons.Shuffle,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (isSelectedRandom) MaterialTheme.colorScheme.primary else titleColor
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.daily_challenge_settings_random_label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelectedRandom) FontWeight.Bold else FontWeight.Medium,
+                    color = titleColor
+                )
+            }
         }
     }
 }

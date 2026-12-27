@@ -414,6 +414,7 @@ private fun WordConnectTilePreview(
     val emptyBorder = if (isCustom) boardTheme.darkBorder else Color(0xFF334155)
 
     Row(
+        modifier = Modifier.padding(start = 12.dp, top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(tileW * 0.06f),
         verticalAlignment = Alignment.CenterVertically
     ) {

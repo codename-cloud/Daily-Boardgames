@@ -348,20 +348,20 @@ internal fun ColorblindModeSettingRow(
                     )
                 }
             }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFF94A3B8).copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                previewSuits.forEach { suit ->
+            previewSuits.forEach { suit ->
+                val ink = suit.cardInkColor(fourColorDeck = enabled)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFF94A3B8).copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
                     SuitSymbolCanvas(
                         suit = suit,
-                        color = suit.cardInkColor(fourColorDeck = enabled),
+                        color = ink,
                         modifier = Modifier.size(15.dp)
                     )
                 }

@@ -85,6 +85,7 @@ internal fun FreeCellStatsDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 DailyChallengeCalendarCard(
                     game = GameDestination.FREECELL,
+                    variantKeys = setOf("CLASSIC"),
                     isOledMode = isOledMode
                 )
                 Spacer(modifier = Modifier.height(8.dp))

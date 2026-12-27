@@ -509,6 +509,7 @@ internal fun WordConnectStatsDialog(
 
                 com.example.common.DailyChallengeCalendarCard(
                     game = com.example.home.GameDestination.WORD_CONNECT,
+                    variantKeys = setOf(selectedTab.name),
                     isOledMode = isOledMode
                 )
 

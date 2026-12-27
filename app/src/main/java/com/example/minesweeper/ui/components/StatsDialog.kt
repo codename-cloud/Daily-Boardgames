@@ -164,6 +164,7 @@ fun StatsDialog(
 
                 DailyChallengeCalendarCard(
                     game = GameDestination.MINESWEEPER,
+                    variantKeys = setOf(selectedTab.name),
                     isOledMode = isOledMode
                 )
 

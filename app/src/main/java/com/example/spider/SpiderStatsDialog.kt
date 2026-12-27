@@ -121,6 +121,7 @@ internal fun SpiderStatsDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 DailyChallengeCalendarCard(
                     game = GameDestination.SPIDER_SOLITAIRE,
+                    variantKeys = setOf(selectedTab.name),
                     isOledMode = isOledMode
                 )
                 Spacer(modifier = Modifier.height(8.dp))

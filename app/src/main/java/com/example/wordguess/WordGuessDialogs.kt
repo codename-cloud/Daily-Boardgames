@@ -459,8 +459,14 @@ internal fun WordGuessStatsDialog(
                     }
                 }
 
+                val calendarVariants = if (selectedTab == WordGuessMode.HURDLE) {
+                    setOf(WordGuessMode.HURDLE.name)
+                } else {
+                    setOf(WordGuessMode.STANDARD.name, WordGuessMode.HARD.name)
+                }
                 com.example.common.DailyChallengeCalendarCard(
                     game = com.example.home.GameDestination.WORD_GUESS,
+                    variantKeys = calendarVariants,
                     isOledMode = isOledMode
                 )
 

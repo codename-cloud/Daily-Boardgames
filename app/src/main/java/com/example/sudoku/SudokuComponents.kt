@@ -394,6 +394,7 @@ internal fun SudokuStatsDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 com.example.common.DailyChallengeCalendarCard(
                     game = com.example.home.GameDestination.SUDOKU,
+                    variantKeys = setOf(selectedTab.name),
                     isOledMode = isOledMode
                 )
                 Spacer(modifier = Modifier.height(8.dp))

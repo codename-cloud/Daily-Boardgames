@@ -591,6 +591,7 @@ internal fun SolitaireStatsDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 DailyChallengeCalendarCard(
                     game = GameDestination.SOLITAIRE,
+                    variantKeys = setOf(selectedTab.name),
                     isOledMode = isOledMode
                 )
                 Spacer(modifier = Modifier.height(8.dp))

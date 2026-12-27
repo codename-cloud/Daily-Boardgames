@@ -123,6 +123,7 @@ private val WEEKDAY_HEADERS = listOf("S", "M", "T", "W", "T", "F", "S")
 @Composable
 internal fun DailyChallengeCalendarCard(
     game: GameDestination,
+    variantKeys: Set<String>,
     isOledMode: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -141,10 +142,17 @@ internal fun DailyChallengeCalendarCard(
     val calendar = remember(todayEpochDay) {
         buildMonthlyChallengeCalendar(todayEpochDay)
     }
-    val completedDates = remember(records, game, calendar.firstDateKey, calendar.lastDateKey) {
+    val normalizedVariants = remember(variantKeys) {
+        variantKeys.mapTo(mutableSetOf()) { it.trim().uppercase() }
+    }
+    val completedDates = remember(records, game, normalizedVariants, calendar.firstDateKey, calendar.lastDateKey) {
         records.values
             .asSequence()
-            .filter { it.game == game && it.date in calendar.firstDateKey..calendar.lastDateKey }
+            .filter {
+                it.game == game &&
+                    it.variantKey.uppercase() in normalizedVariants &&
+                    it.date in calendar.firstDateKey..calendar.lastDateKey
+            }
             .mapTo(mutableSetOf()) { it.date }
     }
 

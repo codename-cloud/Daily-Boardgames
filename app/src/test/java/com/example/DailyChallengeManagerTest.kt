@@ -400,4 +400,76 @@ class DailyChallengeManagerTest {
         assertEquals(29, febLeap.daysInMonth)
         assertEquals("2024-02-29", febLeap.lastDateKey)
     }
+
+    @Test
+    fun testCompletedDailyChallengesLockReplayAndRestartAcrossAllGames() {
+        val today = DailyChallengeSeeds.currentDailyDateKey()
+        DailyChallengeStore.init(app)
+
+        // Mark one variant completed today for each game
+        DailyChallengeStore.recordCompletion(app, GameDestination.MINESWEEPER, Difficulty.BEGINNER.type.name, today, timeSeconds = 45)
+        DailyChallengeStore.recordCompletion(app, GameDestination.SOLITAIRE, SolitaireDrawMode.DRAW_1.name, today, timeSeconds = 120)
+        DailyChallengeStore.recordCompletion(app, GameDestination.FREECELL, "CLASSIC", today, timeSeconds = 180)
+        DailyChallengeStore.recordCompletion(app, GameDestination.SPIDER_SOLITAIRE, SpiderSuitMode.ONE_SUIT.name, today, timeSeconds = 240)
+        DailyChallengeStore.recordCompletion(app, GameDestination.SUDOKU, SudokuDifficulty.EASY.name, today, timeSeconds = 150)
+        DailyChallengeStore.recordCompletion(app, GameDestination.NONOGRAM, NonogramDifficulty.EASY.name, today, timeSeconds = 90)
+        DailyChallengeStore.recordCompletion(app, GameDestination.WORD_CONNECT, WordConnectDifficulty.RANDOM.name, today, timeSeconds = 75)
+        DailyChallengeStore.recordCompletion(app, GameDestination.WORD_GUESS, WordGuessMode.STANDARD.name, today, guessesUsed = 4)
+
+        val msVm = MinesweeperViewModel(app)
+        msVm.startNewGame(difficulty = Difficulty.BEGINNER, isDailyChallenge = true)
+        assertFalse(msVm.uiState.value.isDailyChallenge)
+        msVm.startNewGame(difficulty = Difficulty.EXPERT_PORTRAIT, isDailyChallenge = true)
+        assertTrue(msVm.uiState.value.isDailyChallenge)
+
+        val solVm = SolitaireViewModel(app)
+        solVm.startNewGame(drawMode = SolitaireDrawMode.DRAW_1, isDailyChallenge = true)
+        assertFalse(solVm.uiState.value.isDailyChallenge)
+        solVm.startNewGame(drawMode = SolitaireDrawMode.DRAW_3, isDailyChallenge = true)
+        assertTrue(solVm.uiState.value.isDailyChallenge)
+        // Restarting a daily deal whose variant is completed today falls back to random
+        DailyChallengeStore.recordCompletion(app, GameDestination.SOLITAIRE, SolitaireDrawMode.DRAW_3.name, today, timeSeconds = 100)
+        solVm.restartCurrentDeal()
+        assertFalse(solVm.uiState.value.isDailyChallenge)
+
+        val fcVm = FreeCellViewModel(app)
+        fcVm.startNewGame(isDailyChallenge = true)
+        assertFalse(fcVm.uiState.value.isDailyChallenge)
+
+        val spVm = SpiderViewModel(app)
+        spVm.startNewGame(suitMode = SpiderSuitMode.ONE_SUIT, isDailyChallenge = true)
+        assertFalse(spVm.uiState.value.isDailyChallenge)
+        spVm.startNewGame(suitMode = SpiderSuitMode.TWO_SUITS, isDailyChallenge = true)
+        assertTrue(spVm.uiState.value.isDailyChallenge)
+        DailyChallengeStore.recordCompletion(app, GameDestination.SPIDER_SOLITAIRE, SpiderSuitMode.TWO_SUITS.name, today, timeSeconds = 200)
+        spVm.restartCurrentDeal()
+        assertFalse(spVm.uiState.value.isDailyChallenge)
+
+        val suVm = SudokuViewModel(app)
+        suVm.startNewGame(difficulty = SudokuDifficulty.EASY, isDailyChallenge = true)
+        assertFalse(suVm.uiState.value.isDailyChallenge)
+        suVm.startNewGame(difficulty = SudokuDifficulty.MEDIUM, isDailyChallenge = true)
+        assertTrue(suVm.uiState.value.isDailyChallenge)
+
+        val noVm = NonogramViewModel(app)
+        noVm.startNewGame(difficulty = NonogramDifficulty.EASY, isDailyChallenge = true)
+        assertFalse(noVm.uiState.value.isDailyChallenge)
+        noVm.startNewGame(difficulty = NonogramDifficulty.MEDIUM, isDailyChallenge = true)
+        assertTrue(noVm.uiState.value.isDailyChallenge)
+
+        val wcVm = WordConnectViewModel(app)
+        wcVm.loadCurrentPuzzle(difficulty = WordConnectDifficulty.RANDOM, isDailyChallenge = true)
+        assertFalse(wcVm.uiState.value.isDailyChallenge)
+        wcVm.loadCurrentPuzzle(difficulty = WordConnectDifficulty.FOUR_LETTERS, isDailyChallenge = true)
+        assertTrue(wcVm.uiState.value.isDailyChallenge)
+
+        // Word Guess Standard completion locks both Standard & Hard, while Hurdle stays playable
+        val wgVm = WordGuessViewModel(app)
+        wgVm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        assertFalse(wgVm.uiState.value.isDailyChallenge)
+        wgVm.startNewGame(mode = WordGuessMode.HARD, isDailyChallenge = true)
+        assertFalse(wgVm.uiState.value.isDailyChallenge)
+        wgVm.startNewGame(mode = WordGuessMode.HURDLE, isDailyChallenge = true)
+        assertTrue(wgVm.uiState.value.isDailyChallenge)
+    }
 }

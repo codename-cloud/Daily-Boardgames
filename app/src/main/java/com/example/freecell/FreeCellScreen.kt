@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -378,7 +379,7 @@ fun FreeCellScreen(
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.FREECELL)
         val freecellTitle = stringResource(R.string.game_title_freecell)
         val dealLabel = stringResource(R.string.freecell_deal_subtitle, game.dealNumber)
-        val movesDetail = stringResource(R.string.daily_challenge_moves_used, game.moves)
+        val movesDetail = pluralStringResource(R.plurals.daily_challenge_moves_used, game.moves, game.moves)
         ArcadeVictoryDialog(
             title = stringResource(R.string.freecell_victory_title),
             subtitle = if (showTimer) {

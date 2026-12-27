@@ -232,9 +232,11 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         puzzleWinRecorded = false
         statsRepository.clearInProgressGame()
 
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.WORD_CONNECT, difficulty.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
         val epochDay = dailyDate?.let { DailyChallengeSeeds.epochDayForDateKey(it) }
-        val nextGame = if (isDailyChallenge && epochDay != null) {
+        val nextGame = if (effectiveDaily && epochDay != null) {
             val dailyNumber = WordConnectEngine.dailyPuzzleNumber(epochDay, difficulty)
             WordConnectEngine.createGame(
                 puzzleNumber = dailyNumber,
@@ -275,7 +277,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 showVictoryDialog = false,
                 showDailyStreakDialog = false,
                 statsByMode = statsRepository.getAllStats(),
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }

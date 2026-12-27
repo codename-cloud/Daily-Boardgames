@@ -65,6 +65,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -396,7 +397,7 @@ fun SpiderScreen(
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SPIDER_SOLITAIRE)
         val spiderTitle = stringResource(R.string.game_title_spider)
         val suitModeLabel = game.suitMode.label
-        val movesDetail = stringResource(R.string.daily_challenge_moves_used, game.moves)
+        val movesDetail = pluralStringResource(R.plurals.daily_challenge_moves_used, game.moves, game.moves)
         ArcadeVictoryDialog(
             title = stringResource(R.string.spider_victory_title),
             subtitle = if (showTimer) {

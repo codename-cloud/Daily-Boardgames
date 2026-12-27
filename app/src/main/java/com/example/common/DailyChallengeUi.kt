@@ -40,11 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -160,30 +162,37 @@ fun DailyChallengeDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.dialogSurface,
         title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.DateRange,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Text(
                         text = stringResource(R.string.daily_challenge_dialog_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp,
+                        lineHeight = 22.sp,
                         color = colors.primaryText
                     )
-                    Text(
-                        text = "$gameTitle • $variantLabel • $shortDate",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.secondaryText
-                    )
                 }
+                Text(
+                    text = "$gameTitle • $variantLabel • $shortDate",
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    color = colors.secondaryText
+                )
             }
         },
         text = {
@@ -193,40 +202,6 @@ fun DailyChallengeDialog(
                     .testTag("daily_challenge_dialog"),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    color = if (isDailyModeActive) accentColor.copy(alpha = 0.14f) else colors.cardBackground,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isDailyModeActive) accentColor.copy(alpha = 0.5f) else colors.cardBorder
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isDailyModeActive) AppIcons.AutoAwesome else AppIcons.Shuffle,
-                            contentDescription = null,
-                            tint = if (isDailyModeActive) accentColor else colors.secondaryText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = if (isDailyModeActive) {
-                                stringResource(R.string.daily_challenge_status_daily, shortDate)
-                            } else {
-                                stringResource(R.string.daily_challenge_status_random)
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.primaryText
-                        )
-                    }
-                }
-
                 Text(
                     text = stringResource(R.string.daily_challenge_dialog_desc),
                     fontSize = 13.5.sp,
@@ -240,10 +215,10 @@ fun DailyChallengeDialog(
                             add(stringResource(R.string.daily_challenge_best_time, formatGameTime(it)))
                         }
                         todayRecord.lastGuessesUsed?.let {
-                            add(stringResource(R.string.daily_challenge_guesses_used, it))
+                            add(pluralStringResource(R.plurals.daily_challenge_guesses_used, it, it))
                         }
                         todayRecord.lastMoves?.let {
-                            add(stringResource(R.string.daily_challenge_moves_used, it))
+                            add(pluralStringResource(R.plurals.daily_challenge_moves_used, it, it))
                         }
                         if (todayRecord.completions > 1) {
                             add(stringResource(R.string.daily_challenge_completions_count, todayRecord.completions))
@@ -309,7 +284,7 @@ fun DailyChallengeDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (!isDailyLockedOutToday) {
+                if (todayRecord == null && !isDailyLockedOutToday) {
                     Button(
                         onClick = onPlayDaily,
                         colors = ButtonDefaults.buttonColors(
@@ -328,11 +303,7 @@ fun DailyChallengeDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (todayRecord != null || isDailyModeActive) {
-                                stringResource(R.string.daily_challenge_action_replay_daily)
-                            } else {
-                                stringResource(R.string.daily_challenge_action_play_daily)
-                            },
+                            text = stringResource(R.string.daily_challenge_action_play_daily),
                             fontWeight = FontWeight.Bold
                         )
                     }

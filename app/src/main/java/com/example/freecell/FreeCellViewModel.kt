@@ -230,7 +230,9 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.FREECELL, "CLASSIC")
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
         _uiState.update {
             it.copy(
                 status = GameStatus.READY,
@@ -245,14 +247,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 stats = statsRepository.getStats(),
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }
 
         dealJob = viewModelScope.launch {
             val deal = withContext(Dispatchers.Default) {
-                if (isDailyChallenge) {
+                if (effectiveDaily) {
                     val dailyDealNum = DailyChallengeSeeds.dailyDealNumberFor(
                         epochDay = DailyChallengeSeeds.epochDayForDateKey(dailyDate),
                         game = GameDestination.FREECELL,
@@ -281,7 +283,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     stats = statsRepository.getStats(),
-                    isDailyChallenge = isDailyChallenge,
+                    isDailyChallenge = effectiveDaily,
                     dailyChallengeDate = dailyDate
                 )
             }
@@ -293,6 +295,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun restartCurrentDeal() {
+        val currentState = _uiState.value
+        if (currentState.isDailyChallenge &&
+            (currentState.status == GameStatus.WON ||
+                DailyChallengeStore.isCompletedToday(GameDestination.FREECELL, "CLASSIC"))
+        ) {
+            startNewGame(isDailyChallenge = false)
+            return
+        }
         timerJob?.cancel()
         dealJob?.cancel()
         noticeJob?.cancel()

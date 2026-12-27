@@ -254,7 +254,9 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 Cell(row = r, col = c)
             }
         }
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.MINESWEEPER, difficulty.type.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
 
         _uiState.update {
             it.copy(
@@ -266,7 +268,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 isPaused = false,
                 isNewBestTime = false,
                 lastWonTime = null,
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }

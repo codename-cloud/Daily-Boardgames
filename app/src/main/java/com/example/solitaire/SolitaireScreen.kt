@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -318,7 +319,7 @@ fun SolitaireScreen(
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SOLITAIRE)
         val solitaireTitle = stringResource(R.string.game_title_solitaire)
         val drawModeLabel = game.drawMode.label
-        val movesDetail = stringResource(R.string.daily_challenge_moves_used, game.moves)
+        val movesDetail = pluralStringResource(R.plurals.daily_challenge_moves_used, game.moves, game.moves)
         ArcadeVictoryDialog(
             title = stringResource(R.string.solitaire_victory_title),
             subtitle = if (showTimer) {

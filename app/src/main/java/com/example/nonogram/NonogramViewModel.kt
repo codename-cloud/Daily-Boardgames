@@ -347,18 +347,20 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         mistakeResetBannerJob?.cancel()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.NONOGRAM, difficulty.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
         _uiState.update {
             it.copy(
                 difficulty = difficulty,
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }
 
         val allCuratedIds = NonogramGenerator.curatedIdsFor(difficulty)
-        val excludeId = if (isDailyChallenge) null else prevState.puzzle?.id
-        val effectiveExcluded = if (isDailyChallenge) {
+        val excludeId = if (effectiveDaily) null else prevState.puzzle?.id
+        val effectiveExcluded = if (effectiveDaily) {
             emptySet()
         } else {
             val seenCuratedIds = statsRepository.getPlayedCuratedIds(difficulty)
@@ -385,7 +387,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 )
             }
             if (!isActive) return@launch
-            if (!isDailyChallenge && puzzle.id in allCuratedIds) {
+            if (!effectiveDaily && puzzle.id in allCuratedIds) {
                 statsRepository.markCuratedPuzzlePlayed(difficulty, puzzle.id)
             }
             val emptyGrid = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
@@ -413,7 +415,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     showDailyStreakDialog = false,
                     showVictoryDialog = false,
                     stats = loadAllStats(),
-                    isDailyChallenge = isDailyChallenge,
+                    isDailyChallenge = effectiveDaily,
                     dailyChallengeDate = dailyDate
                 )
             }

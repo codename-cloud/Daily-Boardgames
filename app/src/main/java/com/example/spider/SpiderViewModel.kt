@@ -231,8 +231,10 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
-        val seed = if (isDailyChallenge) {
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.SPIDER_SOLITAIRE, suitMode.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
+        val seed = if (effectiveDaily) {
             DailyChallengeSeeds.seedFor(dailyDate, GameDestination.SPIDER_SOLITAIRE, suitMode.name)
         } else {
             null
@@ -255,7 +257,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 statsByMode = statsRepository.getAllStats(),
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }
@@ -266,6 +268,14 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun restartCurrentDeal() {
+        val currentState = _uiState.value
+        if (currentState.isDailyChallenge &&
+            (currentState.status == GameStatus.WON ||
+                DailyChallengeStore.isCompletedToday(GameDestination.SPIDER_SOLITAIRE, currentState.game.suitMode.name))
+        ) {
+            startNewGame(suitMode = currentState.game.suitMode, isDailyChallenge = false)
+            return
+        }
         timerJob?.cancel()
         noticeJob?.cancel()
         autoCompleteJob?.cancel()

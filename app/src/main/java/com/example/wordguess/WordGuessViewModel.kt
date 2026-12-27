@@ -142,9 +142,21 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val preferredMode = statsRepository.getPreferredMode()
         val todayKey = DailyChallengeSeeds.currentDailyDateKey()
         val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
-            !DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, preferredMode.name) &&
-            !statsRepository.isDailyAnswerRevealed(todayKey, preferredMode)
+            !isDailyBlockedToday(preferredMode, todayKey)
         startNewGame(mode = preferredMode, isDailyChallenge = startDaily)
+    }
+
+    private fun isDailyCompletedForGroup(mode: WordGuessMode): Boolean {
+        return if (mode.isHurdleMode) {
+            DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, WordGuessMode.HURDLE.name)
+        } else {
+            DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, WordGuessMode.STANDARD.name) ||
+                DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, WordGuessMode.HARD.name)
+        }
+    }
+
+    private fun isDailyBlockedToday(mode: WordGuessMode, todayKey: String): Boolean {
+        return isDailyCompletedForGroup(mode) || statsRepository.isDailyAnswerRevealed(todayKey, mode)
     }
 
     fun reloadStatsAndStreak() {
@@ -168,9 +180,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         if (state.status != GameStatus.READY || hasProgress) return
         val activeMode = state.game.activeMode
         val todayKey = DailyChallengeSeeds.currentDailyDateKey()
-        val desiredDaily = preferDaily &&
-            !DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, activeMode.name) &&
-            !statsRepository.isDailyAnswerRevealed(todayKey, activeMode)
+        val desiredDaily = preferDaily && !isDailyBlockedToday(activeMode, todayKey)
         if (state.isDailyChallenge != desiredDaily) {
             startNewGame(mode = activeMode, isDailyChallenge = desiredDaily)
         }
@@ -190,10 +200,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
             state.dailyChallengeDate != todayKey
         ) {
             val activeMode = state.game.activeMode
-            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(
-                GameDestination.WORD_GUESS,
-                activeMode.name
-            ) && !statsRepository.isDailyAnswerRevealed(todayKey, activeMode)
+            val shouldBeDaily = !isDailyBlockedToday(activeMode, todayKey)
             startNewGame(mode = activeMode, isDailyChallenge = shouldBeDaily)
             return
         }
@@ -280,7 +287,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
         val todayDate = DailyChallengeSeeds.currentDailyDateKey()
         val isBlockedByReveal = isDailyChallenge && statsRepository.isDailyAnswerRevealed(todayDate, mode)
-        val effectiveDaily = isDailyChallenge && !isBlockedByReveal
+        val isBlockedByCompletion = isDailyChallenge && !isBlockedByReveal && isDailyCompletedForGroup(mode)
+        val effectiveDaily = isDailyChallenge && !isBlockedByReveal && !isBlockedByCompletion
         val dailyDate = if (effectiveDaily) todayDate else null
         val epochDay = dailyDate?.let { DailyChallengeSeeds.epochDayForDateKey(it) }
         val nextGame = if (effectiveDaily && epochDay != null) {
@@ -323,6 +331,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         }
         if (isBlockedByReveal) {
             triggerFeedback("Daily answer revealed — playing a random word", durationMs = 2400L)
+        } else if (isBlockedByCompletion) {
+            triggerFeedback("Daily already completed — playing a random word", durationMs = 2400L)
         }
     }
 

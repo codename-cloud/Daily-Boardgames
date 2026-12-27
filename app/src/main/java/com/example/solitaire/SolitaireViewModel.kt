@@ -224,7 +224,9 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.SOLITAIRE, drawMode.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
         _uiState.update {
             it.copy(
                 game = it.game.copy(drawMode = drawMode),
@@ -239,14 +241,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 isNewBestTime = false,
                 showVictoryDialog = false,
                 statsByMode = statsRepository.getAllStats(),
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }
 
         dealJob = viewModelScope.launch {
             val deal = withContext(Dispatchers.Default) {
-                val seed = if (isDailyChallenge) {
+                val seed = if (effectiveDaily) {
                     DailyChallengeSeeds.seedFor(dailyDate, GameDestination.SOLITAIRE, drawMode.name)
                 } else {
                     null
@@ -269,7 +271,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     statsByMode = statsRepository.getAllStats(),
-                    isDailyChallenge = isDailyChallenge,
+                    isDailyChallenge = effectiveDaily,
                     dailyChallengeDate = dailyDate
                 )
             }
@@ -281,6 +283,14 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun restartCurrentDeal() {
+        val currentState = _uiState.value
+        if (currentState.isDailyChallenge &&
+            (currentState.status == GameStatus.WON ||
+                DailyChallengeStore.isCompletedToday(GameDestination.SOLITAIRE, currentState.game.drawMode.name))
+        ) {
+            startNewGame(drawMode = currentState.game.drawMode, isDailyChallenge = false)
+            return
+        }
         timerJob?.cancel()
         dealJob?.cancel()
         autoCompleteJob?.cancel()

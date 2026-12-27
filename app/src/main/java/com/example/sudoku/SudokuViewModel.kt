@@ -303,14 +303,16 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val effectiveDaily = isDailyChallenge &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.SUDOKU, difficulty.name)
+        val dailyDate = if (effectiveDaily) DailyChallengeSeeds.currentDailyDateKey() else null
         val seed = dailyDate?.let {
             DailyChallengeSeeds.seedFor(it, GameDestination.SUDOKU, difficulty.name)
         }
         _uiState.update {
             it.copy(
                 difficulty = difficulty,
-                isDailyChallenge = isDailyChallenge,
+                isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
         }
@@ -338,7 +340,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     showVictoryDialog = false,
                     stats = loadAllStats(),
                     completionBurst = null,
-                    isDailyChallenge = isDailyChallenge,
+                    isDailyChallenge = effectiveDaily,
                     dailyChallengeDate = dailyDate
                 )
             }

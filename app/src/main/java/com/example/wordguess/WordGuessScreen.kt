@@ -173,8 +173,14 @@ fun WordGuessScreen(
     val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
     val todayDailyRecord = dailyRecords[DailyChallengeStore.recordKey(todayDateKey, GameDestination.WORD_GUESS, activeMode.name)]
     val isDailyCompletedToday = todayDailyRecord != null
+    val isSharedSingleCompletedToday = !activeMode.isHurdleMode && (
+        dailyRecords.containsKey(DailyChallengeStore.recordKey(todayDateKey, GameDestination.WORD_GUESS, WordGuessMode.STANDARD.name)) ||
+            dailyRecords.containsKey(DailyChallengeStore.recordKey(todayDateKey, GameDestination.WORD_GUESS, WordGuessMode.HARD.name))
+        )
     val activeDailyGroupKey = if (activeMode.isHurdleMode) "HURDLE" else "SINGLE"
-    val isDailyLockedOutToday = uiState.revealedDailyGroupsToday.contains(activeDailyGroupKey) && !isDailyCompletedToday
+    val isDailyRevealedLockout = uiState.revealedDailyGroupsToday.contains(activeDailyGroupKey) && !isDailyCompletedToday
+    val isDailyCompletedSharedLockout = isSharedSingleCompletedToday && !isDailyCompletedToday
+    val isDailyLockedOutToday = isDailyRevealedLockout || isDailyCompletedSharedLockout
     val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
         showDailyChallengeDialog = false
         if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
@@ -844,7 +850,10 @@ fun WordGuessScreen(
             isOledMode = uiState.isOledMode,
             accentColor = themeAccent,
             isDailyLockedOutToday = isDailyLockedOutToday,
-            lockedOutMessage = stringResource(R.string.wg_daily_revealed_locked_message),
+            lockedOutMessage = stringResource(
+                if (isDailyRevealedLockout) R.string.wg_daily_revealed_locked_message
+                else R.string.wg_daily_completed_shared_word_message
+            ),
             onPlayDaily = { onRequestDailyMode(true) },
             onPlayRandom = { onRequestDailyMode(false) },
             onDismiss = { showDailyChallengeDialog = false }

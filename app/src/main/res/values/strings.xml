@@ -503,6 +503,7 @@
     <string name="wg_loss_action_reveal_answer">Reveal Answer</string>
     <string name="wg_loss_action_retry_daily">Retry Daily</string>
     <string name="wg_daily_revealed_locked_message">You revealed today\'s answer, so this daily can\'t be replayed for a win. Come back tomorrow!</string>
+    <string name="wg_daily_completed_shared_word_message">You already completed today\'s daily word. Come back tomorrow!</string>
     <string name="wg_stats_best_short">Best</string>
     <string name="wg_stats_guess_distribution">Guess Distribution</string>
     <string name="wg_cd_correct_position">Correct position</string>
@@ -561,9 +562,15 @@
     <string name="daily_challenge_status_random">Playing Random Deal</string>
     <string name="daily_challenge_dialog_desc">Everyone gets the same board for today\'s date so you can compare times and share results. Any win (Daily or Random) counts toward your Daily Streak.</string>
     <string name="daily_challenge_completed_today">Completed today</string>
-    <string name="daily_challenge_best_time">Best %1$s</string>
-    <string name="daily_challenge_guesses_used">%1$d guesses</string>
-    <string name="daily_challenge_moves_used">%1$d moves</string>
+    <string name="daily_challenge_best_time">%1$s</string>
+    <plurals name="daily_challenge_guesses_used">
+        <item quantity="one">%1$d guess</item>
+        <item quantity="other">%1$d guesses</item>
+    </plurals>
+    <plurals name="daily_challenge_moves_used">
+        <item quantity="one">%1$d move</item>
+        <item quantity="other">%1$d moves</item>
+    </plurals>
     <string name="daily_challenge_completions_count">%1$dx cleared</string>
     <string name="daily_challenge_action_play_daily">Play Today\'s Daily</string>
     <string name="daily_challenge_action_replay_daily">Replay Today\'s Daily</string>

@@ -2,6 +2,7 @@ package com.example.wordguess
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.EpochDayCalendar
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,6 +26,41 @@ class WordGuessStatsRepository(context: Context) {
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
         const val KEY_PREFERRED_MODE = "preferred_mode"
+        const val KEY_REVEALED_DAILY_KEYS = "revealed_daily_keys"
+        const val REVEALED_RETENTION_DAYS = 60L
+    }
+
+    internal fun dailyWordGroupKey(mode: WordGuessMode): String =
+        if (mode.isHurdleMode) "HURDLE" else "SINGLE"
+
+    fun markDailyAnswerRevealed(dateKey: String, mode: WordGuessMode) {
+        val groupKey = dailyWordGroupKey(mode)
+        val entry = "$dateKey|$groupKey"
+        val cutoff = EpochDayCalendar.epochDayToDateString(
+            EpochDayCalendar.currentLocalEpochDay() - REVEALED_RETENTION_DAYS
+        )
+        val updated = prefs.getStringSet(KEY_REVEALED_DAILY_KEYS, emptySet())
+            .orEmpty()
+            .filterTo(mutableSetOf()) { existing ->
+                val datePart = existing.substringBefore('|', "")
+                datePart >= cutoff
+            }
+        updated.add(entry)
+        prefs.edit().putStringSet(KEY_REVEALED_DAILY_KEYS, updated).apply()
+    }
+
+    fun isDailyAnswerRevealed(dateKey: String, mode: WordGuessMode): Boolean {
+        val entry = "$dateKey|${dailyWordGroupKey(mode)}"
+        return prefs.getStringSet(KEY_REVEALED_DAILY_KEYS, emptySet()).orEmpty().contains(entry)
+    }
+
+    fun getRevealedDailyGroupsForDate(dateKey: String): Set<String> {
+        val prefix = "$dateKey|"
+        return prefs.getStringSet(KEY_REVEALED_DAILY_KEYS, emptySet())
+            .orEmpty()
+            .mapNotNullTo(mutableSetOf()) { entry ->
+                if (entry.startsWith(prefix)) entry.removePrefix(prefix) else null
+            }
     }
 
     fun isHardModePreferred(): Boolean = prefs.getBoolean("hard_mode", false)

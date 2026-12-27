@@ -323,4 +323,53 @@ class DailyChallengeManagerTest {
         wgVm.syncDailyChallengePreference(true)
         assertTrue(wgVm.uiState.value.isDailyChallenge)
     }
+
+    @Test
+    fun testWordGuessDailyLossHidesAnswerUntilRevealedAndLocksSharedGroup() {
+        val vm = WordGuessViewModel(app)
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        assertTrue(vm.uiState.value.isDailyChallenge)
+
+        val target = vm.uiState.value.game.targetWord
+        val wrongGuess = if (target == "AUDIO") "CRANE" else "AUDIO"
+
+        // Lose today's daily challenge in 6 wrong guesses
+        repeat(WordGuessEngine.MAX_GUESSES) {
+            wrongGuess.forEach { ch -> vm.onLetterClick(ch) }
+            vm.onEnterClick()
+        }
+
+        val lostState = vm.uiState.value
+        assertTrue(lostState.game.isLost)
+        assertTrue(lostState.isDailyChallenge)
+        assertFalse("Daily loss should hide the answer until user reveals it", lostState.isLossAnswerRevealed)
+        assertFalse(lostState.feedbackMessage.orEmpty().contains(target))
+        assertTrue("Daily should not be marked revealed before tapping Reveal Answer", lostState.revealedDailyGroupsToday.isEmpty())
+
+        // Retrying today's daily before revealing is still allowed
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        assertTrue(vm.uiState.value.isDailyChallenge)
+
+        // Lose again, then tap Reveal Answer
+        repeat(WordGuessEngine.MAX_GUESSES) {
+            wrongGuess.forEach { ch -> vm.onLetterClick(ch) }
+            vm.onEnterClick()
+        }
+        vm.revealLossAnswer()
+
+        val revealedState = vm.uiState.value
+        assertTrue(revealedState.isLossAnswerRevealed)
+        assertTrue(revealedState.revealedDailyGroupsToday.contains("SINGLE"))
+        assertFalse(revealedState.revealedDailyGroupsToday.contains("HURDLE"))
+
+        // Attempting to start today's Standard or Hard daily falls back to random
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        assertFalse(vm.uiState.value.isDailyChallenge)
+        vm.startNewGame(mode = WordGuessMode.HARD, isDailyChallenge = true)
+        assertFalse(vm.uiState.value.isDailyChallenge)
+
+        // Hurdle has a separate daily word set, so it remains playable as daily
+        vm.startNewGame(mode = WordGuessMode.HURDLE, isDailyChallenge = true)
+        assertTrue(vm.uiState.value.isDailyChallenge)
+    }
 }

@@ -1,5 +1,6 @@
 package com.example.wordguess
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,12 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -103,12 +109,17 @@ internal fun WordGuessLossDialog(
     isOledMode: Boolean,
     accentColor: Color = Color(0xFFF43F5E),
     shareText: String? = null,
+    isDailyChallenge: Boolean = false,
+    isAnswerRevealed: Boolean = true,
+    onRevealAnswer: () -> Unit = {},
+    onRetryDaily: () -> Unit = {},
     onPlayAgain: () -> Unit,
     onBackToHome: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val correctColor = resolveCorrectTileColor(LocalColorblindMode.current)
+    val showAnswer = !isDailyChallenge || isAnswerRevealed
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -137,40 +148,97 @@ internal fun WordGuessLossDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.wg_loss_mystery_word),
-                    fontSize = 14.sp,
-                    color = colors.secondaryText,
-                    textAlign = TextAlign.Center
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    targetWord.forEach { ch ->
-                        Box(
+                if (showAnswer) {
+                    Text(
+                        text = stringResource(R.string.wg_loss_mystery_word),
+                        fontSize = 14.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        targetWord.forEach { ch ->
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(correctColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = ch.toString(),
+                                    color = Color.White,
+                                    fontFamily = OutfitFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
+                                )
+                            }
+                        }
+                    }
+                    WordGuessDefinitionCard(
+                        word = targetWord,
+                        accentColor = accentColor,
+                        isOledMode = isOledMode,
+                        showHeaderWord = false
+                    )
+                } else {
+                    Surface(
+                        color = colors.pillInactiveBg.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(correctColor),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = ch.toString(),
-                                color = Color.White,
-                                fontFamily = OutfitFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(22.dp)
                             )
+                            Text(
+                                text = stringResource(R.string.wg_loss_daily_hidden_title),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.primaryText,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = stringResource(R.string.wg_loss_daily_hidden_note),
+                                fontSize = 12.sp,
+                                color = colors.secondaryText,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 16.sp
+                            )
+                            OutlinedButton(
+                                onClick = onRevealAnswer,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("loss_reveal_answer_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.wg_loss_action_reveal_answer),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
-                WordGuessDefinitionCard(
-                    word = targetWord,
-                    accentColor = accentColor,
-                    isOledMode = isOledMode,
-                    showHeaderWord = false
-                )
                 if (solvedWords.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.wg_loss_solved_prefix, solvedWords.joinToString(" → ")),
@@ -210,14 +278,17 @@ internal fun WordGuessLossDialog(
                     )
                 }
                 Button(
-                    onClick = onPlayAgain,
+                    onClick = if (!showAnswer) onRetryDaily else onPlayAgain,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("loss_play_again_button")
+                        .testTag(if (!showAnswer) "loss_retry_daily_button" else "loss_play_again_button")
                 ) {
                     Text(
-                        text = stringResource(R.string.action_play_again),
+                        text = stringResource(
+                            if (!showAnswer) R.string.wg_loss_action_retry_daily
+                            else R.string.action_play_again
+                        ),
                         maxLines = 1,
                         softWrap = false
                     )

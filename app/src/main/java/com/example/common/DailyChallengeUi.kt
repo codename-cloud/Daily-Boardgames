@@ -148,7 +148,9 @@ fun DailyChallengeDialog(
     onPlayDaily: () -> Unit,
     onPlayRandom: () -> Unit,
     onDismiss: () -> Unit,
-    accentColor: Color = MaterialTheme.colorScheme.primary
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    isDailyLockedOutToday: Boolean = false,
+    lockedOutMessage: String? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val shortDate = DailyChallengeSeeds.formatShortDailyDate(dateKey)
@@ -282,6 +284,23 @@ fun DailyChallengeDialog(
                             }
                         }
                     }
+                } else if (isDailyLockedOutToday && !lockedOutMessage.isNullOrBlank()) {
+                    val lockedAmber = Color(0xFFF59E0B)
+                    Surface(
+                        color = lockedAmber.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, lockedAmber.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = lockedOutMessage,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                            color = colors.primaryText,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
                 }
             }
         },
@@ -290,54 +309,79 @@ fun DailyChallengeDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
-                    onClick = onPlayDaily,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accentColor,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("daily_challenge_play_daily_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (todayRecord != null || isDailyModeActive) {
-                            stringResource(R.string.daily_challenge_action_replay_daily)
-                        } else {
-                            stringResource(R.string.daily_challenge_action_play_daily)
-                        },
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                if (!isDailyLockedOutToday) {
+                    Button(
+                        onClick = onPlayDaily,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = accentColor,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("daily_challenge_play_daily_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (todayRecord != null || isDailyModeActive) {
+                                stringResource(R.string.daily_challenge_action_replay_daily)
+                            } else {
+                                stringResource(R.string.daily_challenge_action_play_daily)
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
 
-                OutlinedButton(
-                    onClick = onPlayRandom,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("daily_challenge_play_random_button")
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Shuffle,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isDailyModeActive) {
-                            stringResource(R.string.daily_challenge_action_switch_random)
-                        } else {
-                            stringResource(R.string.daily_challenge_action_play_random)
-                        },
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    OutlinedButton(
+                        onClick = onPlayRandom,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("daily_challenge_play_random_button")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Shuffle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isDailyModeActive) {
+                                stringResource(R.string.daily_challenge_action_switch_random)
+                            } else {
+                                stringResource(R.string.daily_challenge_action_play_random)
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onPlayRandom,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = accentColor,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("daily_challenge_play_random_button")
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Shuffle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.daily_challenge_action_play_random),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
                 TextButton(

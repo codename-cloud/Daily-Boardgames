@@ -358,7 +358,7 @@ fun DailyChallengeDialog(
 @Composable
 fun DailyChallengeSettingsRow(
     isDailyChallenge: Boolean,
-    isCompletedToday: Boolean,
+    isCompletedToday: Boolean = false,
     onSelectDaily: () -> Unit,
     onSelectRandom: () -> Unit,
     titleColor: Color,
@@ -366,11 +366,7 @@ fun DailyChallengeSettingsRow(
     modifier: Modifier = Modifier
 ) {
     val todayShort = DailyChallengeSeeds.formatShortDailyDate(DailyChallengeSeeds.currentDailyDateKey())
-    val dailyLabel = if (isCompletedToday) {
-        stringResource(R.string.daily_challenge_settings_daily_done_label)
-    } else {
-        stringResource(R.string.daily_challenge_settings_daily_label)
-    }
+    val dailyLabel = stringResource(R.string.daily_challenge_settings_daily_label)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -417,7 +413,7 @@ fun DailyChallengeSettingsRow(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = if (isCompletedToday) Icons.Default.Check else Icons.Default.DateRange,
+                    imageVector = Icons.Default.DateRange,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = if (isSelectedDaily) MaterialTheme.colorScheme.primary else titleColor

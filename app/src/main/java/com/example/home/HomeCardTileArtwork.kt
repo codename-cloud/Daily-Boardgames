@@ -26,13 +26,13 @@ internal fun SolitaireTilePreview(
     tileH: Dp,
     cardBackTheme: CardBackTheme = CardBackTheme.BLUE
 ) {
-    val cardH = tileH * 0.62f
+    val cardH = tileH * 0.54f
     val cardW = cardH * 0.70f
     val corner = (cardW * 0.10f).coerceIn(2.dp, 5.dp)
-    val gap = tileW * 0.055f
+    val gap = tileW * 0.05f
 
     Row(
-        modifier = Modifier.padding(start = 12.dp, top = 6.dp),
+        modifier = Modifier.padding(top = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -401,11 +401,11 @@ private fun WordConnectTilePreview(
     boardTheme: GameBoardTheme = GameBoardTheme.DEFAULT
 ) {
     val density = LocalDensity.current
-    val cellSize = tileH * 0.18f
+    val cellSize = tileH * 0.15f
     val gap = (cellSize * 0.14f).coerceAtLeast(1.dp)
     val corner = (cellSize * 0.22f).coerceAtLeast(2.dp)
     val letterSp = with(density) { (cellSize * 0.56f).toSp() }
-    val wheelSize = tileH * 0.62f
+    val wheelSize = tileH * 0.52f
     val wheelLetterSp = with(density) { (wheelSize * 0.18f).toSp() }
     val isCustom = boardTheme != GameBoardTheme.DEFAULT
     val accentBg = if (isCustom) boardTheme.darkSolidAccent else Color(0xFF0284C7)
@@ -414,8 +414,8 @@ private fun WordConnectTilePreview(
     val emptyBorder = if (isCustom) boardTheme.darkBorder else Color(0xFF334155)
 
     Row(
-        modifier = Modifier.padding(start = 12.dp, top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(tileW * 0.06f),
+        modifier = Modifier.padding(top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(tileW * 0.05f),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Mini intersecting crossword using only wheel letters (P, L, A, Y): P L A Y + L A P

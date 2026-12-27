@@ -632,18 +632,6 @@ fun WordConnectScreen(
 
                     SettingsOptionDivider()
 
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.wc_unlimited_hints_title),
-                        subtitle = stringResource(R.string.wc_unlimited_hints_desc),
-                        checked = uiState.game.unlimitedHints,
-                        onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
-                        titleColor = colors.primaryText,
-                        subTextColor = colors.secondaryText,
-                        switchTestTag = "wordconnect_unlimited_hints_switch"
-                    )
-
-                    SettingsOptionDivider()
-
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -680,6 +668,18 @@ fun WordConnectScreen(
                             }
                         }
                     }
+
+                    SettingsOptionDivider()
+
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.wc_unlimited_hints_title),
+                        subtitle = stringResource(R.string.wc_unlimited_hints_desc),
+                        checked = uiState.game.unlimitedHints,
+                        onCheckedChange = { enabled -> viewModel.setUnlimitedHints(enabled) },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText,
+                        switchTestTag = "wordconnect_unlimited_hints_switch"
+                    )
                 }
             }
         )

@@ -276,6 +276,9 @@
     <string name="welcome_sample_left">2 left</string>
     <string name="welcome_sample_todays_wins">Today\'s wins</string>
     <string name="welcome_sample_sweep_banner">0 left → Daily Sweep!</string>
+    <string name="welcome_sample_daily_shared">Same board today</string>
+    <string name="welcome_sample_random_deals">Unlimited deals</string>
+    <string name="welcome_sample_daily_counts_note">Any win counts for streaks</string>
     <string name="welcome_chip_oled">OLED Black</string>
     <string name="welcome_chip_handedness">Handedness</string>
     <string name="welcome_chip_tutorials">Tutorials</string>
@@ -558,12 +561,12 @@
     <string name="daily_challenge_action_play_random">Play Random Deal</string>
     <string name="daily_challenge_action_switch_random">Switch to Random</string>
     <string name="daily_challenge_settings_title">Deal Source</string>
-    <string name="daily_challenge_settings_subtitle">Daily shares one synchronized board for %1$s.</string>
+    <string name="daily_challenge_settings_subtitle">Daily shares one synchronized board for %1$s</string>
     <string name="daily_challenge_settings_daily_label">Today\'s Daily</string>
     <string name="daily_challenge_settings_daily_done_label">Daily ✓</string>
     <string name="daily_challenge_settings_random_label">Random</string>
     <string name="settings_prefer_daily_challenge_title">Prefer Daily Challenge Deals</string>
-    <string name="settings_prefer_daily_challenge_desc">Start uncompleted games on today\'s shared daily board by default.</string>
+    <string name="settings_prefer_daily_challenge_desc">Start uncompleted games on today\'s shared daily board by default</string>
     <string name="daily_challenge_switch_to_daily_title">Switch to Today\'s Daily?</string>
     <string name="daily_challenge_switch_to_random_title">Switch to Random Deal?</string>
     <string name="daily_challenge_clipboard_label">%1$s Daily Result</string>

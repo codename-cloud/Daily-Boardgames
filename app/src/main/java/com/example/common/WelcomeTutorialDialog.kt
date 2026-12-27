@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,6 +62,7 @@ data class WelcomeTutorialStep(
 
 enum class WelcomeTutorialVisualType {
     DAILY_SWEEP,
+    DAILY_CHALLENGE,
     TOGGLE_AND_ORDER,
     PERSONALIZE
 }
@@ -74,6 +77,11 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
         title = "Chase the Daily Sweep",
         description = "Win once a day in each tracked game to light up its flame. The trophy pill tracks how many are left—tap it for today's checklist, or tap the streak pill for your Daily Sweep streak.",
         visualType = WelcomeTutorialVisualType.DAILY_SWEEP
+    ),
+    WelcomeTutorialStep(
+        title = "Daily vs. Random Deals",
+        description = "Play today's shared Daily Challenge board to compare times and share results, or switch to unlimited Random deals anytime. Tap the Daily/Random chip in the top header or change it in game settings—every win counts toward your streaks. Toggle \"Prefer Daily Challenge Deals\" in App Settings to start uncompleted games on today's board.",
+        visualType = WelcomeTutorialVisualType.DAILY_CHALLENGE
     ),
     WelcomeTutorialStep(
         title = "Choose Your Daily Games",
@@ -414,6 +422,142 @@ private fun WelcomeTutorialIllustration(
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         color = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+
+        WelcomeTutorialVisualType.DAILY_CHALLENGE -> {
+            val dailyAccent = Color(0xFFF59E0B)
+            val completedGreen = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.cardBackground)
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(dailyAccent.copy(alpha = if (isDark) 0.20f else 0.14f))
+                                .border(1.dp, dailyAccent.copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                                .padding(horizontal = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DateRange,
+                                contentDescription = null,
+                                tint = dailyAccent,
+                                modifier = Modifier.size(12.5.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.daily_challenge_chip_label),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = dailyAccent,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.welcome_sample_daily_shared),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.cardBackground)
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.92f))
+                                .border(
+                                    1.dp,
+                                    if (isOledMode) Color(0xFF2D3748) else colors.cardBorder,
+                                    RoundedCornerShape(999.dp)
+                                )
+                                .padding(horizontal = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.Shuffle,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.size(12.5.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.daily_challenge_chip_random_label),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.secondaryText,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.welcome_sample_random_deals),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFF10B981).copy(alpha = if (isDark) 0.20f else 0.14f))
+                        .border(1.dp, Color(0xFF10B981).copy(alpha = 0.72f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = completedGreen,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.welcome_sample_daily_counts_note),
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = completedGreen,
                         maxLines = 1,
                         softWrap = false
                     )

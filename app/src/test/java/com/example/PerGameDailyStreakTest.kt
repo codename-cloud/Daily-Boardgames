@@ -355,6 +355,7 @@ class PerGameDailyStreakTest {
             assertTrue(step.description.isNotBlank())
         }
         assertTrue(steps.any { it.description.contains("Daily Sweep", ignoreCase = true) })
+        assertTrue(steps.any { it.description.contains("Daily Challenge", ignoreCase = true) })
         assertTrue(steps.any { it.description.contains("Other Games", ignoreCase = true) })
 
         val fakeContext = InMemoryPrefsContext()

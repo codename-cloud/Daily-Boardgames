@@ -218,6 +218,7 @@ fun FreeCellScreen(
                 isDailyChallenge = uiState.isDailyChallenge,
                 isDailyChallengeCompletedToday = isDailyCompletedToday,
                 onOpenDailyChallenge = { showDailyChallengeDialog = true },
+                highlightResetPulse = uiState.isNoMoreMoves,
                 landscapeActionsContent = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

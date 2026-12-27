@@ -3,6 +3,7 @@ package com.example.solitaire
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cards.CardPlayabilityStatus
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
@@ -33,6 +34,7 @@ data class SolitaireUiState(
     val canUndo: Boolean = false,
     val canAutoComplete: Boolean = false,
     val isAutoCompleting: Boolean = false,
+    val isNoMoreMoves: Boolean = false,
     val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
     val isSoundEnabled: Boolean = true,
@@ -60,6 +62,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private var timerJob: Job? = null
     private var dealJob: Job? = null
     private var autoCompleteJob: Job? = null
+    private var playabilityCheckJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(SolitaireUiState())
@@ -110,6 +113,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     canUndo = false,
                     canAutoComplete = SolitaireEngine.canAutoComplete(saved.game),
                     isAutoCompleting = false,
+                    isNoMoreMoves = false,
                     isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
@@ -122,6 +126,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 )
             }
+            schedulePlayabilityCheck(saved.game)
             return
         }
 
@@ -154,8 +159,13 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             startNewGame(drawMode = state.game.drawMode, isDailyChallenge = shouldBeDaily)
             return
         }
-        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon && timerJob?.isActive != true) {
-            startTimer()
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon) {
+            if (timerJob?.isActive != true) {
+                startTimer()
+            }
+            if (!state.isAutoCompleting) {
+                schedulePlayabilityCheck(state.game)
+            }
         }
     }
 
@@ -168,6 +178,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     fun onScreenPaused() {
         timerJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         if (_uiState.value.isAutoCompleting) {
             _uiState.update { it.copy(isAutoCompleting = false) }
         }
@@ -209,6 +220,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         timerJob?.cancel()
         dealJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -222,6 +234,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
@@ -271,6 +284,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         timerJob?.cancel()
         dealJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -284,6 +298,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false
@@ -440,17 +455,20 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 game = previous,
                 selection = null,
                 canUndo = undoStack.isNotEmpty(),
-                canAutoComplete = SolitaireEngine.canAutoComplete(previous)
+                canAutoComplete = SolitaireEngine.canAutoComplete(previous),
+                isNoMoreMoves = false
             )
         }
         persistCurrentBoardState()
+        schedulePlayabilityCheck(previous)
     }
 
     fun triggerAutoComplete() {
         val state = _uiState.value
         if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
         if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
-        _uiState.update { it.copy(isAutoCompleting = true, selection = null) }
+        playabilityCheckJob?.cancel()
+        _uiState.update { it.copy(isAutoCompleting = true, isNoMoreMoves = false, selection = null) }
         autoCompleteJob?.cancel()
         autoCompleteJob = viewModelScope.launch {
             while (isActive) {
@@ -549,6 +567,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
         if (next.isWon) {
             timerJob?.cancel()
+            playabilityCheckJob?.cancel()
             currentGameRecorded = true
             statsRepository.clearInProgressGame()
             val time = _uiState.value.timerSeconds
@@ -586,6 +605,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     canUndo = false,
                     canAutoComplete = false,
                     isAutoCompleting = false,
+                    isNoMoreMoves = false,
                     isPaused = false,
                     statsByMode = statsRepository.getAllStats(),
                     isNewBestTime = isNewBest,
@@ -602,11 +622,31 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                     status = GameStatus.RUNNING,
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
-                    canAutoComplete = SolitaireEngine.canAutoComplete(next)
+                    canAutoComplete = SolitaireEngine.canAutoComplete(next),
+                    isNoMoreMoves = false
                 )
             }
             if (!currentState.isAutoCompleting) {
                 persistCurrentBoardState()
+                schedulePlayabilityCheck(next)
+            }
+        }
+    }
+
+    private fun schedulePlayabilityCheck(game: SolitaireGameState) {
+        playabilityCheckJob?.cancel()
+        if (game.isWon || SolitaireEngine.canAutoComplete(game)) return
+        playabilityCheckJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                SolitaireDeadlockChecker.checkPlayability(game)
+            }
+            if (!isActive) return@launch
+            _uiState.update { state ->
+                if (state.game === game && !state.game.isWon && !state.isAutoCompleting) {
+                    state.copy(isNoMoreMoves = (result == CardPlayabilityStatus.NO_MORE_MOVES))
+                } else {
+                    state
+                }
             }
         }
     }
@@ -641,6 +681,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         timerJob?.cancel()
         dealJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         soundManager.release()
     }
 }

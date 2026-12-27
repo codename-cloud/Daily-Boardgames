@@ -3,6 +3,7 @@ package com.example.freecell
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cards.CardPlayabilityStatus
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
@@ -32,6 +33,7 @@ data class FreeCellUiState(
     val canUndo: Boolean = false,
     val canAutoComplete: Boolean = false,
     val isAutoCompleting: Boolean = false,
+    val isNoMoreMoves: Boolean = false,
     val moveBlockedMessage: String? = null,
     val isAutoFoundationEnabled: Boolean = true,
     val isPaused: Boolean = false,
@@ -62,6 +64,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     private var noticeJob: Job? = null
     private var autoFoundationJob: Job? = null
     private var autoCompleteJob: Job? = null
+    private var playabilityCheckJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(FreeCellUiState())
@@ -112,6 +115,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     canUndo = false,
                     canAutoComplete = shouldOfferAutoComplete(saved.game, saved.isAutoFoundationEnabled, isAutoCompleting = false),
                     isAutoCompleting = false,
+                    isNoMoreMoves = false,
                     moveBlockedMessage = null,
                     isAutoFoundationEnabled = saved.isAutoFoundationEnabled,
                     isPaused = false,
@@ -126,6 +130,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     }
                 )
             }
+            schedulePlayabilityCheck(saved.game)
             return
         }
 
@@ -166,6 +171,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             }
             if (state.isAutoFoundationEnabled) {
                 scheduleAutoFoundations()
+            } else if (!state.isAutoCompleting) {
+                schedulePlayabilityCheck(state.game)
             }
         }
     }
@@ -174,6 +181,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         timerJob?.cancel()
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         if (_uiState.value.isAutoCompleting) {
             _uiState.update {
                 it.copy(
@@ -218,6 +226,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -230,6 +239,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -288,6 +298,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -301,6 +312,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 canUndo = false,
                 canAutoComplete = shouldOfferAutoComplete(initialDeal, it.isAutoFoundationEnabled, isAutoCompleting = false),
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -357,6 +369,8 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         persistCurrentBoardState()
         if (enabled && _uiState.value.status == GameStatus.RUNNING && !_uiState.value.isPaused) {
             scheduleAutoFoundations()
+        } else if (!enabled && _uiState.value.status == GameStatus.RUNNING && !_uiState.value.isPaused) {
+            schedulePlayabilityCheck(_uiState.value.game)
         }
     }
 
@@ -566,10 +580,12 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 canUndo = undoStack.isNotEmpty(),
                 canAutoComplete = shouldOfferAutoComplete(prev, it.isAutoFoundationEnabled, isAutoCompleting = false),
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 moveBlockedMessage = null
             )
         }
         persistCurrentBoardState()
+        schedulePlayabilityCheck(prev)
     }
 
     fun setOledMode(enabled: Boolean) {
@@ -650,12 +666,15 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
                     canAutoComplete = shouldOfferAutoComplete(next, currentState.isAutoFoundationEnabled, isAutoCompleting = false),
+                    isNoMoreMoves = false,
                     moveBlockedMessage = null
                 )
             }
             persistCurrentBoardState()
             if (currentState.isAutoFoundationEnabled) {
                 scheduleAutoFoundations()
+            } else {
+                schedulePlayabilityCheck(next)
             }
         }
     }
@@ -667,6 +686,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         noticeJob?.cancel()
         if (state.status == GameStatus.READY) {
             startTimer()
@@ -677,6 +697,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 selection = null,
                 moveBlockedMessage = null,
                 isAutoCompleting = true,
+                isNoMoreMoves = false,
                 canAutoComplete = false
             )
         }
@@ -741,6 +762,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                             )
                         )
                     }
+                    schedulePlayabilityCheck(current.game)
                     break
                 }
                 if (step.isWon) {
@@ -787,6 +809,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         currentGameRecorded = true
         statsRepository.clearInProgressGame()
         val time = _uiState.value.timerSeconds
@@ -823,6 +846,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 moveBlockedMessage = null,
                 isPaused = false,
                 stats = updatedStats,
@@ -832,6 +856,24 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 showDailyStreakDialog = isFirstWinToday,
                 showVictoryDialog = true
             )
+        }
+    }
+
+    private fun schedulePlayabilityCheck(game: FreeCellGameState) {
+        playabilityCheckJob?.cancel()
+        if (game.isWon || FreeCellEngine.canAutoFinish(game)) return
+        playabilityCheckJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                FreeCellSolver.checkPlayability(game)
+            }
+            if (!isActive) return@launch
+            _uiState.update { state ->
+                if (state.game === game && !state.game.isWon && !state.isAutoCompleting) {
+                    state.copy(isNoMoreMoves = (result == CardPlayabilityStatus.NO_MORE_MOVES))
+                } else {
+                    state
+                }
+            }
         }
     }
 
@@ -867,6 +909,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         noticeJob?.cancel()
         autoFoundationJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         soundManager.release()
     }
 }

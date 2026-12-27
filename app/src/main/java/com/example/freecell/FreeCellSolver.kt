@@ -1,5 +1,6 @@
 package com.example.freecell
 
+import com.example.cards.CardPlayabilityStatus
 import com.example.cards.PlayingCard
 import java.util.PriorityQueue
 
@@ -143,6 +144,25 @@ internal object FreeCellSolver {
     }
 
     fun isWinnable(state: FreeCellGameState, maxExpandedStates: Int = 3500): Boolean {
+        return search(state, allowFullMoves = false, maxExpandedStates = maxExpandedStates) == CardPlayabilityStatus.PLAYABLE
+    }
+
+    fun checkPlayability(
+        state: FreeCellGameState,
+        phase1MaxStates: Int = 3500,
+        phase2MaxStates: Int = 6000
+    ): CardPlayabilityStatus {
+        if (state.isWon) return CardPlayabilityStatus.PLAYABLE
+        val phase1 = search(state, allowFullMoves = false, maxExpandedStates = phase1MaxStates)
+        if (phase1 != CardPlayabilityStatus.NO_MORE_MOVES) return phase1
+        return search(state, allowFullMoves = true, maxExpandedStates = phase2MaxStates)
+    }
+
+    private fun search(
+        state: FreeCellGameState,
+        allowFullMoves: Boolean,
+        maxExpandedStates: Int
+    ): CardPlayabilityStatus {
         val initFound = IntArray(4)
         for (pile in state.foundations) {
             val top = pile.lastOrNull() ?: continue
@@ -155,7 +175,9 @@ internal object FreeCellSolver {
         }
 
         autoReduce(initFound, initFree, initCols)
-        if (initFound[0] + initFound[1] + initFound[2] + initFound[3] == 52) return true
+        if (initFound[0] + initFound[1] + initFound[2] + initFound[3] == 52) {
+            return CardPlayabilityStatus.PLAYABLE
+        }
 
         val visited = HashSet<Long>(maxExpandedStates * 2)
         val queue = PriorityQueue<Node>(256)
@@ -191,7 +213,7 @@ internal object FreeCellSolver {
                     val nf = cur.found.copyOf().apply { this[suitOf(c)]++ }
                     val nfr = cur.free.copyOf().apply { this[i] = 0 }
                     val nc = cur.cols.copyOf()
-                    if (enqueueChild(nf, nfr, nc)) return true
+                    if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                 }
             }
             for (col in 0 until 8) {
@@ -202,7 +224,7 @@ internal object FreeCellSolver {
                         val nf = cur.found.copyOf().apply { this[suitOf(c)]++ }
                         val nfr = cur.free.copyOf()
                         val nc = cur.cols.copyOf().apply { this[col] = pile.copyOf(pile.size - 1) }
-                        if (enqueueChild(nf, nfr, nc)) return true
+                        if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                     }
                 }
             }
@@ -219,14 +241,14 @@ internal object FreeCellSolver {
                         val nc = cur.cols.copyOf().apply {
                             this[dst] = dPile.copyOf(dPile.size + 1).also { it[dPile.size] = c }
                         }
-                        if (enqueueChild(nf, nfr, nc)) return true
+                        if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                     }
                 }
                 if (emptyColIdx >= 0) {
                     val nf = cur.found.copyOf()
                     val nfr = cur.free.copyOf().apply { this[i] = 0 }
                     val nc = cur.cols.copyOf().apply { this[emptyColIdx] = intArrayOf(c) }
-                    if (enqueueChild(nf, nfr, nc)) return true
+                    if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                 }
             }
 
@@ -257,8 +279,8 @@ internal object FreeCellSolver {
                             if (dst == src) continue
                             val dPile = cur.cols[dst]
                             if (dPile.isNotEmpty() && canStackTableau(lead, dPile.last())) {
-                                // Skip moving part of an already-valid run onto another card of equal rank unless it exposes a non-run card or allows progress
-                                if (startIdx > maxRunStart && sPile.size - maxRunStart <= maxMoveToNonEmpty) continue
+                                // Skip moving part of an already-valid run onto another card of equal rank unless full moves are enabled
+                                if (!allowFullMoves && startIdx > maxRunStart && sPile.size - maxRunStart <= maxMoveToNonEmpty) continue
                                 val nf = cur.found.copyOf()
                                 val nfr = cur.free.copyOf()
                                 val nc = cur.cols.copyOf().apply {
@@ -268,7 +290,7 @@ internal object FreeCellSolver {
                                     sPile.copyInto(newDst, destinationOffset = dPile.size, startIndex = startIdx)
                                     this[dst] = newDst
                                 }
-                                if (enqueueChild(nf, nfr, nc)) return true
+                                if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                             }
                         }
                     }
@@ -281,7 +303,7 @@ internal object FreeCellSolver {
                             this[src] = sPile.copyOf(startIdx)
                             this[emptyColIdx] = sPile.copyOfRange(startIdx, sPile.size)
                         }
-                        if (enqueueChild(nf, nfr, nc)) return true
+                        if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
                     }
                 }
             }
@@ -295,12 +317,44 @@ internal object FreeCellSolver {
                         val nf = cur.found.copyOf()
                         val nfr = cur.free.copyOf().apply { this[emptyFreeIdx] = c }
                         val nc = cur.cols.copyOf().apply { this[src] = sPile.copyOf(sPile.size - 1) }
-                        if (enqueueChild(nf, nfr, nc)) return true
+                        if (enqueueChild(nf, nfr, nc)) return CardPlayabilityStatus.PLAYABLE
+                    }
+                }
+            }
+
+            // 5. Phase 2 only: foundation -> tableau / free cell pullbacks (rank >= 3)
+            if (allowFullMoves) {
+                for (s in 0 until 4) {
+                    val r = cur.found[s]
+                    if (r < 3) continue
+                    val card = (s shl 4) or r
+                    if (emptyFreeIdx >= 0) {
+                        val nf = cur.found.copyOf().apply { this[s]-- }
+                        val nfr = cur.free.copyOf().apply { this[emptyFreeIdx] = card }
+                        if (enqueueChild(nf, nfr, cur.cols.copyOf())) {
+                            return CardPlayabilityStatus.PLAYABLE
+                        }
+                    }
+                    for (dst in 0 until 8) {
+                        val dPile = cur.cols[dst]
+                        if (dPile.isNotEmpty() && canStackTableau(card, dPile.last())) {
+                            val nf = cur.found.copyOf().apply { this[s]-- }
+                            val nc = cur.cols.copyOf().apply {
+                                this[dst] = dPile.copyOf(dPile.size + 1).also { it[dPile.size] = card }
+                            }
+                            if (enqueueChild(nf, cur.free.copyOf(), nc)) {
+                                return CardPlayabilityStatus.PLAYABLE
+                            }
+                        }
                     }
                 }
             }
         }
 
-        return false
+        return if (queue.isEmpty()) {
+            CardPlayabilityStatus.NO_MORE_MOVES
+        } else {
+            CardPlayabilityStatus.UNKNOWN
+        }
     }
 }

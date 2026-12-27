@@ -3,6 +3,7 @@ package com.example.spider
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cards.CardPlayabilityStatus
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
@@ -13,6 +14,7 @@ import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
 import com.example.home.GameDestination
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SpiderUiState(
     val game: SpiderGameState = SpiderGameState(),
@@ -31,6 +34,7 @@ data class SpiderUiState(
     val canUndo: Boolean = false,
     val canAutoComplete: Boolean = false,
     val isAutoCompleting: Boolean = false,
+    val isNoMoreMoves: Boolean = false,
     val stockBlockedMessage: String? = null,
     val isPaused: Boolean = false,
     val isOledMode: Boolean = false,
@@ -59,6 +63,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     private var timerJob: Job? = null
     private var noticeJob: Job? = null
     private var autoCompleteJob: Job? = null
+    private var playabilityCheckJob: Job? = null
     private var currentGameRecorded = false
 
     private val _uiState = MutableStateFlow(SpiderUiState())
@@ -109,6 +114,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     canUndo = false,
                     canAutoComplete = SpiderEngine.canAutoComplete(saved.game),
                     isAutoCompleting = false,
+                    isNoMoreMoves = false,
                     stockBlockedMessage = null,
                     isPaused = false,
                     isNewBestTime = false,
@@ -122,6 +128,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 )
             }
+            schedulePlayabilityCheck(saved.game)
             return
         }
 
@@ -154,8 +161,13 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
             startNewGame(suitMode = state.game.suitMode, isDailyChallenge = shouldBeDaily)
             return
         }
-        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon && timerJob?.isActive != true) {
-            startTimer()
+        if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon) {
+            if (timerJob?.isActive != true) {
+                startTimer()
+            }
+            if (!state.isAutoCompleting) {
+                schedulePlayabilityCheck(state.game)
+            }
         }
     }
 
@@ -168,6 +180,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     fun onScreenPaused() {
         timerJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         if (_uiState.value.isAutoCompleting) {
             _uiState.update {
                 it.copy(
@@ -214,6 +227,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         timerJob?.cancel()
         noticeJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -235,6 +249,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 stockBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -254,6 +269,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         timerJob?.cancel()
         noticeJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
@@ -267,6 +283,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 stockBlockedMessage = null,
                 isPaused = false,
                 isNewBestTime = false,
@@ -384,10 +401,12 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 selection = null,
                 canUndo = undoStack.isNotEmpty(),
                 canAutoComplete = SpiderEngine.canAutoComplete(previous),
+                isNoMoreMoves = false,
                 stockBlockedMessage = null
             )
         }
         persistCurrentBoardState()
+        schedulePlayabilityCheck(previous)
     }
 
     fun triggerAutoComplete() {
@@ -395,9 +414,11 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         if (state.isPaused || !state.canAutoComplete || state.isAutoCompleting) return
         val plan = SpiderEngine.findAutoCompletePlan(state.game) ?: return
         if (state.isHapticsEnabled) hapticManager.performCompletionHaptic()
+        playabilityCheckJob?.cancel()
         _uiState.update {
             it.copy(
                 isAutoCompleting = true,
+                isNoMoreMoves = false,
                 canAutoComplete = false,
                 selection = null,
                 stockBlockedMessage = null
@@ -571,6 +592,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         if (_uiState.value.isSoundEnabled) {
             soundManager.playVictory(viewModelScope)
         }
+        playabilityCheckJob?.cancel()
         _uiState.update {
             it.copy(
                 game = wonState,
@@ -579,6 +601,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
+                isNoMoreMoves = false,
                 stockBlockedMessage = null,
                 isPaused = false,
                 statsByMode = updatedStats,
@@ -634,11 +657,31 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     selection = null,
                     canUndo = undoStack.isNotEmpty(),
                     canAutoComplete = if (isAutoFinishStep) false else SpiderEngine.canAutoComplete(next),
+                    isNoMoreMoves = false,
                     stockBlockedMessage = null
                 )
             }
             if (!isAutoFinishStep) {
                 persistCurrentBoardState()
+                schedulePlayabilityCheck(next)
+            }
+        }
+    }
+
+    private fun schedulePlayabilityCheck(game: SpiderGameState) {
+        playabilityCheckJob?.cancel()
+        if (game.isWon || game.stock.isNotEmpty() || SpiderEngine.canAutoComplete(game)) return
+        playabilityCheckJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                SpiderDeadlockChecker.checkPlayability(game)
+            }
+            if (!isActive) return@launch
+            _uiState.update { state ->
+                if (state.game === game && !state.game.isWon && !state.isAutoCompleting) {
+                    state.copy(isNoMoreMoves = (result == CardPlayabilityStatus.NO_MORE_MOVES))
+                } else {
+                    state
+                }
             }
         }
     }
@@ -673,6 +716,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         timerJob?.cancel()
         noticeJob?.cancel()
         autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
         soundManager.release()
     }
 }

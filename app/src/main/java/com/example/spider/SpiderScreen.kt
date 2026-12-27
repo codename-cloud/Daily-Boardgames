@@ -229,6 +229,7 @@ fun SpiderScreen(
                 isDailyChallenge = uiState.isDailyChallenge,
                 isDailyChallengeCompletedToday = isDailyCompletedToday,
                 onOpenDailyChallenge = { showDailyChallengeDialog = true },
+                highlightResetPulse = uiState.isNoMoreMoves,
                 landscapeActionsContent = {
                     ArcadeModeQuickSwitchChip(
                         label = game.suitMode.label,

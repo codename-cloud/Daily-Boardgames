@@ -66,7 +66,8 @@ fun ArcadeGameHUD(
     subRowContent: (@Composable () -> Unit)? = null,
     isDailyChallenge: Boolean = false,
     isDailyChallengeCompletedToday: Boolean = false,
-    onOpenDailyChallenge: (() -> Unit)? = null
+    onOpenDailyChallenge: (() -> Unit)? = null,
+    highlightResetPulse: Boolean = false
 ) {
     val colors = rememberArcadeThemeColors(isOledMode, boardTheme)
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
@@ -199,7 +200,8 @@ fun ArcadeGameHUD(
                     GameResetButton(
                         status = status,
                         isOledMode = isOledMode,
-                        onClick = handleResetAction
+                        onClick = handleResetAction,
+                        highlightPulse = highlightResetPulse
                     )
 
                     if (showTimer) {
@@ -399,7 +401,8 @@ fun ArcadeGameHUD(
                         GameResetButton(
                             status = status,
                             isOledMode = isOledMode,
-                            onClick = handleResetAction
+                            onClick = handleResetAction,
+                            highlightPulse = highlightResetPulse
                         )
                     }
                     Row(
@@ -427,7 +430,8 @@ fun ArcadeGameHUD(
                         status = status,
                         isOledMode = isOledMode,
                         onClick = handleResetAction,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.Center),
+                        highlightPulse = highlightResetPulse
                     )
                 }
             } else {
@@ -440,7 +444,8 @@ fun ArcadeGameHUD(
                     GameResetButton(
                         status = status,
                         isOledMode = isOledMode,
-                        onClick = handleResetAction
+                        onClick = handleResetAction,
+                        highlightPulse = highlightResetPulse
                     )
                 }
             }

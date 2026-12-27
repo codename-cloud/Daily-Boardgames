@@ -1,9 +1,9 @@
 package com.example.common
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -74,13 +73,18 @@ fun GameResetButton(
         GameStatus.READY, GameStatus.RUNNING -> if (isDark) Color.White else Color(0xFF0F172A)
     }
 
+    val pulseBlend by animateFloatAsState(
+        targetValue = if (shouldPulse) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "reset_pill_pulse_blend"
+    )
     val pulseProgress = if (shouldPulse) {
         val transition = rememberInfiniteTransition(label = "reset_no_moves_pulse")
         val value by transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "reset_no_moves_pulse_progress"
@@ -93,32 +97,20 @@ fun GameResetButton(
     val pulseAccent = if (isDark) Color(0xFFF59E0B) else Color(0xFFD97706)
     val pulseContent = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)
 
-    val containerBg by animateColorAsState(
-        targetValue = if (shouldPulse) {
-            lerp(baseBg, pulseAccent.copy(alpha = if (isDark) 0.28f else 0.18f), 0.55f + 0.45f * pulseProgress)
-        } else {
-            baseBg
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "reset_pill_bg"
+    val containerBg = lerp(
+        baseBg,
+        pulseAccent.copy(alpha = if (isDark) 0.30f else 0.20f),
+        pulseBlend * (0.40f + 0.60f * pulseProgress)
     )
-    val borderColor by animateColorAsState(
-        targetValue = if (shouldPulse) {
-            lerp(baseBorder, pulseAccent, 0.50f + 0.50f * pulseProgress)
-        } else {
-            baseBorder
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "reset_pill_border"
+    val borderColor = lerp(
+        baseBorder,
+        pulseAccent,
+        pulseBlend * (0.45f + 0.55f * pulseProgress)
     )
-    val contentColor by animateColorAsState(
-        targetValue = if (shouldPulse) {
-            lerp(baseContent, pulseContent, 0.65f + 0.35f * pulseProgress)
-        } else {
-            baseContent
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "reset_pill_content"
+    val contentColor = lerp(
+        baseContent,
+        pulseContent,
+        pulseBlend * (0.60f + 0.40f * pulseProgress)
     )
 
     val contentDesc = when {
@@ -128,8 +120,7 @@ fun GameResetButton(
         else -> stringResource(R.string.cd_start_new_game)
     }
 
-    val borderWidth = if (shouldPulse) (1.2f + 0.8f * pulseProgress).dp else 1.dp
-    val pulseScale = if (shouldPulse) 1f + 0.06f * pulseProgress else 1f
+    val borderWidth = if (shouldPulse) 1.5.dp else 1.dp
 
     Box(
         modifier = modifier
@@ -145,10 +136,6 @@ fun GameResetButton(
     ) {
         Row(
             modifier = Modifier
-                .graphicsLayer {
-                    scaleX = pulseScale
-                    scaleY = pulseScale
-                }
                 .height(34.dp)
                 .clip(CircleShape)
                 .background(containerBg)

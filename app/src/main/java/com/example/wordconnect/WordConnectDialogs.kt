@@ -507,6 +507,11 @@ internal fun WordConnectStatsDialog(
                     }
                 }
 
+                com.example.common.DailyChallengeCalendarCard(
+                    game = com.example.home.GameDestination.WORD_CONNECT,
+                    isOledMode = isOledMode
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End

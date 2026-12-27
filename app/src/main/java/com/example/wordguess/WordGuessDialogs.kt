@@ -459,6 +459,11 @@ internal fun WordGuessStatsDialog(
                     }
                 }
 
+                com.example.common.DailyChallengeCalendarCard(
+                    game = com.example.home.GameDestination.WORD_GUESS,
+                    isOledMode = isOledMode
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End

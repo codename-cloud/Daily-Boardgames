@@ -58,6 +58,8 @@ import com.example.cards.CardBackTheme
 import com.example.cards.BoardCardPlacement
 import com.example.cards.EmptyCardSlot
 import com.example.cards.TableauScrollIndicator
+import com.example.common.DailyChallengeCalendarCard
+import com.example.home.GameDestination
 import com.example.cards.computeTableauCascadeOffsets
 import com.example.common.Handedness
 import com.example.common.ResetStatsConfirmationDialog
@@ -536,6 +538,7 @@ internal fun SolitaireStatsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .testTag("solitaire_stats_dialog")
             ) {
                 TabRow(
@@ -585,6 +588,11 @@ internal fun SolitaireStatsDialog(
                         StatLine(stringResource(R.string.stats_best_streak), current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                DailyChallengeCalendarCard(
+                    game = GameDestination.SOLITAIRE,
+                    isOledMode = isOledMode
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

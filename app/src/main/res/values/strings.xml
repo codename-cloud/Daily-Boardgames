@@ -187,6 +187,10 @@
     <string name="stats_streak_freeze_used">Streak Freeze used</string>
     <string name="stats_daily_sweep_completed">Daily Sweep completed</string>
     <string name="stats_days_short">%1$dd</string>
+    <string name="stats_daily_calendar_title">Daily Challenge</string>
+    <string name="stats_daily_calendar_ratio">%1$d/%2$d</string>
+    <string name="stats_daily_calendar_cd_completed">%1$s, daily challenge completed</string>
+    <string name="stats_daily_calendar_cd_incomplete">%1$s, daily challenge not completed</string>
 
     <!-- Additional settings & streak dialog strings -->
     <string name="settings_card_back_title">Card Back Color</string>

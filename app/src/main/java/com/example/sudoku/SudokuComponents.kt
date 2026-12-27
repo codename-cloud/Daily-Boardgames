@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -345,7 +347,11 @@ internal fun SudokuStatsDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 TabRow(
                     selectedTabIndex = SudokuDifficulty.entries.indexOf(selectedTab),
                     containerColor = Color.Transparent
@@ -385,6 +391,11 @@ internal fun SudokuStatsDialog(
                         SudokuStatRow(stringResource(R.string.stats_best_streak), current.maxStreak.toString(), colors.secondaryText, colors.primaryText)
                     }
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                com.example.common.DailyChallengeCalendarCard(
+                    game = com.example.home.GameDestination.SUDOKU,
+                    isOledMode = isOledMode
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

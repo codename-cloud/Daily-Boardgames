@@ -372,4 +372,32 @@ class DailyChallengeManagerTest {
         vm.startNewGame(mode = WordGuessMode.HURDLE, isDailyChallenge = true)
         assertTrue(vm.uiState.value.isDailyChallenge)
     }
+
+    @Test
+    fun testMonthlyChallengeCalendarAlignmentAndLeapYear() {
+        val todayEpoch = com.example.common.EpochDayCalendar.civilToEpochDay(2026, 12, 27)
+        val dec = com.example.common.buildMonthlyChallengeCalendar(todayEpoch)
+
+        assertEquals("December 2026", dec.monthLabel)
+        assertEquals(31, dec.daysInMonth)
+        assertEquals("2026-12-01", dec.firstDateKey)
+        assertEquals("2026-12-31", dec.lastDateKey)
+        assertTrue("All rows must have 7 weekday columns", dec.weeks.all { it.size == 7 })
+
+        val inMonth = dec.weeks.flatten().filter { it.inMonth }
+        assertEquals(31, inMonth.size)
+        assertEquals(1, inMonth.count { it.isToday })
+        assertTrue(inMonth.first { it.dateKey == "2026-12-27" }.isToday)
+        assertEquals(4, inMonth.count { it.isFuture })
+        // Dec 1, 2026 is a Tuesday (col 2)
+        assertEquals("2026-12-01", dec.weeks.first()[2].dateKey)
+
+        // Leap year February 2024 should have 29 days
+        val febLeap = com.example.common.buildMonthlyChallengeCalendar(
+            com.example.common.EpochDayCalendar.civilToEpochDay(2024, 2, 15)
+        )
+        assertEquals("February 2024", febLeap.monthLabel)
+        assertEquals(29, febLeap.daysInMonth)
+        assertEquals("2024-02-29", febLeap.lastDateKey)
+    }
 }

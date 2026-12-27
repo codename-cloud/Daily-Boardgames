@@ -25,7 +25,9 @@ data class MinesweeperSavedGame(
     val board: List<List<Cell>>,
     val timerSeconds: Int,
     val interactionMode: InteractionMode,
-    val isExpertRotated: Boolean
+    val isExpertRotated: Boolean,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class GameStatsRepository(context: Context) {
@@ -133,6 +135,10 @@ class GameStatsRepository(context: Context) {
             put("timerSeconds", saved.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
             put("interactionMode", saved.interactionMode.name)
             put("isExpertRotated", saved.isExpertRotated)
+            put("isDailyChallenge", saved.isDailyChallenge)
+            if (saved.dailyChallengeDate != null) {
+                put("dailyChallengeDate", saved.dailyChallengeDate)
+            }
             put("mines", mines.toString())
             put("revealed", revealed.toString())
             put("flagged", flagged.toString())
@@ -192,12 +198,15 @@ class GameStatsRepository(context: Context) {
                 }
             }
 
+            val dailyDate = obj.optString("dailyChallengeDate", "").takeIf { it.isNotEmpty() }
             MinesweeperSavedGame(
                 difficulty = difficulty,
                 board = board,
                 timerSeconds = obj.optInt("timerSeconds", 0),
                 interactionMode = interactionMode,
-                isExpertRotated = obj.optBoolean("isExpertRotated", false)
+                isExpertRotated = obj.optBoolean("isExpertRotated", false),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = dailyDate
             )
         } catch (_: Exception) {
             null

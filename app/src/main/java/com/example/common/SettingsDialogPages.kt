@@ -193,6 +193,9 @@ internal fun AppSettingsHomeAndGamesPage(
     showConfirmRestartOption: Boolean,
     confirmRestartInProgress: Boolean,
     onToggleConfirmRestart: ((Boolean) -> Unit)?,
+    showPreferDailyChallengeOption: Boolean,
+    preferDailyChallengeDeals: Boolean,
+    onTogglePreferDailyChallenge: ((Boolean) -> Unit)?,
     showKeepScreenOnOption: Boolean,
     keepScreenOnWhilePlaying: Boolean,
     onToggleKeepScreenOn: ((Boolean) -> Unit)?,
@@ -228,6 +231,22 @@ internal fun AppSettingsHomeAndGamesPage(
             titleColor = titleColor,
             subTextColor = subTextColor,
             switchTestTag = "confirm_restart_switch"
+        )
+        hasPrevious = true
+    }
+
+    if (showPreferDailyChallengeOption && onTogglePreferDailyChallenge != null) {
+        if (hasPrevious) {
+            SettingsOptionDivider()
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_prefer_daily_challenge_title),
+            subtitle = stringResource(R.string.settings_prefer_daily_challenge_desc),
+            checked = preferDailyChallengeDeals,
+            onCheckedChange = onTogglePreferDailyChallenge,
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            switchTestTag = "prefer_daily_challenge_switch"
         )
         hasPrevious = true
     }

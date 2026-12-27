@@ -158,7 +158,8 @@ object AppSettingsStore {
             sudokuTheme = loadEnum("sudoku_board_theme", GameBoardTheme.DEFAULT),
             nonogramTheme = loadEnum("nonogram_board_theme", GameBoardTheme.DEFAULT),
             wordGuessTheme = loadEnum("word_guess_board_theme", GameBoardTheme.DEFAULT),
-            wordConnectTheme = loadEnum("word_connect_board_theme", GameBoardTheme.DEFAULT)
+            wordConnectTheme = loadEnum("word_connect_board_theme", GameBoardTheme.DEFAULT),
+            preferDailyChallengeDeals = prefs.getBoolean("prefer_daily_challenge_deals", false)
         )
         SoundManager.setMasterVolume(_settings.value.soundVolume)
         HapticManager.setGlobalStrength(_settings.value.hapticStrength)
@@ -289,6 +290,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("confirm_restart_in_progress", enabled).apply()
         _settings.update { it.copy(confirmRestartInProgress = enabled) }
+    }
+
+    fun setPreferDailyChallengeDeals(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("prefer_daily_challenge_deals", enabled).apply()
+        _settings.update { it.copy(preferDailyChallengeDeals = enabled) }
     }
 
     fun setKeepScreenOnWhilePlaying(context: Context, enabled: Boolean) {

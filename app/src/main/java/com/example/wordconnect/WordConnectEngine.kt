@@ -1,5 +1,7 @@
 package com.example.wordconnect
 
+import com.example.common.DailyChallengeSeeds
+import com.example.home.GameDestination
 import kotlin.random.Random
 
 enum class WordConnectDifficulty(val label: String) {
@@ -144,7 +146,9 @@ data class WordConnectSavedBoard(
     val bonusWordsFound: List<String>,
     val hintsRemaining: Int,
     val bonusProgressTowardHint: Int,
-    val timerSeconds: Int
+    val timerSeconds: Int,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 object WordConnectEngine {
@@ -152,6 +156,15 @@ object WordConnectEngine {
     const val BONUS_WORDS_PER_HINT = 3
     private const val MAX_GRID_ROWS = 11
     private const val MAX_GRID_COLS = 11
+
+    fun dailyPuzzleNumber(epochDay: Long, difficulty: WordConnectDifficulty): Int {
+        return DailyChallengeSeeds.dailyDealNumberFor(
+            epochDay = epochDay,
+            game = GameDestination.WORD_CONNECT,
+            variantKey = difficulty.name,
+            maxExclusive = 900_000
+        )
+    }
 
     fun createGame(
         puzzleNumber: Int,

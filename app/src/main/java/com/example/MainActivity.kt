@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.LocalCourtCardStyle
 import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeStore
 import com.example.common.DailySweepDeepLinks
 import com.example.common.GameBoardTheme
 import com.example.common.GameStatus
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppSettingsStore.init(applicationContext)
+        DailyChallengeStore.init(applicationContext)
         if (savedInstanceState == null) {
             pendingDeepLinkGame.value = DailySweepDeepLinks.parseDestination(intent)
         }
@@ -105,6 +108,24 @@ class MainActivity : ComponentActivity() {
                     activeGame = target
                     showSplash = false
                     pendingDeepLinkGame.value = null
+                }
+            }
+            val syncAllReadyGamesToDailyPreference: (Boolean) -> Unit = { preferDaily ->
+                minesweeperViewModel.syncDailyChallengePreference(preferDaily)
+                solitaireViewModel.syncDailyChallengePreference(preferDaily)
+                freeCellViewModel.syncDailyChallengePreference(preferDaily)
+                spiderViewModel.syncDailyChallengePreference(preferDaily)
+                sudokuViewModel.syncDailyChallengePreference(preferDaily)
+                wordGuessViewModel.syncDailyChallengePreference(preferDaily)
+                wordConnectViewModel.syncDailyChallengePreference(preferDaily)
+                nonogramViewModel.syncDailyChallengePreference(preferDaily)
+            }
+            var lastAppliedPreferDaily by remember { mutableStateOf(appSettings.preferDailyChallengeDeals) }
+            LaunchedEffect(appSettings.preferDailyChallengeDeals) {
+                val enabled = appSettings.preferDailyChallengeDeals
+                if (enabled != lastAppliedPreferDaily) {
+                    lastAppliedPreferDaily = enabled
+                    syncAllReadyGamesToDailyPreference(enabled)
                 }
             }
             val shouldKeepScreenOn = activeGame != null && appSettings.keepScreenOnWhilePlaying
@@ -442,6 +463,8 @@ private fun HomeDestinationContent(
         onSelectGame = onSelectGame,
         isSplashVisible = isSplashVisible,
         onBackupRestored = {
+            DailyChallengeStore.reloadFromPrefs()
+            val restoredPreferDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals
             minesweeperViewModel.reloadStatsAndStreak()
             solitaireViewModel.reloadStatsAndStreak()
             freeCellViewModel.reloadStatsAndStreak()
@@ -450,6 +473,14 @@ private fun HomeDestinationContent(
             wordGuessViewModel.reloadStatsAndStreak()
             wordConnectViewModel.reloadStatsAndStreak()
             nonogramViewModel.reloadStatsAndStreak()
+            minesweeperViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            solitaireViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            freeCellViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            spiderViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            sudokuViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            wordGuessViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            wordConnectViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            nonogramViewModel.syncDailyChallengePreference(restoredPreferDaily)
         }
     )
 }

@@ -102,7 +102,8 @@ data class AppSettings(
     val sudokuTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     val nonogramTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     val wordGuessTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
-    val wordConnectTheme: GameBoardTheme = GameBoardTheme.DEFAULT
+    val wordConnectTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
+    val preferDailyChallengeDeals: Boolean = false
 ) {
     fun isTimerEnabled(game: GameDestination): Boolean = game in timerEnabledGames
 

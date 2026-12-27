@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticManager
@@ -43,7 +45,9 @@ data class FreeCellUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false
+    val showVictoryDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class FreeCellViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,6 +69,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     init {
         AppSettingsStore.init(application)
+        DailyChallengeStore.init(application)
         refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
@@ -112,22 +117,49 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats()
+                    stats = statsRepository.getStats(),
+                    isDailyChallenge = saved.isDailyChallenge,
+                    dailyChallengeDate = if (saved.isDailyChallenge) {
+                        saved.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                    } else {
+                        null
+                    }
                 )
             }
             return
         }
 
-        startNewGame()
+        val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.FREECELL, "CLASSIC")
+        startNewGame(isDailyChallenge = startDaily)
     }
 
     fun reloadStatsAndStreak() {
+        DailyChallengeStore.init(getApplication())
         val streak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
         _uiState.update { it.copy(stats = statsRepository.getStats(), dailyStreak = streak) }
     }
 
+    fun syncDailyChallengePreference(preferDaily: Boolean) {
+        val state = _uiState.value
+        if (state.status != GameStatus.READY || state.game.moves > 0) return
+        val desiredDaily = preferDaily &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.FREECELL, "CLASSIC")
+        if (state.isDailyChallenge != desiredDaily) {
+            startNewGame(isDailyChallenge = desiredDaily)
+        }
+    }
+
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.status == GameStatus.READY &&
+            state.isDailyChallenge &&
+            state.dailyChallengeDate != DailyChallengeSeeds.currentDailyDateKey()
+        ) {
+            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(GameDestination.FREECELL, "CLASSIC")
+            startNewGame(isDailyChallenge = shouldBeDaily)
+            return
+        }
         if (state.status == GameStatus.RUNNING && !state.isPaused && !state.game.isWon) {
             if (timerJob?.isActive != true) {
                 startTimer()
@@ -166,12 +198,14 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 game = state.game,
                 initialDeal = initialDeal,
                 timerSeconds = state.timerSeconds,
-                isAutoFoundationEnabled = state.isAutoFoundationEnabled
+                isAutoFoundationEnabled = state.isAutoFoundationEnabled,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame() {
+    fun startNewGame(isDailyChallenge: Boolean = false) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
                 won = false,
@@ -187,6 +221,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
+        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
         _uiState.update {
             it.copy(
                 status = GameStatus.READY,
@@ -199,13 +234,25 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 isPaused = false,
                 isNewBestTime = false,
                 showVictoryDialog = false,
-                stats = statsRepository.getStats()
+                stats = statsRepository.getStats(),
+                isDailyChallenge = isDailyChallenge,
+                dailyChallengeDate = dailyDate
             )
         }
 
         dealJob = viewModelScope.launch {
             val deal = withContext(Dispatchers.Default) {
-                FreeCellEngine.newDeal()
+                if (isDailyChallenge) {
+                    val dailyDealNum = DailyChallengeSeeds.dailyDealNumberFor(
+                        epochDay = DailyChallengeSeeds.epochDayForDateKey(dailyDate),
+                        game = GameDestination.FREECELL,
+                        variantKey = "CLASSIC",
+                        maxExclusive = 99_999
+                    )
+                    FreeCellEngine.newDeal(dealNumber = dailyDealNum)
+                } else {
+                    FreeCellEngine.newDeal()
+                }
             }
             if (!isActive) return@launch
             initialDeal = deal
@@ -223,10 +270,16 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                     isPaused = false,
                     isNewBestTime = false,
                     showVictoryDialog = false,
-                    stats = statsRepository.getStats()
+                    stats = statsRepository.getStats(),
+                    isDailyChallenge = isDailyChallenge,
+                    dailyChallengeDate = dailyDate
                 )
             }
         }
+    }
+
+    fun setDailyChallengeMode(daily: Boolean) {
+        startNewGame(isDailyChallenge = daily)
     }
 
     fun restartCurrentDeal() {
@@ -747,6 +800,16 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         val currentState = _uiState.value
         val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.FREECELL)
         val streak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
+        if (currentState.isDailyChallenge) {
+            DailyChallengeStore.recordCompletion(
+                context = getApplication(),
+                game = GameDestination.FREECELL,
+                variantKey = "CLASSIC",
+                dateKey = currentState.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey(),
+                timeSeconds = time,
+                moves = wonState.moves
+            )
+        }
 
         if (currentState.isSoundEnabled) {
             soundManager.playVictory(viewModelScope)

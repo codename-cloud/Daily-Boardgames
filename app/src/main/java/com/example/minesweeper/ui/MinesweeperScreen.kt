@@ -51,14 +51,21 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeDialog
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeSettingsRow
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreakDialog
 import com.example.common.GamePausedOverlay
 import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
@@ -119,6 +126,7 @@ fun MinesweeperScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
     val showTimer = appSettings.isTimerEnabled(GameDestination.MINESWEEPER)
     val showMinesCounter = appSettings.isLeftCounterEnabled(GameDestination.MINESWEEPER)
     val boardTheme = appSettings.minesweeperTheme
@@ -134,6 +142,8 @@ fun MinesweeperScreen(
 
     var showGameOverDialog by remember { mutableStateOf(false) }
     var pendingDifficultySwitch by remember { mutableStateOf<Difficulty?>(null) }
+    var showDailyChallengeDialog by remember { mutableStateOf(false) }
+    var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(uiState.status) {
         if (uiState.status == GameStatus.WON || uiState.status == GameStatus.LOST) {
@@ -145,6 +155,21 @@ fun MinesweeperScreen(
 
     val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme)
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    val todayDateKey = DailyChallengeSeeds.currentDailyDateKey()
+    val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
+    val todayDailyRecord = dailyRecords[
+        DailyChallengeStore.recordKey(todayDateKey, GameDestination.MINESWEEPER, uiState.difficulty.type.name)
+    ]
+    val isDailyCompletedToday = todayDailyRecord != null
+    val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
+        showDailyChallengeDialog = false
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            pendingDailyModeSwitch = targetDaily
+        } else {
+            viewModel.setDailyChallengeMode(targetDaily)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -179,7 +204,7 @@ fun MinesweeperScreen(
                         if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                             pendingDifficultySwitch = target
                         } else {
-                            viewModel.setDifficulty(target)
+                            viewModel.setDifficulty(target, isDailyChallenge = uiState.isDailyChallenge)
                         }
                     }
                 }
@@ -198,20 +223,13 @@ fun MinesweeperScreen(
                     showTimer = showTimer,
                     showLeftCounter = showMinesCounter,
                     onBackClick = { onBackToHome?.invoke() },
-                    onResetClick = { viewModel.startNewGame() },
+                    onResetClick = { viewModel.startNewGame(isDailyChallenge = false) },
                     onOpenSettings = { viewModel.showSettingsDialog(true) },
                     onOpenStats = { viewModel.showStatsDialog(true) },
+                    isDailyChallenge = uiState.isDailyChallenge,
+                    isDailyChallengeCompletedToday = isDailyCompletedToday,
+                    onOpenDailyChallenge = { showDailyChallengeDialog = true },
                     landscapeActionsContent = {
-                        MinesweeperZoomChip(
-                            zoomScale = boardZoomScale,
-                            isOledMode = uiState.isOledMode,
-                            onClick = { boardZoomScale = nextZoomScale }
-                        )
-                        MinesweeperModeToggleButton(
-                            currentMode = uiState.interactionMode,
-                            isOledMode = uiState.isOledMode,
-                            onToggle = { viewModel.toggleInteractionMode() }
-                        )
                         ArcadeModeQuickSwitchChip(
                             label = uiState.difficulty.name,
                             selected = uiState.difficulty,
@@ -221,8 +239,17 @@ fun MinesweeperScreen(
                             onSelect = onQuickSelectDifficulty,
                             isOledMode = uiState.isOledMode,
                             contentDescriptionLabel = stringResource(R.string.minesweeper_switch_diff_cd, uiState.difficulty.name),
-                            modifier = Modifier.padding(start = 2.dp),
                             testTag = "minesweeper_difficulty_label"
+                        )
+                        MinesweeperZoomChip(
+                            zoomScale = boardZoomScale,
+                            isOledMode = uiState.isOledMode,
+                            onClick = { boardZoomScale = nextZoomScale }
+                        )
+                        MinesweeperModeToggleButton(
+                            currentMode = uiState.interactionMode,
+                            isOledMode = uiState.isOledMode,
+                            onToggle = { viewModel.toggleInteractionMode() }
                         )
                     },
                     subRowLeftContent = { _ ->
@@ -323,6 +350,8 @@ fun MinesweeperScreen(
     } else if (showGameOverDialog) {
         if (uiState.status == GameStatus.WON) {
             val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.MINESWEEPER)
+            val minesweeperTitle = stringResource(R.string.game_title_minesweeper)
+            val diffName = uiState.difficulty.name
             ArcadeVictoryDialog(
                 title = stringResource(R.string.minesweeper_victory_title),
                 subtitle = if (showTimer) {
@@ -339,7 +368,7 @@ fun MinesweeperScreen(
                 isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false
-                    viewModel.startNewGame()
+                    viewModel.startNewGame(isDailyChallenge = false)
                 },
                 onBackToHome = {
                     showGameOverDialog = false
@@ -354,6 +383,28 @@ fun MinesweeperScreen(
                         showGameOverDialog = false
                         navigate(next)
                     }
+                },
+                detailContent = if (uiState.isDailyChallenge) {
+                    {
+                        val shareText = remember(context, minesweeperTitle, diffName, activeDailyDateKey, uiState.timerSeconds) {
+                            ShareResultUtils.buildDailyChallengeShareText(
+                                context = context,
+                                gameTitle = minesweeperTitle,
+                                modeLabel = diffName,
+                                dailyDate = activeDailyDateKey,
+                                timerSeconds = uiState.timerSeconds,
+                                statDetail = null
+                            )
+                        }
+                        ShareResultActionRow(
+                            shareText = shareText,
+                            clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, minesweeperTitle),
+                            shareTag = "minesweeper_daily_share_button",
+                            copyTag = "minesweeper_daily_copy_button"
+                        )
+                    }
+                } else {
+                    null
                 }
             )
         } else {
@@ -361,7 +412,7 @@ fun MinesweeperScreen(
                 isOledMode = uiState.isOledMode,
                 onPlayAgain = {
                     showGameOverDialog = false
-                    viewModel.startNewGame()
+                    viewModel.startNewGame(isDailyChallenge = false)
                 },
                 onBackToHome = onBackToHome?.let { goHome ->
                     {
@@ -421,7 +472,7 @@ fun MinesweeperScreen(
                                     if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                                         pendingDifficultySwitch = target
                                     } else {
-                                        viewModel.setDifficulty(target)
+                                        viewModel.setDifficulty(target, isDailyChallenge = uiState.isDailyChallenge)
                                     }
                                 }
                             }
@@ -459,6 +510,25 @@ fun MinesweeperScreen(
 
                     val dialogTitleColor = if (effectiveOled) Color.White else MaterialTheme.colorScheme.onSurface
                     val dialogSubColor = if (effectiveOled) Color(0xFF94A3B8) else MaterialTheme.colorScheme.onSurfaceVariant
+
+                    DailyChallengeSettingsRow(
+                        isDailyChallenge = uiState.isDailyChallenge,
+                        isCompletedToday = isDailyCompletedToday,
+                        onSelectDaily = {
+                            viewModel.showSettingsDialog(false)
+                            onRequestDailyMode(true)
+                        },
+                        onSelectRandom = {
+                            if (uiState.isDailyChallenge) {
+                                viewModel.showSettingsDialog(false)
+                                onRequestDailyMode(false)
+                            }
+                        },
+                        titleColor = dialogTitleColor,
+                        subTextColor = dialogSubColor
+                    )
+
+                    SettingsOptionDivider()
 
                     SettingsSwitchRow(
                         title = stringResource(R.string.minesweeper_dim_satisfied_title),
@@ -526,8 +596,40 @@ fun MinesweeperScreen(
         labelFor = { it.name },
         onConfirmSwitch = { target ->
             viewModel.showSettingsDialog(false)
-            viewModel.setDifficulty(target)
+            viewModel.setDifficulty(target, isDailyChallenge = uiState.isDailyChallenge)
         },
         onDismiss = { pendingDifficultySwitch = null }
     )
+
+    if (showDailyChallengeDialog) {
+        DailyChallengeDialog(
+            gameTitle = stringResource(R.string.game_title_minesweeper),
+            variantLabel = uiState.difficulty.name,
+            dateKey = activeDailyDateKey,
+            isDailyModeActive = uiState.isDailyChallenge,
+            todayRecord = todayDailyRecord,
+            isOledMode = uiState.isOledMode,
+            accentColor = colors.pillActiveBg,
+            onPlayDaily = { onRequestDailyMode(true) },
+            onPlayRandom = { onRequestDailyMode(false) },
+            onDismiss = { showDailyChallengeDialog = false }
+        )
+    }
+
+    pendingDailyModeSwitch?.let { targetDaily ->
+        RestartConfirmationDialog(
+            gameTitle = stringResource(R.string.game_title_minesweeper),
+            isOledMode = uiState.isOledMode,
+            title = stringResource(
+                if (targetDaily) R.string.daily_challenge_switch_to_daily_title
+                else R.string.daily_challenge_switch_to_random_title
+            ),
+            confirmLabel = stringResource(R.string.action_switch),
+            onConfirm = {
+                pendingDailyModeSwitch = null
+                viewModel.setDailyChallengeMode(targetDaily)
+            },
+            onDismiss = { pendingDailyModeSwitch = null }
+        )
+    }
 }

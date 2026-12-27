@@ -317,6 +317,7 @@
     <string name="stats_dialog_title">%1$s Statistics</string>
 
     <!-- FreeCell -->
+    <string name="freecell_variant_classic">Classic</string>
     <string name="freecell_auto_move">Auto-Move</string>
     <string name="freecell_manual">Manual</string>
     <string name="freecell_deal_subtitle">Deal #%1$d</string>
@@ -423,9 +424,12 @@
     <string name="hud_label_words">WORDS</string>
     <string name="wc_puzzle_meta_random">%1$dL · Puzzle #%2$d</string>
     <string name="wc_puzzle_meta">Puzzle #%1$d</string>
+    <string name="wc_puzzle_meta_daily_random">Daily · %1$dL</string>
+    <string name="wc_puzzle_meta_daily">Daily · %1$s</string>
     <string name="wc_switch_diff_cd">Switch Word Connect difficulty: %1$s</string>
     <string name="wc_victory_title_random">%1$d-Letter Puzzle #%2$d Cleared!</string>
     <string name="wc_victory_title">Puzzle #%1$d Cleared!</string>
+    <string name="wc_victory_title_daily">Daily %1$s Cleared!</string>
     <string name="wc_victory_timed">You solved all %1$d words in %2$s.</string>
     <string name="wc_victory_untimed">You solved all %1$d words!</string>
     <string name="wc_settings_title">Word Connect Settings</string>
@@ -513,6 +517,8 @@
     <string name="share_copied_to_clipboard">Copied to clipboard</string>
     <string name="share_wg_mode_hurdle">Hurdle R%1$d/%2$d</string>
     <string name="share_wg_header">Word Guess (%1$s) %2$s%3$s</string>
+    <string name="share_wg_daily_header">Word Guess Daily (%1$s) • %2$s %3$s%4$s</string>
+    <string name="share_daily_challenge_text">%1$s Daily (%2$s)\n%3$s • Solved in %4$s%5$s</string>
     <string name="share_daily_sweep_all_done">Daily Boardgames — Daily Sweep! (%1$d/%2$d)</string>
     <string name="share_daily_sweep_partial">Daily Boardgames — %1$d/%2$d completed today</string>
     <string name="share_daily_sweep_streak">\uD83D\uDD25 %1$dd Sweep Streak</string>
@@ -530,4 +536,35 @@
     <string name="daily_wins_cd_completed">Completed</string>
     <string name="daily_wins_cd_incomplete">Incomplete</string>
     <string name="daily_wins_share_clipboard_label">Daily Boardgames Progress</string>
+
+    <!-- Daily Challenge shared deals -->
+    <string name="daily_challenge_chip_label">Daily</string>
+    <string name="daily_challenge_chip_random_label">Random</string>
+    <string name="cd_daily_challenge_active">Daily Challenge board active. Tap to switch</string>
+    <string name="cd_daily_challenge_active_done">Daily Challenge board completed today. Tap to switch</string>
+    <string name="cd_daily_challenge_inactive">Random deal active. Tap for Today\'s Daily Challenge</string>
+    <string name="cd_daily_challenge_inactive_done">Today\'s Daily Challenge completed. Tap for options</string>
+    <string name="daily_challenge_dialog_title">Daily Challenge</string>
+    <string name="daily_challenge_status_daily">Playing Today\'s Daily Deal (%1$s)</string>
+    <string name="daily_challenge_status_random">Playing Random Deal</string>
+    <string name="daily_challenge_dialog_desc">Everyone gets the same board for today\'s date so you can compare times and share results. Any win (Daily or Random) counts toward your Daily Streak.</string>
+    <string name="daily_challenge_completed_today">Completed today</string>
+    <string name="daily_challenge_best_time">Best %1$s</string>
+    <string name="daily_challenge_guesses_used">%1$d guesses</string>
+    <string name="daily_challenge_moves_used">%1$d moves</string>
+    <string name="daily_challenge_completions_count">%1$dx cleared</string>
+    <string name="daily_challenge_action_play_daily">Play Today\'s Daily</string>
+    <string name="daily_challenge_action_replay_daily">Replay Today\'s Daily</string>
+    <string name="daily_challenge_action_play_random">Play Random Deal</string>
+    <string name="daily_challenge_action_switch_random">Switch to Random</string>
+    <string name="daily_challenge_settings_title">Deal Source</string>
+    <string name="daily_challenge_settings_subtitle">Daily shares one synchronized board for %1$s.</string>
+    <string name="daily_challenge_settings_daily_label">Today\'s Daily</string>
+    <string name="daily_challenge_settings_daily_done_label">Daily ✓</string>
+    <string name="daily_challenge_settings_random_label">Random</string>
+    <string name="settings_prefer_daily_challenge_title">Prefer Daily Challenge Deals</string>
+    <string name="settings_prefer_daily_challenge_desc">Start uncompleted games on today\'s shared daily board by default.</string>
+    <string name="daily_challenge_switch_to_daily_title">Switch to Today\'s Daily?</string>
+    <string name="daily_challenge_switch_to_random_title">Switch to Random Deal?</string>
+    <string name="daily_challenge_clipboard_label">%1$s Daily Result</string>
 </resources>

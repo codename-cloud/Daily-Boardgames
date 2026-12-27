@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 data class NonogramCompletionBurst(
     val id: Long,
@@ -129,7 +132,9 @@ data class NonogramUiState(
     val showStatsDialog: Boolean = false,
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
-    val showVictoryDialog: Boolean = false
+    val showVictoryDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class NonogramViewModel(application: Application) : AndroidViewModel(application) {
@@ -159,6 +164,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
     init {
         AppSettingsStore.init(application)
+        DailyChallengeStore.init(application)
         refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
@@ -232,24 +238,58 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                         isPaused = false,
                         isNewBestTime = false,
                         showVictoryDialog = false,
-                        stats = loadAllStats()
+                        stats = loadAllStats(),
+                        isDailyChallenge = saved.isDailyChallenge,
+                        dailyChallengeDate = if (saved.isDailyChallenge) {
+                            saved.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                        } else {
+                            null
+                        }
                     )
                 }
                 return
             }
         }
 
-        startNewGame(statsRepository.getPreferredDifficulty())
+        val preferredDifficulty = statsRepository.getPreferredDifficulty()
+        val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.NONOGRAM, preferredDifficulty.name)
+        startNewGame(preferredDifficulty, isDailyChallenge = startDaily)
+    }
+
+    fun syncDailyChallengePreference(preferDaily: Boolean) {
+        val state = _uiState.value
+        val hasAnyEdits = state.mistakes > 0 || state.playerGrid.any { row ->
+            row.any { it != NonogramCellState.EMPTY }
+        }
+        if (state.status != GameStatus.READY || hasAnyEdits) return
+        val desiredDaily = preferDaily &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.NONOGRAM, state.difficulty.name)
+        if (state.isDailyChallenge != desiredDaily) {
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = desiredDaily)
+        }
     }
 
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.status == GameStatus.READY &&
+            state.isDailyChallenge &&
+            state.dailyChallengeDate != DailyChallengeSeeds.currentDailyDateKey()
+        ) {
+            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(
+                GameDestination.NONOGRAM,
+                state.difficulty.name
+            )
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = shouldBeDaily)
+            return
+        }
         if (state.status == GameStatus.RUNNING && !state.isPaused && timerJob?.isActive != true) {
             startTimer()
         }
     }
 
     fun reloadStatsAndStreak() {
+        DailyChallengeStore.init(getApplication())
         val streak = AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM)
         _uiState.update { it.copy(stats = loadAllStats(), dailyStreak = streak) }
     }
@@ -281,12 +321,17 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 mistakes = state.mistakes,
                 resetCount = state.resetCount,
                 activeTool = state.activeTool,
-                hintsUsed = state.hintsUsed
+                hintsUsed = state.hintsUsed,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame(difficulty: NonogramDifficulty = _uiState.value.difficulty) {
+    fun startNewGame(
+        difficulty: NonogramDifficulty = _uiState.value.difficulty,
+        isDailyChallenge: Boolean = false
+    ) {
         statsRepository.setPreferredDifficulty(difficulty)
         val prevState = _uiState.value
         if (!currentGameRecorded && prevState.status == GameStatus.RUNNING) {
@@ -302,15 +347,32 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         mistakeResetBannerJob?.cancel()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        _uiState.update { it.copy(difficulty = difficulty) }
-        val excludeId = prevState.puzzle?.id
+        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        _uiState.update {
+            it.copy(
+                difficulty = difficulty,
+                isDailyChallenge = isDailyChallenge,
+                dailyChallengeDate = dailyDate
+            )
+        }
+
         val allCuratedIds = NonogramGenerator.curatedIdsFor(difficulty)
-        val seenCuratedIds = statsRepository.getPlayedCuratedIds(difficulty)
-        val effectiveExcluded = if (seenCuratedIds.containsAll(allCuratedIds)) {
-            statsRepository.clearPlayedCuratedIds(difficulty)
+        val excludeId = if (isDailyChallenge) null else prevState.puzzle?.id
+        val effectiveExcluded = if (isDailyChallenge) {
             emptySet()
         } else {
-            seenCuratedIds
+            val seenCuratedIds = statsRepository.getPlayedCuratedIds(difficulty)
+            if (seenCuratedIds.containsAll(allCuratedIds)) {
+                statsRepository.clearPlayedCuratedIds(difficulty)
+                emptySet()
+            } else {
+                seenCuratedIds
+            }
+        }
+        val rng = if (dailyDate != null) {
+            Random(DailyChallengeSeeds.seedFor(dailyDate, GameDestination.NONOGRAM, difficulty.name))
+        } else {
+            Random.Default
         }
 
         generationJob = viewModelScope.launch {
@@ -318,11 +380,12 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 NonogramGenerator.generatePuzzle(
                     difficulty = difficulty,
                     excludePuzzleId = excludeId,
-                    excludePuzzleIds = effectiveExcluded
+                    excludePuzzleIds = effectiveExcluded,
+                    random = rng
                 )
             }
             if (!isActive) return@launch
-            if (puzzle.id in allCuratedIds) {
+            if (!isDailyChallenge && puzzle.id in allCuratedIds) {
                 statsRepository.markCuratedPuzzlePlayed(difficulty, puzzle.id)
             }
             val emptyGrid = List(puzzle.size) { List(puzzle.size) { NonogramCellState.EMPTY } }
@@ -349,10 +412,16 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                     isNewBestTime = false,
                     showDailyStreakDialog = false,
                     showVictoryDialog = false,
-                    stats = loadAllStats()
+                    stats = loadAllStats(),
+                    isDailyChallenge = isDailyChallenge,
+                    dailyChallengeDate = dailyDate
                 )
             }
         }
+    }
+
+    fun setDailyChallengeMode(daily: Boolean) {
+        startNewGame(_uiState.value.difficulty, isDailyChallenge = daily)
     }
 
     fun togglePause() {
@@ -585,6 +654,17 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             )
             val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
             val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.NONOGRAM)
+            if (currentState.isDailyChallenge) {
+                val dateKey = currentState.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                DailyChallengeStore.recordCompletion(
+                    context = getApplication(),
+                    game = GameDestination.NONOGRAM,
+                    variantKey = currentState.difficulty.name,
+                    dateKey = dateKey,
+                    timeSeconds = time,
+                    mistakes = if (currentState.checkMistakes) mistakes else null
+                )
+            }
             val streak = AppSettingsStore.getDailyStreak(GameDestination.NONOGRAM)
 
             if (currentState.isSoundEnabled) {

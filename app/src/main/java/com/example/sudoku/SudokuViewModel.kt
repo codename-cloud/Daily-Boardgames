@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -120,7 +122,9 @@ data class SudokuUiState(
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
     val showVictoryDialog: Boolean = false,
-    val completionBurst: SudokuCompletionBurst? = null
+    val completionBurst: SudokuCompletionBurst? = null,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class SudokuViewModel(application: Application) : AndroidViewModel(application) {
@@ -142,6 +146,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         AppSettingsStore.init(application)
+        DailyChallengeStore.init(application)
         refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
@@ -200,24 +205,58 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                         isNewBestTime = false,
                         showVictoryDialog = false,
                         stats = loadAllStats(),
-                        completionBurst = null
+                        completionBurst = null,
+                        isDailyChallenge = saved.isDailyChallenge,
+                        dailyChallengeDate = if (saved.isDailyChallenge) {
+                            saved.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                        } else {
+                            null
+                        }
                     )
                 }
                 return
             }
         }
 
-        startNewGame(statsRepository.getPreferredDifficulty())
+        val preferredDifficulty = statsRepository.getPreferredDifficulty()
+        val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.SUDOKU, preferredDifficulty.name)
+        startNewGame(preferredDifficulty, isDailyChallenge = startDaily)
+    }
+
+    fun syncDailyChallengePreference(preferDaily: Boolean) {
+        val state = _uiState.value
+        val hasAnyEdits = state.mistakes > 0 || state.board.any { row ->
+            row.any { !it.isGiven && (it.value != 0 || it.notes.isNotEmpty()) }
+        }
+        if (state.status != GameStatus.READY || hasAnyEdits) return
+        val desiredDaily = preferDaily &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.SUDOKU, state.difficulty.name)
+        if (state.isDailyChallenge != desiredDaily) {
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = desiredDaily)
+        }
     }
 
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.status == GameStatus.READY &&
+            state.isDailyChallenge &&
+            state.dailyChallengeDate != DailyChallengeSeeds.currentDailyDateKey()
+        ) {
+            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(
+                GameDestination.SUDOKU,
+                state.difficulty.name
+            )
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = shouldBeDaily)
+            return
+        }
         if (state.status == GameStatus.RUNNING && !state.isPaused && timerJob?.isActive != true) {
             startTimer()
         }
     }
 
     fun reloadStatsAndStreak() {
+        DailyChallengeStore.init(getApplication())
         val streak = AppSettingsStore.getDailyStreak(GameDestination.SUDOKU)
         _uiState.update { it.copy(stats = loadAllStats(), dailyStreak = streak) }
     }
@@ -243,12 +282,17 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 timerSeconds = state.timerSeconds,
                 mistakes = state.mistakes,
                 resetCount = state.resetCount,
-                isNotesMode = state.isNotesMode
+                isNotesMode = state.isNotesMode,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame(difficulty: SudokuDifficulty = _uiState.value.difficulty) {
+    fun startNewGame(
+        difficulty: SudokuDifficulty = _uiState.value.difficulty,
+        isDailyChallenge: Boolean = false
+    ) {
         statsRepository.setPreferredDifficulty(difficulty)
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(_uiState.value.difficulty, won = false, timeSeconds = _uiState.value.timerSeconds)
@@ -259,11 +303,21 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         undoStack.clear()
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
-        _uiState.update { it.copy(difficulty = difficulty) }
+        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val seed = dailyDate?.let {
+            DailyChallengeSeeds.seedFor(it, GameDestination.SUDOKU, difficulty.name)
+        }
+        _uiState.update {
+            it.copy(
+                difficulty = difficulty,
+                isDailyChallenge = isDailyChallenge,
+                dailyChallengeDate = dailyDate
+            )
+        }
 
         generationJob = viewModelScope.launch {
             val board = withContext(Dispatchers.Default) {
-                SudokuGenerator.generatePuzzle(difficulty)
+                SudokuGenerator.generatePuzzle(difficulty, seed = seed)
             }
             if (!isActive) return@launch
             val emptyCount = board.sumOf { row -> row.count { it.value == 0 } }
@@ -283,10 +337,16 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                     isNewBestTime = false,
                     showVictoryDialog = false,
                     stats = loadAllStats(),
-                    completionBurst = null
+                    completionBurst = null,
+                    isDailyChallenge = isDailyChallenge,
+                    dailyChallengeDate = dailyDate
                 )
             }
         }
+    }
+
+    fun setDailyChallengeMode(daily: Boolean) {
+        startNewGame(_uiState.value.difficulty, isDailyChallenge = daily)
     }
 
     fun togglePause() {
@@ -510,6 +570,17 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             val isNewBest = updatedStats.bestTimeSeconds == time && (previousBest == null || time < previousBest)
             val currentState = _uiState.value
             val isFirstWinToday = AppSettingsStore.recordDailyWin(getApplication(), GameDestination.SUDOKU)
+            if (currentState.isDailyChallenge) {
+                val dateKey = currentState.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                DailyChallengeStore.recordCompletion(
+                    context = getApplication(),
+                    game = GameDestination.SUDOKU,
+                    variantKey = difficulty.name,
+                    dateKey = dateKey,
+                    timeSeconds = time,
+                    mistakes = mistakes
+                )
+            }
             val streak = AppSettingsStore.getDailyStreak(GameDestination.SUDOKU)
 
             if (currentState.isSoundEnabled) {

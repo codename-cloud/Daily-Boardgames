@@ -1,5 +1,9 @@
 package com.example.wordguess
 
+import com.example.common.DailyChallengeSeeds
+import com.example.home.GameDestination
+import kotlin.random.Random
+
 enum class WordGuessMode(
     val isHardMode: Boolean,
     val isHurdleMode: Boolean,
@@ -85,7 +89,9 @@ data class WordGuessSavedGame(
     val hurdleRound: Int = 1,
     val hurdleTargetWords: List<String> = emptyList(),
     val hurdleSolvedAnswers: List<String> = emptyList(),
-    val pendingHurdleAdvance: Boolean = false
+    val pendingHurdleAdvance: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 object WordGuessEngine {
@@ -93,8 +99,18 @@ object WordGuessEngine {
     const val MAX_GUESSES = 6
     const val HURDLE_ROUNDS = 5
 
-    fun pickHurdleTargets(): List<String> {
-        return WordGuessDictionary.ANSWERS.shuffled().take(HURDLE_ROUNDS)
+    fun dailyTargetWord(epochDay: Long): String {
+        val seed = DailyChallengeSeeds.seedFor(epochDay, GameDestination.WORD_GUESS, "SINGLE")
+        return WordGuessDictionary.randomAnswer(Random(seed))
+    }
+
+    fun dailyHurdleTargets(epochDay: Long): List<String> {
+        val seed = DailyChallengeSeeds.seedFor(epochDay, GameDestination.WORD_GUESS, "HURDLE")
+        return pickHurdleTargets(Random(seed))
+    }
+
+    fun pickHurdleTargets(random: Random = Random.Default): List<String> {
+        return WordGuessDictionary.ANSWERS.shuffled(random).take(HURDLE_ROUNDS)
     }
 
     fun newGame(
@@ -112,9 +128,10 @@ object WordGuessEngine {
     }
 
     fun newHurdleGame(
-        targetWords: List<String> = pickHurdleTargets()
+        targetWords: List<String> = pickHurdleTargets(),
+        random: Random = Random.Default
     ): WordGuessGameState {
-        val normalizedTargets = normalizeHurdleTargets(targetWords)
+        val normalizedTargets = normalizeHurdleTargets(targetWords, random)
         return WordGuessGameState(
             targetWord = normalizedTargets.first(),
             rows = List(MAX_GUESSES) { WordGuessRow() },
@@ -129,14 +146,17 @@ object WordGuessEngine {
         )
     }
 
-    private fun normalizeHurdleTargets(rawTargets: List<String>): List<String> {
+    private fun normalizeHurdleTargets(
+        rawTargets: List<String>,
+        random: Random = Random.Default
+    ): List<String> {
         val cleaned = rawTargets
             .map { it.trim().uppercase() }
             .filter { it.length == WORD_LENGTH && it.all { ch -> ch in 'A'..'Z' } }
             .distinct()
             .toMutableList()
         while (cleaned.size < HURDLE_ROUNDS) {
-            val candidate = WordGuessDictionary.randomAnswer()
+            val candidate = WordGuessDictionary.randomAnswer(random)
             if (candidate !in cleaned) {
                 cleaned.add(candidate)
             }

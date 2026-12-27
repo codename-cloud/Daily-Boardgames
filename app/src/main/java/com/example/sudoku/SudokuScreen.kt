@@ -63,6 +63,10 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeDialog
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeSettingsRow
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
@@ -70,9 +74,12 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
@@ -125,7 +132,10 @@ fun SudokuScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
     var pendingDifficultySwitch by remember { mutableStateOf<SudokuDifficulty?>(null) }
+    var showDailyChallengeDialog by remember { mutableStateOf(false) }
+    var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.SUDOKU)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.SUDOKU)
     val boardTheme = appSettings.sudokuTheme
@@ -137,6 +147,21 @@ fun SudokuScreen(
     val colors = rememberArcadeThemeColors(uiState.isOledMode, boardTheme)
     val isDark = LocalIsDarkTheme.current
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    val todayDateKey = DailyChallengeSeeds.currentDailyDateKey()
+    val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
+    val todayDailyRecord = dailyRecords[
+        DailyChallengeStore.recordKey(todayDateKey, GameDestination.SUDOKU, uiState.difficulty.name)
+    ]
+    val isDailyCompletedToday = todayDailyRecord != null
+    val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
+        showDailyChallengeDialog = false
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            pendingDailyModeSwitch = targetDaily
+        } else {
+            viewModel.setDailyChallengeMode(targetDaily)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -159,7 +184,7 @@ fun SudokuScreen(
                         if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                             pendingDifficultySwitch = diff
                         } else {
-                            viewModel.startNewGame(diff)
+                            viewModel.startNewGame(diff, isDailyChallenge = uiState.isDailyChallenge)
                         }
                     }
                 }
@@ -177,9 +202,12 @@ fun SudokuScreen(
                 showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.startNewGame() },
+                onResetClick = { viewModel.startNewGame(uiState.difficulty, isDailyChallenge = false) },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
+                isDailyChallenge = uiState.isDailyChallenge,
+                isDailyChallengeCompletedToday = isDailyCompletedToday,
+                onOpenDailyChallenge = { showDailyChallengeDialog = true },
                 landscapeActionsContent = {
                     ArcadeModeQuickSwitchChip(
                         label = uiState.difficulty.label,
@@ -590,6 +618,8 @@ fun SudokuScreen(
     } else if (uiState.showVictoryDialog) {
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.SUDOKU)
         val mistakeWord = stringResource(if (uiState.mistakes == 1) R.string.word_mistake_singular else R.string.word_mistake_plural)
+        val sudokuGameTitle = stringResource(R.string.game_title_sudoku)
+        val sudokuDiffLabel = uiState.difficulty.label
         ArcadeVictoryDialog(
             title = stringResource(R.string.sudoku_victory_title),
             subtitle = if (showTimer) {
@@ -604,7 +634,7 @@ fun SudokuScreen(
                 previousBestSeconds = uiState.previousBestTimeSeconds
             ),
             isOledMode = uiState.isOledMode,
-            onPlayAgain = { viewModel.startNewGame() },
+            onPlayAgain = { viewModel.startNewGame(uiState.difficulty, isDailyChallenge = false) },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
@@ -616,6 +646,29 @@ fun SudokuScreen(
                     viewModel.dismissVictoryDialog()
                     navigate(next)
                 }
+            },
+            detailContent = if (uiState.isDailyChallenge) {
+                {
+                    val statDetail = "${uiState.mistakes} $mistakeWord"
+                    val shareText = remember(context, sudokuGameTitle, sudokuDiffLabel, activeDailyDateKey, uiState.timerSeconds, statDetail) {
+                        ShareResultUtils.buildDailyChallengeShareText(
+                            context = context,
+                            gameTitle = sudokuGameTitle,
+                            modeLabel = sudokuDiffLabel,
+                            dailyDate = activeDailyDateKey,
+                            timerSeconds = uiState.timerSeconds,
+                            statDetail = statDetail
+                        )
+                    }
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, sudokuGameTitle),
+                        shareTag = "sudoku_daily_share_button",
+                        copyTag = "sudoku_daily_copy_button"
+                    )
+                }
+            } else {
+                null
             }
         )
     }
@@ -666,7 +719,7 @@ fun SudokuScreen(
                                             if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                                                 pendingDifficultySwitch = diff
                                             } else {
-                                                viewModel.startNewGame(diff)
+                                                viewModel.startNewGame(diff, isDailyChallenge = uiState.isDailyChallenge)
                                             }
                                         }
                                     },
@@ -676,6 +729,25 @@ fun SudokuScreen(
                             }
                         }
                     }
+
+                    SettingsOptionDivider()
+
+                    DailyChallengeSettingsRow(
+                        isDailyChallenge = uiState.isDailyChallenge,
+                        isCompletedToday = isDailyCompletedToday,
+                        onSelectDaily = {
+                            viewModel.showSettingsDialog(false)
+                            onRequestDailyMode(true)
+                        },
+                        onSelectRandom = {
+                            if (uiState.isDailyChallenge) {
+                                viewModel.showSettingsDialog(false)
+                                onRequestDailyMode(false)
+                            }
+                        },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText
+                    )
 
                     SettingsOptionDivider()
 
@@ -772,9 +844,41 @@ fun SudokuScreen(
         labelFor = { it.shortLabel },
         onConfirmSwitch = { target ->
             viewModel.showSettingsDialog(false)
-            viewModel.startNewGame(target)
+            viewModel.startNewGame(target, isDailyChallenge = uiState.isDailyChallenge)
         },
         onDismiss = { pendingDifficultySwitch = null }
     )
+
+    if (showDailyChallengeDialog) {
+        DailyChallengeDialog(
+            gameTitle = stringResource(R.string.game_title_sudoku),
+            variantLabel = uiState.difficulty.label,
+            dateKey = activeDailyDateKey,
+            isDailyModeActive = uiState.isDailyChallenge,
+            todayRecord = todayDailyRecord,
+            isOledMode = uiState.isOledMode,
+            accentColor = boardThemeColors?.solidAccent ?: Color(0xFF2563EB),
+            onPlayDaily = { onRequestDailyMode(true) },
+            onPlayRandom = { onRequestDailyMode(false) },
+            onDismiss = { showDailyChallengeDialog = false }
+        )
+    }
+
+    pendingDailyModeSwitch?.let { targetDaily ->
+        RestartConfirmationDialog(
+            gameTitle = stringResource(R.string.game_title_sudoku),
+            isOledMode = uiState.isOledMode,
+            title = stringResource(
+                if (targetDaily) R.string.daily_challenge_switch_to_daily_title
+                else R.string.daily_challenge_switch_to_random_title
+            ),
+            confirmLabel = stringResource(R.string.action_switch),
+            onConfirm = {
+                pendingDailyModeSwitch = null
+                viewModel.setDailyChallengeMode(targetDaily)
+            },
+            onDismiss = { pendingDailyModeSwitch = null }
+        )
+    }
 }
 

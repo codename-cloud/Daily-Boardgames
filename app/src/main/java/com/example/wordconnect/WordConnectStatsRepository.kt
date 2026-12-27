@@ -101,7 +101,13 @@ class WordConnectStatsRepository(context: Context) {
         }
     }
 
-    fun recordPuzzleSolved(difficulty: WordConnectDifficulty, wordLength: Int?, targetWordsCount: Int, timeSeconds: Int): WordConnectStats {
+    fun recordPuzzleSolved(
+        difficulty: WordConnectDifficulty,
+        wordLength: Int?,
+        targetWordsCount: Int,
+        timeSeconds: Int,
+        advancePuzzleNumber: Boolean = true
+    ): WordConnectStats {
         val effectiveDiff = resolveEffectiveDifficulty(difficulty, wordLength)
         val cur = getStats(effectiveDiff)
         val newBest = if (cur.bestTimeSeconds == null || timeSeconds < cur.bestTimeSeconds) {
@@ -112,7 +118,9 @@ class WordConnectStatsRepository(context: Context) {
 
         val prefix = "${effectiveDiff.name}_"
         prefs.edit().apply {
-            putInt("${prefix}current_puzzle_number", getCurrentPuzzleNumber(effectiveDiff) + 1)
+            if (advancePuzzleNumber) {
+                putInt("${prefix}current_puzzle_number", getCurrentPuzzleNumber(effectiveDiff) + 1)
+            }
             putInt("${prefix}puzzles_solved", cur.puzzlesSolved + 1)
             putInt("${prefix}words_found_total", cur.wordsFoundTotal + targetWordsCount)
             putInt("${prefix}bonus_words_total", cur.bonusWordsTotal)
@@ -150,6 +158,10 @@ class WordConnectStatsRepository(context: Context) {
                 board.bonusProgressTowardHint.coerceIn(0, WordConnectEngine.BONUS_WORDS_PER_HINT - 1)
             )
             put("timerSeconds", board.timerSeconds.coerceIn(0, MAX_GAME_TIMER_SECONDS))
+            put("isDailyChallenge", board.isDailyChallenge)
+            if (board.dailyChallengeDate != null) {
+                put("dailyChallengeDate", board.dailyChallengeDate)
+            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -210,7 +222,9 @@ class WordConnectStatsRepository(context: Context) {
                 bonusWordsFound = bonusWords,
                 hintsRemaining = obj.optInt("hintsRemaining", 0),
                 bonusProgressTowardHint = obj.optInt("bonusProgressTowardHint", 0),
-                timerSeconds = obj.optInt("timerSeconds", 0)
+                timerSeconds = obj.optInt("timerSeconds", 0),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = obj.optString("dailyChallengeDate", "").takeIf { it.isNotBlank() }
             )
         } catch (_: Exception) {
             null

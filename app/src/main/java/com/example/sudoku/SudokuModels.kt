@@ -34,5 +34,7 @@ data class SudokuSavedGame(
     val timerSeconds: Int,
     val mistakes: Int,
     val resetCount: Int,
-    val isNotesMode: Boolean
+    val isNotesMode: Boolean,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )

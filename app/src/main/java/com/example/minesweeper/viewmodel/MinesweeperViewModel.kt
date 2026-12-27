@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticManager
@@ -54,7 +56,9 @@ data class MinesweeperUiState(
     val stats: Map<DifficultyType, DifficultyStats> = emptyMap(),
     val lastWonTime: Int? = null,
     val isNewBestTime: Boolean = false,
-    val previousBestTimeSeconds: Int? = null
+    val previousBestTimeSeconds: Int? = null,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class MinesweeperViewModel(application: Application) : AndroidViewModel(application) {
@@ -87,6 +91,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     private var generationJob: Job? = null
 
     init {
+        DailyChallengeStore.init(application)
         loadStats()
         restoreOrStartNewGame()
     }
@@ -116,6 +121,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun reloadStatsAndStreak() {
+        DailyChallengeStore.init(getApplication())
         refreshSettingsAndStreak()
         loadStats()
     }
@@ -152,18 +158,49 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                         isExpertRotated = saved.isExpertRotated,
                         isPaused = false,
                         isNewBestTime = false,
-                        lastWonTime = null
+                        lastWonTime = null,
+                        isDailyChallenge = saved.isDailyChallenge,
+                        dailyChallengeDate = if (saved.isDailyChallenge) {
+                            saved.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                        } else {
+                            null
+                        }
                     )
                 }
                 return
             }
         }
 
-        startNewGame(statsRepository.getLastDifficulty())
+        val lastDifficulty = statsRepository.getLastDifficulty()
+        val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.MINESWEEPER, lastDifficulty.type.name)
+        startNewGame(lastDifficulty, isDailyChallenge = startDaily)
+    }
+
+    fun syncDailyChallengePreference(preferDaily: Boolean) {
+        val state = _uiState.value
+        val hasAnyFlags = state.board.any { row -> row.any { it.isFlagged } }
+        if (state.status != GameStatus.READY || hasAnyFlags) return
+        val desiredDaily = preferDaily &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.MINESWEEPER, state.difficulty.type.name)
+        if (state.isDailyChallenge != desiredDaily) {
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = desiredDaily)
+        }
     }
 
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.status == GameStatus.READY &&
+            state.isDailyChallenge &&
+            state.dailyChallengeDate != DailyChallengeSeeds.currentDailyDateKey()
+        ) {
+            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(
+                GameDestination.MINESWEEPER,
+                state.difficulty.type.name
+            )
+            startNewGame(difficulty = state.difficulty, isDailyChallenge = shouldBeDaily)
+            return
+        }
         if (state.status == GameStatus.RUNNING && !state.isPaused && timerJob?.isActive != true) {
             startTimer()
         }
@@ -185,12 +222,17 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 board = state.board,
                 timerSeconds = state.timerSeconds,
                 interactionMode = state.interactionMode,
-                isExpertRotated = state.isExpertRotated
+                isExpertRotated = state.isExpertRotated,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame(difficulty: Difficulty = _uiState.value.difficulty) {
+    fun startNewGame(
+        difficulty: Difficulty = _uiState.value.difficulty,
+        isDailyChallenge: Boolean = false
+    ) {
         val currentState = _uiState.value
         if (currentState.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
@@ -212,6 +254,7 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 Cell(row = r, col = c)
             }
         }
+        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
 
         _uiState.update {
             it.copy(
@@ -222,9 +265,15 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 board = emptyBoard,
                 isPaused = false,
                 isNewBestTime = false,
-                lastWonTime = null
+                lastWonTime = null,
+                isDailyChallenge = isDailyChallenge,
+                dailyChallengeDate = dailyDate
             )
         }
+    }
+
+    fun setDailyChallengeMode(daily: Boolean) {
+        startNewGame(difficulty = _uiState.value.difficulty, isDailyChallenge = daily)
     }
 
     fun togglePause() {
@@ -248,8 +297,11 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun setDifficulty(difficulty: Difficulty) {
-        startNewGame(difficulty)
+    fun setDifficulty(
+        difficulty: Difficulty,
+        isDailyChallenge: Boolean = _uiState.value.isDailyChallenge
+    ) {
+        startNewGame(difficulty, isDailyChallenge = isDailyChallenge)
     }
 
     fun toggleOrientation() {
@@ -455,18 +507,36 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         if (currentState.status == GameStatus.READY) {
             if (generationJob?.isActive == true) return
             val difficulty = currentState.difficulty
+            val isDailyChallenge = currentState.isDailyChallenge
+            val dailyDate = currentState.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
             val snapshotBoard = board
             generationJob = viewModelScope.launch {
                 val generatedBoard = withContext(Dispatchers.Default) {
+                    val boardRandom = if (isDailyChallenge) {
+                        Random(
+                            DailyChallengeSeeds.seedFor(
+                                dateKey = dailyDate,
+                                game = GameDestination.MINESWEEPER,
+                                variantKey = "${difficulty.type.name}_${row}_${col}_${difficulty.rows}x${difficulty.cols}"
+                            )
+                        )
+                    } else {
+                        Random.Default
+                    }
                     GuessFreeBoardGenerator.generate(
                         safeRow = row,
                         safeCol = col,
                         difficulty = difficulty,
-                        existingBoard = snapshotBoard
+                        existingBoard = snapshotBoard,
+                        random = boardRandom
                     )
                 }
                 val latest = _uiState.value
-                if (!isActive || latest.status != GameStatus.READY || latest.difficulty != difficulty) {
+                if (!isActive ||
+                    latest.status != GameStatus.READY ||
+                    latest.difficulty != difficulty ||
+                    latest.isDailyChallenge != isDailyChallenge
+                ) {
                     return@launch
                 }
                 _uiState.update { it.copy(status = GameStatus.RUNNING, board = generatedBoard) }
@@ -599,6 +669,15 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
                 GameDestination.MINESWEEPER
             )
             val streak = AppSettingsStore.getDailyStreak(GameDestination.MINESWEEPER)
+            if (_uiState.value.isDailyChallenge) {
+                DailyChallengeStore.recordCompletion(
+                    context = getApplication(),
+                    game = GameDestination.MINESWEEPER,
+                    variantKey = difficulty.type.name,
+                    dateKey = _uiState.value.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey(),
+                    timeSeconds = time
+                )
+            }
 
             _uiState.update {
                 it.copy(

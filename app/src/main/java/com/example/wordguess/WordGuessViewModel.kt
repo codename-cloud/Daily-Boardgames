@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.common.AppSettingsStore
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.Handedness
@@ -43,7 +45,9 @@ data class WordGuessUiState(
     val showSettingsDialog: Boolean = false,
     val showDailyStreakDialog: Boolean = false,
     val showVictoryDialog: Boolean = false,
-    val showLossDialog: Boolean = false
+    val showLossDialog: Boolean = false,
+    val isDailyChallenge: Boolean = false,
+    val dailyChallengeDate: String? = null
 )
 
 class WordGuessViewModel(application: Application) : AndroidViewModel(application) {
@@ -62,6 +66,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         AppSettingsStore.init(application)
+        DailyChallengeStore.init(application)
         refreshSharedSettings(reloadPrefs = false)
         restoreOrStartNewGame()
     }
@@ -117,23 +122,61 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         revealMaxRowIndex = -1,
                         showVictoryDialog = false,
                         showLossDialog = false,
-                        statsByMode = statsRepository.getAllStats()
+                        statsByMode = statsRepository.getAllStats(),
+                        isDailyChallenge = saved.isDailyChallenge,
+                        dailyChallengeDate = if (saved.isDailyChallenge) {
+                            saved.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                        } else {
+                            null
+                        }
                     )
                 }
                 return
             }
         }
 
-        startNewGame(mode = statsRepository.getPreferredMode())
+        val preferredMode = statsRepository.getPreferredMode()
+        val startDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, preferredMode.name)
+        startNewGame(mode = preferredMode, isDailyChallenge = startDaily)
     }
 
     fun reloadStatsAndStreak() {
+        DailyChallengeStore.init(getApplication())
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
         _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
     }
 
+    fun syncDailyChallengePreference(preferDaily: Boolean) {
+        val state = _uiState.value
+        val hasProgress = state.game.guessesUsed > 0 ||
+            state.game.currentInput.isNotEmpty() ||
+            (state.game.isHurdleMode && state.game.hurdleRound > 1)
+        if (state.status != GameStatus.READY || hasProgress) return
+        val activeMode = state.game.activeMode
+        val desiredDaily = preferDaily &&
+            !DailyChallengeStore.isCompletedToday(GameDestination.WORD_GUESS, activeMode.name)
+        if (state.isDailyChallenge != desiredDaily) {
+            startNewGame(mode = activeMode, isDailyChallenge = desiredDaily)
+        }
+    }
+
     fun onScreenResumed() {
         val state = _uiState.value
+        if (state.status == GameStatus.READY &&
+            state.game.guessesUsed == 0 &&
+            state.game.currentInput.isEmpty() &&
+            state.isDailyChallenge &&
+            state.dailyChallengeDate != DailyChallengeSeeds.currentDailyDateKey()
+        ) {
+            val activeMode = state.game.activeMode
+            val shouldBeDaily = !DailyChallengeStore.isCompletedToday(
+                GameDestination.WORD_GUESS,
+                activeMode.name
+            )
+            startNewGame(mode = activeMode, isDailyChallenge = shouldBeDaily)
+            return
+        }
         if (state.game.isHurdleRoundCleared && !state.isPaused && roundAdvanceJob?.isActive != true) {
             scheduleRoundAdvance()
         }
@@ -189,12 +232,17 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 hurdleRound = state.game.hurdleRound,
                 hurdleTargetWords = state.game.hurdleTargetWords,
                 hurdleSolvedAnswers = state.game.hurdleSolvedAnswers,
-                pendingHurdleAdvance = state.game.isHurdleRoundCleared
+                pendingHurdleAdvance = state.game.isHurdleRoundCleared,
+                isDailyChallenge = state.isDailyChallenge,
+                dailyChallengeDate = state.dailyChallengeDate
             )
         )
     }
 
-    fun startNewGame(mode: WordGuessMode = statsRepository.getPreferredMode()) {
+    fun startNewGame(
+        mode: WordGuessMode = statsRepository.getPreferredMode(),
+        isDailyChallenge: Boolean = false
+    ) {
         if (!currentGameRecorded && _uiState.value.status == GameStatus.RUNNING) {
             statsRepository.recordGameFinished(
                 mode = _uiState.value.game.activeMode,
@@ -210,10 +258,25 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
 
-        val nextGame = if (mode.isHurdleMode) {
-            WordGuessEngine.newHurdleGame()
+        val dailyDate = if (isDailyChallenge) DailyChallengeSeeds.currentDailyDateKey() else null
+        val epochDay = dailyDate?.let { DailyChallengeSeeds.epochDayForDateKey(it) }
+        val nextGame = if (isDailyChallenge && epochDay != null) {
+            if (mode.isHurdleMode) {
+                WordGuessEngine.newHurdleGame(
+                    targetWords = WordGuessEngine.dailyHurdleTargets(epochDay)
+                )
+            } else {
+                WordGuessEngine.newGame(
+                    isHardMode = mode.isHardMode,
+                    targetWord = WordGuessEngine.dailyTargetWord(epochDay)
+                )
+            }
         } else {
-            WordGuessEngine.newGame(isHardMode = mode.isHardMode)
+            if (mode.isHurdleMode) {
+                WordGuessEngine.newHurdleGame()
+            } else {
+                WordGuessEngine.newGame(isHardMode = mode.isHardMode)
+            }
         }
         _uiState.update {
             it.copy(
@@ -228,9 +291,15 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 revealMaxRowIndex = -1,
                 showVictoryDialog = false,
                 showLossDialog = false,
-                statsByMode = statsRepository.getAllStats()
+                statsByMode = statsRepository.getAllStats(),
+                isDailyChallenge = isDailyChallenge,
+                dailyChallengeDate = dailyDate
             )
         }
+    }
+
+    fun setDailyChallengeMode(daily: Boolean) {
+        startNewGame(mode = _uiState.value.game.activeMode, isDailyChallenge = daily)
     }
 
     fun togglePause() {
@@ -358,6 +427,17 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                         getApplication(),
                         GameDestination.WORD_GUESS
                     )
+                    if (state.isDailyChallenge) {
+                        val dateKey = state.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
+                        DailyChallengeStore.recordCompletion(
+                            context = getApplication(),
+                            game = GameDestination.WORD_GUESS,
+                            variantKey = nextGame.activeMode.name,
+                            dateKey = dateKey,
+                            timeSeconds = time,
+                            guessesUsed = nextGame.guessesUsed
+                        )
+                    }
                     val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS)
                     val compliment = if (nextGame.isHurdleMode) {
                         "Hurdle Cleared!"
@@ -484,6 +564,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         val currentMode = current.game.activeMode
         if (currentMode == mode) return
 
+        val keepDaily = current.isDailyChallenge
         val canSwitchInPlace = !current.game.isGameOver &&
             !current.game.isHurdleMode &&
             !mode.isHurdleMode &&
@@ -494,7 +575,7 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
             }
             persistCurrentBoardState()
         } else {
-            startNewGame(mode = mode)
+            startNewGame(mode = mode, isDailyChallenge = keepDaily)
         }
     }
 

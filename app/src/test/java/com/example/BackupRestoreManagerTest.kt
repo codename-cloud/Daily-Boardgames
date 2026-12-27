@@ -7,11 +7,14 @@ import com.example.cards.CardBackTheme
 import com.example.cards.CourtCardStyle
 import com.example.common.AppSettingsStore
 import com.example.common.BackupRestoreManager
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeStore
 import com.example.common.EpochDayCalendar
 import com.example.common.ThemeMode
 import com.example.home.GameDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,19 +33,32 @@ class BackupRestoreManagerTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         AppSettingsStore.resetForTesting()
+        DailyChallengeStore.resetForTesting()
     }
 
     @Test
     fun `export and import round trip preserves settings stats streaks and all value types`() {
         AppSettingsStore.init(context)
+        DailyChallengeStore.init(context)
         AppSettingsStore.setThemeMode(context, ThemeMode.DARK)
         AppSettingsStore.setOledMode(context, true)
         AppSettingsStore.setColorblindMode(context, true)
         AppSettingsStore.setFourColorDeck(context, true)
         AppSettingsStore.setCourtCardStyle(context, CourtCardStyle.MINIMAL)
         AppSettingsStore.setCardBackTheme(context, GameDestination.SOLITAIRE, CardBackTheme.EMERALD)
+        AppSettingsStore.setPreferDailyChallengeDeals(context, true)
         AppSettingsStore.setSoundVolume(context, 0.42f)
         AppSettingsStore.moveGameOrder(context, GameDestination.WORD_GUESS, -1)
+
+        val todayKey = DailyChallengeSeeds.currentDailyDateKey()
+        DailyChallengeStore.recordCompletion(
+            context = context,
+            game = GameDestination.SUDOKU,
+            variantKey = "MEDIUM",
+            dateKey = todayKey,
+            timeSeconds = 123,
+            mistakes = 1
+        )
 
         // Seed mixed primitive types + StringSet across stats and streak stores
         val sudokuStats = context.getSharedPreferences("sudoku_stats_prefs", Context.MODE_PRIVATE)
@@ -83,13 +99,18 @@ class BackupRestoreManagerTest {
 
             // Wipe local prefs and reset in-memory store to simulate fresh install
             context.getSharedPreferences("minesweeper_settings_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+            context.getSharedPreferences(DailyChallengeStore.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
             sudokuStats.edit().clear().commit()
             sweepPrefs.edit().clear().commit()
             AppSettingsStore.resetForTesting()
+            DailyChallengeStore.resetForTesting()
             AppSettingsStore.init(context)
+            DailyChallengeStore.init(context)
             assertFalse(AppSettingsStore.settings.value.colorblindMode)
+            assertFalse(AppSettingsStore.settings.value.preferDailyChallengeDeals)
             assertEquals(0, sudokuStats.getInt("played", 0))
             assertEquals(0, sweepPrefs.getInt("daily_streak_count", 0))
+            assertFalse(DailyChallengeStore.isCompletedToday(GameDestination.SUDOKU, "MEDIUM"))
 
             // Restore from exported backup
             val importResult = BackupRestoreManager.importFromUri(context, uri)
@@ -100,6 +121,7 @@ class BackupRestoreManagerTest {
             assertTrue(restoredSettings.isOledMode)
             assertTrue(restoredSettings.colorblindMode)
             assertTrue(restoredSettings.fourColorDeck)
+            assertTrue(restoredSettings.preferDailyChallengeDeals)
             assertEquals(CourtCardStyle.MINIMAL, restoredSettings.courtCardStyle)
             assertEquals(CardBackTheme.EMERALD, restoredSettings.solitaireCardBackTheme)
             assertEquals(0.42f, restoredSettings.soundVolume, 0.001f)
@@ -107,6 +129,11 @@ class BackupRestoreManagerTest {
                 GameDestination.WORD_GUESS,
                 restoredSettings.gameOrder[GameDestination.entries.indexOf(GameDestination.WORD_GUESS) - 1]
             )
+
+            val restoredDaily = DailyChallengeStore.getRecord(todayKey, GameDestination.SUDOKU, "MEDIUM")
+            assertNotNull(restoredDaily)
+            assertEquals(123, restoredDaily!!.bestTimeSeconds)
+            assertEquals(1, restoredDaily.lastMistakes)
 
             assertEquals(14, sudokuStats.getInt("played", 0))
             assertEquals(11, sudokuStats.getInt("won", 0))

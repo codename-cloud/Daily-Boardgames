@@ -61,7 +61,8 @@ object BackupRestoreManager {
         "word_guess_daily_streak_prefs",
         "word_connect_daily_streak_prefs",
         "nonogram_daily_streak_prefs",
-        "daily_sweep_streak_prefs"
+        "daily_sweep_streak_prefs",
+        DailyChallengeStore.PREFS_NAME
     )
 
     fun suggestedFileName(): String {
@@ -152,6 +153,8 @@ object BackupRestoreManager {
                 AppSettingsStore.init(context)
                 AppSettingsStore.reloadFromPrefs()
                 AppSettingsStore.refreshAllStreaks(context)
+                DailyChallengeStore.init(context)
+                DailyChallengeStore.reloadFromPrefs()
                 AppSettingsStore.syncLauncherIconAlias(context)
                 StreakReminderManager.syncSchedule(context)
                 BackupResult(true, context.getString(R.string.backup_restore_success, restoredStores))

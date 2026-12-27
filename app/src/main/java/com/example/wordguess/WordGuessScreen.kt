@@ -66,6 +66,10 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeDialog
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeSettingsRow
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
@@ -73,6 +77,7 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.formatGameTime
@@ -144,7 +149,10 @@ fun WordGuessScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
     var pendingModeSwitch by remember { mutableStateOf<WordGuessMode?>(null) }
+    var showDailyChallengeDialog by remember { mutableStateOf(false) }
+    var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_GUESS)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_GUESS)
     val boardTheme = appSettings.wordGuessTheme
@@ -161,6 +169,18 @@ fun WordGuessScreen(
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     val activeMode = uiState.game.activeMode
+    val todayDateKey = DailyChallengeSeeds.currentDailyDateKey()
+    val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
+    val todayDailyRecord = dailyRecords[DailyChallengeStore.recordKey(todayDateKey, GameDestination.WORD_GUESS, activeMode.name)]
+    val isDailyCompletedToday = todayDailyRecord != null
+    val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
+        showDailyChallengeDialog = false
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            pendingDailyModeSwitch = targetDaily
+        } else {
+            viewModel.setDailyChallengeMode(targetDaily)
+        }
+    }
     val modeLabel = when {
         uiState.game.isHurdleMode -> stringResource(R.string.wg_mode_hurdle_round, uiState.game.hurdleRound, WordGuessEngine.HURDLE_ROUNDS)
         uiState.game.isHardMode -> stringResource(R.string.wg_mode_hard)
@@ -247,9 +267,12 @@ fun WordGuessScreen(
                 boardTheme = boardTheme,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.startNewGame() },
+                onResetClick = { viewModel.startNewGame(mode = activeMode, isDailyChallenge = false) },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
+                isDailyChallenge = uiState.isDailyChallenge,
+                isDailyChallengeCompletedToday = isDailyCompletedToday,
+                onOpenDailyChallenge = { showDailyChallengeDialog = true },
                 landscapeActionsContent = {
                     val isElevatedMode = uiState.game.isHurdleMode || uiState.game.isHardMode
                     ArcadeModeQuickSwitchChip(
@@ -559,7 +582,7 @@ fun WordGuessScreen(
                 previousBestSeconds = uiState.previousBestTimeSeconds
             ),
             isOledMode = uiState.isOledMode,
-            onPlayAgain = { viewModel.startNewGame() },
+            onPlayAgain = { viewModel.startNewGame(mode = activeMode, isDailyChallenge = false) },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
@@ -575,12 +598,14 @@ fun WordGuessScreen(
             detailContent = {
                 val colorblindMode = LocalColorblindMode.current
                 val context = LocalContext.current
-                val shareText = remember(context, uiState.game, uiState.timerSeconds, showTimer, colorblindMode) {
+                val dailyDateForShare = uiState.dailyChallengeDate.takeIf { uiState.isDailyChallenge }
+                val shareText = remember(context, uiState.game, uiState.timerSeconds, showTimer, colorblindMode, dailyDateForShare) {
                     ShareResultUtils.buildWordGuessShareText(
                         context = context,
                         game = uiState.game,
                         colorblindMode = colorblindMode,
-                        timerSeconds = if (showTimer) uiState.timerSeconds else null
+                        timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                        dailyDate = dailyDateForShare
                     )
                 }
                 Column(
@@ -608,12 +633,14 @@ fun WordGuessScreen(
     if (uiState.showLossDialog) {
         val colorblindMode = LocalColorblindMode.current
         val context = LocalContext.current
-        val lossShareText = remember(context, uiState.game, colorblindMode) {
+        val dailyDateForShare = uiState.dailyChallengeDate.takeIf { uiState.isDailyChallenge }
+        val lossShareText = remember(context, uiState.game, colorblindMode, dailyDateForShare) {
             ShareResultUtils.buildWordGuessShareText(
                 context = context,
                 game = uiState.game,
                 colorblindMode = colorblindMode,
-                timerSeconds = null
+                timerSeconds = null,
+                dailyDate = dailyDateForShare
             )
         }
         WordGuessLossDialog(
@@ -623,7 +650,7 @@ fun WordGuessScreen(
             isOledMode = uiState.isOledMode,
             accentColor = themeInkAccent,
             shareText = lossShareText,
-            onPlayAgain = { viewModel.startNewGame() },
+            onPlayAgain = { viewModel.startNewGame(mode = activeMode, isDailyChallenge = false) },
             onBackToHome = {
                 viewModel.dismissLossDialog()
                 onBackToHome()
@@ -709,6 +736,25 @@ fun WordGuessScreen(
 
                     SettingsOptionDivider()
 
+                    DailyChallengeSettingsRow(
+                        isDailyChallenge = uiState.isDailyChallenge,
+                        isCompletedToday = isDailyCompletedToday,
+                        onSelectDaily = {
+                            viewModel.showSettingsDialog(false)
+                            onRequestDailyMode(true)
+                        },
+                        onSelectRandom = {
+                            if (uiState.isDailyChallenge) {
+                                viewModel.showSettingsDialog(false)
+                                onRequestDailyMode(false)
+                            }
+                        },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText
+                    )
+
+                    SettingsOptionDivider()
+
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -781,6 +827,38 @@ fun WordGuessScreen(
         },
         onDismiss = { pendingModeSwitch = null }
     )
+
+    if (showDailyChallengeDialog) {
+        DailyChallengeDialog(
+            gameTitle = stringResource(R.string.game_title_word_guess),
+            variantLabel = activeMode.label,
+            dateKey = activeDailyDateKey,
+            isDailyModeActive = uiState.isDailyChallenge,
+            todayRecord = todayDailyRecord,
+            isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
+            onPlayDaily = { onRequestDailyMode(true) },
+            onPlayRandom = { onRequestDailyMode(false) },
+            onDismiss = { showDailyChallengeDialog = false }
+        )
+    }
+
+    pendingDailyModeSwitch?.let { targetDaily ->
+        RestartConfirmationDialog(
+            gameTitle = stringResource(R.string.game_title_word_guess),
+            isOledMode = uiState.isOledMode,
+            title = stringResource(
+                if (targetDaily) R.string.daily_challenge_switch_to_daily_title
+                else R.string.daily_challenge_switch_to_random_title
+            ),
+            confirmLabel = stringResource(R.string.action_switch),
+            onConfirm = {
+                pendingDailyModeSwitch = null
+                viewModel.setDailyChallengeMode(targetDaily)
+            },
+            onDismiss = { pendingDailyModeSwitch = null }
+        )
+    }
 }
 
 @Composable

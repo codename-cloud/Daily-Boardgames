@@ -35,7 +35,8 @@ object ShareResultUtils {
         context: Context,
         game: WordGuessGameState,
         colorblindMode: Boolean,
-        timerSeconds: Int? = null
+        timerSeconds: Int? = null,
+        dailyDate: String? = null
     ): String {
         val modeLabel = when {
             game.isHurdleMode -> context.getString(
@@ -75,14 +76,47 @@ object ShareResultUtils {
             }
         }
 
+        val header = if (dailyDate != null) {
+            val shortDate = DailyChallengeSeeds.formatShortDailyDate(dailyDate)
+            context.getString(
+                R.string.share_wg_daily_header,
+                shortDate,
+                modeLabel,
+                scoreLabel,
+                timeSuffix
+            )
+        } else {
+            context.getString(R.string.share_wg_header, modeLabel, scoreLabel, timeSuffix)
+        }
+
         return buildString {
-            append(context.getString(R.string.share_wg_header, modeLabel, scoreLabel, timeSuffix))
+            append(header)
             if (gridLines.isNotEmpty()) {
                 append('\n')
                 append('\n')
                 append(gridLines.joinToString("\n"))
             }
         }
+    }
+
+    fun buildDailyChallengeShareText(
+        context: Context,
+        gameTitle: String,
+        modeLabel: String,
+        dailyDate: String,
+        timerSeconds: Int,
+        statDetail: String? = null
+    ): String {
+        val shortDate = DailyChallengeSeeds.formatShortDailyDate(dailyDate)
+        val detailSuffix = if (!statDetail.isNullOrBlank()) " • $statDetail" else ""
+        return context.getString(
+            R.string.share_daily_challenge_text,
+            gameTitle,
+            shortDate,
+            modeLabel,
+            formatGameTime(timerSeconds),
+            detailSuffix
+        )
     }
 
     fun buildDailySweepShareText(

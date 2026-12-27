@@ -63,7 +63,10 @@ fun ArcadeGameHUD(
     landscapeActionsContent: (@Composable RowScope.() -> Unit)? = null,
     subRowLeftContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
     subRowRightContent: (@Composable RowScope.(isCondensed: Boolean) -> Unit)? = null,
-    subRowContent: (@Composable () -> Unit)? = null
+    subRowContent: (@Composable () -> Unit)? = null,
+    isDailyChallenge: Boolean = false,
+    isDailyChallengeCompletedToday: Boolean = false,
+    onOpenDailyChallenge: (() -> Unit)? = null
 ) {
     val colors = rememberArcadeThemeColors(isOledMode, boardTheme)
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
@@ -138,6 +141,16 @@ fun ArcadeGameHUD(
                         }
                     }
 
+                    if (onOpenDailyChallenge != null) {
+                        DailyChallengeHudChip(
+                            isDailyChallenge = isDailyChallenge,
+                            isCompletedToday = isDailyChallengeCompletedToday,
+                            isOledMode = isOledMode,
+                            onClick = onOpenDailyChallenge,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
+                    }
+
                     IconButton(
                         onClick = onOpenStats,
                         modifier = Modifier
@@ -206,7 +219,7 @@ fun ArcadeGameHUD(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
                     ) {
-                        landscapeActionsContent()
+                        landscapeActionsContent?.invoke(this)
                     }
                 }
             }
@@ -292,6 +305,16 @@ fun ArcadeGameHUD(
                                 tint = if (isPaused) MaterialTheme.colorScheme.primary else colors.primaryText
                             )
                         }
+                    }
+
+                    if (onOpenDailyChallenge != null) {
+                        DailyChallengeHudChip(
+                            isDailyChallenge = isDailyChallenge,
+                            isCompletedToday = isDailyChallengeCompletedToday,
+                            isOledMode = isOledMode,
+                            onClick = onOpenDailyChallenge,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
                     }
 
                     IconButton(

@@ -133,6 +133,10 @@ class WordGuessStatsRepository(context: Context) {
             put("hurdleTargetWords", JSONArray(saved.hurdleTargetWords))
             put("hurdleSolvedAnswers", JSONArray(saved.hurdleSolvedAnswers))
             put("pendingHurdleAdvance", saved.pendingHurdleAdvance)
+            put("isDailyChallenge", saved.isDailyChallenge)
+            if (saved.dailyChallengeDate != null) {
+                put("dailyChallengeDate", saved.dailyChallengeDate)
+            }
         }
         prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
     }
@@ -176,7 +180,9 @@ class WordGuessStatsRepository(context: Context) {
                 hurdleRound = obj.optInt("hurdleRound", 1),
                 hurdleTargetWords = hurdleTargets,
                 hurdleSolvedAnswers = hurdleSolved,
-                pendingHurdleAdvance = obj.optBoolean("pendingHurdleAdvance", false)
+                pendingHurdleAdvance = obj.optBoolean("pendingHurdleAdvance", false),
+                isDailyChallenge = obj.optBoolean("isDailyChallenge", false),
+                dailyChallengeDate = obj.optString("dailyChallengeDate", "").takeIf { it.isNotBlank() }
             )
         } catch (_: Exception) {
             null

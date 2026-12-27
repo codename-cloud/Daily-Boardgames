@@ -64,6 +64,10 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeDialog
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeSettingsRow
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
@@ -71,9 +75,12 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
@@ -130,7 +137,10 @@ fun WordConnectScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
     var pendingDifficultySwitch by remember { mutableStateOf<WordConnectDifficulty?>(null) }
+    var showDailyChallengeDialog by remember { mutableStateOf(false) }
+    var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_CONNECT)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_CONNECT)
     val boardTheme = appSettings.wordConnectTheme
@@ -146,12 +156,32 @@ fun WordConnectScreen(
     val isLandscape = rememberIsLandscapeLayout()
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
+    val todayDateKey = DailyChallengeSeeds.currentDailyDateKey()
+    val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
+    val todayDailyRecord = dailyRecords[
+        DailyChallengeStore.recordKey(todayDateKey, GameDestination.WORD_CONNECT, uiState.difficulty.name)
+    ]
+    val isDailyCompletedToday = todayDailyRecord != null
+    val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
+        showDailyChallengeDialog = false
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            pendingDailyModeSwitch = targetDaily
+        } else {
+            viewModel.setDailyChallengeMode(targetDaily)
+        }
+    }
+
     var activeDraggedWord by remember { mutableStateOf("") }
     val puzzle = uiState.game.puzzle
-    val puzzleMetaLabel = if (uiState.difficulty == WordConnectDifficulty.RANDOM) {
-        stringResource(R.string.wc_puzzle_meta_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
-    } else {
-        stringResource(R.string.wc_puzzle_meta, puzzle.puzzleNumber)
+    val puzzleMetaLabel = when {
+        uiState.isDailyChallenge && uiState.difficulty == WordConnectDifficulty.RANDOM ->
+            stringResource(R.string.wc_puzzle_meta_daily_random, puzzle.wheelLetters.size)
+        uiState.isDailyChallenge ->
+            stringResource(R.string.wc_puzzle_meta_daily, DailyChallengeSeeds.formatShortDailyDate(activeDailyDateKey))
+        uiState.difficulty == WordConnectDifficulty.RANDOM ->
+            stringResource(R.string.wc_puzzle_meta_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
+        else ->
+            stringResource(R.string.wc_puzzle_meta, puzzle.puzzleNumber)
     }
 
     Scaffold(
@@ -218,9 +248,12 @@ fun WordConnectScreen(
                 boardTheme = boardTheme,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.loadCurrentPuzzle() },
+                onResetClick = { viewModel.loadCurrentPuzzle(uiState.difficulty, isDailyChallenge = false) },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
+                isDailyChallenge = uiState.isDailyChallenge,
+                isDailyChallengeCompletedToday = isDailyCompletedToday,
+                onOpenDailyChallenge = { showDailyChallengeDialog = true },
                 landscapeActionsContent = {
                     ArcadeModeQuickSwitchChip(
                         label = uiState.difficulty.label,
@@ -430,11 +463,16 @@ fun WordConnectScreen(
     } else if (uiState.showVictoryDialog) {
         val wordCount = uiState.game.puzzle.targetWords.size
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.WORD_CONNECT)
-        val victoryTitle = if (uiState.difficulty == WordConnectDifficulty.RANDOM) {
-            stringResource(R.string.wc_victory_title_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
-        } else {
-            stringResource(R.string.wc_victory_title, puzzle.puzzleNumber)
+        val victoryTitle = when {
+            uiState.isDailyChallenge ->
+                stringResource(R.string.wc_victory_title_daily, DailyChallengeSeeds.formatShortDailyDate(activeDailyDateKey))
+            uiState.difficulty == WordConnectDifficulty.RANDOM ->
+                stringResource(R.string.wc_victory_title_random, puzzle.wheelLetters.size, puzzle.puzzleNumber)
+            else ->
+                stringResource(R.string.wc_victory_title, puzzle.puzzleNumber)
         }
+        val wcGameTitle = stringResource(R.string.game_title_word_connect)
+        val wcModeLabel = uiState.difficulty.label
         ArcadeVictoryDialog(
             title = victoryTitle,
             subtitle = if (showTimer) {
@@ -449,7 +487,7 @@ fun WordConnectScreen(
                 previousBestSeconds = uiState.previousBestTimeSeconds
             ),
             isOledMode = uiState.isOledMode,
-            onPlayAgain = { viewModel.loadCurrentPuzzle() },
+            onPlayAgain = { viewModel.loadCurrentPuzzle(uiState.difficulty, isDailyChallenge = false) },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
@@ -461,6 +499,28 @@ fun WordConnectScreen(
                     viewModel.dismissVictoryDialog()
                     navigate(next)
                 }
+            },
+            detailContent = if (uiState.isDailyChallenge) {
+                {
+                    val shareText = remember(context, wcGameTitle, wcModeLabel, activeDailyDateKey, uiState.timerSeconds, wordCount) {
+                        ShareResultUtils.buildDailyChallengeShareText(
+                            context = context,
+                            gameTitle = wcGameTitle,
+                            modeLabel = wcModeLabel,
+                            dailyDate = activeDailyDateKey,
+                            timerSeconds = uiState.timerSeconds,
+                            statDetail = "$wordCount words"
+                        )
+                    }
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, wcGameTitle),
+                        shareTag = "wordconnect_daily_share_button",
+                        copyTag = "wordconnect_daily_copy_button"
+                    )
+                }
+            } else {
+                null
             }
         )
     }
@@ -553,6 +613,25 @@ fun WordConnectScreen(
 
                     SettingsOptionDivider()
 
+                    DailyChallengeSettingsRow(
+                        isDailyChallenge = uiState.isDailyChallenge,
+                        isCompletedToday = isDailyCompletedToday,
+                        onSelectDaily = {
+                            viewModel.showSettingsDialog(false)
+                            onRequestDailyMode(true)
+                        },
+                        onSelectRandom = {
+                            if (uiState.isDailyChallenge) {
+                                viewModel.showSettingsDialog(false)
+                                onRequestDailyMode(false)
+                            }
+                        },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText
+                    )
+
+                    SettingsOptionDivider()
+
                     SettingsSwitchRow(
                         title = stringResource(R.string.wc_unlimited_hints_title),
                         subtitle = stringResource(R.string.wc_unlimited_hints_desc),
@@ -641,5 +720,37 @@ fun WordConnectScreen(
         },
         onDismiss = { pendingDifficultySwitch = null }
     )
+
+    if (showDailyChallengeDialog) {
+        DailyChallengeDialog(
+            gameTitle = stringResource(R.string.game_title_word_connect),
+            variantLabel = uiState.difficulty.label,
+            dateKey = activeDailyDateKey,
+            isDailyModeActive = uiState.isDailyChallenge,
+            todayRecord = todayDailyRecord,
+            isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
+            onPlayDaily = { onRequestDailyMode(true) },
+            onPlayRandom = { onRequestDailyMode(false) },
+            onDismiss = { showDailyChallengeDialog = false }
+        )
+    }
+
+    pendingDailyModeSwitch?.let { targetDaily ->
+        RestartConfirmationDialog(
+            gameTitle = stringResource(R.string.game_title_word_connect),
+            isOledMode = uiState.isOledMode,
+            title = stringResource(
+                if (targetDaily) R.string.daily_challenge_switch_to_daily_title
+                else R.string.daily_challenge_switch_to_random_title
+            ),
+            confirmLabel = stringResource(R.string.action_switch),
+            onConfirm = {
+                pendingDailyModeSwitch = null
+                viewModel.setDailyChallengeMode(targetDaily)
+            },
+            onDismiss = { pendingDailyModeSwitch = null }
+        )
+    }
 }
 

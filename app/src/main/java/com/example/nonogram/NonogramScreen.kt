@@ -70,6 +70,10 @@ import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
 import com.example.common.ArcadePillButton
 import com.example.common.ArcadeVictoryDialog
+import com.example.common.DailyChallengeDialog
+import com.example.common.DailyChallengeSeeds
+import com.example.common.DailyChallengeSettingsRow
+import com.example.common.DailyChallengeStore
 import com.example.common.DailyStreakDialog
 import com.example.common.GameBoardTheme
 import com.example.common.GamePausedOverlay
@@ -77,9 +81,12 @@ import com.example.common.GameStatus
 import com.example.common.GameTutorialDialog
 import com.example.common.Handedness
 import com.example.common.ModeSwitchConfirmationDialog
+import com.example.common.RestartConfirmationDialog
 import com.example.common.SettingsDialog
 import com.example.common.SettingsOptionDivider
 import com.example.common.SettingsSwitchRow
+import com.example.common.ShareResultActionRow
+import com.example.common.ShareResultUtils
 import com.example.common.formatGameTime
 import com.example.common.formatNewBestCaption
 import com.example.common.gameHudInsetsPadding
@@ -135,7 +142,10 @@ fun NonogramScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
     var pendingDifficultySwitch by remember { mutableStateOf<NonogramDifficulty?>(null) }
+    var showDailyChallengeDialog by remember { mutableStateOf(false) }
+    var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.NONOGRAM)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.NONOGRAM)
     val boardTheme = appSettings.nonogramTheme
@@ -148,6 +158,21 @@ fun NonogramScreen(
     val isDark = LocalIsDarkTheme.current
     val accent = boardThemeColors?.solidAccent ?: Color(0xFF10B981)
     val safeAreaInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    val todayDateKey = DailyChallengeSeeds.currentDailyDateKey()
+    val activeDailyDateKey = uiState.dailyChallengeDate ?: todayDateKey
+    val todayDailyRecord = dailyRecords[
+        DailyChallengeStore.recordKey(todayDateKey, GameDestination.NONOGRAM, uiState.difficulty.name)
+    ]
+    val isDailyCompletedToday = todayDailyRecord != null
+    val onRequestDailyMode: (Boolean) -> Unit = { targetDaily ->
+        showDailyChallengeDialog = false
+        if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
+            pendingDailyModeSwitch = targetDaily
+        } else {
+            viewModel.setDailyChallengeMode(targetDaily)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -170,7 +195,7 @@ fun NonogramScreen(
                         if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                             pendingDifficultySwitch = diff
                         } else {
-                            viewModel.startNewGame(diff)
+                            viewModel.startNewGame(diff, isDailyChallenge = uiState.isDailyChallenge)
                         }
                     }
                 }
@@ -195,9 +220,12 @@ fun NonogramScreen(
                 showLeftCounter = showLeftCounter,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.startNewGame() },
+                onResetClick = { viewModel.startNewGame(uiState.difficulty, isDailyChallenge = false) },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
+                isDailyChallenge = uiState.isDailyChallenge,
+                isDailyChallengeCompletedToday = isDailyCompletedToday,
+                onOpenDailyChallenge = { showDailyChallengeDialog = true },
                 landscapeActionsContent = {
                     ArcadeModeQuickSwitchChip(
                         label = uiState.difficulty.shortLabel,
@@ -550,12 +578,14 @@ fun NonogramScreen(
             stringResource(R.string.nonogram_victory_no_mistakes, baseSubtitle)
         }
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
+        val nonogramGameTitle = stringResource(R.string.game_title_nonogram)
+        val nonogramDiffLabel = uiState.difficulty.label
         ArcadeVictoryDialog(
             title = puzzle?.title ?: stringResource(R.string.nonogram_victory_fallback_title),
             subtitle = subtitle,
             isNewBest = uiState.isNewBestTime,
             isOledMode = uiState.isOledMode,
-            onPlayAgain = { viewModel.startNewGame() },
+            onPlayAgain = { viewModel.startNewGame(uiState.difficulty, isDailyChallenge = false) },
             onBackToHome = {
                 viewModel.dismissVictoryDialog()
                 onBackToHome()
@@ -584,6 +614,29 @@ fun NonogramScreen(
                         accentColor = accent,
                         isDark = isDark,
                         modifier = Modifier.size(96.dp)
+                    )
+                }
+            } else {
+                null
+            },
+            detailContent = if (uiState.isDailyChallenge) {
+                {
+                    val statDetail = if (uiState.checkMistakes) "${uiState.mistakes} $mistakeWord" else null
+                    val shareText = remember(context, nonogramGameTitle, nonogramDiffLabel, activeDailyDateKey, uiState.timerSeconds, statDetail) {
+                        ShareResultUtils.buildDailyChallengeShareText(
+                            context = context,
+                            gameTitle = nonogramGameTitle,
+                            modeLabel = nonogramDiffLabel,
+                            dailyDate = activeDailyDateKey,
+                            timerSeconds = uiState.timerSeconds,
+                            statDetail = statDetail
+                        )
+                    }
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, nonogramGameTitle),
+                        shareTag = "nonogram_daily_share_button",
+                        copyTag = "nonogram_daily_copy_button"
                     )
                 }
             } else {
@@ -638,7 +691,7 @@ fun NonogramScreen(
                                             if (uiState.status == GameStatus.RUNNING && appSettings.confirmRestartInProgress) {
                                                 pendingDifficultySwitch = diff
                                             } else {
-                                                viewModel.startNewGame(diff)
+                                                viewModel.startNewGame(diff, isDailyChallenge = uiState.isDailyChallenge)
                                             }
                                         }
                                     },
@@ -648,6 +701,25 @@ fun NonogramScreen(
                             }
                         }
                     }
+
+                    SettingsOptionDivider()
+
+                    DailyChallengeSettingsRow(
+                        isDailyChallenge = uiState.isDailyChallenge,
+                        isCompletedToday = isDailyCompletedToday,
+                        onSelectDaily = {
+                            viewModel.showSettingsDialog(false)
+                            onRequestDailyMode(true)
+                        },
+                        onSelectRandom = {
+                            if (uiState.isDailyChallenge) {
+                                viewModel.showSettingsDialog(false)
+                                onRequestDailyMode(false)
+                            }
+                        },
+                        titleColor = colors.primaryText,
+                        subTextColor = colors.secondaryText
+                    )
 
                     SettingsOptionDivider()
 
@@ -768,9 +840,41 @@ fun NonogramScreen(
         labelFor = { it.shortLabel },
         onConfirmSwitch = { target ->
             viewModel.showSettingsDialog(false)
-            viewModel.startNewGame(target)
+            viewModel.startNewGame(target, isDailyChallenge = uiState.isDailyChallenge)
         },
         onDismiss = { pendingDifficultySwitch = null }
     )
+
+    if (showDailyChallengeDialog) {
+        DailyChallengeDialog(
+            gameTitle = stringResource(R.string.game_title_nonogram),
+            variantLabel = uiState.difficulty.label,
+            dateKey = activeDailyDateKey,
+            isDailyModeActive = uiState.isDailyChallenge,
+            todayRecord = todayDailyRecord,
+            isOledMode = uiState.isOledMode,
+            accentColor = accent,
+            onPlayDaily = { onRequestDailyMode(true) },
+            onPlayRandom = { onRequestDailyMode(false) },
+            onDismiss = { showDailyChallengeDialog = false }
+        )
+    }
+
+    pendingDailyModeSwitch?.let { targetDaily ->
+        RestartConfirmationDialog(
+            gameTitle = stringResource(R.string.game_title_nonogram),
+            isOledMode = uiState.isOledMode,
+            title = stringResource(
+                if (targetDaily) R.string.daily_challenge_switch_to_daily_title
+                else R.string.daily_challenge_switch_to_random_title
+            ),
+            confirmLabel = stringResource(R.string.action_switch),
+            onConfirm = {
+                pendingDailyModeSwitch = null
+                viewModel.setDailyChallengeMode(targetDaily)
+            },
+            onDismiss = { pendingDailyModeSwitch = null }
+        )
+    }
 }
 

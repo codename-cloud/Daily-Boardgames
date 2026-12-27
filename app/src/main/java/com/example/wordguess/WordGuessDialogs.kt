@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -192,20 +193,34 @@ internal fun WordGuessLossDialog(
         confirmButton = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
                     onClick = onBackToHome,
-                    modifier = Modifier.testTag("loss_home_button")
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("loss_home_button")
                 ) {
-                    Text(stringResource(R.string.action_games))
+                    Text(
+                        text = stringResource(R.string.action_games),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
                 Button(
                     onClick = onPlayAgain,
-                    modifier = Modifier.testTag("loss_play_again_button")
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("loss_play_again_button")
                 ) {
-                    Text(stringResource(R.string.action_play_again))
+                    Text(
+                        text = stringResource(R.string.action_play_again),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         },

@@ -410,7 +410,7 @@ fun ArcadeVictoryDialog(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedButton(
@@ -419,7 +419,11 @@ fun ArcadeVictoryDialog(
                                 .weight(1f)
                                 .testTag("victory_home_button")
                         ) {
-                            Text(stringResource(R.string.action_games))
+                            Text(
+                                text = stringResource(R.string.action_games),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                         OutlinedButton(
                             onClick = onPlayAgain,
@@ -427,28 +431,45 @@ fun ArcadeVictoryDialog(
                                 .weight(1f)
                                 .testTag("victory_play_again_button")
                         ) {
-                            Text(stringResource(R.string.action_play_again))
+                            Text(
+                                text = stringResource(R.string.action_play_again),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
                         onClick = onBackToHome,
-                        modifier = Modifier.testTag("victory_home_button")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("victory_home_button")
                     ) {
-                        Text(stringResource(R.string.action_games))
+                        Text(
+                            text = stringResource(R.string.action_games),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     Button(
                         onClick = onPlayAgain,
                         colors = primaryBtnColors,
-                        modifier = Modifier.testTag("victory_play_again_button")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("victory_play_again_button")
                     ) {
-                        Text(stringResource(R.string.action_play_again), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = stringResource(R.string.action_play_again),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }

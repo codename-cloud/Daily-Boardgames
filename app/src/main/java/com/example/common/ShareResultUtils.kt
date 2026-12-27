@@ -6,9 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -190,16 +191,17 @@ fun ShareResultActionRow(
 ) {
     val context = LocalContext.current
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedButton(
             onClick = {
                 ShareResultUtils.shareText(context, shareText, clipboardLabel)
             },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .weight(1f)
                 .testTag(shareTag)
         ) {
             Icon(
@@ -211,15 +213,18 @@ fun ShareResultActionRow(
             Text(
                 text = stringResource(R.string.action_share),
                 fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
         OutlinedButton(
             onClick = {
                 ShareResultUtils.copyTextToClipboard(context, clipboardLabel, shareText)
             },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .weight(1f)
                 .testTag(copyTag)
         ) {
             Icon(
@@ -231,7 +236,9 @@ fun ShareResultActionRow(
             Text(
                 text = stringResource(R.string.action_copy),
                 fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

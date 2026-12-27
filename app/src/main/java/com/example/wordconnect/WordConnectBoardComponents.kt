@@ -212,6 +212,7 @@ internal fun CrosswordGridBoard(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(48.dp)
+                    .clip(CircleShape)
                     .clickable(
                         role = Role.Button,
                         onClickLabel = if (isZoomed) {

@@ -136,7 +136,7 @@ fun GameResetButton(
     ) {
         Row(
             modifier = Modifier
-                .height(34.dp)
+                .height(32.dp)
                 .clip(CircleShape)
                 .background(containerBg)
                 .border(borderWidth, borderColor, CircleShape)
@@ -148,12 +148,12 @@ fun GameResetButton(
                 imageVector = Icons.Default.Refresh,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(15.dp)
             )
             Text(
                 text = stringResource(R.string.reset_button_label),
                 color = contentColor,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )

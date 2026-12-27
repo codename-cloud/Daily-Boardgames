@@ -1,7 +1,15 @@
 package com.example.minesweeper.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,8 +17,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -51,7 +61,8 @@ fun MinesweeperModeToggleButton(
     val switchLabel = stringResource(R.string.minesweeper_cd_switch_mode)
     Box(
         modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
             .clickable(
                 role = Role.Button,
                 onClickLabel = switchLabel,
@@ -77,45 +88,68 @@ fun MinesweeperModeTogglePill(
     val isDig = currentMode == InteractionMode.DIG
     val backgroundColor by animateColorAsState(
         targetValue = if (isDig) Color(0xFF2563EB) else Color(0xFFDC2626),
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "mode_pill_bg"
     )
 
-    Row(
+    Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 64.dp)
+            .widthIn(min = 80.dp)
+            .height(32.dp)
             .clip(CircleShape)
             .background(backgroundColor)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        if (isDig) {
-            MinesweeperDigIcon(
-                color = Color.White,
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = stringResource(R.string.minesweeper_mode_dig),
-                color = Color.White,
-                fontSize = 11.5.sp,
-                letterSpacing = 0.4.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-        } else {
-            MinesweeperFlagIcon(
-                color = Color.White,
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = stringResource(R.string.minesweeper_mode_flag),
-                color = Color.White,
-                fontSize = 11.5.sp,
-                letterSpacing = 0.4.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
+        AnimatedContent(
+            targetState = isDig,
+            contentAlignment = Alignment.Center,
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        initialScale = 0.9f,
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
+                    )) togetherWith
+                    (fadeOut(animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing)) +
+                        scaleOut(
+                            targetScale = 0.9f,
+                            animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing)
+                        )) using SizeTransform(clip = false)
+            },
+            label = "mode_pill_content"
+        ) { targetIsDig ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            ) {
+                if (targetIsDig) {
+                    MinesweeperDigIcon(
+                        color = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.minesweeper_mode_dig),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.4.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                } else {
+                    MinesweeperFlagIcon(
+                        color = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.minesweeper_mode_flag),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.4.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -146,7 +180,8 @@ fun MinesweeperZoomChip(
     val cycleZoomCd = stringResource(R.string.minesweeper_cd_cycle_zoom)
     Box(
         modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = cycleZoomCd }
             .testTag("minesweeper_zoom_button"),
@@ -154,22 +189,23 @@ fun MinesweeperZoomChip(
     ) {
         Row(
             modifier = Modifier
+                .height(32.dp)
                 .clip(CircleShape)
                 .background(bg)
-                .padding(horizontal = 9.dp, vertical = 5.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = if (zoomScale >= 1.75f) AppIcons.ZoomOut else AppIcons.ZoomIn,
                 contentDescription = null,
                 tint = fg,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = label,
                 color = fg,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )

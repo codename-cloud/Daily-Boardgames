@@ -107,13 +107,13 @@ fun DailyChallengeHudChip(
     ) {
         Row(
             modifier = Modifier
-                .height(28.dp)
+                .height(32.dp)
                 .clip(pillShape)
                 .background(containerColor)
                 .border(1.dp, borderColor, pillShape)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = when {
@@ -123,13 +123,13 @@ fun DailyChallengeHudChip(
                 },
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(12.5.dp)
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = stringResource(
                     if (isDailyChallenge) R.string.daily_challenge_chip_label else R.string.daily_challenge_chip_random_label
                 ),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = if (isDailyChallenge) FontWeight.Bold else FontWeight.SemiBold,
                 color = contentColor,
                 maxLines = 1,

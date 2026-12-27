@@ -71,12 +71,12 @@ fun ArcadePillButton(
     Box(
         modifier = modifier
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .height(30.dp)
-            .clip(RoundedCornerShape(15.dp))
+            .height(32.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(bg)
             .then(
                 if (isOledMode && !selected) {
-                    Modifier.border(1.dp, Color(0xFF262626), RoundedCornerShape(15.dp))
+                    Modifier.border(1.dp, Color(0xFF262626), RoundedCornerShape(16.dp))
                 } else {
                     Modifier
                 }
@@ -145,7 +145,7 @@ fun <T> ArcadeModeQuickSwitchChip(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .clickable(
                     enabled = enabled,
                     role = Role.DropdownList,
@@ -156,10 +156,10 @@ fun <T> ArcadeModeQuickSwitchChip(
         ) {
             Row(
                 modifier = Modifier
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .height(32.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(pillBg)
-                    .border(1.dp, pillBorder, RoundedCornerShape(14.dp))
+                    .border(1.dp, pillBorder, RoundedCornerShape(16.dp))
                     .padding(start = 10.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -167,7 +167,7 @@ fun <T> ArcadeModeQuickSwitchChip(
                 Text(
                     text = label,
                     color = textColor,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -278,7 +278,7 @@ fun ArcadeModeToggleChip(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(
                 enabled = enabled,
                 role = Role.Switch,
@@ -289,11 +289,11 @@ fun ArcadeModeToggleChip(
     ) {
         Row(
             modifier = Modifier
-                .height(28.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .height(32.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(bgColor)
-                .border(1.dp, borderColor, RoundedCornerShape(14.dp))
-                .padding(horizontal = 9.dp),
+                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
@@ -313,7 +313,7 @@ fun ArcadeModeToggleChip(
             Text(
                 text = label,
                 color = fgColor,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

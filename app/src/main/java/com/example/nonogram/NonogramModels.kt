@@ -5,9 +5,9 @@ enum class NonogramDifficulty(
     val shortLabel: String,
     val gridSize: Int
 ) {
-    EASY("5×5 Easy", "5×5", 5),
-    MEDIUM("10×10 Medium", "10×10", 10),
-    HARD("15×15 Hard", "15×15", 15)
+    EASY("5×5", "5×5", 5),
+    MEDIUM("10×10", "10×10", 10),
+    HARD("15×15", "15×15", 15)
 }
 
 enum class NonogramCellState {

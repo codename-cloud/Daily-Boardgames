@@ -318,7 +318,7 @@ internal fun NonogramStatsDialog(
 
     if (showResetConfirm) {
         ResetStatsConfirmationDialog(
-            categoryLabel = selectedTab.label,
+            categoryLabel = selectedTab.shortLabel,
             isOledMode = isOledMode,
             onConfirm = {
                 showResetConfirm = false

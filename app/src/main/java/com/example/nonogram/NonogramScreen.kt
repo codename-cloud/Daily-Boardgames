@@ -541,7 +541,7 @@ fun NonogramScreen(
                 if (uiState.isPaused && uiState.status == GameStatus.RUNNING) {
                     GamePausedOverlay(
                         gameTitle = stringResource(R.string.game_title_nonogram),
-                        subtitle = uiState.difficulty.label,
+                        subtitle = uiState.difficulty.shortLabel,
                         timerSeconds = uiState.timerSeconds,
                         showTimer = showTimer,
                         isOledMode = uiState.isOledMode,
@@ -568,9 +568,9 @@ fun NonogramScreen(
         val puzzle = uiState.puzzle
         val mistakeWord = stringResource(if (uiState.mistakes == 1) R.string.word_mistake_singular else R.string.word_mistake_plural)
         val baseSubtitle = if (showTimer) {
-            stringResource(R.string.nonogram_victory_timed, uiState.difficulty.label, formatGameTime(uiState.timerSeconds))
+            stringResource(R.string.nonogram_victory_timed, uiState.difficulty.shortLabel, formatGameTime(uiState.timerSeconds))
         } else {
-            stringResource(R.string.nonogram_victory_untimed, uiState.difficulty.label)
+            stringResource(R.string.nonogram_victory_untimed, uiState.difficulty.shortLabel)
         }
         val subtitle = if (uiState.checkMistakes) {
             stringResource(R.string.nonogram_victory_with_mistakes, baseSubtitle, uiState.mistakes, mistakeWord)
@@ -579,7 +579,7 @@ fun NonogramScreen(
         }
         val nextDailyGame = rememberNextDailyGame(excluding = GameDestination.NONOGRAM)
         val nonogramGameTitle = stringResource(R.string.game_title_nonogram)
-        val nonogramDiffLabel = uiState.difficulty.label
+        val nonogramDiffLabel = uiState.difficulty.shortLabel
         ArcadeVictoryDialog(
             title = puzzle?.title ?: stringResource(R.string.nonogram_victory_fallback_title),
             subtitle = subtitle,
@@ -636,7 +636,9 @@ fun NonogramScreen(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, nonogramGameTitle),
                         shareTag = "nonogram_daily_share_button",
-                        copyTag = "nonogram_daily_copy_button"
+                        copyTag = "nonogram_daily_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
                     )
                 }
             } else {
@@ -848,7 +850,7 @@ fun NonogramScreen(
     if (showDailyChallengeDialog) {
         DailyChallengeDialog(
             gameTitle = stringResource(R.string.game_title_nonogram),
-            variantLabel = uiState.difficulty.label,
+            variantLabel = uiState.difficulty.shortLabel,
             dateKey = activeDailyDateKey,
             isDailyModeActive = uiState.isDailyChallenge,
             todayRecord = todayDailyRecord,

@@ -400,7 +400,9 @@ fun MinesweeperScreen(
                             shareText = shareText,
                             clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, minesweeperTitle),
                             shareTag = "minesweeper_daily_share_button",
-                            copyTag = "minesweeper_daily_copy_button"
+                            copyTag = "minesweeper_daily_copy_button",
+                            collapsible = true,
+                            isOledMode = uiState.isOledMode
                         )
                     }
                 } else {

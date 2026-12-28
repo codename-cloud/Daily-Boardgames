@@ -84,7 +84,7 @@ fun SettingsDialog(
     confirmRestartInProgress: Boolean = true,
     onToggleConfirmRestart: ((Boolean) -> Unit)? = null,
     showPreferDailyChallengeOption: Boolean = false,
-    preferDailyChallengeDeals: Boolean = false,
+    preferDailyChallengeDeals: Boolean = true,
     onTogglePreferDailyChallenge: ((Boolean) -> Unit)? = null,
     showKeepScreenOnOption: Boolean = false,
     keepScreenOnWhilePlaying: Boolean = true,

@@ -441,7 +441,9 @@ fun SpiderScreen(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, spiderTitle),
                         shareTag = "spider_daily_share_button",
-                        copyTag = "spider_daily_copy_button"
+                        copyTag = "spider_daily_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
                     )
                 }
             } else {

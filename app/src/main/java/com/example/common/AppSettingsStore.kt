@@ -159,7 +159,7 @@ object AppSettingsStore {
             nonogramTheme = loadEnum("nonogram_board_theme", GameBoardTheme.DEFAULT),
             wordGuessTheme = loadEnum("word_guess_board_theme", GameBoardTheme.DEFAULT),
             wordConnectTheme = loadEnum("word_connect_board_theme", GameBoardTheme.DEFAULT),
-            preferDailyChallengeDeals = prefs.getBoolean("prefer_daily_challenge_deals", false)
+            preferDailyChallengeDeals = prefs.getBoolean("prefer_daily_challenge_deals", true)
         )
         SoundManager.setMasterVolume(_settings.value.soundVolume)
         HapticManager.setGlobalStrength(_settings.value.hapticStrength)

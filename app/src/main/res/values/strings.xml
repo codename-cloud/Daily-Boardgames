@@ -540,6 +540,8 @@
 
     <!-- Share results -->
     <string name="share_result_chooser_title">Share result</string>
+    <string name="cd_show_share_options">Show share and copy options</string>
+    <string name="cd_hide_share_options">Hide share and copy options</string>
     <string name="share_copied_to_clipboard">Copied to clipboard</string>
     <string name="share_wg_mode_hurdle">Hurdle R%1$d/%2$d</string>
     <string name="share_wg_header">Word Guess (%1$s) %2$s%3$s</string>

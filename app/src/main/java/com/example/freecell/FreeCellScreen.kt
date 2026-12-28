@@ -423,7 +423,9 @@ fun FreeCellScreen(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, freecellTitle),
                         shareTag = "freecell_daily_share_button",
-                        copyTag = "freecell_daily_copy_button"
+                        copyTag = "freecell_daily_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
                     )
                 }
             } else {

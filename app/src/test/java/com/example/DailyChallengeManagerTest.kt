@@ -253,7 +253,8 @@ class DailyChallengeManagerTest {
     fun `live syncDailyChallengePreference updates ready viewmodels without clobbering running games`() {
         AppSettingsStore.init(app)
         DailyChallengeStore.init(app)
-        assertFalse(AppSettingsStore.settings.value.preferDailyChallengeDeals)
+        assertTrue(AppSettingsStore.settings.value.preferDailyChallengeDeals)
+        AppSettingsStore.setPreferDailyChallengeDeals(app, false)
 
         val msVm = MinesweeperViewModel(app)
         val solVm = SolitaireViewModel(app)

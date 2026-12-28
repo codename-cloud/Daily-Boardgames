@@ -80,7 +80,7 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
     ),
     WelcomeTutorialStep(
         title = "Daily vs. Random Deals",
-        description = "Play today's shared Daily Challenge board to compare times and share results, or switch to unlimited Random deals anytime. Tap the Daily/Random chip in the top header or change it in game settings—every win counts toward your streaks. Toggle \"Prefer Daily Challenge Deals\" in App Settings to start uncompleted games on today's board.",
+        description = "Play today's shared Daily board to compare times and share results, or switch to Random deals anytime from the header chip or game settings. Every win counts toward your streaks.",
         visualType = WelcomeTutorialVisualType.DAILY_CHALLENGE
     ),
     WelcomeTutorialStep(

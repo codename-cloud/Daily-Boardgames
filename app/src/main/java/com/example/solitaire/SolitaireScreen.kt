@@ -363,7 +363,9 @@ fun SolitaireScreen(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, solitaireTitle),
                         shareTag = "solitaire_daily_share_button",
-                        copyTag = "solitaire_daily_copy_button"
+                        copyTag = "solitaire_daily_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
                     )
                 }
             } else {

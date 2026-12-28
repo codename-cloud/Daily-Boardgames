@@ -5,27 +5,57 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.R
 import com.example.wordguess.LetterEvaluation
 import com.example.wordguess.WordGuessEngine
@@ -187,7 +217,115 @@ fun ShareResultActionRow(
     clipboardLabel: String,
     modifier: Modifier = Modifier,
     shareTag: String = "share_result_button",
-    copyTag: String = "copy_result_button"
+    copyTag: String = "copy_result_button",
+    collapsible: Boolean = false,
+    isOledMode: Boolean = false,
+    toggleTag: String = "share_result_toggle_pill"
+) {
+    if (!collapsible) {
+        ShareResultButtonsRow(
+            shareText = shareText,
+            clipboardLabel = clipboardLabel,
+            shareTag = shareTag,
+            copyTag = copyTag,
+            modifier = modifier
+        )
+        return
+    }
+
+    var expanded by remember { mutableStateOf(false) }
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val isDark = LocalIsDarkTheme.current
+    val pillBg = colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f)
+    val pillBorder = if (isOledMode) Color(0xFF2D3748) else colors.cardBorder
+    val pillTextColor = if (expanded) colors.primaryText else colors.secondaryText
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "share_toggle_chevron_rotation"
+    )
+    val actionLabel = stringResource(
+        if (expanded) R.string.cd_hide_share_options else R.string.cd_show_share_options
+    )
+    val stateDesc = stringResource(
+        if (expanded) R.string.action_on else R.string.action_off
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag(toggleTag)
+                .semantics { stateDescription = stateDesc }
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = actionLabel,
+                    onClick = { expanded = !expanded }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(32.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(16.dp))
+                    .padding(start = 10.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    tint = pillTextColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = stringResource(R.string.share_result_chooser_title),
+                    color = pillTextColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = colors.secondaryText,
+                    modifier = Modifier
+                        .size(15.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
+        ) {
+            ShareResultButtonsRow(
+                shareText = shareText,
+                clipboardLabel = clipboardLabel,
+                shareTag = shareTag,
+                copyTag = copyTag,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShareResultButtonsRow(
+    shareText: String,
+    clipboardLabel: String,
+    shareTag: String,
+    copyTag: String,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     Row(

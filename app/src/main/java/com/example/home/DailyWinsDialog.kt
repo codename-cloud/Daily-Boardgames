@@ -343,6 +343,8 @@ fun DailyWinsDialog(
                         clipboardLabel = stringResource(R.string.daily_wins_share_clipboard_label),
                         shareTag = "daily_wins_share_button",
                         copyTag = "daily_wins_copy_button",
+                        collapsible = true,
+                        isOledMode = isOledMode,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

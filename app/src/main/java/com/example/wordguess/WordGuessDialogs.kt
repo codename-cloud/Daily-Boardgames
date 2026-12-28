@@ -253,7 +253,9 @@ internal fun WordGuessLossDialog(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.wg_share_clipboard_label),
                         shareTag = "wordguess_loss_share_button",
-                        copyTag = "wordguess_loss_copy_button"
+                        copyTag = "wordguess_loss_copy_button",
+                        collapsible = true,
+                        isOledMode = isOledMode
                     )
                 }
             }

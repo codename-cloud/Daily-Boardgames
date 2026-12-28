@@ -631,7 +631,9 @@ fun WordGuessScreen(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.wg_share_clipboard_label),
                         shareTag = "wordguess_share_button",
-                        copyTag = "wordguess_copy_button"
+                        copyTag = "wordguess_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
                     )
                 }
             }

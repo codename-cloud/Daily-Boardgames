@@ -28,8 +28,13 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +55,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,6 +147,8 @@ fun WordConnectScreen(
     var pendingDifficultySwitch by remember { mutableStateOf<WordConnectDifficulty?>(null) }
     var showDailyChallengeDialog by remember { mutableStateOf(false) }
     var pendingDailyModeSwitch by remember { mutableStateOf<Boolean?>(null) }
+    var showSkipConfirmDialog by remember { mutableStateOf(false) }
+    var puzzlePickerInitialSize by remember { mutableStateOf<WordConnectDifficulty?>(null) }
     val showTimer = appSettings.isTimerEnabled(GameDestination.WORD_CONNECT)
     val showLeftCounter = appSettings.isLeftCounterEnabled(GameDestination.WORD_CONNECT)
     val boardTheme = appSettings.wordConnectTheme
@@ -234,6 +242,13 @@ fun WordConnectScreen(
                         }
                     }
                 }
+                val openPuzzleOrDailyPicker: () -> Unit = {
+                    if (uiState.isDailyChallenge) {
+                        showDailyChallengeDialog = true
+                    } else {
+                        puzzlePickerInitialSize = WordConnectDifficulty.fromWordLength(puzzle.wheelLetters.size)
+                    }
+                }
                 ArcadeGameHUD(
                 title = stringResource(R.string.game_title_word_connect),
                 leftCounterValue = uiState.game.wordsRemaining,
@@ -248,7 +263,7 @@ fun WordConnectScreen(
                 boardTheme = boardTheme,
                 onTogglePause = { viewModel.togglePause() },
                 onBackClick = onBackToHome,
-                onResetClick = { viewModel.loadCurrentPuzzle(uiState.difficulty, isDailyChallenge = false) },
+                onResetClick = { viewModel.resetCurrentPuzzle() },
                 onOpenSettings = { viewModel.showSettingsDialog(true) },
                 onOpenStats = { viewModel.showStatsDialog(true) },
                 isDailyChallenge = uiState.isDailyChallenge,
@@ -267,13 +282,15 @@ fun WordConnectScreen(
                         modifier = Modifier.padding(end = 6.dp),
                         testTag = "wordconnect_difficulty_label"
                     )
-                    Text(
-                        text = puzzleMetaLabel,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        maxLines = 1
+                    WordConnectPuzzleChip(
+                        label = puzzleMetaLabel,
+                        showDropdownArrow = !uiState.isDailyChallenge,
+                        isOledMode = uiState.isOledMode,
+                        textColor = colors.primaryText,
+                        secondaryColor = colors.secondaryText,
+                        bgColor = colors.pillInactiveBg,
+                        borderColor = colors.cardBorder,
+                        onClick = openPuzzleOrDailyPicker
                     )
                 },
                 subRowLeftContent = { _ ->
@@ -290,15 +307,15 @@ fun WordConnectScreen(
                     )
                 },
                 subRowRightContent = { _ ->
-                    Text(
-                        text = puzzleMetaLabel,
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("wordconnect_puzzle_label")
+                    WordConnectPuzzleChip(
+                        label = puzzleMetaLabel,
+                        showDropdownArrow = !uiState.isDailyChallenge,
+                        isOledMode = uiState.isOledMode,
+                        textColor = colors.primaryText,
+                        secondaryColor = colors.secondaryText,
+                        bgColor = colors.pillInactiveBg,
+                        borderColor = colors.cardBorder,
+                        onClick = openPuzzleOrDailyPicker
                     )
                 }
             )
@@ -360,7 +377,7 @@ fun WordConnectScreen(
                                 onShuffle = viewModel::shuffleWheel,
                                 onRandomHint = viewModel::useRandomHint,
                                 onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
-                                onSkipPuzzle = viewModel::skipToNextPuzzle
+                                onSkipPuzzle = { showSkipConfirmDialog = true }
                             )
                         }
                     }
@@ -429,7 +446,7 @@ fun WordConnectScreen(
                             onShuffle = viewModel::shuffleWheel,
                             onRandomHint = viewModel::useRandomHint,
                             onOpenBonusWords = { viewModel.showBonusWordsDialog(true) },
-                            onSkipPuzzle = viewModel::skipToNextPuzzle,
+                            onSkipPuzzle = { showSkipConfirmDialog = true },
                             modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
                         )
                     }
@@ -691,7 +708,12 @@ fun WordConnectScreen(
             currentDifficulty = uiState.difficulty,
             activeWheelLetterCount = puzzle.wheelLetters.size,
             isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
             onReset = { diff -> viewModel.resetStats(diff) },
+            onOpenPuzzlePicker = { diff ->
+                viewModel.showStatsDialog(false)
+                puzzlePickerInitialSize = diff
+            },
             onDismiss = { viewModel.showStatsDialog(false) }
         )
     }
@@ -749,6 +771,95 @@ fun WordConnectScreen(
             },
             onDismiss = { pendingDailyModeSwitch = null }
         )
+    }
+
+    if (showSkipConfirmDialog) {
+        WordConnectSkipConfirmDialog(
+            puzzleNumber = puzzle.puzzleNumber,
+            wheelLetterCount = puzzle.wheelLetters.size,
+            isRandomMode = uiState.difficulty == WordConnectDifficulty.RANDOM,
+            isDailyChallenge = uiState.isDailyChallenge,
+            isOledMode = uiState.isOledMode,
+            onConfirm = {
+                showSkipConfirmDialog = false
+                viewModel.skipToNextPuzzle()
+            },
+            onDismiss = { showSkipConfirmDialog = false }
+        )
+    }
+
+    puzzlePickerInitialSize?.let { initialSize ->
+        WordConnectPuzzlePickerDialog(
+            statsByMode = uiState.statsByMode,
+            savedPuzzlesByMode = uiState.savedPuzzlesByMode,
+            initialSize = initialSize,
+            isOledMode = uiState.isOledMode,
+            accentColor = themeAccent,
+            onSelectPuzzle = { chosenSize, chosenNumber ->
+                puzzlePickerInitialSize = null
+                viewModel.selectPuzzle(chosenSize, chosenNumber)
+            },
+            onDismiss = { puzzlePickerInitialSize = null }
+        )
+    }
+}
+
+@Composable
+private fun WordConnectPuzzleChip(
+    label: String,
+    showDropdownArrow: Boolean,
+    isOledMode: Boolean,
+    textColor: Color,
+    secondaryColor: Color,
+    bgColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val resolvedBg = bgColor.copy(alpha = if (isDark) 0.85f else 0.9f)
+    val resolvedBorder = if (isOledMode) Color(0xFF2D3748) else borderColor
+    val clickDesc = stringResource(R.string.wc_cd_choose_puzzle)
+
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .testTag("wordconnect_puzzle_label")
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                role = Role.Button,
+                onClickLabel = clickDesc,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Row(
+            modifier = Modifier
+                .height(32.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(resolvedBg)
+                .border(1.dp, resolvedBorder, RoundedCornerShape(16.dp))
+                .padding(start = 10.dp, end = if (showDropdownArrow) 6.dp else 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                color = textColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (showDropdownArrow) {
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = secondaryColor,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
     }
 }
 

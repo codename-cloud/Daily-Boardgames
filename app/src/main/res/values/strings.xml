@@ -468,6 +468,22 @@
     <string name="wc_cd_zoom_in">Zoom in crossword</string>
     <string name="wc_cd_zoom_out">Zoom out crossword</string>
     <string name="wc_cd_submit_word">Submit spelled word</string>
+    <string name="wc_skip_confirm_title">Skip Puzzle #%1$d?</string>
+    <string name="wc_skip_confirm_title_random">Skip %1$d-Letter Puzzle #%2$d?</string>
+    <string name="wc_skip_confirm_message">Your progress on this puzzle will be saved, and Puzzle #%1$d will load. You can jump back anytime to pick up where you left off.</string>
+    <string name="wc_skip_confirm_daily_title">Leave Today\'s Daily Challenge?</string>
+    <string name="wc_skip_confirm_daily_message">Your progress on today\'s Daily Challenge will be saved while your regular puzzle loads. You can return anytime today.</string>
+    <string name="wc_cd_choose_puzzle">Choose puzzle number</string>
+    <string name="wc_choose_puzzle_title">Choose Puzzle</string>
+    <string name="wc_choose_puzzle_subtitle">Pick a letter count and puzzle number to play or replay.</string>
+    <string name="wc_choose_puzzle_short_size">%1$dL</string>
+    <string name="wc_choose_puzzle_previous">Previous (#%1$d)</string>
+    <string name="wc_choose_puzzle_latest">Latest (#%1$d)</string>
+    <string name="wc_choose_puzzle_play">Play #%1$d</string>
+    <string name="wc_choose_puzzle_saved_legend">Dots mark puzzles with saved progress waiting to resume.</string>
+    <string name="wc_choose_puzzle_dec_cd">Previous puzzle number</string>
+    <string name="wc_choose_puzzle_inc_cd">Next puzzle number</string>
+    <string name="wc_stats_choose_puzzle">Jump</string>
 
     <!-- Word Guess -->
     <string name="hud_label_guesses">GUESSES</string>

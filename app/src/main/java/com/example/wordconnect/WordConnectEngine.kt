@@ -166,6 +166,15 @@ object WordConnectEngine {
         )
     }
 
+    fun seedCountFor(difficulty: WordConnectDifficulty): Int = when (difficulty) {
+        WordConnectDifficulty.FOUR_LETTERS -> WordConnectDictionary.SEEDS_4.size
+        WordConnectDifficulty.FIVE_LETTERS -> WordConnectDictionary.SEEDS_5.size
+        WordConnectDifficulty.SIX_LETTERS -> WordConnectDictionary.SEEDS_6.size
+        WordConnectDifficulty.SEVEN_LETTERS -> WordConnectDictionary.SEEDS_7.size
+        WordConnectDifficulty.EIGHT_LETTERS -> WordConnectDictionary.SEEDS_8.size
+        WordConnectDifficulty.RANDOM -> WordConnectDictionary.SEEDS_4.size
+    }
+
     fun createGame(
         puzzleNumber: Int,
         difficulty: WordConnectDifficulty,

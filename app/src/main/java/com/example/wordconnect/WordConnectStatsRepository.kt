@@ -11,7 +11,8 @@ data class WordConnectStats(
     val puzzlesSolved: Int = 0,
     val wordsFoundTotal: Int = 0,
     val bonusWordsTotal: Int = 0,
-    val bestTimeSeconds: Int? = null
+    val bestTimeSeconds: Int? = null,
+    val highestPuzzleNumber: Int = currentPuzzleNumber
 )
 
 class WordConnectStatsRepository(context: Context) {
@@ -20,6 +21,8 @@ class WordConnectStatsRepository(context: Context) {
 
     private companion object {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
+        const val PREFIX_SAVED_PUZZLE = "saved_puzzle_"
+        const val PREFIX_SAVED_DAILY = "saved_daily_"
     }
 
     fun getDifficulty(): WordConnectDifficulty {
@@ -53,10 +56,32 @@ class WordConnectStatsRepository(context: Context) {
         return prefs.getInt(key, fallback).coerceAtLeast(1)
     }
 
+    fun getHighestPuzzleNumber(difficulty: WordConnectDifficulty): Int {
+        val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
+        val current = getCurrentPuzzleNumber(effective)
+        val stored = prefs.getInt("${effective.name}_highest_puzzle_number", current)
+        return maxOf(stored, current).coerceAtLeast(1)
+    }
+
+    fun setCurrentPuzzleNumber(difficulty: WordConnectDifficulty, puzzleNumber: Int): Int {
+        val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
+        val safeNumber = puzzleNumber.coerceAtLeast(1)
+        val nextHighest = maxOf(getHighestPuzzleNumber(effective), safeNumber)
+        prefs.edit()
+            .putInt("${effective.name}_current_puzzle_number", safeNumber)
+            .putInt("${effective.name}_highest_puzzle_number", nextHighest)
+            .apply()
+        return safeNumber
+    }
+
     fun advanceToNextPuzzle(difficulty: WordConnectDifficulty): Int {
         val effective = resolveEffectiveDifficulty(difficulty, wordLength = null)
         val next = getCurrentPuzzleNumber(effective) + 1
-        prefs.edit().putInt("${effective.name}_current_puzzle_number", next).apply()
+        val nextHighest = maxOf(getHighestPuzzleNumber(effective), next)
+        prefs.edit()
+            .putInt("${effective.name}_current_puzzle_number", next)
+            .putInt("${effective.name}_highest_puzzle_number", nextHighest)
+            .apply()
         return next
     }
 
@@ -74,12 +99,17 @@ class WordConnectStatsRepository(context: Context) {
         val keyPrefix = if (useLegacy) "" else prefix
 
         val best = prefs.getInt("${keyPrefix}best_time", -1)
+        val currentPuzzle = getCurrentPuzzleNumber(effective)
         return WordConnectStats(
-            currentPuzzleNumber = getCurrentPuzzleNumber(effective),
+            currentPuzzleNumber = currentPuzzle,
             puzzlesSolved = prefs.getInt("${keyPrefix}puzzles_solved", 0),
             wordsFoundTotal = prefs.getInt("${keyPrefix}words_found_total", 0),
             bonusWordsTotal = prefs.getInt("${keyPrefix}bonus_words_total", 0),
-            bestTimeSeconds = if (best >= 0) best else null
+            bestTimeSeconds = if (best >= 0) best else null,
+            highestPuzzleNumber = maxOf(
+                prefs.getInt("${prefix}highest_puzzle_number", currentPuzzle),
+                currentPuzzle
+            )
         )
     }
 
@@ -119,7 +149,10 @@ class WordConnectStatsRepository(context: Context) {
         val prefix = "${effectiveDiff.name}_"
         prefs.edit().apply {
             if (advancePuzzleNumber) {
-                putInt("${prefix}current_puzzle_number", getCurrentPuzzleNumber(effectiveDiff) + 1)
+                val nextPuzzle = getCurrentPuzzleNumber(effectiveDiff) + 1
+                val nextHighest = maxOf(getHighestPuzzleNumber(effectiveDiff), nextPuzzle)
+                putInt("${prefix}current_puzzle_number", nextPuzzle)
+                putInt("${prefix}highest_puzzle_number", nextHighest)
             }
             putInt("${prefix}puzzles_solved", cur.puzzlesSolved + 1)
             putInt("${prefix}words_found_total", cur.wordsFoundTotal + targetWordsCount)
@@ -136,7 +169,75 @@ class WordConnectStatsRepository(context: Context) {
         return getStats(effectiveDiff)
     }
 
+    private fun puzzleProgressKey(size: WordConnectDifficulty, puzzleNumber: Int): String {
+        val effective = resolveEffectiveDifficulty(size, wordLength = null)
+        return "${PREFIX_SAVED_PUZZLE}${effective.name}_${puzzleNumber.coerceAtLeast(1)}"
+    }
+
+    private fun dailyProgressKey(dateKey: String, mode: WordConnectDifficulty): String {
+        return "${PREFIX_SAVED_DAILY}${dateKey}_${mode.name}"
+    }
+
     fun saveInProgressGame(board: WordConnectSavedBoard) {
+        val encoded = encodeSavedBoard(board)
+        val editor = prefs.edit().putString(KEY_IN_PROGRESS_GAME, encoded)
+        val perPuzzleKey = if (board.isDailyChallenge && board.dailyChallengeDate != null) {
+            dailyProgressKey(board.dailyChallengeDate, board.difficulty)
+        } else {
+            val resolvedSize = WordConnectDifficulty.fromWordLength(board.seedWord.length)
+            puzzleProgressKey(resolvedSize, board.puzzleNumber)
+        }
+        editor.putString(perPuzzleKey, encoded).apply()
+    }
+
+    fun loadInProgressGame(): WordConnectSavedBoard? {
+        return decodeSavedBoard(prefs.getString(KEY_IN_PROGRESS_GAME, null))
+    }
+
+    fun loadSavedPuzzle(
+        size: WordConnectDifficulty,
+        puzzleNumber: Int,
+        isDailyChallenge: Boolean = false,
+        dailyDate: String? = null
+    ): WordConnectSavedBoard? {
+        val key = if (isDailyChallenge && dailyDate != null) {
+            dailyProgressKey(dailyDate, size)
+        } else {
+            puzzleProgressKey(size, puzzleNumber)
+        }
+        return decodeSavedBoard(prefs.getString(key, null))
+    }
+
+    fun clearSavedPuzzle(
+        size: WordConnectDifficulty,
+        puzzleNumber: Int,
+        isDailyChallenge: Boolean = false,
+        dailyDate: String? = null
+    ) {
+        val key = if (isDailyChallenge && dailyDate != null) {
+            dailyProgressKey(dailyDate, size)
+        } else {
+            puzzleProgressKey(size, puzzleNumber)
+        }
+        prefs.edit().remove(key).apply()
+    }
+
+    fun getSavedPuzzleNumbers(size: WordConnectDifficulty): Set<Int> {
+        val effective = resolveEffectiveDifficulty(size, wordLength = null)
+        val prefix = "${PREFIX_SAVED_PUZZLE}${effective.name}_"
+        return prefs.all.keys
+            .asSequence()
+            .filter { it.startsWith(prefix) }
+            .mapNotNull { it.removePrefix(prefix).toIntOrNull() }
+            .filter { it >= 1 }
+            .toSet()
+    }
+
+    fun getAllSavedPuzzleNumbers(): Map<WordConnectDifficulty, Set<Int>> {
+        return WordConnectDifficulty.FIXED_SIZES.associateWith { getSavedPuzzleNumbers(it) }
+    }
+
+    private fun encodeSavedBoard(board: WordConnectSavedBoard): String {
         val obj = JSONObject().apply {
             put("puzzleNumber", board.puzzleNumber)
             put("difficulty", board.difficulty.name)
@@ -163,11 +264,11 @@ class WordConnectStatsRepository(context: Context) {
                 put("dailyChallengeDate", board.dailyChallengeDate)
             }
         }
-        prefs.edit().putString(KEY_IN_PROGRESS_GAME, obj.toString()).apply()
+        return obj.toString()
     }
 
-    fun loadInProgressGame(): WordConnectSavedBoard? {
-        val raw = prefs.getString(KEY_IN_PROGRESS_GAME, null) ?: return null
+    private fun decodeSavedBoard(raw: String?): WordConnectSavedBoard? {
+        if (raw == null) return null
         return try {
             val obj = JSONObject(raw)
             val puzzleNumber = obj.getInt("puzzleNumber")
@@ -237,12 +338,22 @@ class WordConnectStatsRepository(context: Context) {
 
     fun resetStats(difficulty: WordConnectDifficulty) {
         val prefix = "${difficulty.name}_"
+        val savedPuzzlePrefix = "${PREFIX_SAVED_PUZZLE}${difficulty.name}_"
+        val savedDailySuffix = "_${difficulty.name}"
         prefs.edit().apply {
             remove("${prefix}current_puzzle_number")
+            remove("${prefix}highest_puzzle_number")
             remove("${prefix}puzzles_solved")
             remove("${prefix}words_found_total")
             remove("${prefix}bonus_words_total")
             remove("${prefix}best_time")
+            prefs.all.keys.forEach { key ->
+                if (key.startsWith(savedPuzzlePrefix) ||
+                    (key.startsWith(PREFIX_SAVED_DAILY) && key.endsWith(savedDailySuffix))
+                ) {
+                    remove(key)
+                }
+            }
             if (difficulty == WordConnectDifficulty.FOUR_LETTERS) {
                 remove("puzzles_solved")
                 remove("words_found_total")

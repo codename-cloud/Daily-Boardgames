@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +24,19 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -38,7 +47,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,8 +61,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -378,7 +392,9 @@ internal fun WordConnectStatsDialog(
     currentDifficulty: WordConnectDifficulty,
     activeWheelLetterCount: Int,
     isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
     onReset: (WordConnectDifficulty) -> Unit,
+    onOpenPuzzlePicker: (WordConnectDifficulty) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val statDifficulties = WordConnectDifficulty.FIXED_SIZES
@@ -471,13 +487,44 @@ internal fun WordConnectStatsDialog(
                                 fontSize = 14.sp,
                                 color = colors.secondaryText
                             )
-                            Text(
-                                text = "#${stats.currentPuzzleNumber}",
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = colors.primaryText
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = stringResource(R.string.wc_cd_choose_puzzle)
+                                    ) {
+                                        onOpenPuzzlePicker(selectedTab)
+                                    }
+                                    .testTag("wordconnect_stats_choose_puzzle_button"),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .height(30.dp)
+                                        .clip(RoundedCornerShape(15.dp))
+                                        .background(accentColor.copy(alpha = 0.14f))
+                                        .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(15.dp))
+                                        .padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "#${stats.currentPuzzleNumber}",
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = colors.primaryText
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.wc_stats_choose_puzzle),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = accentColor
+                                    )
+                                }
+                            }
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -566,4 +613,447 @@ private fun StatColumn(
             color = labelColor
         )
     }
+}
+
+@Composable
+internal fun WordConnectSkipConfirmDialog(
+    puzzleNumber: Int,
+    wheelLetterCount: Int,
+    isRandomMode: Boolean,
+    isDailyChallenge: Boolean,
+    isOledMode: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val title = when {
+        isDailyChallenge -> stringResource(R.string.wc_skip_confirm_daily_title)
+        isRandomMode -> stringResource(R.string.wc_skip_confirm_title_random, wheelLetterCount, puzzleNumber)
+        else -> stringResource(R.string.wc_skip_confirm_title, puzzleNumber)
+    }
+    val message = if (isDailyChallenge) {
+        stringResource(R.string.wc_skip_confirm_daily_message)
+    } else {
+        stringResource(R.string.wc_skip_confirm_message, puzzleNumber + 1)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Text(
+                text = title,
+                fontFamily = OutfitFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                color = colors.primaryText
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = colors.secondaryText,
+                modifier = Modifier.testTag("wordconnect_skip_confirm_dialog")
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("wordconnect_skip_cancel_button")
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.testTag("wordconnect_skip_confirm_button")
+            ) {
+                Text(stringResource(R.string.action_skip), fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
+internal fun WordConnectPuzzlePickerDialog(
+    statsByMode: Map<WordConnectDifficulty, WordConnectStats>,
+    savedPuzzlesByMode: Map<WordConnectDifficulty, Set<Int>> = emptyMap(),
+    initialSize: WordConnectDifficulty,
+    isOledMode: Boolean,
+    accentColor: Color = WordConnectAccent,
+    onSelectPuzzle: (WordConnectDifficulty, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val safeInitialSize = if (initialSize in WordConnectDifficulty.FIXED_SIZES) {
+        initialSize
+    } else {
+        WordConnectDifficulty.FOUR_LETTERS
+    }
+    var selectedSize by remember(safeInitialSize) { mutableStateOf(safeInitialSize) }
+    val sizeStats = statsByMode[selectedSize] ?: WordConnectStats()
+    val savedNumbers = savedPuzzlesByMode[selectedSize].orEmpty()
+    val currentNumber = sizeStats.currentPuzzleNumber.coerceAtLeast(1)
+    val highestNumber = sizeStats.highestPuzzleNumber.coerceAtLeast(currentNumber)
+    var selectedNumber by remember(selectedSize, currentNumber) { mutableIntStateOf(currentNumber) }
+
+    val seedCount = WordConnectEngine.seedCountFor(selectedSize)
+    val maxGridNumber = maxOf(seedCount, highestNumber, selectedNumber)
+    val puzzleNumbers = remember(maxGridNumber) { (1..maxGridNumber).toList() }
+    val gridState = rememberLazyGridState()
+
+    LaunchedEffect(selectedSize, selectedNumber) {
+        val targetIndex = (selectedNumber - 1).coerceIn(0, puzzleNumbers.lastIndex)
+        val visible = gridState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }
+        if (!visible) {
+            gridState.scrollToItem((targetIndex - 4).coerceAtLeast(0))
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.dialogSurface,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.wc_choose_puzzle_title),
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    color = colors.primaryText
+                )
+                Text(
+                    text = stringResource(R.string.wc_choose_puzzle_subtitle),
+                    fontSize = 12.5.sp,
+                    color = colors.secondaryText
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("wordconnect_puzzle_picker_dialog"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    WordConnectDifficulty.FIXED_SIZES.forEach { diff ->
+                        val letterCount = when (diff) {
+                            WordConnectDifficulty.FOUR_LETTERS -> 4
+                            WordConnectDifficulty.FIVE_LETTERS -> 5
+                            WordConnectDifficulty.SIX_LETTERS -> 6
+                            WordConnectDifficulty.SEVEN_LETTERS -> 7
+                            WordConnectDifficulty.EIGHT_LETTERS -> 8
+                            WordConnectDifficulty.RANDOM -> 4
+                        }
+                        val isSelected = selectedSize == diff
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(role = Role.Tab) { selectedSize = diff }
+                                .testTag("puzzle_picker_size_${diff.name.lowercase()}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(32.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (isSelected) accentColor else colors.pillInactiveBg)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSelected) accentColor else colors.cardBorder,
+                                        shape = RoundedCornerShape(16.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.wc_choose_puzzle_short_size, letterCount),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = if (isSelected) Color.White else colors.pillInactiveText,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (currentNumber > 1 || highestNumber > currentNumber) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (currentNumber > 1) {
+                            val prev = currentNumber - 1
+                            val isPrevSelected = selectedNumber == prev
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(role = Role.Button) { selectedNumber = prev }
+                                    .testTag("puzzle_picker_previous_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(32.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            if (isPrevSelected) accentColor.copy(alpha = 0.22f)
+                                            else colors.pillInactiveBg.copy(alpha = 0.75f)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isPrevSelected) accentColor else colors.cardBorder,
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.wc_choose_puzzle_previous, prev),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isPrevSelected) accentColor else colors.primaryText,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        if (highestNumber > currentNumber) {
+                            val isLatestSelected = selectedNumber == highestNumber
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(role = Role.Button) { selectedNumber = highestNumber }
+                                    .testTag("puzzle_picker_latest_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(32.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            if (isLatestSelected) accentColor.copy(alpha = 0.22f)
+                                            else colors.pillInactiveBg.copy(alpha = 0.75f)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isLatestSelected) accentColor else colors.cardBorder,
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.wc_choose_puzzle_latest, highestNumber),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isLatestSelected) accentColor else colors.primaryText,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 48.dp),
+                    state = gridState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(196.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(puzzleNumbers, key = { it }) { num ->
+                        val isSelected = num == selectedNumber
+                        val isCurrent = num == currentNumber
+                        val isSaved = num in savedNumbers
+                        val isReached = num <= highestNumber
+                        val cellBg = when {
+                            isSelected -> accentColor
+                            isCurrent -> accentColor.copy(alpha = 0.14f)
+                            isReached -> colors.pillInactiveBg
+                            else -> colors.pillInactiveBg.copy(alpha = 0.45f)
+                        }
+                        val cellBorder = when {
+                            isSelected -> accentColor
+                            isCurrent -> accentColor.copy(alpha = 0.65f)
+                            else -> colors.cardBorder
+                        }
+                        val textColor = when {
+                            isSelected -> Color.White
+                            isReached -> colors.primaryText
+                            else -> colors.secondaryText
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(cellBg)
+                                .border(
+                                    width = if (isSelected || isCurrent) 1.5.dp else 1.dp,
+                                    color = cellBorder,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable(role = Role.Button) { selectedNumber = num }
+                                .testTag("puzzle_picker_cell_$num"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = num.toString(),
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = if (isSelected || isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = textColor
+                            )
+                            if (isSaved) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(5.dp)
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) Color.White else accentColor)
+                                        .testTag("puzzle_picker_saved_dot_$num")
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val decLabel = stringResource(R.string.wc_choose_puzzle_dec_cd)
+                    val incLabel = stringResource(R.string.wc_choose_puzzle_inc_cd)
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .semantics { contentDescription = decLabel }
+                            .clickable(
+                                enabled = selectedNumber > 1,
+                                role = Role.Button
+                            ) {
+                                if (selectedNumber > 1) selectedNumber -= 1
+                            }
+                            .testTag("puzzle_picker_dec_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.pillInactiveBg)
+                                .border(1.dp, colors.cardBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "−",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = if (selectedNumber > 1) colors.primaryText else colors.secondaryText.copy(alpha = 0.4f)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "${selectedSize.label} · #$selectedNumber",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = colors.primaryText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .semantics { contentDescription = incLabel }
+                            .clickable(role = Role.Button) { selectedNumber += 1 }
+                            .testTag("puzzle_picker_inc_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(colors.pillInactiveBg)
+                                .border(1.dp, colors.cardBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "+",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = colors.primaryText
+                            )
+                        }
+                    }
+                }
+
+                if (savedNumbers.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.wc_choose_puzzle_saved_legend),
+                        fontSize = 11.5.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("puzzle_picker_cancel_button")
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSelectPuzzle(selectedSize, selectedNumber) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.testTag("puzzle_picker_confirm_button")
+            ) {
+                Text(
+                    text = stringResource(R.string.wc_choose_puzzle_play, selectedNumber),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
 }

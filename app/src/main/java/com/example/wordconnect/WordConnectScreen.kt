@@ -690,8 +690,6 @@ fun WordConnectScreen(
             statsByMode = uiState.statsByMode,
             currentDifficulty = uiState.difficulty,
             activeWheelLetterCount = puzzle.wheelLetters.size,
-            hintsRemaining = uiState.game.hintsRemaining,
-            unlimitedHints = uiState.game.unlimitedHints,
             isOledMode = uiState.isOledMode,
             onReset = { diff -> viewModel.resetStats(diff) },
             onDismiss = { viewModel.showStatsDialog(false) }

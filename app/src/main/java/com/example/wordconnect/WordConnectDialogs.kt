@@ -377,8 +377,6 @@ internal fun WordConnectStatsDialog(
     statsByMode: Map<WordConnectDifficulty, WordConnectStats>,
     currentDifficulty: WordConnectDifficulty,
     activeWheelLetterCount: Int,
-    hintsRemaining: Int,
-    unlimitedHints: Boolean,
     isOledMode: Boolean,
     onReset: (WordConnectDifficulty) -> Unit,
     onDismiss: () -> Unit
@@ -450,12 +448,6 @@ internal fun WordConnectStatsDialog(
                     StatColumn(stringResource(R.string.wc_stats_puzzles), stats.puzzlesSolved.toString(), colors.primaryText, colors.secondaryText)
                     StatColumn(stringResource(R.string.wc_stats_words), stats.wordsFoundTotal.toString(), colors.primaryText, colors.secondaryText)
                     StatColumn(stringResource(R.string.wc_stats_bonus), stats.bonusWordsTotal.toString(), colors.primaryText, colors.secondaryText)
-                    StatColumn(
-                        stringResource(R.string.wc_stats_hints),
-                        if (unlimitedHints) "∞" else hintsRemaining.toString(),
-                        colors.primaryText,
-                        colors.secondaryText
-                    )
                 }
 
                 Card(

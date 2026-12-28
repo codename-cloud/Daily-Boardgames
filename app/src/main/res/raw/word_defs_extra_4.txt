@@ -485,3 +485,38 @@ ZOOM|v|To move very quickly with a humming sound.
 DAMAGE|n|Physical harm that impairs value, usefulness, or normal function.
 HOWEVER|adv|In whatever way, or nevertheless.
 SYSTEM|n|A set of connected things or parts forming a complex whole.
+MATER|n|An informal or British term for a mother.
+MATERS|n|Plural of mater; informal or British term for mothers.
+REM|n|Rapid eye movement during dreaming sleep, or a unit of radiation dose.
+TASER|n|A handheld electroshock weapon used to temporarily stun a target.
+AFTER|prep|Following in time, place, or order.
+ALTER|v|To change or modify slightly.
+BADLY|adv|In a poor, severe, or unsatisfactory way.
+BAKER|n|A person who makes and sells bread, cakes, or pastries.
+DRYER|n|An appliance or device that removes moisture to dry clothes or hair.
+LATER|adv|At a subsequent time; afterward.
+LAYER|n|A sheet, thickness, or coating covering a surface.
+LIVER|n|A large vital organ that filters blood and produces bile.
+LOVER|n|A romantic partner, or someone very fond of something.
+LOWER|v|To move down, reduce, or make less high.
+MAKER|n|A person or company that builds or produces something.
+METER|n|The metric unit of length, or a device that measures usage.
+NEWLY|adv|Recently or just now.
+OUTER|adj|Situated on or toward the outside.
+OWNER|n|A person who possesses or legally holds something.
+PLUNGE|v|To jump, dive, or fall suddenly into something.
+POWER|n|Strength, energy, or the authority to act or control.
+REFER|v|To direct attention to or consult for information.
+REPLY|v|To respond or give an answer.
+RIDER|n|A person traveling on a bike, horse, or vehicle.
+ROVER|n|A wanderer, or a vehicle designed to explore terrain.
+RULER|n|A straightedge for measuring length, or a sovereign leader.
+SHEER|adj|Very thin and transparent, or completely steep and absolute.
+SOBER|adj|Serious and calm, or not affected by alcohol.
+SUPER|adj|Exceptionally good, impressive, or above average.
+TAPER|v|To gradually become narrower toward one end.
+TIMER|n|A device that measures or counts down a set interval of time.
+TOWER|n|A tall, narrow building or structure.
+TUNER|n|A device or person that adjusts pitch, frequency, or performance.
+WAGER|n|A bet or stake placed on an uncertain outcome.
+

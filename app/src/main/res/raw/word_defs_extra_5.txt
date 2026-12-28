@@ -1,0 +1,878 @@
+AAH|int|An exclamation expressing pleasure, relief, or surprise.
+ABS|n|Abdominal muscles, or an anti-lock braking system.
+AKA|adv|Also known as; used to introduce an alias or alternate name.
+COS|n|A crisp variety of romaine lettuce, or short for because.
+FIE|int|An old-fashioned exclamation expressing disgust or disapproval.
+FRO|adv|Away or back, especially in the phrase to and fro.
+GAT|n|Informal slang for a handgun or pistol.
+HUN|n|An affectionate term, or a member of a historic nomadic people.
+IDS|n|Plural of ID; identification cards or documents.
+IFS|n|Uncertain conditions or possibilities.
+INS|n|People currently holding office or a position of advantage.
+ISM|n|A distinctive belief, theory, system, or practice.
+LIB|n|Liberation, or informal slang for a liberal.
+LOO|n|An informal British word for a toilet or restroom.
+MAC|n|A waterproof raincoat, or informal term of address.
+MEH|int|Expressing indifference, boredom, or mild disappointment.
+MIN|n|Short for minute or minimum.
+NAH|int|Informal variant of no.
+NTH|adj|Relating to an unspecified or extreme degree.
+OHO|int|An exclamation of surprise or triumphant realization.
+OHS|n|Plural of oh; expressions of surprise.
+OOF|int|An exclamation expressing surprise, empathy, or impact.
+PAH|int|An exclamation of disgust, impatience, or contempt.
+POL|n|Informal term for a politician.
+POO|n|Childish or informal word for solid bodily waste.
+RAH|int|An exclamation of encouragement or cheering.
+REC|n|Short for recreation, record, or recommendation.
+RES|n|Short for resolution or residence, or a thing in law.
+ROM|n|Read-only computer memory, or an informal romance story.
+SKA|n|A fast, upbeat style of Jamaican popular music.
+SSH|int|A sound used to ask for quiet or silence.
+SUD|n|A soapy lather or foam; singular of suds.
+THO|conj|Informal spelling of though.
+TUM|n|Informal word for stomach or tummy.
+UGH|int|An exclamation of disgust, horror, or frustration.
+UMP|n|Informal short form for umpire.
+UNI|n|Informal British or Australian word for university.
+UPS|n|Favorable periods, or an uninterruptible power supply.
+VEG|n|Short for vegetables; to relax lazily without much activity.
+YER|det|Informal or dialect spelling of your.
+YOB|n|Informal British slang for a rude or aggressive young person.
+YON|det|Literary or dialect term for that or those over there.
+AHOY|int|A traditional nautical call used to hail a ship or attract attention.
+BAHT|n|The basic monetary unit of Thailand.
+BLAT|v|To make a harsh, loud bleating sound, or blurt out carelessly.
+BRIT|n|Informal term for a British person.
+CELT|n|A member of an ancient or modern Celtic-speaking people.
+DECO|adj|Relating to the sleek 1920s-1930s Art Deco design style.
+DORY|n|A flat-bottomed wooden rowing boat, or an edible marine fish.
+DOSH|n|Informal British slang for money or cash.
+DOST|v|Archaic second-person singular present form of do.
+DOTH|v|Archaic third-person singular present form of do.
+DRAT|int|A mild exclamation of annoyance or frustration.
+EBON|adj|Poetic term meaning dark black, like ebony wood.
+EWER|n|A large jug or pitcher with a wide spout.
+FETA|n|A crumbly, salty white Greek cheese made from sheep's milk.
+GAGA|adj|Infatuated, foolishly enthusiastic, or mentally out of touch.
+GATS|n|Plural of gat; informal slang for handguns.
+GORP|n|A high-energy trail mix of nuts, dried fruit, and chocolate.
+GREP|v|To search plain-text data for lines matching a pattern.
+HAST|v|Archaic second-person singular present form of have.
+HECK|n|A mild exclamation used for emphasis or annoyance.
+HIED|v|Past tense of hie; moved quickly or hastened.
+HIST|int|An exclamation calling for quiet or attention.
+HIYA|int|A casual, friendly greeting meaning hello.
+HOAR|adj|Grayish-white with frost or age.
+IBID|adv|Latin abbreviation meaning in the same source previously cited.
+IDES|n|The 15th day of March, May, July, or October in the Roman calendar.
+KAYO|v|To knock out an opponent in boxing or defeat decisively.
+KERF|n|A narrow slit or groove made by a saw or cutting tool.
+KETO|adj|Relating to a low-carbohydrate, high-fat ketogenic diet.
+LECH|v|To look at someone with excessive or inappropriate lust.
+LEET|adj|Relating to stylized internet spelling using numbers for letters.
+LIEN|n|A legal claim or right held against property until a debt is paid.
+LIRA|n|The currency unit of Turkey and formerly of Italy.
+MISO|n|A savory fermented soybean paste used in Japanese cooking.
+MYNA|n|A dark-plumaged songbird native to Asia, known for mimicking speech.
+NAIF|n|A naive or inexperienced person.
+NARY|det|Not one or never a single one; dialect or literary emphasis.
+NOUS|n|Common sense, practical intelligence, or philosophical intellect.
+OLIO|n|A miscellaneous mixture or stew of varied ingredients.
+OOPS|int|An exclamation of mild surprise or regret after a small mistake.
+PASH|n|Informal term for a brief, intense passion or crush.
+PICA|n|A typographic unit of measurement equal to 12 points.
+PISH|int|An exclamation of impatience, dismissal, or disbelief.
+POMS|n|Fluffy decorative balls of yarn, or small Pomeranian dogs.
+POOS|n|Plural of poo; informal plural for solid waste.
+PUCE|adj|Of a dark brownish-purple or deep plum color.
+RILE|v|To irritate, annoy, or stir up mud in water.
+ROIL|v|To make a liquid cloudy by stirring up sediment, or agitate deeply.
+RUED|v|Past tense of rue; felt deep sorrow or regret over.
+SHAD|n|A silver food fish of the herring family that swims upstream to spawn.
+SLOE|n|The small, tart dark-blue fruit of the blackthorn bush.
+SNIT|n|A brief fit of irritation, annoyance, or bad temper.
+SOBA|n|Thin Japanese noodles made from buckwheat flour.
+SOPH|n|Informal short form for a second-year high school or college student.
+STET|v|Proofreading instruction to keep text as originally written.
+THEW|n|Muscular strength, vigor, or sinew.
+TOPE|v|To drink alcohol regularly or to excess.
+TORT|n|A civil wrongful act leading to legal liability for damages.
+TRES|adv|Very or extremely, borrowed from French.
+TUMS|n|Informal plural of tum; stomachs or bellies.
+UGLI|n|A sweet, wrinkly hybrid citrus fruit related to grapefruit and tangerine.
+UREA|n|A nitrogen-rich compound found in urine and used in fertilizers.
+URIC|adj|Relating to or derived from urine.
+VOLE|n|A small burrowing rodent similar to a field mouse.
+WERT|v|Archaic second-person singular past tense of be.
+WHOP|v|To hit, strike, or defeat decisively.
+WORT|n|An infusion of malt brewed before fermentation into beer, or a healing herb.
+ABACK|adv|By surprise or shock, especially in the phrase taken aback.
+ABHOR|v|To regard with deep disgust, loathing, or hatred.
+ABLER|adj|More capable or skillful; comparative of able.
+ABODE|n|A place of residence; a house or home.
+ACORN|n|The smooth nut of an oak tree, sitting inside a woody cup.
+ADMIN|n|Informal short form for an administrator or system administration.
+ADOBE|n|Sun-dried mudbrick used for building, or the clay soil it comes from.
+ADORE|v|To love deeply, respect greatly, or enjoy very much.
+AFOOT|adj|In progress, happening, or being planned.
+AGILE|adj|Able to move quickly, easily, and with nimble grace.
+AISLE|n|A passage between rows of seats, shelves, or pews.
+ALDER|n|A deciduous tree or shrub common along streams and wetlands.
+ALGAE|n|Simple aquatic plant-like organisms lacking true roots or stems.
+ALLOT|v|To assign, allocate, or distribute a share of something.
+ALOFT|adv|High up in the air or overhead.
+ALOOF|adj|Distant, cool, and uninvolved emotionally or socially.
+AMBLE|v|To walk or stroll at a relaxed, unhurried pace.
+AMINO|adj|Containing an amine group, as in the amino acids forming proteins.
+ANGST|n|A feeling of deep anxiety, dread, or inner unease.
+ANION|n|A negatively charged atom or molecule.
+ANISE|n|An aromatic Mediterranean herb whose seeds taste like licorice.
+ANTIC|n|A playful, silly, or outrageous trick or behavior.
+AORTA|n|The main artery carrying oxygenated blood from the heart to the body.
+APNEA|n|Temporary pauses or interruptions in breathing during sleep.
+ARBOR|n|A shady garden shelter framed by latticework and climbing plants.
+ARDOR|n|Intense warmth of feeling, enthusiasm, or passion.
+ARGON|n|A colorless, odorless inert noble gas used in lighting and welding.
+ARGOT|n|Specialized slang or jargon shared by a tight-knit group.
+AROSE|v|Past tense of arise; got up or came into existence.
+ARSON|n|The criminal act of intentionally setting fire to property.
+ARTSY|adj|Showily artistic, bohemian, or pretentiously creative.
+ASPEN|n|A poplar tree whose flattened leaves flutter in the slightest breeze.
+ASTER|n|A star-shaped autumn-blooming garden flower.
+AUGER|n|A spiral-bladed tool for boring holes in wood, ice, or soil.
+AUGHT|pron|Anything at all, or the digit zero.
+AVERT|v|To turn away or prevent an undesirable event from happening.
+AVIAN|adj|Relating to birds.
+BACON|n|Cured and often smoked strips of meat from the back or sides of a pig.
+BANAL|adj|So lacking in originality as to be boring and predictable.
+BARON|n|A member of the lowest rank of nobility, or a powerful business magnate.
+BASTE|v|To spoon melted fat or juices over roasting meat, or sew with long loose stitches.
+BEADY|adj|Small, round, and gleaming, especially describing watchful eyes.
+BEAUT|n|Informal term for an outstandingly attractive or impressive thing.
+BITER|n|Someone or an animal that bites.
+BLARE|v|To make a loud, harsh sound like a trumpet or siren.
+BLASE|adj|Unimpressed or indifferent because of frequent exposure.
+BLEAT|v|To make the high wavering cry of a sheep, goat, or calf.
+BLING|n|Flashy, showy jewelry or accessories.
+BLOAT|v|To swell up with gas, liquid, or excess size.
+BLUER|adj|More blue, or more sad; comparative of blue.
+BLURT|v|To utter something suddenly without thinking first.
+BRAID|v|To interweave three or more strands of hair, rope, or fabric.
+BRAWN|n|Physical muscular strength rather than intellect.
+BREAM|n|A freshwater or coastal fish with a deep, flattened body.
+BRUTE|n|A savagely violent person or a large wild animal.
+CABAL|n|A secretive political faction or group plotting together.
+CACTI|n|Plural of cactus; spiny desert plants adapted to dry climates.
+CADET|n|A young trainee at a military, police, or service academy.
+CADRE|n|A small core group of trained personnel or leaders.
+CAIRN|n|A stacked mound of stones built as a trail marker or memorial.
+CALVE|v|To give birth to a calf, or break off a mass of ice from a glacier.
+CANOE|n|A light, narrow boat propelled by one or more paddles.
+CANTO|n|One of the major sections of a long narrative poem.
+CAPER|n|A playful escapade, or a pickled flower bud used as a tangy garnish.
+CARET|n|A wedge-shaped proofreading mark (^) showing where to insert text.
+CASTE|n|A rigid hereditary social class system.
+CATER|v|To provide food and service for an event, or indulge someone's wishes.
+CAVIL|v|To raise petty, trivial objections.
+CHARD|n|A leafy green vegetable with thick, crisp stalks related to beets.
+CHEMO|n|Informal short form for chemotherapy treatment.
+CHIDE|v|To scold or rebuke gently or mildly.
+CHIMP|n|Informal short form for chimpanzee.
+CHOMP|v|To bite down loudly and heavily on food.
+CIRCA|prep|Approximately; used before historical dates.
+CLASP|v|To hold tightly with hands or arms, or fasten with a metal catch.
+CLEAT|n|A projecting stud on a shoe sole for traction, or a boat fitting for tying ropes.
+CLIME|n|A region considered with respect to its climate.
+CODER|n|A computer programmer or person who writes software code.
+COMPS|n|Plural of comp; complimentary free tickets or meals.
+COPAY|n|A fixed fee paid out of pocket by a patient for a covered medical visit.
+CORNY|adj|Overly sentimental, cheesy, or unoriginal.
+COUPE|n|A sleek two-door car with a fixed sloping roof.
+CRAVE|v|To feel a powerful longing or appetite for something.
+CREDO|n|A guiding statement of beliefs or principles.
+CREPT|v|Past tense of creep; moved slowly and quietly.
+CRONE|n|An elderly, often weathered woman in folklore.
+CRONY|n|A close friend or companion, often with a hint of favoritism.
+CROUP|n|A childhood respiratory illness causing a harsh barking cough.
+CRUET|n|A small glass bottle for serving vinegar or oil at the table.
+CURSE|n|An appeal for harm to befall someone, or an offensive swear word.
+CUTER|adj|More attractive or endearing; comparative of cute.
+CUTIE|n|An endearing term for an adorable person or animal.
+DAUNT|v|To make someone feel intimidated or discouraged.
+DEBAR|v|To officially exclude or ban someone from a place or right.
+DECAL|n|A decorative sticker or transferred image applied to a surface.
+DEFER|v|To postpone to a later time, or yield respectfully to another's judgment.
+DEIGN|v|To do something condescendingly, as if beneath one's dignity.
+DINAR|n|The official currency unit of several Middle Eastern and North African nations.
+DINGO|n|A wild, sandy-colored Australian dog.
+DIRGE|n|A slow, mournful song or lament for the dead.
+DIRTY|adj|Covered in dirt, soiled, or unfair and dishonest.
+DISCO|n|An upbeat 1970s dance music genre or nightclub featuring a mirror ball.
+DOING|n|An action, deed, or activity being carried out.
+DONUT|n|A sweet fried ring or filled pastry; variant spelling of doughnut.
+DOUSE|v|To drench with water or extinguish a fire or light.
+DOWER|n|A widow's legal share of a deceased spouse's estate.
+DRAKE|n|An adult male duck.
+DREAR|adj|Poetic short form for dreary, gloomy, or bleak.
+EATEN|v|Past participle of eat; consumed as food.
+EATER|n|A person or animal that eats in a specified way.
+ECLAT|n|Brilliant public acclaim, dazzling display, or great success.
+EDICT|n|An official order or proclamation issued by a ruler or authority.
+EGRET|n|A tall, slender white heron with long plumed feathers.
+ELATE|v|To fill with joy, pride, or high spirits.
+ELOPE|v|To run away secretly in order to get married.
+EMAIL|n|Electronic messages sent between computers or mobile devices.
+ENACT|v|To pass a bill into law, or act out a role on stage.
+ENDOW|v|To provide lasting funding or equip naturally with a quality.
+ENNUI|n|Listless boredom and dissatisfaction from lack of excitement.
+ERECT|v|To build or set upright; standing straight up.
+ERODE|v|To gradually wear away soil, rock, or support over time.
+ESTER|n|An organic chemical compound formed from an acid and an alcohol, often fragrant.
+ETHER|n|A volatile liquid once used as an anesthetic, or the upper sky.
+ETHOS|n|The guiding spirit, character, or moral values of a community.
+EVICT|v|To legally force a tenant to leave a rented property.
+FACER|n|A person or tool that finishes a flat surface, or a sudden shock.
+FARCE|n|A broad physical comedy full of absurd situations, or a mockery.
+FERAL|adj|Wild and untamed, especially an animal descended from domestic stock.
+FETAL|adj|Relating to an unborn developing fetus.
+FIEND|n|A wicked, cruel person or an obsessive enthusiast.
+FILET|n|A boneless cut of meat or fish; variant spelling of fillet.
+FILTH|n|Disgusting dirt, grime, or offensive language.
+FINER|adj|Of higher quality or more delicate; comparative of fine.
+FORTE|n|A person's strong point or specialty, or loud in music.
+FOUNT|n|A source or spring of water, knowledge, or inspiration.
+FREON|n|A trademarked refrigerant gas used in older cooling systems.
+FUTON|n|A padded Japanese-style mattress or foldable sofa bed.
+GATOR|n|Informal short form for alligator.
+GAVEL|n|A small wooden mallet tapped by a judge or auctioneer.
+GLEAN|v|To gather information or leftover crops bit by bit.
+GLINT|v|To give off a quick, small flash of reflected light.
+GNARL|n|A rough, twisted knot in the wood of a tree.
+GONER|n|Slang for someone or something doomed or beyond rescue.
+GORSE|n|A prickly yellow-flowered evergreen shrub common on moors.
+GOURD|n|A hard-shelled fruit related to pumpkins and squash, often dried as decoration.
+GRAFT|v|To join a living plant shoot to another stem, or transplant tissue.
+GRAIL|n|A sacred cup or intensely sought goal, as in the Holy Grail.
+GRIST|n|Grain prepared for grinding into flour, or useful material for thought.
+GROIN|n|The crease or area where the abdomen meets the upper thighs.
+GROPE|v|To feel around blindly or awkwardly with the hands.
+GRUEL|n|A thin, watery porridge made by boiling oatmeal or grain.
+GULAG|n|A harsh forced-labor prison camp, historically in the Soviet Union.
+HAIRY|adj|Covered in hair, or informally frightening and risky.
+HAREM|n|The separate women's quarters of a historic household, or a group of female animals.
+HATER|n|Someone who intensely dislikes or criticizes others.
+HOARD|v|To secretly accumulate and store away a large supply.
+HOARY|adj|Gray or white with age, or overly familiar and stale.
+HORDE|n|A large, noisy, or fast-moving crowd of people.
+HORNY|adj|Made of hard horn-like material, or informal slang for sexually aroused.
+HUGER|adj|Larger or more massive; comparative of huge.
+HYDRA|n|A many-headed serpent of Greek myth, or a tiny freshwater polyp.
+IDLER|n|A lazy person who wastes time avoiding work.
+IMPEL|v|To drive, urge, or force someone to take action.
+INAPT|adj|Unsuitable, inappropriate, or clumsy for the situation.
+INERT|adj|Lacking the ability or strength to move or react chemically.
+INFER|v|To deduce or conclude from evidence and reasoning.
+INLET|n|A narrow indentation along a coastline, lake, or river.
+INSET|n|A smaller picture, map, or panel placed within a larger one.
+INTEL|n|Informal short form for military or business intelligence information.
+INTER|v|To place a corpse in a grave or tomb.
+INTRO|n|An opening introduction to a song, talk, or presentation.
+IRATE|adj|Feeling or showing intense anger; furious.
+ISLET|n|A very small island.
+KETCH|n|A two-masted sailing vessel with the shorter mast behind the main mast.
+KNELT|v|Past tense of kneel; rested on bent knees.
+LADEN|adj|Heavily loaded or weighed down.
+LAGER|n|A crisp, light-bodied beer fermented slowly at cool temperatures.
+LAMER|adj|Weaker or less convincing; comparative of lame.
+LAPSE|n|A temporary slip in memory or focus, or the end of a period of time.
+LATHE|n|A rotating machine tool for shaping wood, metal, or plastic.
+LATIN|n|The classical language of ancient Rome, or a person from Latin America.
+LATKE|n|A crispy pan-fried potato pancake eaten during Hanukkah.
+LEANT|v|Past tense of lean; rested at an angle against a support.
+LEAPT|v|Past tense of leap; jumped forcefully through the air.
+LEGIT|adj|Informal short form for legitimate, genuine, or fair.
+LEMUR|n|A tree-dwelling primate native to Madagascar with a long ringed tail.
+LEVEE|n|An embankment built beside a river to prevent flooding.
+LITER|n|A metric unit of liquid volume equal to 1,000 milliliters.
+LOATH|adj|Reluctant or strongly unwilling to do something.
+LOSER|n|A person or team that fails to win a game or contest.
+LOTUS|n|An aquatic flowering plant revered in Asian art and meditation.
+LOUSE|n|A tiny wingless parasitic insect that lives on hair or skin.
+LUNGE|n|A sudden forward thrust or leg-bending exercise step.
+MACHO|adj|Aggressively or showily masculine.
+MACRO|adj|Large-scale or broad; a single shortcut command recording multiple steps.
+MANIC|adj|Showing frenzied energy, wild excitement, or anxiety.
+MANTA|n|A giant ocean ray with wide wing-like pectoral fins.
+MASER|n|A device that amplifies focused microwaves, related to a laser.
+MELEE|n|A confused, noisy hand-to-hand brawl or scramble.
+MINIM|n|A half note in music, or the smallest drop unit in liquid measure.
+MISER|n|A stingy person who hoards money and avoids spending.
+MITER|n|A beveled 45-degree corner joint, or a tall ceremonial bishop's hat.
+MITRE|n|British spelling of miter; a 45-degree wood joint or bishop's hat.
+MOCHA|n|A rich blend of coffee and chocolate, or fine dark Arabian coffee.
+MOIRE|n|A shimmering wavy watermark pattern in silk or graphics.
+MOLAR|n|A large broad back tooth used for grinding food.
+MONAD|n|A single indivisible unit in philosophy or mathematics.
+MORAY|n|A long, fierce marine eel that hides in reef crevices.
+MOREL|n|A prized wild edible mushroom with a honeycomb-shaped cap.
+MORSE|adj|Relating to the dot-and-dash telegraph code invented by Samuel Morse.
+NACHO|n|A crisp tortilla chip topped with melted cheese and savory toppings.
+NADIR|n|The lowest point of a situation, mood, or celestial sphere.
+NASAL|adj|Relating to the nose, or pronounced with air flowing through the nose.
+NATAL|adj|Relating to the place or time of a person's birth.
+NICHE|n|A shallow wall recess, or a specialized role suited to someone's talents.
+NIECE|n|A daughter of one's brother or sister.
+NITRO|n|Informal short form for nitroglycerin or nitromethane fuel.
+NODAL|adj|Relating to a junction point or node in a network or wave.
+NOMAD|n|A member of a people who travel seasonally rather than settling permanently.
+NORSE|adj|Relating to medieval Scandinavia or ancient Norsemen.
+OASES|n|Plural of oasis; fertile green spots around desert springs.
+OILER|n|A tanker ship carrying oil, or a worker who lubricates machinery.
+OLDEN|adj|Belonging to former times long ago.
+OLDIE|n|A nostalgic old song, film, or longtime favorite.
+ORATE|v|To deliver a formal or dramatic speech to an audience.
+OWING|adj|Still unpaid or due, or caused because of something.
+PACER|n|A runner who sets a steady race speed, or a trotting horse.
+PAGER|n|A pocket-sized wireless device that beeps to display short alerts.
+PALER|adj|Lighter in color or less rosy; comparative of pale.
+PARCH|v|To dry out completely with heat, or make intensely thirsty.
+PARSE|v|To break a sentence or data string into grammatical parts.
+PAYED|v|Past tense of pay in nautical usage, meaning coated with pitch or let out rope.
+PAYER|n|A person or organization that pays a bill or claim.
+PEEVE|n|A pet annoyance or source of irritation.
+PENAL|adj|Relating to legal punishment or prisons.
+PETAL|n|One of the colorful modified leaves forming a flower blossom.
+POACH|v|To simmer food gently in water, or hunt wildlife illegally.
+POSER|n|Someone who puts on a false front to impress, or a puzzling question.
+POSIT|v|To put forward as an assumption or fact for argument.
+POSSE|n|A group of companions, or a sheriff's armed search party.
+PRATE|v|To chatter on foolishly or pointlessly.
+PREEN|v|To smooth feathers with a beak, or fuss proudly over appearance.
+PRIMO|adj|Informal slang meaning top-quality, first-rate, or prime.
+PRISM|n|A transparent glass wedge that splits white light into a rainbow spectrum.
+PROSE|n|Ordinary written or spoken language without metrical verse structure.
+PURER|adj|More pure or unmixed; comparative of pure.
+QUINT|n|Informal short form for one of five babies born together, or a card sequence of five.
+QUOIN|n|An external stone corner block of a building, or a wedge in printing.
+RABID|adj|Infected with rabies, or fanatically extreme in opinion.
+RACER|n|A person, animal, or vehicle competing in speed races.
+RAMEN|n|Japanese wheat noodles served in savory broth with toppings.
+RASPY|adj|Hoarse, rough, and grating in voice or texture.
+RATTY|adj|Shabby and worn-out, or irritable and ill-tempered.
+RAVEL|v|To untangle threads, or become frayed and confused.
+RAVEN|n|A large, intelligent glossy black bird of the crow family.
+RAYON|n|A smooth synthetic textile fiber made from regenerated cellulose.
+RAZOR|n|A sharp-bladed instrument used for shaving hair.
+REARM|v|To equip again with new weapons or defenses.
+REBID|v|To submit another bid in an auction or contract.
+REBUT|v|To argue back with evidence to disprove an opponent's claim.
+RECAP|n|A brief summary restating the main points.
+RECON|n|Informal short form for military reconnaissance or scouting.
+RECUR|v|To happen again repeatedly or periodically.
+REFIT|v|To repair, re-equip, and modernize a ship or building.
+REGAL|adj|Befitting a king or queen; stately and magnificent.
+REGEX|n|Short for regular expression; a pattern used to match text strings.
+REHAB|n|A program or facility for physical therapy or addiction recovery.
+REMAP|v|To assign new keys, routes, or layout mappings to something.
+REMIX|v|To blend tracks of a recording into a fresh alternate version.
+RENAL|adj|Relating to the kidneys.
+REORG|n|Informal short form for an organizational restructuring.
+REPEL|v|To push away, drive back, or cause strong distaste.
+RERAN|v|Past tense of rerun; ran or broadcast again.
+RERUN|n|A previously aired television episode or repeated race.
+RESAT|v|Past tense of resit; sat for an exam a second time.
+RESIT|v|To take an academic or licensing exam again.
+RETCH|v|To heave or gag as if about to vomit.
+RETIE|v|To fasten a knot, lace, or ribbon again.
+RETRO|adj|Imitating or reviving styles from the recent past.
+RETRY|v|To attempt a task or computer operation again after failure.
+REUSE|v|To use an item again instead of throwing it away.
+REVEL|v|To celebrate noisily, or take great delight in something.
+REVUE|n|A light theatrical show of short skits, songs, and dances.
+RHINO|n|Informal short form for rhinoceros.
+RHYME|n|Correspondence of ending word sounds, especially in poetry.
+RISER|n|A vertical stair board, raised platform, or early-waking person.
+RITZY|adj|Showily expensive, glamorous, and fashionable.
+RIVEN|adj|Split apart or torn violently into pieces.
+RIVET|n|A short metal pin hammered flat to fasten steel plates or denim.
+ROACH|n|Informal short form for a cockroach, or a freshwater European fish.
+ROMAN|adj|Relating to ancient or modern Rome, or upright non-italic print type.
+ROOMY|adj|Spacious and offering plenty of room inside.
+ROTOR|n|A spinning hub with blades, as on a helicopter or brake disc.
+ROUGE|n|Reddish cosmetic powder or cream applied to tint the cheeks.
+ROUSE|v|To wake from sleep, or stir up energy and emotion.
+ROWDY|adj|Noisy, boisterous, and disorderly.
+RUBLE|n|The official currency unit of Russia and Belarus.
+RUMBA|n|A rhythmic Cuban ballroom dance and musical style.
+SABLE|n|A sleek dark-furred northern marten, or poetic black in heraldry.
+SABOT|n|A carved wooden shoe traditionally worn in parts of Europe.
+SALVE|n|A soothing medicinal ointment rubbed onto skin or wounds.
+SARGE|n|Informal short form for a military or police sergeant.
+SATIN|n|A smooth, glossy woven fabric with a lustrous face.
+SATYR|n|A woodland deity of Greek myth with goat legs and horns.
+SAUTE|v|To fry food quickly in a shallow pan with a little oil or butter.
+SCALP|n|The skin covering the top of the human head.
+SCALY|adj|Covered with flat, overlapping scales like a fish or reptile.
+SCAMP|n|A playful, mischievous youngster or rascal.
+SCANT|adj|Barely sufficient, meager, or falling short.
+SCION|n|A descendant of a prominent family, or a grafted plant shoot.
+SCONE|n|A slightly sweet, crumbly baked biscuit served with tea or jam.
+SCROD|n|A young Atlantic cod or haddock prepared for cooking.
+SCRUM|n|A tight rugby restart huddle, or an agile software sprint team check-in.
+SEDAN|n|A standard four-door enclosed passenger car with a separate trunk.
+SEINE|n|A large weighted fishing net dragged through water to enclose fish.
+SENOR|n|A Spanish title of respect equivalent to mister or sir.
+SEPAL|n|One of the green leaf-like outer parts enclosing a flower bud.
+SEPIA|n|A warm reddish-brown monochrome ink or vintage photo tone.
+SERIN|n|A small yellow-green European finch related to the canary.
+SERUM|n|The clear liquid part of blood, or a concentrated skincare essence.
+SERVO|n|An automatic feedback-controlled motor used in robotics and RC models.
+SETUP|n|The arrangement, configuration, or preparation of equipment or a trap.
+SEWER|n|An underground pipe carrying wastewater away from buildings.
+SHALT|v|Archaic second-person singular form of shall.
+SHOAL|n|A shallow sandbank underwater, or a large school of swimming fish.
+SHONE|v|Past tense of shine; gave off bright light.
+SHOOK|v|Past tense of shake; trembled or rattled back and forth.
+SHORN|v|Past participle of shear; having had wool or hair clipped off.
+SHRED|v|To tear or cut into thin narrow strips or scraps.
+SHREW|n|A tiny, sharp-snouted insect-eating mammal, or a scolding person.
+SHUNT|v|To push aside, divert, or switch a train onto a side track.
+SIDLE|v|To walk sideways nervously or cautiously toward something.
+SIGIL|n|An inscribed magical symbol, emblem, or official seal.
+SINGE|v|To lightly scorch the surface or edges with flame.
+SINUS|n|An air-filled cavity in the skull bones behind the forehead and cheeks.
+SITAR|n|A long-necked classical Indian plucked string instrument.
+SKIER|n|A person traveling or racing on skis over snow or water.
+SLAIN|v|Past participle of slay; killed violently.
+SLANG|n|Very informal everyday words and idioms used within a group.
+SLANT|v|To slope or lean diagonally, or present with bias.
+SLAVE|n|A person legally owned by another and forced to work without freedom.
+SLEPT|v|Past tense of sleep; rested in slumber.
+SLIER|adj|More cunning or sneaky; comparative of sly.
+SLUNG|v|Past participle of sling; hung loosely or hurled.
+SMEAR|v|To spread a greasy or wet substance messily over a surface.
+SMOTE|v|Archaic past tense of smite; struck down with a heavy blow.
+SNEER|v|To curl one's lip in a mocking, contemptuous smile.
+SNIDE|adj|Slyly mocking, sarcastic, and derogatory.
+SNOOT|n|Informal term for a nose, or an arrogant snobbish person.
+SNORT|v|To exhale loudly through the nose in amusement, anger, or effort.
+SNOUT|n|The projecting nose and jaws of a pig, dog, or crocodile.
+SONAR|n|Underwater detection using reflected sound pulses.
+SORTA|adv|Casual spoken contraction of sort of; somewhat.
+SPASM|n|A sudden involuntary muscle contraction or brief burst of activity.
+SPATE|n|A sudden rush or unusually large outpouring of events.
+SPELT|n|An ancient nut-flavored wheat grain, or British past tense of spell.
+SPERM|n|A male reproductive cell or seed.
+SPIEL|n|A rehearsed, fluent sales pitch or lively speech.
+SPILT|v|Chiefly British past tense of spill.
+SPLAT|n|The wet slapping sound of something soft hitting a surface.
+SPOOK|v|To startle or frighten suddenly; slang for a spy or ghost.
+SPOOR|n|The scent trail, tracks, or droppings left by a wild animal.
+SPORE|n|A microscopic reproductive cell released by fungi, ferns, or moss.
+SPRIG|n|A small leafy shoot or twig clipped from a herb or plant.
+SPRUE|n|A waste channel where molten metal or plastic enters a mold.
+SPUME|n|Froth or sea foam tossed on waves.
+SPURT|v|To gush out in a sudden thin jet, or sprint briefly.
+STAID|adj|Calm, serious, proper, and unadventurous.
+STAPH|n|Informal short form for staphylococcus bacteria.
+STAVE|n|A narrow curved wooden strip of a barrel, or a musical staff.
+STEAD|n|The place or role normally occupied by another person.
+STEIN|n|A heavy traditional ceramic or glass beer mug with a handle.
+STILE|n|A set of steps allowing walkers to climb over a pasture fence.
+STOAT|n|A swift northern weasel whose brown coat turns white in winter.
+STREP|n|Informal short form for streptococcus bacteria or sore throat.
+STREW|v|To scatter or sprinkle objects loosely across a surface.
+STRUM|v|To brush fingers or a pick across guitar or ukulele strings.
+SUING|v|Present participle of sue; bringing a legal claim against someone.
+SURER|adj|More confident or certain; comparative of sure.
+SUSHI|n|A Japanese dish of vinegared rice paired with raw fish, nori, or vegetables.
+SWAIN|n|A poetic term for a young country suitor or admirer.
+SWIPE|v|To strike with a sweeping blow, slide across a screen, or steal casually.
+SWOOP|v|To dive swiftly downward through the air like a hawk.
+TABOO|adj|Forbidden or strongly discouraged by social or cultural custom.
+TAINT|v|To contaminate, spoil, or stain a reputation.
+TAPIR|n|A shy forest mammal of South America and Asia with a short flexible snout.
+TAROT|n|A traditional 78-card deck used in European card games and fortune-telling.
+TATER|n|Informal or dialect word for a potato.
+TENON|n|A shaped wooden tongue cut to fit snugly into a matching mortise slot.
+TENOR|n|The highest standard adult male singing voice, or general drift of meaning.
+TERSE|adj|Brief and to the point, sometimes sounding abrupt.
+TESLA|n|The SI unit of magnetic flux density, named for inventor Nikola Tesla.
+TETRA|n|A small brightly colored tropical freshwater aquarium fish.
+THANE|n|A medieval Scottish or Anglo-Saxon nobleman holding land from a king.
+THERM|n|A commercial unit of heat energy equal to 100,000 BTUs.
+THETA|n|The eighth letter of the Greek alphabet, often used for angles.
+THINE|pron|Archaic poetic possessive form of thy; yours.
+TILER|n|A skilled worker who lays floor or wall tiles.
+TINGE|v|To color or flavor faintly with a slight trace.
+TITAN|n|A figure of immense power, size, or achievement.
+TONNE|n|A metric ton equal to 1,000 kilograms.
+TOPER|n|An old-fashioned word for someone who drinks alcohol heavily.
+TORAH|n|The sacred scroll containing the five books of Moses in Judaism.
+TORTE|n|A rich, dense European cake made with ground nuts and eggs.
+TORUS|n|A three-dimensional doughnut-shaped ring surface.
+TRANS|adj|Across, beyond, or relating to transgender identity.
+TRIAD|n|A group of three related items, chords, or notes.
+TRICE|n|A tiny instant or moment, especially in the phrase in a trice.
+TRIER|n|Someone who makes a sincere effort, or a legal examiner.
+TRIKE|n|Informal short form for a three-wheeled tricycle or motorcycle.
+TRIPE|n|Edible lining of a cow's stomach, or nonsense talk.
+TROPE|n|A recurring figurative phrase or storytelling convention.
+TROTH|n|Archaic word for pledged loyalty or faithfulness.
+TRUER|adj|More accurate or faithful; comparative of true.
+TWAIN|n|Archaic or literary word for two, as in split in twain.
+TWEEN|n|A child between ages 9 and 12, in transition toward the teen years.
+UMBER|n|A natural brown earth pigment used in painting.
+UNBID|adj|Without being asked, invited, or commanded.
+UNJAM|v|To clear a jam from a machine, printer, or mechanism so it moves freely.
+UNLIT|adj|Not illuminated, or not yet set on fire.
+UNMAN|v|To deprive of courage, composure, or crew.
+UNSET|adj|Not yet hardened, fixed, mounted, or configured.
+UNTIE|v|To undo or loosen a knot, shoelace, or binding.
+VALET|n|A hotel or restaurant attendant who parks guests' cars, or a personal servant.
+VERSA|adv|Conversely, especially in the Latin phrase vice versa.
+VERSO|n|The left-hand or back page of an open printed book.
+VICAR|n|A parish priest or clergy member acting for a diocese.
+VITAE|n|Summary of one's life and career, as in curriculum vitae.
+WHOOP|v|To utter a loud shout of joy or excitement.
+WHOOSH|v|To rush past swiftly with a soft swirling sound.
+ACETIC|adj|Relating to vinegar or sour acetic acid.
+AETHER|n|Classical or poetic spelling of ether; the upper sky or medium of space.
+AMBLER|n|A person or horse that walks at a relaxed, easy pace.
+AORTIC|adj|Relating to the aorta, the body's main artery.
+APNEAS|n|Plural of apnea; temporary breathing pauses during sleep.
+ARGOTS|n|Plural of argot; specialized group slangs.
+ARMLET|n|A decorative band worn around the upper arm.
+ASTERN|adv|Behind or toward the rear end of a ship or aircraft.
+BANJOS|n|Plural of banjo; round-bodied plucked string instruments.
+BEAUTS|n|Plural of beaut; informally impressive things or people.
+BETOOK|v|Archaic past tense of betake; went or resorted to a place.
+BINGOS|n|Plural of bingo; lucky streaks or number-matching games.
+BLAMER|n|Someone who attributes fault or responsibility to others.
+BOATEL|n|A waterside hotel with docking slips for boats.
+BOTTLE|n|A rigid narrow-necked container for holding liquids.
+BYROAD|n|A quiet secondary country lane off the main highway.
+CAMEOS|n|Plural of cameo; carved profile gems or brief guest appearances.
+CARNAL|adj|Relating to physical bodily desires rather than the spirit.
+CASEIN|n|The main protein found in milk and used in cheese-making.
+CATION|n|A positively charged atom or molecule.
+CELLOS|n|Plural of cello; large bowed bass string instruments.
+CONTRA|prep|Against, opposite, or contrary to.
+COPTER|n|Informal short form for helicopter.
+CRUETS|n|Plural of cruet; small table bottles for oil or vinegar.
+CUTESY|adj|Excessively or artificially cute and precious.
+CUTEYS|n|Plural of cutey; variant spelling of cuties.
+CUTIES|n|Plural of cutie; endearing people or things.
+DANISH|adj|Relating to Denmark, or a flaky sweet breakfast pastry.
+DEBARK|v|To leave a ship or aircraft, or strip bark from a log.
+DEVOIR|n|A formal duty or courteous expression of respect.
+DITTOS|n|Plural of ditto; identical copies or repetitions.
+DONGLE|n|A small plug-in hardware adapter or wireless receiver.
+DORIES|n|Plural of dory; flat-bottomed wooden fishing boats.
+DOUSER|n|Someone or a device that extinguishes flames or sprays water.
+EASTER|n|The springtime Christian holiday celebrating the Resurrection.
+EATERS|n|Plural of eater; people or creatures that eat.
+EPICAL|adj|Grand, heroic, and sweeping in scale like an epic.
+ERUCTS|v|Formal or medical term meaning burps or belches.
+ETCHER|n|An artist or tool that carves designs with acid on metal or glass.
+ETHANE|n|A colorless, odorless flammable hydrocarbon gas found in natural gas.
+FARCES|n|Plural of farce; broad absurd comedies.
+FINDER|n|A person or optical scope that locates targets or lost items.
+FLIEST|adj|Informal slang for most stylish, clever, or coolest.
+FLUTER|n|Someone who plays the flute or carves decorative grooves.
+FRAMER|n|Someone who builds wooden house frames or mounts picture frames.
+FRUGAL|adj|Careful with money and resources; thrifty and economical.
+GAINER|n|A person gaining weight or ground, or a backflip while diving forward.
+GAITER|n|A protective cloth covering worn over the ankle and lower leg.
+GASLIT|adj|Illuminated by burning gas lamps.
+GATORS|n|Plural of gator; informal short form for alligators.
+GECKOS|n|Plural of gecko; small insect-eating lizards with grippy toes.
+GENIAL|adj|Warm, cheerful, and friendly in manner.
+GETTER|n|Someone or a chemical substance that captures or obtains something.
+GLINTS|n|Plural of glint; small quick flashes of reflected light.
+GNARLS|n|Plural of gnarl; twisted knots in tree bark or wood.
+GNAWER|n|An animal or person that chews steadily on hard objects.
+GRAILS|n|Plural of grail; prized cups or ultimate quests.
+GRATIN|n|A baked dish topped with browned breadcrumbs and melted cheese.
+GRATIS|adv|Free of charge; without payment.
+GROATS|n|Hulled, crushed oat or grain kernels used in porridge.
+GROPER|n|Someone who feels around blindly, or a coastal fish.
+GROPES|v|Third-person singular of grope; feels around blindly.
+HALTER|n|A strap headgear for leading horses, or a sleeveless neck-tied top.
+HAMLET|n|A very small rural village without its own church.
+HATERS|n|Plural of hater; harsh critics or detractors.
+HAULER|n|A truck driver or transport firm that carries heavy freight.
+HEREAT|adv|Formal word meaning at this point or upon this happening.
+HERETO|adv|Formal legal word meaning to this document or matter.
+HETERO|adj|Informal short form for heterosexual, or meaning different.
+HINDER|v|To slow down, obstruct, or make progress harder.
+HONERS|n|Plural of honer; sharpening stones or skilled practitioners.
+HORDES|n|Plural of horde; huge swarming crowds.
+HOTTER|adj|Higher in temperature or spicier; comparative of hot.
+HURTLE|v|To race or rush forward at reckless, high speed.
+ICECAP|n|A thick permanent blanket of glacial ice covering polar land.
+IDLERS|n|Plural of idler; people loafing around without working.
+IMPELS|v|Third-person singular of impel; urges or drives forward.
+INCEST|n|Sexual relations between closely related family members.
+INLETS|n|Plural of inlet; narrow coves or water passages.
+INSECT|n|A small six-legged invertebrate creature, often with wings.
+ISOMER|n|A chemical molecule sharing the same atoms arranged differently.
+ISSUER|n|A bank, company, or authority that releases cards, bonds, or permits.
+LACIER|adj|More delicate and patterned like lace; comparative of lacy.
+LANCER|n|A historic cavalry soldier armed with a long lance.
+LANDER|n|A spacecraft designed to touch down gently on a planet or moon.
+LATHER|n|Rich foamy suds made by soap and water, or excited agitation.
+LATISH|adj|Somewhat late or past the expected time.
+LICHEN|n|A crusty plant-like growth of fungus and algae on rocks and bark.
+LINAGE|n|The number of printed lines on a page or in an advertisement.
+LINEAR|adj|Arranged along a straight line, or progressing step by step.
+LINGOS|n|Plural of lingo; informal jargons or dialects.
+LINTER|n|Short cotton fibers left on seeds after ginning.
+LIPASE|n|A digestive enzyme that breaks down dietary fats.
+LOUSED|v|Past tense of louse; infested with lice or bungled up.
+LUMBAR|adj|Relating to the lower back region of the spine.
+LUSHER|adj|Greener, richer, or more abundant; comparative of lush.
+MALICE|n|Deliberate ill will or desire to cause harm.
+MARTEN|n|A slender, agile tree-climbing relative of the weasel.
+MARTIN|n|A swift-flying swallow bird with a slightly forked tail.
+MATRON|n|A dignified older married woman, or a female supervisor.
+MAULER|n|Someone or an animal that scratches or beats roughly.
+MICRON|n|One millionth of a meter; a micrometer.
+MIGNON|adj|Small, delicate, and tender, as in filet mignon.
+MOPERS|n|Plural of moper; gloomy, sulking people.
+MOPIER|adj|More gloomy and listless; comparative of mopey.
+MUSTER|v|To gather troops, courage, or energy together.
+NAILER|n|A pneumatic tool for driving nails, or a person who nails items.
+NATTER|v|To chat casually and continuously about trivial things.
+NEATER|adj|Tidier or more orderly; comparative of neat.
+NECTAR|n|Sweet sugary liquid produced by flowers to attract pollinators.
+NIECES|n|Plural of niece; daughters of siblings.
+NONFAT|adj|Containing little or no fat, especially skim milk products.
+NOSHER|n|Informal term for someone who snacks or nibbles between meals.
+OGRESS|n|A female ogre or terrifying giantess in fairy tales.
+OLDIES|n|Plural of oldie; classic older songs or movies.
+ONRUSH|n|A forceful surging forward motion or crowd rush.
+ONSITE|adj|Located or taking place directly at the workplace or venue.
+ORATES|v|Third-person singular of orate; delivers formal speeches.
+OUSTER|n|A forced removal or dismissal from office or property.
+OUTMAN|v|To surpass an opponent in number of people or crew.
+PACIER|adj|Faster-moving or brisker; comparative of pacey.
+PALISH|adj|Slightly pale or light in tone.
+PATHOS|n|A quality in art or speech that evokes deep pity or sadness.
+PATOIS|n|A regional dialect or nonstandard local speech.
+PATTER|n|Quick, light tapping sounds, or fast rhythmic comedian talk.
+PEAHEN|n|An adult female peafowl, more muted in plumage than a peacock.
+PEARLY|adj|Smooth, lustrous, and milky-white like a pearl.
+PETALS|n|Plural of petal; the colorful delicate leaves of a flower.
+PHIALS|n|Plural of phial; small glass vials for medicine or perfume.
+PHONIC|adj|Relating to speech sounds or phonics reading instruction.
+PLAITS|n|Plural of plait; braided strands of hair or straw.
+PLEATS|n|Plural of pleat; crisp folded creases pressed into fabric.
+POSERS|n|Plural of poser; pretentious people or difficult questions.
+POSTAL|adj|Relating to the mail service, stamps, or post offices.
+POTASH|n|A potassium-rich mineral compound used widely in fertilizers.
+POUTER|n|A breed of pigeon with an inflated chest, or someone who pouts.
+PRATER|n|Someone who chatters foolishly at length.
+PRECUT|adj|Cut to standard size beforehand before delivery or assembly.
+PREENS|v|Third-person singular of preen; grooms feathers or fusses over looks.
+PRIERS|n|Plural of prier; nosy people who meddle in others' business.
+PROMOS|n|Plural of promo; promotional clips or advertisements.
+PURSER|n|The ship officer responsible for finances, supplies, and passenger accounts.
+QUINTS|n|Plural of quint; quintuplets or sets of five.
+RANCHO|n|A Spanish or southwestern style ranch or small farmstead.
+RANTER|n|Someone who speaks loudly and angrily at length.
+RAPIER|n|A long, slender, sharp-pointed thrusting sword.
+RASTER|n|A grid pattern of horizontal scan lines or pixels on a display.
+RATERS|n|Plural of rater; reviewers who score quality or risk.
+RECANT|v|To publicly take back a previously held statement or belief.
+RECITE|v|To speak memorized poetry, facts, or lines aloud.
+RECOUP|v|To recover money, losses, or strength after a setback.
+RECTAL|adj|Relating to the final section of the large intestine.
+RECTUM|n|The final straight section of the large intestine.
+REDFIN|n|A freshwater fish with bright reddish fins.
+REDRAW|v|To sketch, map, or adjust boundaries again.
+REFLOW|v|To melt solder again to bond electronics, or wrap text cleanly.
+REHEAT|v|To warm up cooked food again before serving.
+RESEAT|v|To seat people in new places, or press a component back firmly.
+RESEWN|v|Past participle of resew; stitched together again.
+RESHIP|v|To send goods out again or transfer cargo to another vessel.
+RESIGN|v|To voluntarily step down from a job, office, or match.
+RESOLD|v|Past tense of resell; sold an item again to a new buyer.
+RESTER|n|Someone who takes a break to rest.
+RETROS|n|Plural of retro; vintage-inspired styles or garments.
+REWORK|v|To revise, remodel, or reshape existing work.
+RISERS|n|Plural of riser; vertical step faces or tiered choir platforms.
+ROILED|v|Past tense of roil; stirred up muddy sediment or angered.
+ROPERS|n|Plural of roper; rodeo cowboys skilled with lassos.
+ROUSED|v|Past tense of rouse; awakened or stirred into action.
+SATEEN|n|A smooth, lustrous cotton fabric woven like satin.
+SAUCER|n|A small shallow dish placed beneath a teacup.
+SCAMPS|n|Plural of scamp; mischievous, playful youngsters.
+SECANT|n|A line intersecting a curve at two points, or a trigonometric ratio.
+SEITAN|n|A chewy high-protein meat substitute made from wheat gluten.
+SENILE|adj|Showing mental decline associated with advanced old age.
+SENORA|n|A Spanish title of courtesy for a married woman; Mrs. or madam.
+SEPTUM|n|A dividing wall of tissue, such as between the two nostrils.
+SHAVER|n|An electric razor, or an informal term for a young boy.
+SHIRTY|adj|Informal British slang meaning annoyed or bad-tempered.
+SHORTY|n|Informal playful nickname for someone short in stature.
+SIGNER|n|Someone who signs a document or communicates in sign language.
+SIMPER|v|To smile in an affected, overly coy, or silly way.
+SLIDER|n|A small burger sandwich, a sliding control, or a dropping baseball pitch.
+SOFTER|adj|More gentle, quiet, or yielding; comparative of soft.
+SOLUTE|n|A solid, liquid, or gas dissolved inside a solvent liquid.
+SORTER|n|A person or machine that separates items into categories.
+SPORES|n|Plural of spore; tiny reproductive cells of fungi or ferns.
+SPRUCE|n|A tall evergreen conifer tree, or neat and smartly dressed.
+STARER|n|Someone who looks steadily and intently at something.
+STONER|n|Informal slang for someone who smokes cannabis regularly, or a fruit pitter.
+STREWN|v|Past participle of strew; scattered loosely across a surface.
+SUNHAT|n|A wide-brimmed hat worn to shade the face from sunlight.
+SUNLIT|adj|Brightly illuminated by direct sunshine.
+TAINTS|v|Third-person singular of taint; spoils or contaminates.
+TANNER|n|A worker who converts animal hides into leather.
+TAOIST|n|A follower of Taoism, the ancient Chinese philosophy of harmony with the Way.
+TEARER|n|Someone or something that rips materials apart.
+TEASER|n|A brief preview clip meant to spark curiosity, or someone who jokes playfully.
+TENORS|n|Plural of tenor; high adult male singing voices.
+TENSER|adj|More taut or anxious; comparative of tense.
+TENSOR|n|A multidimensional mathematical array used in physics and machine learning.
+TERSER|adj|More concise or curt; comparative of terse.
+TIMBRE|n|The distinctive tone quality that sets one voice or instrument apart.
+TISANE|n|A soothing caffeine-free herbal tea brewed from leaves or blossoms.
+TITANS|n|Plural of titan; giants of myth or towering leaders in industry.
+TOQUES|n|Plural of toque; tall pleated chef hats or close-fitting knit beanies.
+TOUSLE|v|To mess up or ruffle someone's hair playfully.
+TRACER|n|A person, glowing bullet, or dye used to follow a path.
+TRIKES|n|Plural of trike; three-wheeled bicycles or motorcycles.
+TROUPE|n|A traveling company of actors, dancers, or circus performers.
+TUNERS|n|Plural of tuner; pitch-adjusting musicians or radio receivers.
+TURNER|n|A craftsperson who shapes wood on a lathe, or a flat kitchen spatula.
+TWINER|n|A climbing vine or tool that twists threads together.
+UNREST|n|A state of public dissatisfaction, turmoil, or restless agitation.
+UNTIES|v|Third-person singular of untie; loosens knots or bindings.
+UPRISE|v|To rise up upward or rebel against authority.
+USABLE|adj|In good enough condition to be used practically.
+VACANT|adj|Empty, unoccupied, or showing no expression.
+VALETS|n|Plural of valet; parking attendants or personal aides.
+VASTER|adj|Wider or more immense in scale; comparative of vast.
+VERITE|n|A candid, realistic documentary filmmaking style.
+VOIDER|n|Someone or something that cancels or empties a space.
+WAITER|n|A restaurant server who takes orders and brings food to tables.
+WARDER|n|A guard or watchman, especially in a historic prison or tower.
+WESTER|v|To shift direction toward the west, especially of wind.
+WHOOPS|int|A casual exclamation on making a clumsy mistake.
+WINGER|n|An attacking soccer, hockey, or rugby player positioned along the flank.
+WISHER|n|Someone who expresses a hope or good wish.
+ALIGNER|n|A clear dental tray or tool that straightens items into alignment.
+ATINGLE|adj|Excitedly buzzing or prickly with anticipation.
+BOTTLES|n|Plural of bottle; narrow-necked containers for liquids.
+CALDERA|n|A huge basin-like volcanic crater formed after a major eruption.
+CLAVIER|n|An early keyboard stringed instrument or musical keyboard.
+COMPUTE|v|To calculate a numerical result or process data electronically.
+CRUMPET|n|A soft, porous British griddle cake served warm with butter.
+ELATING|v|Present participle of elate; filling with great joy or pride.
+GASTRIN|n|A stomach hormone that stimulates gastric acid secretion.
+GENITAL|adj|Relating to biological reproductive organs.
+GRATINS|n|Plural of gratin; baked dishes with golden cheesy crusts.
+GROPERS|n|Plural of groper; people feeling blindly in the dark.
+HEPTANE|n|A flammable seven-carbon liquid hydrocarbon found in gasoline.
+IMPOSER|n|Someone who forces rules, taxes, or burdens onto others.
+LAUGHER|n|A person who laughs readily, or a humorous performance.
+PLATENS|n|Plural of platen; flat pressing plates or typewriter rollers.
+RECTUMS|n|Plural of rectum; final sections of the large intestine.
+REFUTAL|n|The act of proving a statement or argument false.
+RETINAL|adj|Relating to the light-sensitive retina inside the eye.
+SCANTED|v|Past tense of scant; skimped on or provided barely enough.
+SEMIPRO|n|An athlete or musician paid part-time while holding another job.
+SERRATE|adj|Having a jagged saw-toothed edge, as on a bread knife or leaf.
+STUMPER|n|A baffling question or problem that leaves people puzzled.
+TAWNIER|adj|More warm golden-brown in color; comparative of tawny.
+THEREAT|adv|Formal word meaning at that place, time, or point.
+THERETO|adv|Formal legal word meaning to that place or matter.
+TINWARE|n|Utensils, pans, and household goods crafted from tin-plated metal.
+TONSURE|n|A shaved circular patch on the crown of a monk's head.
+TRANCHE|n|One distinct portion or slice of a larger financial bond or deal.
+WHEREAT|adv|Formal word meaning at which point or toward which.
+CRUMPETS|n|Plural of crumpet; warm spongy British tea griddle cakes.
+DRAWINGS|n|Plural of drawing; sketches or pictures made with pen or pencil.
+TWANGIER|adj|Having a sharper, more nasal plucked sound; comparative of twangy.
+MOA|n|An extinct flightless giant bird once native to New Zealand.
+NEE|adj|Born with the maiden surname of, placed before a married woman's birth name.
+OBI|n|A broad, ornate fabric sash worn around a traditional Japanese kimono.
+OUI|adv|French word meaning yes.
+PHI|n|The twenty-first letter of the Greek alphabet, often used for the golden ratio.
+ROO|n|Informal Australian short form for a kangaroo.
+AGUE|n|An old term for a malarial fever marked by recurring chills and sweating.
+GLIA|n|Supportive non-neuronal cells that nourish and protect neurons in the brain.
+KOTO|n|A traditional long Japanese stringed instrument plucked with ivory picks.
+KRIS|n|A traditional Malay and Indonesian dagger with a distinctive wavy blade.
+RHEA|n|A large, fast-running flightless South American bird related to the ostrich.
+SAGO|n|An edible powdery starch extracted from tropical palm stems for puddings.
+WADI|n|A dry desert valley or riverbed that fills briefly during heavy rain.
+AERIE|n|The high cliffside or treetop nest of an eagle or bird of prey.
+APACE|adv|Quickly, swiftly, or at a rapid pace.
+ATOLL|n|A ring-shaped coral reef or string of islands enclosing a lagoon.
+BAIRN|n|A Scottish and northern English word for a child.
+BALER|n|A farm or recycling machine that compresses hay, straw, or cardboard into tight bales.
+BLINI|n|Small, thin Russian buckwheat pancakes often topped with sour cream or caviar.
+CHINO|n|A sturdy cotton twill fabric, or casual trousers made from it.
+CIVET|n|A nocturnal spotted mammal of Africa and Asia known for its musky scent gland.
+COATI|n|A long-snouted, ringed-tail mammal of the Americas related to the raccoon.
+DORKY|adj|Informal term meaning awkwardly silly, goofy, or unfashionable.
+ELAND|n|A large, spiral-horned African antelope resembling cattle.
+ERGOT|n|A dark fungal disease that grows on rye and other cereal grains.
+GIRTH|n|The measurement around the waist or middle of a person, tree, or object.
+HOSTA|n|A popular shade-loving garden perennial grown for its lush broad leaves.
+LIGER|n|A large hybrid big cat bred from a male lion and a female tiger.
+MESON|n|An unstable subatomic particle composed of one quark and one antiquark.
+NEATH|prep|Poetic contraction of beneath or underneath.
+OHMIC|adj|Relating to electrical resistance obeying Ohm's law.
+PHIAL|n|A small glass bottle or vial for liquid medicine or perfume.
+PIETA|n|A Christian sculpture or painting showing Mary cradling the dead body of Jesus.
+PLAIT|n|A single braided strand of hair, ribbon, or straw.
+PLEAT|n|A crisp double or accordion fold pressed or sewn into cloth.
+QUOIT|n|A flat metal or rope ring thrown at a peg in the traditional game of quoits.
+RESEW|v|To stitch or mend fabric, a seam, or a button again.
+ROGER|int|Radio code word meaning message received and understood.
+ROWAN|n|A northern mountain ash tree bearing clusters of bright orange-red berries.
+RUNTY|adj|Noticeably smaller, weaker, or more undersized than the rest.
+SCHWA|n|The unstressed mid-central vowel sound heard in the a of about, written as an upside-down e.
+SCREE|n|A steep slope covered with loose broken stones and rocky debris.
+SCURF|n|Flaky dry scales shed from skin or bark, such as dandruff.
+STENT|n|A tiny mesh tube inserted into a narrowed artery or duct to keep it open.
+SUTRA|n|A concise traditional Hindu or Buddhist scripture written as memorable aphorisms.
+TAPAS|n|Small savory Spanish appetizers and dishes meant for sharing.
+TENCH|n|A dark olive-green European freshwater fish of the carp family.
+THROE|n|A sharp pang of pain, struggle, or emotional turmoil, usually plural as throes.
+TOONS|n|Plural of toon; informal term for animated cartoon characters.
+TOQUE|n|A tall, pleated white chef's hat or a warm close-fitting knit beanie.
+TROMP|v|To walk or march heavily, or win an overwhelming victory over an opponent.
+ULNAE|n|Plural of ulna; the longer inner bones of the forearm.
+UTERI|n|Plural of uterus; wombs.
+VEDIC|adj|Relating to the ancient sacred Vedas of India or early Sanskrit.
+WOOSH|v|Variant spelling of whoosh; to rush past swiftly with a soft air sound.
+AMNION|n|The thin innermost membrane enclosing a developing embryo in amniotic fluid.
+CHADOR|n|A large dark cloth cloak draped over the head and body by some Muslim women.
+FALSIE|n|Informal term for a padded insert worn inside a bra to enhance shape.
+GALENA|n|A shiny silver-gray lead sulfide mineral that is the primary ore of lead.
+GLAIVE|n|A medieval polearm weapon topped with a curved single-edged blade.
+HEPCAT|n|1940s jazz slang for a stylish, knowledgeable swing music fan.
+IPECAC|n|A bitter South American medicinal root extract formerly used to induce vomiting.
+MACRON|n|A straight horizontal bar placed over a printed vowel to show a long sound.
+OBLAST|n|A major administrative province or region in Russia and parts of Eastern Europe.
+ORGEAT|n|A sweet milky almond syrup flavored with orange flower water for cocktails.
+PLAICE|n|A popular speckled European flatfish valued in cooking.
+PLATEN|n|The flat pressing plate of a printing press or rubber roller of a typewriter.
+TAIPAN|n|A large, highly venomous snake of Australia, or a powerful business executive.
+TOCSIN|n|An alarm bell or urgent warning signal of danger.
+TREPAN|n|A cylindrical surgical saw used to cut a circular hole in bone, or to bore shafts.
+UMBRAL|adj|Relating to the darkest central core of an eclipse shadow.
+UNSHOD|adj|Not wearing shoes, or of a horse without iron horseshoes.
+URETER|n|Either of the two muscular ducts carrying urine from the kidneys to the bladder.
+VESTAL|adj|Chaste, pure, or relating to the ancient Roman priestesses of Vesta.
+CAMPION|n|A wildflower of the pink family with notched red, pink, or white petals.
+CANDELA|n|The SI base unit measuring the luminous intensity of a light source.
+TANGIER|adj|More sharply tart, zesty, or pungent in taste; comparative of tangy.
+

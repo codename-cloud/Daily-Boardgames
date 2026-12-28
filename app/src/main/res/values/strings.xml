@@ -475,14 +475,11 @@
     <string name="wc_skip_confirm_daily_message">Your progress on today\'s Daily Challenge will be saved while your regular puzzle loads. You can return anytime today.</string>
     <string name="wc_cd_choose_puzzle">Choose puzzle number</string>
     <string name="wc_choose_puzzle_title">Choose Puzzle</string>
-    <string name="wc_choose_puzzle_subtitle">Pick a letter count and puzzle number to play or replay.</string>
-    <string name="wc_choose_puzzle_short_size">%1$dL</string>
+    <string name="wc_choose_puzzle_subtitle">%1$s · Pick a puzzle number to play or replay.</string>
     <string name="wc_choose_puzzle_previous">Previous (#%1$d)</string>
     <string name="wc_choose_puzzle_latest">Latest (#%1$d)</string>
     <string name="wc_choose_puzzle_play">Play #%1$d</string>
     <string name="wc_choose_puzzle_saved_legend">Dots mark puzzles with saved progress waiting to resume.</string>
-    <string name="wc_choose_puzzle_dec_cd">Previous puzzle number</string>
-    <string name="wc_choose_puzzle_inc_cd">Next puzzle number</string>
     <string name="wc_stats_choose_puzzle">Jump</string>
 
     <!-- Word Guess -->

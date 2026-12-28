@@ -117,13 +117,17 @@ class WordConnectNavigationAndSkipTest {
         composeTestRule.waitForIdle()
         assertEquals(2, vm.uiState.value.game.puzzle.puzzleNumber)
 
-        // Tapping HUD puzzle chip opens picker; pick 8L Puzzle #3
+        // Switch to 8 Letters via HUD/ViewModel, then use puzzle picker to jump to #3
+        vm.setDifficulty(WordConnectDifficulty.EIGHT_LETTERS)
+        composeTestRule.waitForIdle()
+
         composeTestRule.onNodeWithTag("wordconnect_puzzle_label").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("wordconnect_puzzle_picker_dialog").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("puzzle_picker_size_eight_letters").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("puzzle_picker_dec_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("puzzle_picker_inc_button").assertDoesNotExist()
 
-        composeTestRule.onNodeWithTag("puzzle_picker_size_eight_letters").performClick()
-        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("puzzle_picker_cell_3").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("puzzle_picker_confirm_button").performClick()

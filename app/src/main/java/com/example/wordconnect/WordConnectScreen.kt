@@ -95,7 +95,6 @@ import com.example.common.rememberIsLandscapeLayout
 import com.example.common.rememberGameBoardThemeColors
 import com.example.common.rememberNextDailyGame
 import com.example.home.GameDestination
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 
 internal val WordConnectAccent = Color(0xFF0284C7)
@@ -286,10 +285,6 @@ fun WordConnectScreen(
                         label = puzzleMetaLabel,
                         showDropdownArrow = !uiState.isDailyChallenge,
                         isOledMode = uiState.isOledMode,
-                        textColor = colors.primaryText,
-                        secondaryColor = colors.secondaryText,
-                        bgColor = colors.pillInactiveBg,
-                        borderColor = colors.cardBorder,
                         onClick = openPuzzleOrDailyPicker
                     )
                 },
@@ -311,10 +306,6 @@ fun WordConnectScreen(
                         label = puzzleMetaLabel,
                         showDropdownArrow = !uiState.isDailyChallenge,
                         isOledMode = uiState.isOledMode,
-                        textColor = colors.primaryText,
-                        secondaryColor = colors.secondaryText,
-                        bgColor = colors.pillInactiveBg,
-                        borderColor = colors.cardBorder,
                         onClick = openPuzzleOrDailyPicker
                     )
                 }
@@ -809,15 +800,12 @@ private fun WordConnectPuzzleChip(
     label: String,
     showDropdownArrow: Boolean,
     isOledMode: Boolean,
-    textColor: Color,
-    secondaryColor: Color,
-    bgColor: Color,
-    borderColor: Color,
     onClick: () -> Unit
 ) {
+    val hudColors = rememberArcadeThemeColors(isOledMode)
     val isDark = LocalIsDarkTheme.current
-    val resolvedBg = bgColor.copy(alpha = if (isDark) 0.85f else 0.9f)
-    val resolvedBorder = if (isOledMode) Color(0xFF2D3748) else borderColor
+    val resolvedBg = hudColors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f)
+    val resolvedBorder = if (isOledMode) Color(0xFF2D3748) else hudColors.cardBorder
     val clickDesc = stringResource(R.string.wc_cd_choose_puzzle)
 
     Box(
@@ -844,10 +832,9 @@ private fun WordConnectPuzzleChip(
         ) {
             Text(
                 text = label,
-                color = textColor,
+                color = hudColors.primaryText,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -855,7 +842,7 @@ private fun WordConnectPuzzleChip(
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = secondaryColor,
+                    tint = hudColors.secondaryText,
                     modifier = Modifier.size(15.dp)
                 )
             }

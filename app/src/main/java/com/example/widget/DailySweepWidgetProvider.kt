@@ -32,9 +32,10 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        AppShortcutHelper.updateDynamicShortcuts(context)
+        val snapshot = DailySweepSnapshotReader.read(context)
+        AppShortcutHelper.updateDynamicShortcuts(context, snapshot)
         for (appWidgetId in appWidgetIds) {
-            updateWidget(context, appWidgetManager, appWidgetId)
+            updateWidget(context, appWidgetManager, appWidgetId, snapshot)
         }
     }
 
@@ -45,31 +46,33 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        updateWidget(context, appWidgetManager, appWidgetId)
+        val snapshot = DailySweepSnapshotReader.read(context)
+        updateWidget(context, appWidgetManager, appWidgetId, snapshot)
     }
 
     companion object {
-        private const val TALL_THRESHOLD_DP = 150
-        private const val EXTRA_TALL_THRESHOLD_DP = 205
+        private const val TALL_THRESHOLD_DP = 160
+        private const val EXTRA_TALL_THRESHOLD_DP = 200
 
         fun updateAllWidgets(context: Context) {
             val appContext = context.applicationContext
-            AppShortcutHelper.updateDynamicShortcuts(appContext)
+            val snapshot = DailySweepSnapshotReader.read(appContext)
+            AppShortcutHelper.updateDynamicShortcuts(appContext, snapshot)
             val manager = AppWidgetManager.getInstance(appContext)
             val component = ComponentName(appContext, DailySweepWidgetProvider::class.java)
             val ids = manager.getAppWidgetIds(component)
             if (ids == null || ids.isEmpty()) return
             for (id in ids) {
-                updateWidget(appContext, manager, id)
+                updateWidget(appContext, manager, id, snapshot)
             }
         }
 
         private fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            snapshot: DailySweepSnapshot
         ) {
-            val snapshot = DailySweepSnapshotReader.read(context)
             val compactViews = buildCompactViews(context, appWidgetId, snapshot)
 
             val outputViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

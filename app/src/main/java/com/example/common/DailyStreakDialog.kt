@@ -1,5 +1,6 @@
 package com.example.common
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,64 +55,72 @@ internal data class DailyStreakDialogCopy(
     val buttonLabel: String
 )
 
-internal fun resolveDailyStreakDialogCopy(
+internal data class DailyStreakDialogCopyRes(
+    @StringRes val titleRes: Int,
+    @StringRes val subtitleRes: Int,
+    @StringRes val buttonLabelRes: Int,
+    val count: Int? = null,
+    val includeDayWord: Boolean = false
+)
+
+internal fun resolveDailyStreakDialogCopyRes(
     streak: DailyStreak,
     isDailySweep: Boolean = false
-): DailyStreakDialogCopy {
+): DailyStreakDialogCopyRes {
     val count = streak.currentStreak
     val isAwardedToday = streak.isWinAwardedToday
 
     if (isDailySweep) {
         return when {
-            !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
-                title = "Start a Sweep Streak!",
-                subtitle = "Complete every tracked game in the same day to earn a Daily Sweep and start your streak!",
-                buttonLabel = "Let's Play!"
+            !isAwardedToday && count == 0 -> DailyStreakDialogCopyRes(
+                titleRes = R.string.streak_sweep_start_title,
+                subtitleRes = R.string.streak_sweep_start_subtitle,
+                buttonLabelRes = R.string.streak_btn_lets_play
             )
-            !isAwardedToday -> {
-                val dayLabel = if (count == 1) "day" else "days"
-                DailyStreakDialogCopy(
-                    title = "$count-Day Sweep Streak!",
-                    subtitle = "You've earned a Daily Sweep $count $dayLabel in a row! Finish all tracked games today to keep it alive.",
-                    buttonLabel = "Let's Play!"
-                )
-            }
-            count <= 1 -> DailyStreakDialogCopy(
-                title = "Daily Sweep Earned!",
-                subtitle = "You completed all tracked games today! Earn a Daily Sweep every day to build your streak.",
-                buttonLabel = "Keep it Up!"
+            !isAwardedToday -> DailyStreakDialogCopyRes(
+                titleRes = R.string.streak_sweep_count_title,
+                subtitleRes = R.string.streak_sweep_pending_subtitle,
+                buttonLabelRes = R.string.streak_btn_lets_play,
+                count = count,
+                includeDayWord = true
             )
-            else -> DailyStreakDialogCopy(
-                title = "$count-Day Sweep Streak!",
-                subtitle = "You've earned a Daily Sweep $count days in a row! Come back tomorrow to keep it going.",
-                buttonLabel = "Keep it Up!"
+            count <= 1 -> DailyStreakDialogCopyRes(
+                titleRes = R.string.streak_sweep_earned_title,
+                subtitleRes = R.string.streak_sweep_earned_subtitle,
+                buttonLabelRes = R.string.streak_btn_keep_it_up
+            )
+            else -> DailyStreakDialogCopyRes(
+                titleRes = R.string.streak_sweep_count_title,
+                subtitleRes = R.string.streak_sweep_active_subtitle,
+                buttonLabelRes = R.string.streak_btn_keep_it_up,
+                count = count
             )
         }
     }
 
     return when {
-        !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
-            title = "Start a Streak!",
-            subtitle = "Win a board today to light the flame and start your daily streak!",
-            buttonLabel = "Let's Play!"
+        !isAwardedToday && count == 0 -> DailyStreakDialogCopyRes(
+            titleRes = R.string.streak_game_start_title,
+            subtitleRes = R.string.streak_game_start_subtitle,
+            buttonLabelRes = R.string.streak_btn_lets_play
         )
-        !isAwardedToday -> {
-            val dayLabel = if (count == 1) "day" else "days"
-            DailyStreakDialogCopy(
-                title = "$count-Day Streak!",
-                subtitle = "You've won a board $count $dayLabel in a row! Win a board today to keep the flame alive!",
-                buttonLabel = "Let's Play!"
-            )
-        }
-        count <= 1 -> DailyStreakDialogCopy(
-            title = "First Win of the Day!",
-            subtitle = "You completed your first board today! Win a game every day to keep your streak burning.",
-            buttonLabel = "Keep it Up!"
+        !isAwardedToday -> DailyStreakDialogCopyRes(
+            titleRes = R.string.streak_game_count_title,
+            subtitleRes = R.string.streak_game_pending_subtitle,
+            buttonLabelRes = R.string.streak_btn_lets_play,
+            count = count,
+            includeDayWord = true
         )
-        else -> DailyStreakDialogCopy(
-            title = "$count-Day Streak!",
-            subtitle = "You've won a board $count days in a row! Come back tomorrow to keep the flame alive.",
-            buttonLabel = "Keep it Up!"
+        count <= 1 -> DailyStreakDialogCopyRes(
+            titleRes = R.string.streak_game_first_win_title,
+            subtitleRes = R.string.streak_game_first_win_subtitle,
+            buttonLabelRes = R.string.streak_btn_keep_it_up
+        )
+        else -> DailyStreakDialogCopyRes(
+            titleRes = R.string.streak_game_count_title,
+            subtitleRes = R.string.streak_game_active_subtitle,
+            buttonLabelRes = R.string.streak_btn_keep_it_up,
+            count = count
         )
     }
 }
@@ -121,57 +130,28 @@ private fun rememberDailyStreakDialogCopy(
     streak: DailyStreak,
     isDailySweep: Boolean
 ): DailyStreakDialogCopy {
-    val count = streak.currentStreak
-    val isAwardedToday = streak.isWinAwardedToday
-    val dayWord = stringResource(if (count == 1) R.string.streak_day_singular else R.string.streak_day_plural)
-
-    if (isDailySweep) {
-        return when {
-            !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
-                title = stringResource(R.string.streak_sweep_start_title),
-                subtitle = stringResource(R.string.streak_sweep_start_subtitle),
-                buttonLabel = stringResource(R.string.streak_btn_lets_play)
+    val copyRes = resolveDailyStreakDialogCopyRes(streak, isDailySweep = isDailySweep)
+    val count = copyRes.count
+    val title = if (count != null) {
+        stringResource(copyRes.titleRes, count)
+    } else {
+        stringResource(copyRes.titleRes)
+    }
+    val subtitle = when {
+        count != null && copyRes.includeDayWord -> {
+            val dayWord = stringResource(
+                if (count == 1) R.string.streak_day_singular else R.string.streak_day_plural
             )
-            !isAwardedToday -> DailyStreakDialogCopy(
-                title = stringResource(R.string.streak_sweep_count_title, count),
-                subtitle = stringResource(R.string.streak_sweep_pending_subtitle, count, dayWord),
-                buttonLabel = stringResource(R.string.streak_btn_lets_play)
-            )
-            count <= 1 -> DailyStreakDialogCopy(
-                title = stringResource(R.string.streak_sweep_earned_title),
-                subtitle = stringResource(R.string.streak_sweep_earned_subtitle),
-                buttonLabel = stringResource(R.string.streak_btn_keep_it_up)
-            )
-            else -> DailyStreakDialogCopy(
-                title = stringResource(R.string.streak_sweep_count_title, count),
-                subtitle = stringResource(R.string.streak_sweep_active_subtitle, count),
-                buttonLabel = stringResource(R.string.streak_btn_keep_it_up)
-            )
+            stringResource(copyRes.subtitleRes, count, dayWord)
         }
+        count != null -> stringResource(copyRes.subtitleRes, count)
+        else -> stringResource(copyRes.subtitleRes)
     }
-
-    return when {
-        !isAwardedToday && count == 0 -> DailyStreakDialogCopy(
-            title = stringResource(R.string.streak_game_start_title),
-            subtitle = stringResource(R.string.streak_game_start_subtitle),
-            buttonLabel = stringResource(R.string.streak_btn_lets_play)
-        )
-        !isAwardedToday -> DailyStreakDialogCopy(
-            title = stringResource(R.string.streak_game_count_title, count),
-            subtitle = stringResource(R.string.streak_game_pending_subtitle, count, dayWord),
-            buttonLabel = stringResource(R.string.streak_btn_lets_play)
-        )
-        count <= 1 -> DailyStreakDialogCopy(
-            title = stringResource(R.string.streak_game_first_win_title),
-            subtitle = stringResource(R.string.streak_game_first_win_subtitle),
-            buttonLabel = stringResource(R.string.streak_btn_keep_it_up)
-        )
-        else -> DailyStreakDialogCopy(
-            title = stringResource(R.string.streak_game_count_title, count),
-            subtitle = stringResource(R.string.streak_game_active_subtitle, count),
-            buttonLabel = stringResource(R.string.streak_btn_keep_it_up)
-        )
-    }
+    return DailyStreakDialogCopy(
+        title = title,
+        subtitle = subtitle,
+        buttonLabel = stringResource(copyRes.buttonLabelRes)
+    )
 }
 
 @Composable

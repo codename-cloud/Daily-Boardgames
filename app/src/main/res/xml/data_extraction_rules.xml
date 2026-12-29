@@ -19,6 +19,7 @@
         <include domain="sharedpref" path="word_connect_daily_streak_prefs.xml" />
         <include domain="sharedpref" path="nonogram_daily_streak_prefs.xml" />
         <include domain="sharedpref" path="daily_sweep_streak_prefs.xml" />
+        <include domain="sharedpref" path="daily_challenge_prefs.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="minesweeper_settings_prefs.xml" />
@@ -39,5 +40,6 @@
         <include domain="sharedpref" path="word_connect_daily_streak_prefs.xml" />
         <include domain="sharedpref" path="nonogram_daily_streak_prefs.xml" />
         <include domain="sharedpref" path="daily_sweep_streak_prefs.xml" />
+        <include domain="sharedpref" path="daily_challenge_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

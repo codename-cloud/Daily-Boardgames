@@ -143,7 +143,7 @@ object BackupRestoreManager {
                 val prefs = context.getSharedPreferences(storeName, Context.MODE_PRIVATE)
                 val editor = prefs.edit().clear()
                 ops.forEach { it(editor) }
-                editor.apply()
+                editor.commit()
                 restoredStores++
             }
 
@@ -152,10 +152,10 @@ object BackupRestoreManager {
             } else {
                 AppSettingsStore.init(context)
                 AppSettingsStore.reloadFromPrefs()
+                AppSettingsStore.syncLauncherIconAlias(context)
                 AppSettingsStore.refreshAllStreaks(context)
                 DailyChallengeStore.init(context)
                 DailyChallengeStore.reloadFromPrefs()
-                AppSettingsStore.syncLauncherIconAlias(context)
                 StreakReminderManager.syncSchedule(context)
                 BackupResult(true, context.getString(R.string.backup_restore_success, restoredStores))
             }

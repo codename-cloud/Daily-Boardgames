@@ -326,6 +326,7 @@ object AppSettingsStore {
         prefs.edit().putString("app_launcher_icon", icon.name).apply()
         _settings.update { it.copy(appLauncherIcon = icon) }
         syncLauncherIconAlias(context, icon)
+        AppShortcutHelper.updateDynamicShortcuts(context)
     }
 
     internal fun syncLauncherIconAlias(

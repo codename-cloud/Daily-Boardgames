@@ -3,7 +3,7 @@ package com.example
 import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticStrength
-import com.example.common.resolveDailyStreakDialogCopy
+import com.example.common.resolveDailyStreakDialogCopyRes
 import com.example.minesweeper.model.Cell
 import com.example.minesweeper.model.Difficulty
 import com.example.minesweeper.model.DifficultyType
@@ -199,45 +199,65 @@ class MinesweeperGameTest {
             longestStreak = 3,
             isWinAwardedToday = false
         )
-        val noStreakCopy = resolveDailyStreakDialogCopy(noStreak)
-        assertEquals("Start a Streak!", noStreakCopy.title)
-        assertTrue(noStreakCopy.subtitle.contains("Win a board today"))
+        val noStreakCopy = resolveDailyStreakDialogCopyRes(noStreak)
+        assertEquals(R.string.streak_game_start_title, noStreakCopy.titleRes)
+        assertEquals(R.string.streak_game_start_subtitle, noStreakCopy.subtitleRes)
+        assertEquals(R.string.streak_btn_lets_play, noStreakCopy.buttonLabelRes)
+        assertEquals(null, noStreakCopy.count)
+        assertFalse(noStreakCopy.includeDayWord)
 
         val pendingOneDay = DailyStreak(
             currentStreak = 1,
             longestStreak = 3,
             isWinAwardedToday = false
         )
-        val pendingOneDayCopy = resolveDailyStreakDialogCopy(pendingOneDay)
-        assertEquals("1-Day Streak!", pendingOneDayCopy.title)
-        assertEquals("You've won a board 1 day in a row! Win a board today to keep the flame alive!", pendingOneDayCopy.subtitle)
+        val pendingOneDayCopy = resolveDailyStreakDialogCopyRes(pendingOneDay)
+        assertEquals(R.string.streak_game_count_title, pendingOneDayCopy.titleRes)
+        assertEquals(R.string.streak_game_pending_subtitle, pendingOneDayCopy.subtitleRes)
+        assertEquals(R.string.streak_btn_lets_play, pendingOneDayCopy.buttonLabelRes)
+        assertEquals(1, pendingOneDayCopy.count)
+        assertTrue(pendingOneDayCopy.includeDayWord)
 
         val pendingMultiDay = DailyStreak(
             currentStreak = 5,
             longestStreak = 5,
             isWinAwardedToday = false
         )
-        val pendingMultiDayCopy = resolveDailyStreakDialogCopy(pendingMultiDay)
-        assertEquals("5-Day Streak!", pendingMultiDayCopy.title)
-        assertEquals("You've won a board 5 days in a row! Win a board today to keep the flame alive!", pendingMultiDayCopy.subtitle)
+        val pendingMultiDayCopy = resolveDailyStreakDialogCopyRes(pendingMultiDay)
+        assertEquals(R.string.streak_game_count_title, pendingMultiDayCopy.titleRes)
+        assertEquals(R.string.streak_game_pending_subtitle, pendingMultiDayCopy.subtitleRes)
+        assertEquals(R.string.streak_btn_lets_play, pendingMultiDayCopy.buttonLabelRes)
+        assertEquals(5, pendingMultiDayCopy.count)
+        assertTrue(pendingMultiDayCopy.includeDayWord)
 
         val completedFirstDay = DailyStreak(
             currentStreak = 1,
             longestStreak = 1,
             isWinAwardedToday = true
         )
-        val completedFirstDayCopy = resolveDailyStreakDialogCopy(completedFirstDay)
-        assertEquals("First Win of the Day!", completedFirstDayCopy.title)
-        assertTrue(completedFirstDayCopy.subtitle.contains("completed your first board today"))
+        val completedFirstDayCopy = resolveDailyStreakDialogCopyRes(completedFirstDay)
+        assertEquals(R.string.streak_game_first_win_title, completedFirstDayCopy.titleRes)
+        assertEquals(R.string.streak_game_first_win_subtitle, completedFirstDayCopy.subtitleRes)
+        assertEquals(R.string.streak_btn_keep_it_up, completedFirstDayCopy.buttonLabelRes)
+        assertEquals(null, completedFirstDayCopy.count)
 
         val completedMultiDay = DailyStreak(
             currentStreak = 5,
             longestStreak = 5,
             isWinAwardedToday = true
         )
-        val completedMultiDayCopy = resolveDailyStreakDialogCopy(completedMultiDay)
-        assertEquals("5-Day Streak!", completedMultiDayCopy.title)
-        assertTrue(completedMultiDayCopy.subtitle.contains("Come back tomorrow to keep the flame alive"))
+        val completedMultiDayCopy = resolveDailyStreakDialogCopyRes(completedMultiDay)
+        assertEquals(R.string.streak_game_count_title, completedMultiDayCopy.titleRes)
+        assertEquals(R.string.streak_game_active_subtitle, completedMultiDayCopy.subtitleRes)
+        assertEquals(R.string.streak_btn_keep_it_up, completedMultiDayCopy.buttonLabelRes)
+        assertEquals(5, completedMultiDayCopy.count)
+        assertFalse(completedMultiDayCopy.includeDayWord)
+
+        val sweepPending = resolveDailyStreakDialogCopyRes(pendingMultiDay, isDailySweep = true)
+        assertEquals(R.string.streak_sweep_count_title, sweepPending.titleRes)
+        assertEquals(R.string.streak_sweep_pending_subtitle, sweepPending.subtitleRes)
+        assertEquals(5, sweepPending.count)
+        assertTrue(sweepPending.includeDayWord)
     }
 
     @Test

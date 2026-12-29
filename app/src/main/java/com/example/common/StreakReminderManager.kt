@@ -47,9 +47,10 @@ object StreakReminderManager {
     fun setEnabled(context: Context, enabled: Boolean) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val hour = prefs.getInt(KEY_HOUR, DEFAULT_HOUR).takeIf { it in 0..23 } ?: DEFAULT_HOUR
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
         if (enabled) {
-            schedule(appContext, readPrefs(appContext).hourOfDay)
+            schedule(appContext, hour)
         } else {
             cancel(appContext)
         }
@@ -59,8 +60,9 @@ object StreakReminderManager {
         val appContext = context.applicationContext
         val safeHour = hourOfDay.coerceIn(0, 23)
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean(KEY_ENABLED, false)
         prefs.edit().putInt(KEY_HOUR, safeHour).apply()
-        if (readPrefs(appContext).enabled) {
+        if (enabled) {
             schedule(appContext, safeHour)
         }
     }
@@ -151,8 +153,13 @@ object StreakReminderManager {
         return "$h12 $suffix"
     }
 
-    internal fun maybePostNotification(context: Context) {
-        if (!readPrefs(context).enabled) return
+    internal fun maybePostNotification(
+        context: Context,
+        currentHourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    ) {
+        val prefs = readPrefs(context)
+        if (!prefs.enabled) return
+        if (currentHourOfDay < prefs.hourOfDay) return
         if (!hasNotificationPermission(context)) return
 
         val snapshot = DailySweepSnapshotReader.read(context)

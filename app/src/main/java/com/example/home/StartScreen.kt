@@ -97,6 +97,7 @@ fun StartScreen(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showDailySweepCelebration by remember { mutableStateOf(false) }
     var showWelcomeTutorial by rememberSaveable { mutableStateOf(false) }
+    var launchedWithHomeDialog by rememberSaveable { mutableStateOf(false) }
     var isOtherGamesExpanded by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val hapticManager = remember(context) { HapticManager(context.applicationContext) }
@@ -116,23 +117,31 @@ fun StartScreen(
         }
     }
 
-    LaunchedEffect(isSplashVisible) {
-        if (!isSplashVisible && !AppSettingsStore.hasSeenWelcomeTutorial()) {
-            showWelcomeTutorial = true
-        }
-    }
-
     LaunchedEffect(pendingHomeDialog) {
         when (pendingHomeDialog) {
             HomeDialogTarget.DAILY_WINS -> {
+                launchedWithHomeDialog = true
+                showWelcomeTutorial = false
                 showDailyWinsDialog = true
                 onConsumeHomeDialog()
             }
             HomeDialogTarget.ALL_STATS -> {
+                launchedWithHomeDialog = true
+                showWelcomeTutorial = false
                 showAllStatsDialog = true
                 onConsumeHomeDialog()
             }
             null -> Unit
+        }
+    }
+
+    LaunchedEffect(isSplashVisible, pendingHomeDialog) {
+        if (!isSplashVisible &&
+            pendingHomeDialog == null &&
+            !launchedWithHomeDialog &&
+            !AppSettingsStore.hasSeenWelcomeTutorial()
+        ) {
+            showWelcomeTutorial = true
         }
     }
 

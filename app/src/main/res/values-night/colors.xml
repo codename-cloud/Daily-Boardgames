@@ -11,4 +11,6 @@
     <color name="widget_subtitle_text">#FF94A3B8</color>
     <color name="widget_cta_bg">#FF16A34A</color>
     <color name="widget_cta_text">#FFFFFFFF</color>
+    <color name="widget_chip_bg">#FF1E293B</color>
+    <color name="widget_chip_text">#FFF1F5F9</color>
 </resources>

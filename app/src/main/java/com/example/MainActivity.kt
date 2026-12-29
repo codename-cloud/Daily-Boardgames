@@ -35,10 +35,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cards.LocalCourtCardStyle
 import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
+import com.example.common.AppShortcutHelper
 import com.example.common.DailyChallengeStore
 import com.example.common.DailySweepDeepLinks
 import com.example.common.GameBoardTheme
 import com.example.common.GameStatus
+import com.example.common.HomeDialogTarget
 import com.example.common.LocalContainerIsLandscape
 import com.example.common.SoundManager
 import com.example.freecell.FreeCellScreen
@@ -76,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private val nonogramViewModel: NonogramViewModel by viewModels()
 
     private var pendingDeepLinkGame = mutableStateOf<GameDestination?>(null)
+    private var pendingHomeDialog = mutableStateOf<HomeDialogTarget?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -83,14 +86,19 @@ class MainActivity : ComponentActivity() {
         DailySweepDeepLinks.parseDestination(intent)?.let { dest ->
             pendingDeepLinkGame.value = dest
         }
+        DailySweepDeepLinks.parseHomeDialog(intent)?.let { dialog ->
+            pendingHomeDialog.value = dialog
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppSettingsStore.init(applicationContext)
         DailyChallengeStore.init(applicationContext)
+        AppShortcutHelper.updateDynamicShortcuts(applicationContext)
         if (savedInstanceState == null) {
             pendingDeepLinkGame.value = DailySweepDeepLinks.parseDestination(intent)
+            pendingHomeDialog.value = DailySweepDeepLinks.parseHomeDialog(intent)
         }
         enableEdgeToEdge()
         setContent {
@@ -100,14 +108,21 @@ class MainActivity : ComponentActivity() {
 
             val isWindowFocused = LocalWindowInfo.current.isWindowFocused
             val initialDeepLink = pendingDeepLinkGame.value
+            val initialHomeDialog = pendingHomeDialog.value
             var activeGame by rememberSaveable { mutableStateOf<GameDestination?>(initialDeepLink) }
-            var showSplash by rememberSaveable { mutableStateOf(initialDeepLink == null) }
+            var showSplash by rememberSaveable { mutableStateOf(initialDeepLink == null && initialHomeDialog == null) }
             LaunchedEffect(pendingDeepLinkGame.value) {
                 val target = pendingDeepLinkGame.value
                 if (target != null) {
                     activeGame = target
                     showSplash = false
                     pendingDeepLinkGame.value = null
+                }
+            }
+            LaunchedEffect(pendingHomeDialog.value) {
+                if (pendingHomeDialog.value != null) {
+                    activeGame = null
+                    showSplash = false
                 }
             }
             val syncAllReadyGamesToDailyPreference: (Boolean) -> Unit = { preferDaily ->
@@ -214,6 +229,8 @@ class MainActivity : ComponentActivity() {
                                 wordConnectViewModel = wordConnectViewModel,
                                 nonogramViewModel = nonogramViewModel,
                                 isSplashVisible = showSplash,
+                                pendingHomeDialog = pendingHomeDialog.value,
+                                onConsumeHomeDialog = { pendingHomeDialog.value = null },
                                 onSelectGame = { selected -> activeGame = selected }
                             )
 
@@ -298,6 +315,8 @@ private fun HomeDestinationContent(
     wordConnectViewModel: WordConnectViewModel,
     nonogramViewModel: NonogramViewModel,
     isSplashVisible: Boolean,
+    pendingHomeDialog: HomeDialogTarget? = null,
+    onConsumeHomeDialog: () -> Unit = {},
     onSelectGame: (GameDestination) -> Unit
 ) {
     val mineState by minesweeperViewModel.uiState.collectAsStateWithLifecycle()
@@ -462,6 +481,8 @@ private fun HomeDestinationContent(
         games = menuEntries,
         onSelectGame = onSelectGame,
         isSplashVisible = isSplashVisible,
+        pendingHomeDialog = pendingHomeDialog,
+        onConsumeHomeDialog = onConsumeHomeDialog,
         onBackupRestored = {
             DailyChallengeStore.reloadFromPrefs()
             val restoredPreferDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals

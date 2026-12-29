@@ -1,0 +1,24 @@
+<resources>
+    <string name="streak_btn_lets_play">Let\'s Play!</string>
+    <string name="streak_btn_keep_it_up">Keep it Up!</string>
+
+    <string name="streak_sweep_start_title">Start a Sweep Streak!</string>
+    <string name="streak_sweep_start_subtitle">Complete every tracked game in the same day to earn a Daily Sweep and start your streak!</string>
+    <string name="streak_sweep_count_title">%1$d-Day Sweep Streak!</string>
+    <string name="streak_sweep_pending_subtitle">You\'ve earned a Daily Sweep %1$d %2$s in a row! Finish all tracked games today to keep it alive.</string>
+    <string name="streak_sweep_earned_title">Daily Sweep Earned!</string>
+    <string name="streak_sweep_earned_subtitle">You completed all tracked games today! Earn a Daily Sweep every day to build your streak.</string>
+    <string name="streak_sweep_active_subtitle">You\'ve earned a Daily Sweep %1$d days in a row! Come back tomorrow to keep it going.</string>
+
+    <string name="streak_game_start_title">Start a Streak!</string>
+    <string name="streak_game_start_subtitle">Win a board today to light the flame and start your daily streak!</string>
+    <string name="streak_game_count_title">%1$d-Day Streak!</string>
+    <string name="streak_game_pending_subtitle">You\'ve won a board %1$d %2$s in a row! Win a board today to keep the flame alive!</string>
+    <string name="streak_game_first_win_title">First Win of the Day!</string>
+    <string name="streak_game_first_win_subtitle">You completed your first board today! Win a game every day to keep your streak burning.</string>
+    <string name="streak_game_active_subtitle">You\'ve won a board %1$d days in a row! Come back tomorrow to keep the flame alive.</string>
+
+    <string name="streak_resets_in_hm">Resets in %1$dh %2$dm</string>
+    <string name="streak_resets_in_m">Resets in %1$dm</string>
+    <string name="streak_resets_in_lt_1m">Resets in &lt;1m</string>
+</resources>

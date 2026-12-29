@@ -11,27 +11,47 @@ data class DailySweepSnapshot(
     val totalCount: Int,
     val sweepStreakDays: Int,
     val freezesAvailable: Int,
-    val nextUnfinishedGame: GameDestination?
+    val nextUnfinishedGame: GameDestination?,
+    val remainingGames: List<GameDestination> = emptyList()
 ) {
     val allCompleted: Boolean
         get() = totalCount > 0 && completedCount >= totalCount
 }
 
+enum class HomeDialogTarget {
+    DAILY_WINS,
+    ALL_STATS
+}
+
 object DailySweepDeepLinks {
     const val EXTRA_OPEN_GAME = "com.example.extra.OPEN_GAME"
+    const val EXTRA_OPEN_HOME_DIALOG = "com.example.extra.OPEN_HOME_DIALOG"
 
     fun parseDestination(intent: Intent?): GameDestination? {
         val raw = intent?.getStringExtra(EXTRA_OPEN_GAME) ?: return null
         return GameDestination.entries.firstOrNull { it.name == raw }
     }
 
-    fun buildLaunchIntent(context: Context, destination: GameDestination? = null): Intent {
+    fun parseHomeDialog(intent: Intent?): HomeDialogTarget? {
+        val raw = intent?.getStringExtra(EXTRA_OPEN_HOME_DIALOG) ?: return null
+        return HomeDialogTarget.entries.firstOrNull { it.name == raw }
+    }
+
+    fun buildLaunchIntent(
+        context: Context,
+        destination: GameDestination? = null,
+        homeDialog: HomeDialogTarget? = null
+    ): Intent {
         return Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
             if (destination != null) {
                 putExtra(EXTRA_OPEN_GAME, destination.name)
+            }
+            if (homeDialog != null) {
+                putExtra(EXTRA_OPEN_HOME_DIALOG, homeDialog.name)
             }
         }
     }
@@ -81,15 +101,15 @@ object DailySweepSnapshotReader {
         }.ifEmpty { ordered }
 
         var completed = 0
-        var nextGame: GameDestination? = null
+        val remaining = mutableListOf<GameDestination>()
         for (dest in tracked) {
             val wonToday = DailyStreakManager(appContext, streakPrefsName(dest))
                 .getStreak()
                 .isWinAwardedToday
             if (wonToday) {
                 completed++
-            } else if (nextGame == null) {
-                nextGame = dest
+            } else {
+                remaining.add(dest)
             }
         }
         val sweepStreak = DailyStreakManager(
@@ -103,7 +123,8 @@ object DailySweepSnapshotReader {
             totalCount = tracked.size,
             sweepStreakDays = sweepStreak.currentStreak,
             freezesAvailable = sweepStreak.freezesAvailable,
-            nextUnfinishedGame = nextGame
+            nextUnfinishedGame = remaining.firstOrNull(),
+            remainingGames = remaining
         )
     }
 }

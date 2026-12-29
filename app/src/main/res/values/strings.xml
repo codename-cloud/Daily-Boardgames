@@ -10,6 +10,23 @@
     <string name="widget_keep_going">Tap to play today\'s games</string>
     <string name="widget_cta_play">Play</string>
     <string name="widget_cta_open">Open</string>
+    <string name="widget_up_next_today">Up next today</string>
+    <string name="widget_preview_streak">12d • 1❄</string>
+    <string name="widget_preview_progress">4/6</string>
+    <string name="widget_preview_next">Next: Sudoku</string>
+    <string name="widget_play_game_item">Play %1$s</string>
+    <string name="widget_all_done_note">All tracked games swept — enjoy free play!</string>
+
+    <!-- Launcher app shortcuts -->
+    <string name="shortcut_next_game_short">Play Next</string>
+    <string name="shortcut_next_game_long">Play Next Daily Game</string>
+    <string name="shortcut_next_game_named_short">Play %1$s</string>
+    <string name="shortcut_next_game_named_long">Play %1$s (Next Daily)</string>
+    <string name="shortcut_daily_wins_short">Daily Wins</string>
+    <string name="shortcut_daily_wins_long">Today\'s Daily Wins</string>
+    <string name="shortcut_stats_short">Stats</string>
+    <string name="shortcut_stats_long">All-Games Stats</string>
+
 
     <!-- Evening streak reminder notifications -->
     <string name="reminder_channel_name">Daily Sweep Reminders</string>
@@ -224,9 +241,10 @@
     <string name="streak_day_singular">day</string>
     <string name="streak_day_plural">days</string>
     <string name="streak_count_days">%1$d %2$s</string>
+    <string name="daily_sweep_streak_label">Daily Sweep Streak</string>
     <string name="streak_freeze_used_status">Grace day saved your streak! Sweep today to keep it alive.</string>
-    <string name="streak_freeze_max_status">Max freezes banked · 1 earned per 7-day sweep</string>
-    <string name="streak_freeze_next_status">Next freeze in %1$d %2$s (1 per 7-day sweep)</string>
+    <string name="streak_freeze_max_status">Max freezes banked · 1 earned per 7-day sweep streak</string>
+    <string name="streak_freeze_next_status">Next freeze in %1$d %2$s (1 earned per 7-day sweep streak)</string>
 
     <!-- Home cards, splash & celebration -->
     <string name="splash_icon_cd">%1$s app icon</string>

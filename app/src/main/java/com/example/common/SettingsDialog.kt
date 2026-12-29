@@ -707,88 +707,28 @@ fun SettingsDialog(
     )
 
     if (showResetStreaksConfirm && onResetAllDailyStreaks != null) {
-        AlertDialog(
-            onDismissRequest = { showResetStreaksConfirm = false },
+        ResetStreaksConfirmDialog(
             containerColor = dialogContainer,
-            title = {
-                Text(
-                    text = stringResource(R.string.settings_reset_streaks_dialog_title),
-                    fontFamily = OutfitFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.settings_reset_streaks_dialog_body),
-                    fontSize = 14.sp,
-                    color = subTextColor
-                )
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showResetStreaksConfirm = false },
-                    modifier = Modifier.testTag("cancel_reset_daily_streaks_button")
-                ) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onResetAllDailyStreaks()
-                        streaksJustReset = true
-                        showResetStreaksConfirm = false
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.testTag("confirm_reset_daily_streaks_button")
-                ) {
-                    Text(stringResource(R.string.action_reset), fontWeight = FontWeight.Bold)
-                }
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            onDismiss = { showResetStreaksConfirm = false },
+            onConfirm = {
+                onResetAllDailyStreaks()
+                streaksJustReset = true
+                showResetStreaksConfirm = false
             }
         )
     }
 
     if (pendingRestoreConfirm) {
-        AlertDialog(
-            onDismissRequest = { pendingRestoreConfirm = false },
+        RestoreBackupConfirmDialog(
             containerColor = dialogContainer,
-            title = {
-                Text(
-                    text = stringResource(R.string.settings_restore_backup_dialog_title),
-                    fontFamily = OutfitFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.settings_restore_backup_dialog_body),
-                    fontSize = 14.sp,
-                    color = subTextColor
-                )
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { pendingRestoreConfirm = false },
-                    modifier = Modifier.testTag("cancel_restore_backup_button")
-                ) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        pendingRestoreConfirm = false
-                        importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    },
-                    modifier = Modifier.testTag("confirm_restore_backup_button")
-                ) {
-                    Text(stringResource(R.string.settings_choose_file), fontWeight = FontWeight.Bold)
-                }
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            onDismiss = { pendingRestoreConfirm = false },
+            onConfirm = {
+                pendingRestoreConfirm = false
+                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
             }
         )
     }
@@ -799,23 +739,4 @@ fun SettingsDialog(
             onDismiss = { showInternalUpdateDialog = false }
         )
     }
-}
-
-@Composable
-private fun SettingsSectionHeader(
-    title: String,
-    tagKey: String,
-    color: Color
-) {
-    Text(
-        text = title.uppercase(),
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
-        color = color,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 6.dp)
-            .testTag("settings_section_$tagKey")
-    )
 }

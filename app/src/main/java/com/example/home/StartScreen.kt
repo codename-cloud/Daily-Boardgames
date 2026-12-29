@@ -60,6 +60,7 @@ import com.example.common.DailyStreakDialog
 import com.example.common.GitHubUpdateDialog
 import com.example.common.GitHubUpdateManager
 import com.example.common.HapticManager
+import com.example.common.HomeDialogTarget
 import com.example.common.SettingsDialog
 import com.example.common.SoundManager
 import com.example.common.WelcomeTutorialDialog
@@ -76,6 +77,8 @@ fun StartScreen(
     onSelectGame: (GameDestination) -> Unit,
     modifier: Modifier = Modifier,
     isSplashVisible: Boolean = false,
+    pendingHomeDialog: HomeDialogTarget? = null,
+    onConsumeHomeDialog: () -> Unit = {},
     onBackupRestored: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -116,6 +119,20 @@ fun StartScreen(
     LaunchedEffect(isSplashVisible) {
         if (!isSplashVisible && !AppSettingsStore.hasSeenWelcomeTutorial()) {
             showWelcomeTutorial = true
+        }
+    }
+
+    LaunchedEffect(pendingHomeDialog) {
+        when (pendingHomeDialog) {
+            HomeDialogTarget.DAILY_WINS -> {
+                showDailyWinsDialog = true
+                onConsumeHomeDialog()
+            }
+            HomeDialogTarget.ALL_STATS -> {
+                showAllStatsDialog = true
+                onConsumeHomeDialog()
+            }
+            null -> Unit
         }
     }
 
@@ -426,7 +443,7 @@ fun StartScreen(
         DailyStreakDialog(
             streak = dailySweepStreak,
             isOledMode = settings.isOledMode,
-            gameLabel = stringResource(R.string.widget_title),
+            gameLabel = stringResource(R.string.daily_sweep_streak_label),
             isDailySweep = true,
             onDismiss = { showDailySweepStreakDialog = false }
         )

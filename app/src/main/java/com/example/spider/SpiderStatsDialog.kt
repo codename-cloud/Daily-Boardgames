@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.OutfitFontFamily
 import com.example.common.DailyChallengeCalendarCard
 import com.example.common.ResetStatsConfirmationDialog
 import com.example.common.formatGameTime
@@ -59,6 +60,7 @@ internal fun SpiderStatsDialog(
         title = {
             Text(
                 text = stringResource(R.string.spider_stats_title),
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText

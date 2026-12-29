@@ -54,9 +54,11 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
+import androidx.annotation.StringRes
+
 data class WelcomeTutorialStep(
-    val title: String,
-    val description: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descriptionRes: Int,
     val visualType: WelcomeTutorialVisualType? = null
 )
 
@@ -69,28 +71,28 @@ enum class WelcomeTutorialVisualType {
 
 internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
     WelcomeTutorialStep(
-        title = "Welcome to Daily Boardgames",
-        description = "Eight classic puzzle and card games in one offline collection. Every game tracks its own wins, stats, and daily streak.",
+        titleRes = R.string.welcome_step_1_title,
+        descriptionRes = R.string.welcome_step_1_desc,
         visualType = null
     ),
     WelcomeTutorialStep(
-        title = "Chase the Daily Sweep",
-        description = "Win once a day in each tracked game to light up its flame. The trophy pill tracks how many are left—tap it for today's checklist, or tap the streak pill for your Daily Sweep streak.",
+        titleRes = R.string.welcome_step_2_title,
+        descriptionRes = R.string.welcome_step_2_desc,
         visualType = WelcomeTutorialVisualType.DAILY_SWEEP
     ),
     WelcomeTutorialStep(
-        title = "Daily vs. Random Deals",
-        description = "Play today's shared Daily board to compare times and share results, or switch to Random deals anytime from the header chip or game settings. Every win counts toward your streaks.",
+        titleRes = R.string.welcome_step_3_title,
+        descriptionRes = R.string.welcome_step_3_desc,
         visualType = WelcomeTutorialVisualType.DAILY_CHALLENGE
     ),
     WelcomeTutorialStep(
-        title = "Choose Your Daily Games",
-        description = "Pick which games count toward your Daily Sweep. Unselected games tuck into the Other Games folder—you can always change or reorder them later in App Settings.",
+        titleRes = R.string.welcome_step_4_title,
+        descriptionRes = R.string.welcome_step_4_desc,
         visualType = WelcomeTutorialVisualType.TOGGLE_AND_ORDER
     ),
     WelcomeTutorialStep(
-        title = "Tailored to Your Style",
-        description = "Switch between Light, Dark, and OLED Pure Black themes, adjust handedness for cards or Word Guess, and view any game's tutorial from its settings.",
+        titleRes = R.string.welcome_step_5_title,
+        descriptionRes = R.string.welcome_step_5_desc,
         visualType = WelcomeTutorialVisualType.PERSONALIZE
     )
 )
@@ -210,7 +212,7 @@ fun WelcomeTutorialDialog(
                 }
 
                 Text(
-                    text = step.title,
+                    text = stringResource(step.titleRes),
                     fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -222,7 +224,7 @@ fun WelcomeTutorialDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = step.description,
+                    text = stringResource(step.descriptionRes),
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
                     color = colors.secondaryText,

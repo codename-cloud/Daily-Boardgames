@@ -93,7 +93,7 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
                 requestCode = 2000 + appWidgetId,
                 destination = snapshot.nextUnfinishedGame
             )
-            views.setOnClickPendingIntent(R.id.widget_root, rootIntent)
+            views.setOnClickPendingIntent(android.R.id.background, rootIntent)
             views.setOnClickPendingIntent(R.id.widget_cta_button, playIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)

@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.OutfitFontFamily
 
 @Composable
 fun DailyChallengeHudChip(
@@ -179,6 +181,7 @@ fun DailyChallengeDialog(
                     )
                     Text(
                         text = stringResource(R.string.daily_challenge_dialog_title),
+                        fontFamily = OutfitFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 19.sp,
                         lineHeight = 22.sp,
@@ -259,6 +262,26 @@ fun DailyChallengeDialog(
                             }
                         }
                     }
+                    val context = LocalContext.current
+                    val dailyShareText = remember(context, gameTitle, variantLabel, dateKey, details, todayRecord.bestTimeSeconds) {
+                        ShareResultUtils.buildDailyCompletedShareText(
+                            context = context,
+                            gameTitle = gameTitle,
+                            modeLabel = variantLabel,
+                            dailyDate = dateKey,
+                            details = details,
+                            bestTimeSeconds = todayRecord.bestTimeSeconds
+                        )
+                    }
+                    ShareResultActionRow(
+                        shareText = dailyShareText,
+                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, gameTitle),
+                        shareTag = "daily_dialog_share_button",
+                        copyTag = "daily_dialog_copy_button",
+                        collapsible = true,
+                        isOledMode = isOledMode,
+                        toggleTag = "daily_dialog_share_toggle_pill"
+                    )
                 } else if (isDailyLockedOutToday && !lockedOutMessage.isNullOrBlank()) {
                     val lockedAmber = Color(0xFFF59E0B)
                     Surface(

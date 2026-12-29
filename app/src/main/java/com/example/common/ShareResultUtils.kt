@@ -150,6 +150,62 @@ object ShareResultUtils {
         )
     }
 
+    fun buildResultShareText(
+        context: Context,
+        gameTitle: String,
+        modeLabel: String,
+        timerSeconds: Int? = null,
+        statDetail: String? = null
+    ): String {
+        val detailSuffix = if (!statDetail.isNullOrBlank()) " • $statDetail" else ""
+        return if (timerSeconds != null) {
+            context.getString(
+                R.string.share_game_result_timed,
+                gameTitle,
+                modeLabel,
+                formatGameTime(timerSeconds),
+                detailSuffix
+            )
+        } else {
+            context.getString(
+                R.string.share_game_result_untimed,
+                gameTitle,
+                modeLabel,
+                detailSuffix
+            )
+        }
+    }
+
+    fun buildDailyCompletedShareText(
+        context: Context,
+        gameTitle: String,
+        modeLabel: String,
+        dailyDate: String,
+        details: List<String>,
+        bestTimeSeconds: Int?
+    ): String {
+        val shortDate = DailyChallengeSeeds.formatShortDailyDate(dailyDate)
+        if (bestTimeSeconds != null) {
+            val extra = details.drop(1).takeIf { it.isNotEmpty() }?.joinToString(" • ")
+            return buildDailyChallengeShareText(
+                context = context,
+                gameTitle = gameTitle,
+                modeLabel = modeLabel,
+                dailyDate = dailyDate,
+                timerSeconds = bestTimeSeconds,
+                statDetail = extra
+            )
+        }
+        val detailSuffix = details.takeIf { it.isNotEmpty() }?.joinToString(" • ")?.let { " • $it" } ?: ""
+        return context.getString(
+            R.string.share_daily_challenge_completed_text,
+            gameTitle,
+            shortDate,
+            modeLabel,
+            detailSuffix
+        )
+    }
+
     fun buildDailySweepShareText(
         context: Context,
         completedCount: Int,

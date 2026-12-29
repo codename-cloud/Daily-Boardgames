@@ -416,6 +416,7 @@ internal fun WordConnectStatsDialog(
         title = {
             Text(
                 text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_word_connect)),
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText

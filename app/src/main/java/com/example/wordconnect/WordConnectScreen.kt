@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +66,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.common.AppIcons
 import com.example.common.AppSettingsStore
 import com.example.common.ArcadeGameHUD
 import com.example.common.ArcadeModeQuickSwitchChip
@@ -508,29 +510,116 @@ fun WordConnectScreen(
                     navigate(next)
                 }
             },
-            detailContent = if (uiState.isDailyChallenge) {
-                {
-                    val shareText = remember(context, wcGameTitle, wcModeLabel, activeDailyDateKey, uiState.timerSeconds, wordCount) {
+            detailContent = {
+                val bonusCount = uiState.game.bonusWordsFound.size
+                val hudColors = rememberArcadeThemeColors(uiState.isOledMode)
+                val solvedWordsForDefs = remember(uiState.game.foundWords, uiState.game.bonusWordsFound) {
+                    (uiState.game.foundWords + uiState.game.bonusWordsFound)
+                        .distinct()
+                        .sortedWith(compareBy({ it.length }, { it }))
+                }
+                val statDetail = if (bonusCount > 0) "$wordCount words, $bonusCount bonus" else "$wordCount words"
+                val shareText = remember(
+                    context,
+                    uiState.isDailyChallenge,
+                    wcGameTitle,
+                    wcModeLabel,
+                    activeDailyDateKey,
+                    uiState.timerSeconds,
+                    showTimer,
+                    statDetail
+                ) {
+                    if (uiState.isDailyChallenge) {
                         ShareResultUtils.buildDailyChallengeShareText(
                             context = context,
                             gameTitle = wcGameTitle,
                             modeLabel = wcModeLabel,
                             dailyDate = activeDailyDateKey,
                             timerSeconds = uiState.timerSeconds,
-                            statDetail = "$wordCount words"
+                            statDetail = statDetail
                         )
+                    } else {
+                        ShareResultUtils.buildResultShareText(
+                            context = context,
+                            gameTitle = wcGameTitle,
+                            modeLabel = wcModeLabel,
+                            timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                            statDetail = statDetail
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (bonusCount > 0) {
+                        Text(
+                            text = pluralStringResource(R.plurals.wc_victory_bonus_words_found, bonusCount, bonusCount),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = hudColors.secondaryText,
+                            modifier = Modifier
+                                .padding(bottom = 2.dp)
+                                .testTag("wordconnect_victory_bonus_count")
+                        )
+                    }
+                    if (solvedWordsForDefs.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = { definitionWords = solvedWordsForDefs }
+                                )
+                                .testTag("wordconnect_victory_definitions_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(hudColors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f))
+                                    .border(
+                                        1.dp,
+                                        if (uiState.isOledMode) Color(0xFF2D3748) else hudColors.cardBorder,
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.MenuBook,
+                                    contentDescription = null,
+                                    tint = themeInkAccent,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.wc_victory_view_definitions),
+                                    color = hudColors.primaryText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                     ShareResultActionRow(
                         shareText = shareText,
-                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, wcGameTitle),
+                        clipboardLabel = stringResource(
+                            if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                            else R.string.game_result_clipboard_label,
+                            wcGameTitle
+                        ),
                         shareTag = "wordconnect_daily_share_button",
                         copyTag = "wordconnect_daily_copy_button",
                         collapsible = true,
                         isOledMode = uiState.isOledMode
                     )
                 }
-            } else {
-                null
             }
         )
     }

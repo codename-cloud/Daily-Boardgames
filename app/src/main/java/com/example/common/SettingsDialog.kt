@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.theme.OutfitFontFamily
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
 import com.example.cards.CourtCardStyle
@@ -226,6 +227,7 @@ fun SettingsDialog(
                 }
                 Text(
                     text = headerTitle,
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = titleColor
@@ -711,6 +713,7 @@ fun SettingsDialog(
             title = {
                 Text(
                     text = stringResource(R.string.settings_reset_streaks_dialog_title),
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     color = titleColor
                 )
@@ -756,6 +759,7 @@ fun SettingsDialog(
             title = {
                 Text(
                     text = stringResource(R.string.settings_restore_backup_dialog_title),
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     color = titleColor
                 )

@@ -112,6 +112,7 @@ fun AllGamesStatsDialog(
                     totalPlayed = totalPlayed,
                     winRatePercent = overallWinRatePercent,
                     hasWinRate = hasWinRate,
+                    bestSweepStreak = dailySweepStreak.longestStreak,
                     colors = colors,
                     isDark = isDark
                 )
@@ -295,6 +296,7 @@ private fun LifetimeStatsHeroBanner(
     totalPlayed: Int,
     winRatePercent: Int,
     hasWinRate: Boolean,
+    bestSweepStreak: Int,
     colors: com.example.common.ArcadeThemeColors,
     isDark: Boolean
 ) {
@@ -305,7 +307,7 @@ private fun LifetimeStatsHeroBanner(
             .clip(shape)
             .background(colors.pillInactiveBg.copy(alpha = if (isDark) 0.85f else 0.9f))
             .border(1.dp, colors.cardBorder, shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 8.dp, vertical = 10.dp)
             .testTag("all_stats_hero_banner"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -315,7 +317,7 @@ private fun LifetimeStatsHeroBanner(
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
             emphasize = true,
-            modifier = Modifier.weight(1.1f)
+            modifier = Modifier.weight(1.05f)
         )
         Box(
             modifier = Modifier
@@ -328,7 +330,7 @@ private fun LifetimeStatsHeroBanner(
             label = stringResource(R.string.stats_played),
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(0.95f)
         )
         Box(
             modifier = Modifier
@@ -341,7 +343,24 @@ private fun LifetimeStatsHeroBanner(
             label = stringResource(R.string.stats_win_rate),
             valueColor = if (hasWinRate) MaterialTheme.colorScheme.primary else colors.secondaryText,
             labelColor = colors.secondaryText,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(0.95f)
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(28.dp)
+                .background(colors.cardBorder)
+        )
+        HeroStatSegment(
+            value = stringResource(R.string.stats_days_short, bestSweepStreak),
+            label = stringResource(R.string.stats_best_sweep),
+            valueColor = if (bestSweepStreak > 0) {
+                if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
+            } else {
+                colors.secondaryText
+            },
+            labelColor = colors.secondaryText,
+            modifier = Modifier.weight(1.05f)
         )
     }
 }

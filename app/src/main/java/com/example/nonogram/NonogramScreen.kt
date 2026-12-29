@@ -619,10 +619,19 @@ fun NonogramScreen(
             } else {
                 null
             },
-            detailContent = if (uiState.isDailyChallenge) {
-                {
-                    val statDetail = if (uiState.checkMistakes) "${uiState.mistakes} $mistakeWord" else null
-                    val shareText = remember(context, nonogramGameTitle, nonogramDiffLabel, activeDailyDateKey, uiState.timerSeconds, statDetail) {
+            detailContent = {
+                val statDetail = if (uiState.checkMistakes) "${uiState.mistakes} $mistakeWord" else null
+                val shareText = remember(
+                    context,
+                    uiState.isDailyChallenge,
+                    nonogramGameTitle,
+                    nonogramDiffLabel,
+                    activeDailyDateKey,
+                    uiState.timerSeconds,
+                    showTimer,
+                    statDetail
+                ) {
+                    if (uiState.isDailyChallenge) {
                         ShareResultUtils.buildDailyChallengeShareText(
                             context = context,
                             gameTitle = nonogramGameTitle,
@@ -631,18 +640,28 @@ fun NonogramScreen(
                             timerSeconds = uiState.timerSeconds,
                             statDetail = statDetail
                         )
+                    } else {
+                        ShareResultUtils.buildResultShareText(
+                            context = context,
+                            gameTitle = nonogramGameTitle,
+                            modeLabel = nonogramDiffLabel,
+                            timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                            statDetail = statDetail
+                        )
                     }
-                    ShareResultActionRow(
-                        shareText = shareText,
-                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, nonogramGameTitle),
-                        shareTag = "nonogram_daily_share_button",
-                        copyTag = "nonogram_daily_copy_button",
-                        collapsible = true,
-                        isOledMode = uiState.isOledMode
-                    )
                 }
-            } else {
-                null
+                ShareResultActionRow(
+                    shareText = shareText,
+                    clipboardLabel = stringResource(
+                        if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                        else R.string.game_result_clipboard_label,
+                        nonogramGameTitle
+                    ),
+                    shareTag = "nonogram_daily_share_button",
+                    copyTag = "nonogram_daily_copy_button",
+                    collapsible = true,
+                    isOledMode = uiState.isOledMode
+                )
             }
         )
     }

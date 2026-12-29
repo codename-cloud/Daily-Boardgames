@@ -63,6 +63,8 @@ internal fun GameSelectionCard(
     val borderWidth = if (entry.isInProgress) 1.5.dp else 1.25.dp
     val borderColor = if (isCompletedToday) {
         successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+    } else if (entry.isInProgress) {
+        successColor.copy(alpha = if (isDark || isOledMode) 0.45f else 0.40f)
     } else {
         colors.cardBorder
     }
@@ -196,9 +198,12 @@ internal fun CompactGameRowCard(
         isDark || isOledMode -> Color(0xFF4ADE80)
         else -> Color(0xFF16A34A)
     }
-    val borderWidth = 1.25.dp
+    val successSolid = if (colorblindMode) ColorblindSuccessLight else Color(0xFF16A34A)
+    val borderWidth = if (entry.isInProgress) 1.5.dp else 1.25.dp
     val borderColor = if (isCompletedToday) {
         successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+    } else if (entry.isInProgress) {
+        successColor.copy(alpha = if (isDark || isOledMode) 0.45f else 0.40f)
     } else {
         colors.cardBorder
     }
@@ -272,17 +277,29 @@ internal fun CompactGameRowCard(
                 overflow = TextOverflow.Ellipsis
             )
             if (entry.isInProgress) {
-                Text(
-                    text = stringResource(R.string.home_resume_label),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = when {
-                        colorblindMode -> successColor
-                        isDark -> Color(0xFF4ADE80)
-                        else -> Color(0xFF15803D)
-                    },
-                    maxLines = 1
-                )
+                Row(
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(successSolid)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.home_resume_label),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
         }
 

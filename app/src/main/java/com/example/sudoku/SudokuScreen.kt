@@ -647,10 +647,19 @@ fun SudokuScreen(
                     navigate(next)
                 }
             },
-            detailContent = if (uiState.isDailyChallenge) {
-                {
-                    val statDetail = "${uiState.mistakes} $mistakeWord"
-                    val shareText = remember(context, sudokuGameTitle, sudokuDiffLabel, activeDailyDateKey, uiState.timerSeconds, statDetail) {
+            detailContent = {
+                val statDetail = "${uiState.mistakes} $mistakeWord"
+                val shareText = remember(
+                    context,
+                    uiState.isDailyChallenge,
+                    sudokuGameTitle,
+                    sudokuDiffLabel,
+                    activeDailyDateKey,
+                    uiState.timerSeconds,
+                    showTimer,
+                    statDetail
+                ) {
+                    if (uiState.isDailyChallenge) {
                         ShareResultUtils.buildDailyChallengeShareText(
                             context = context,
                             gameTitle = sudokuGameTitle,
@@ -659,18 +668,28 @@ fun SudokuScreen(
                             timerSeconds = uiState.timerSeconds,
                             statDetail = statDetail
                         )
+                    } else {
+                        ShareResultUtils.buildResultShareText(
+                            context = context,
+                            gameTitle = sudokuGameTitle,
+                            modeLabel = sudokuDiffLabel,
+                            timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                            statDetail = statDetail
+                        )
                     }
-                    ShareResultActionRow(
-                        shareText = shareText,
-                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, sudokuGameTitle),
-                        shareTag = "sudoku_daily_share_button",
-                        copyTag = "sudoku_daily_copy_button",
-                        collapsible = true,
-                        isOledMode = uiState.isOledMode
-                    )
                 }
-            } else {
-                null
+                ShareResultActionRow(
+                    shareText = shareText,
+                    clipboardLabel = stringResource(
+                        if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                        else R.string.game_result_clipboard_label,
+                        sudokuGameTitle
+                    ),
+                    shareTag = "sudoku_daily_share_button",
+                    copyTag = "sudoku_daily_copy_button",
+                    collapsible = true,
+                    isOledMode = uiState.isOledMode
+                )
             }
         )
     }

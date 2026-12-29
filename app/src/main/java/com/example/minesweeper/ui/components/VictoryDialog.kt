@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.OutfitFontFamily
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.ColorblindAlertDark
 import com.example.ui.theme.ColorblindAlertLight
@@ -64,6 +65,7 @@ fun GameOverDialog(
                 )
                 Text(
                     text = stringResource(R.string.minesweeper_game_over_title),
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = colors.primaryText,

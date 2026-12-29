@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Welcome Guide steps -->
+    <string name="welcome_step_1_title">Welcome to Daily Boardgames</string>
+    <string name="welcome_step_1_desc">Eight classic puzzle and card games in one offline collection. Every game tracks its own wins, stats, and daily streak.</string>
+    <string name="welcome_step_2_title">Chase the Daily Sweep</string>
+    <string name="welcome_step_2_desc">Win once a day in each tracked game to light up its flame. The trophy pill tracks how many are left—tap it for today\'s checklist, or tap the streak pill for your Daily Sweep streak.</string>
+    <string name="welcome_step_3_title">Daily vs. Random Deals</string>
+    <string name="welcome_step_3_desc">Play today\'s shared Daily board to compare times and share results, or switch to Random deals anytime from the header chip or game settings. Every win counts toward your streaks.</string>
+    <string name="welcome_step_4_title">Choose Your Daily Games</string>
+    <string name="welcome_step_4_desc">Pick which games count toward your Daily Sweep. Unselected games tuck into the Other Games folder—you can always change or reorder them later in App Settings.</string>
+    <string name="welcome_step_5_title">Tailored to Your Style</string>
+    <string name="welcome_step_5_desc">Switch between Light, Dark, and OLED Pure Black themes, adjust handedness for cards or Word Guess, and view any game\'s tutorial from its settings.</string>
+
+    <!-- Minesweeper tutorial -->
+    <string name="tut_mine_1_title">Uncover Safe Tiles</string>
+    <string name="tut_mine_1_desc">Tap any covered square to reveal it. Clear all safe squares without hitting a mine to win—your first tap is always safe!</string>
+    <string name="tut_mine_2_title">Read the Numbers</string>
+    <string name="tut_mine_2_desc">Every revealed number tells you how many mines are hidden in the 8 surrounding squares (including diagonals).</string>
+    <string name="tut_mine_3_title">Mark Mines with Flags</string>
+    <string name="tut_mine_3_desc">Tap the DIG/FLAG button to cycle to FLAG mode—or long-press any covered square—to plant a flag on a suspected mine.</string>
+    <string name="tut_mine_4_title">Chord &amp; Guess-Free Play</string>
+    <string name="tut_mine_4_desc">Once a number\'s mines are flagged, tap the number to clear its remaining safe neighbors automatically. Every board is solvable with pure logic!</string>
+
+    <!-- Solitaire tutorial -->
+    <string name="tut_sol_1_title">Build the 4 Foundations</string>
+    <string name="tut_sol_1_desc">Move all 52 cards into the 4 top-right Ace piles by suit, stacking upward from Ace (A) through King (K).</string>
+    <string name="tut_sol_2_title">Stack Alternating Colors</string>
+    <string name="tut_sol_2_desc">On the 7 tableau columns, build descending sequences alternating red and black (e.g., 7♠ → 6♥ → 5♣). Only Kings can fill empty columns.</string>
+    <string name="tut_sol_3_title">Draw from the Stock</string>
+    <string name="tut_sol_3_desc">Tap the top-left Stock pile to flip cards into the Waste pile. You can switch between Draw 1 and Draw 3 anytime in Game Settings.</string>
+    <string name="tut_sol_4_title">Smart Moves &amp; Auto-Finish</string>
+    <string name="tut_sol_4_desc">Tap a card to select it, then tap a destination—or tap Auto-Finish once all cards are face up to finish cleanly. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.</string>
+
+    <!-- FreeCell tutorial -->
+    <string name="tut_fc_1_title">4 Free Cells &amp; 4 Foundations</string>
+    <string name="tut_fc_1_desc">Every card starts face up! Use the 4 top-left Free Cells (FC) to park 1 card each while building the 4 top-right Foundations from Ace to King.</string>
+    <string name="tut_fc_2_title">Cascades &amp; Supermoves</string>
+    <string name="tut_fc_2_desc">Build alternating red/black descending runs on the 8 columns. You can move an ordered stack at once when you have enough open Free Cells or empty columns.</string>
+    <string name="tut_fc_3_title">Keep Free Cells Open</string>
+    <string name="tut_fc_3_desc">Empty Free Cells and empty columns multiply your mobility. Safe cards can automatically fly to Foundations—toggle Auto-Move in Game Settings.</string>
+    <string name="tut_fc_4_title">Undo &amp; Replay</string>
+    <string name="tut_fc_4_desc">Stuck on a tricky deal? Use Undo to rewind moves, or tap the reset button to start a new deal or replay the exact numbered deal.</string>
+
+    <!-- Spider Solitaire tutorial -->
+    <string name="tut_spider_1_title">Complete 8 Full Suit Runs</string>
+    <string name="tut_spider_1_desc">Build 8 complete descending sequences from King (K) down to Ace (A) in the same suit. Completed runs clear automatically to the top!</string>
+    <string name="tut_spider_2_title">Mix Suits, Move Same-Suit</string>
+    <string name="tut_spider_2_desc">You can place any card on a rank 1 higher of any suit (e.g., 7♥ on 8♠), or move any card into an empty column—but only same-suit sequences slide together.</string>
+    <string name="tut_spider_3_title">Deal 10 Cards from Stock</string>
+    <string name="tut_spider_3_desc">Tap the top-right Stock pile to deal 1 face-up card onto all 10 columns. Make sure no column is empty before dealing!</string>
+    <string name="tut_spider_4_title">Choose 1, 2, or 4 Suits</string>
+    <string name="tut_spider_4_desc">Start relaxed with 1 Suit (all Spades), or challenge yourself with 2 Suits or 4 Suits anytime in Game Settings.</string>
+    <string name="tut_spider_5_title">Auto-Finish &amp; Controls</string>
+    <string name="tut_spider_5_desc">Once the stock is empty and all cards are face up, tap Auto-Finish when it appears to wrap up a solved board. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.</string>
+
+    <!-- Sudoku tutorial -->
+    <string name="tut_sudoku_1_title">Complete the 9×9 Grid</string>
+    <string name="tut_sudoku_1_desc">Fill every empty cell with a digit from 1 to 9. Tap any cell on the board, then tap a number on the bottom keypad to place it.</string>
+    <string name="tut_sudoku_2_title">Row, Column &amp; Box Rule</string>
+    <string name="tut_sudoku_2_desc">Each digit 1–9 can appear only once in every row, every column, and every 3×3 outlined box. Selecting a cell highlights its peers.</string>
+    <string name="tut_sudoku_3_title">Use Notes for Candidates</string>
+    <string name="tut_sudoku_3_desc">Toggle the Notes button to pencil small candidate digits inside an empty cell while narrowing down the right number.</string>
+    <string name="tut_sudoku_4_title">Tools, Mistakes &amp; Difficulty</string>
+    <string name="tut_sudoku_4_desc">Use Undo, Erase, or Notes anytime—and watch your mistakes, since 3 mistakes will clear and reset the board. Pick Easy to Expert in Game Settings.</string>
+
+    <!-- Word Guess tutorial -->
+    <string name="tut_wg_1_title">Guess the 5-Letter Word</string>
+    <string name="tut_wg_1_desc">Type any valid 5-letter English word and press ENTER. You have 6 tries to uncover the secret mystery word.</string>
+    <string name="tut_wg_2_title">Green Means Exact Match</string>
+    <string name="tut_wg_2_desc">A green tile means that letter is in the mystery word and in the exact right spot.</string>
+    <string name="tut_wg_3_title">Yellow Means Wrong Spot</string>
+    <string name="tut_wg_3_desc">A yellow tile means the letter is in the word, but in a different position. Gray means it isn\'t in the word at all.</string>
+    <string name="tut_wg_4_title">Track Hints &amp; Game Modes</string>
+    <string name="tut_wg_4_desc">The keyboard remembers every clue you\'ve discovered. Switch between Standard, Hard, or Hurdle mode anytime in Game Settings.</string>
+    <string name="tut_wg_5_title">Hurdle Mode (5 Rounds)</string>
+    <string name="tut_wg_5_desc">Solve 5 words in a row! Each solved word carries over as the opening guess for the next round—then Round 5 pre-fills all 4 prior answers, leaving just 2 tries for the finale.</string>
+
+    <!-- Word Connect tutorial -->
+    <string name="tut_wc_1_title">Swipe or Tap Letters</string>
+    <string name="tut_wc_1_desc">Drag across letters on the wheel and release to submit—or tap letters one by one, then tap the center ✓ button once you have 3 or more.</string>
+    <string name="tut_wc_2_title">Fill the Crossword Grid</string>
+    <string name="tut_wc_2_desc">Each target word snaps into its intersecting row or column. Fill every square on the board to solve the puzzle!</string>
+    <string name="tut_wc_3_title">Find Bonus Words for Hints</string>
+    <string name="tut_wc_3_desc">Valid extra words that aren\'t on the board go into your Bonus Words book. Every 3 bonus words earn +1 Hint!</string>
+    <string name="tut_wc_4_title">Hints, Shuffle, Skip &amp; Harder Wheels</string>
+    <string name="tut_wc_4_desc">Use the Lightbulb for a hint, Shuffle to view new combinations, or Skip to jump to a new puzzle. Harder difficulties pack up to 8 letters!</string>
+
+    <!-- Nonogram tutorial -->
+    <string name="tut_nono_1_title">Read the Line Clues</string>
+    <string name="tut_nono_1_desc">Each number tells you the length of a solid block of filled squares in that row or column. Tap squares to mark them—or enable Drag to Fill in Settings to paint across multiple squares in one stroke!</string>
+    <string name="tut_nono_2_title">Keep a Gap Between Blocks</string>
+    <string name="tut_nono_2_desc">Multiple numbers (like 2  1) appear in order from left to right or top to bottom, with at least one empty square separating each block.</string>
+    <string name="tut_nono_3_title">Mark &amp; Toggle Squares</string>
+    <string name="tut_nono_3_desc">Switch to Cross mode to mark squares you know stay empty. Tap any filled or crossed square again with its tool to remove it—completed clue numbers dim automatically!</string>
+    <string name="tut_nono_4_title">Grid Sizes &amp; Mistake Check</string>
+    <string name="tut_nono_4_desc">Pick 5×5, 10×10, or 15×15 grids in Game Settings. Every puzzle is 100% logic-solvable, and 3 mistakes will reset the board.</string>
+    <string name="tut_nono_5_title">Zoom &amp; Pan Larger Grids</string>
+    <string name="tut_nono_5_desc">Tap Zoom to cycle between 1×, 1.5×, and 2× for bigger squares. When zoomed in, pan on the grid (or with two fingers if Drag to Fill is enabled) or drag the clue bars—and tap the top-left zoom badge anytime to reset.</string>
+</resources>

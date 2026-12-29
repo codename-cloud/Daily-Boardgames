@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.OutfitFontFamily
 import com.example.home.GameDestination
 
 /**
@@ -92,6 +93,7 @@ fun RestartConfirmationDialog(
         title = {
             Text(
                 text = title,
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
                 color = colors.primaryText
@@ -154,6 +156,7 @@ fun DealResetDialog(
         title = {
             Text(
                 text = title,
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
                 color = colors.primaryText
@@ -230,6 +233,7 @@ fun ResetStatsConfirmationDialog(
         title = {
             Text(
                 text = stringResource(R.string.dialog_reset_stats_title),
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
                 color = colors.primaryText
@@ -309,6 +313,7 @@ fun ArcadeVictoryDialog(
                 )
                 Text(
                     text = title,
+                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = colors.primaryText,

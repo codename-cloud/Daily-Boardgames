@@ -384,9 +384,17 @@ fun MinesweeperScreen(
                         navigate(next)
                     }
                 },
-                detailContent = if (uiState.isDailyChallenge) {
-                    {
-                        val shareText = remember(context, minesweeperTitle, diffName, activeDailyDateKey, uiState.timerSeconds) {
+                detailContent = {
+                    val shareText = remember(
+                        context,
+                        uiState.isDailyChallenge,
+                        minesweeperTitle,
+                        diffName,
+                        activeDailyDateKey,
+                        uiState.timerSeconds,
+                        showTimer
+                    ) {
+                        if (uiState.isDailyChallenge) {
                             ShareResultUtils.buildDailyChallengeShareText(
                                 context = context,
                                 gameTitle = minesweeperTitle,
@@ -395,18 +403,28 @@ fun MinesweeperScreen(
                                 timerSeconds = uiState.timerSeconds,
                                 statDetail = null
                             )
+                        } else {
+                            ShareResultUtils.buildResultShareText(
+                                context = context,
+                                gameTitle = minesweeperTitle,
+                                modeLabel = diffName,
+                                timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                                statDetail = null
+                            )
                         }
-                        ShareResultActionRow(
-                            shareText = shareText,
-                            clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, minesweeperTitle),
-                            shareTag = "minesweeper_daily_share_button",
-                            copyTag = "minesweeper_daily_copy_button",
-                            collapsible = true,
-                            isOledMode = uiState.isOledMode
-                        )
                     }
-                } else {
-                    null
+                    ShareResultActionRow(
+                        shareText = shareText,
+                        clipboardLabel = stringResource(
+                            if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                            else R.string.game_result_clipboard_label,
+                            minesweeperTitle
+                        ),
+                        shareTag = "minesweeper_daily_share_button",
+                        copyTag = "minesweeper_daily_copy_button",
+                        collapsible = true,
+                        isOledMode = uiState.isOledMode
+                    )
                 }
             )
         } else {

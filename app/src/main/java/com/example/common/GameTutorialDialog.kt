@@ -48,9 +48,11 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 
+import androidx.annotation.StringRes
+
 data class TutorialStep(
-    val title: String,
-    val description: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descriptionRes: Int,
     val visualType: TutorialVisualType
 )
 
@@ -95,199 +97,199 @@ enum class TutorialVisualType {
 internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when (game) {
     GameDestination.MINESWEEPER -> listOf(
         TutorialStep(
-            title = "Uncover Safe Tiles",
-            description = "Tap any covered square to reveal it. Clear all safe squares without hitting a mine to win—your first tap is always safe!",
+            titleRes = R.string.tut_mine_1_title,
+            descriptionRes = R.string.tut_mine_1_desc,
             visualType = TutorialVisualType.MINE_UNCOVER
         ),
         TutorialStep(
-            title = "Read the Numbers",
-            description = "Every revealed number tells you how many mines are hidden in the 8 surrounding squares (including diagonals).",
+            titleRes = R.string.tut_mine_2_title,
+            descriptionRes = R.string.tut_mine_2_desc,
             visualType = TutorialVisualType.MINE_NUMBERS
         ),
         TutorialStep(
-            title = "Mark Mines with Flags",
-            description = "Tap the DIG/FLAG button to cycle to FLAG mode—or long-press any covered square—to plant a flag on a suspected mine.",
+            titleRes = R.string.tut_mine_3_title,
+            descriptionRes = R.string.tut_mine_3_desc,
             visualType = TutorialVisualType.MINE_FLAG
         ),
         TutorialStep(
-            title = "Chord & Guess-Free Play",
-            description = "Once a number's mines are flagged, tap the number to clear its remaining safe neighbors automatically. Every board is solvable with pure logic!",
+            titleRes = R.string.tut_mine_4_title,
+            descriptionRes = R.string.tut_mine_4_desc,
             visualType = TutorialVisualType.MINE_CHORD
         )
     )
 
     GameDestination.SOLITAIRE -> listOf(
         TutorialStep(
-            title = "Build the 4 Foundations",
-            description = "Move all 52 cards into the 4 top-right Ace piles by suit, stacking upward from Ace (A) through King (K).",
+            titleRes = R.string.tut_sol_1_title,
+            descriptionRes = R.string.tut_sol_1_desc,
             visualType = TutorialVisualType.SOL_FOUNDATIONS
         ),
         TutorialStep(
-            title = "Stack Alternating Colors",
-            description = "On the 7 tableau columns, build descending sequences alternating red and black (e.g., 7♠ → 6♥ → 5♣). Only Kings can fill empty columns.",
+            titleRes = R.string.tut_sol_2_title,
+            descriptionRes = R.string.tut_sol_2_desc,
             visualType = TutorialVisualType.SOL_CASCADE
         ),
         TutorialStep(
-            title = "Draw from the Stock",
-            description = "Tap the top-left Stock pile to flip cards into the Waste pile. You can switch between Draw 1 and Draw 3 anytime in Game Settings.",
+            titleRes = R.string.tut_sol_3_title,
+            descriptionRes = R.string.tut_sol_3_desc,
             visualType = TutorialVisualType.SOL_STOCK
         ),
         TutorialStep(
-            title = "Smart Moves & Auto-Finish",
-            description = "Tap a card to select it, then tap a destination—or tap Auto-Finish once all cards are face up to finish cleanly. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
+            titleRes = R.string.tut_sol_4_title,
+            descriptionRes = R.string.tut_sol_4_desc,
             visualType = TutorialVisualType.SOL_CONTROLS
         )
     )
 
     GameDestination.FREECELL -> listOf(
         TutorialStep(
-            title = "4 Free Cells & 4 Foundations",
-            description = "Every card starts face up! Use the 4 top-left Free Cells (FC) to park 1 card each while building the 4 top-right Foundations from Ace to King.",
+            titleRes = R.string.tut_fc_1_title,
+            descriptionRes = R.string.tut_fc_1_desc,
             visualType = TutorialVisualType.FC_TOP_CELLS
         ),
         TutorialStep(
-            title = "Cascades & Supermoves",
-            description = "Build alternating red/black descending runs on the 8 columns. You can move an ordered stack at once when you have enough open Free Cells or empty columns.",
+            titleRes = R.string.tut_fc_2_title,
+            descriptionRes = R.string.tut_fc_2_desc,
             visualType = TutorialVisualType.FC_SUPERMOVE
         ),
         TutorialStep(
-            title = "Keep Free Cells Open",
-            description = "Empty Free Cells and empty columns multiply your mobility. Safe cards can automatically fly to Foundations—toggle Auto-Move in Game Settings.",
+            titleRes = R.string.tut_fc_3_title,
+            descriptionRes = R.string.tut_fc_3_desc,
             visualType = TutorialVisualType.FC_SPACE
         ),
         TutorialStep(
-            title = "Undo & Replay",
-            description = "Stuck on a tricky deal? Use Undo to rewind moves, or tap the reset button to start a new deal or replay the exact numbered deal.",
+            titleRes = R.string.tut_fc_4_title,
+            descriptionRes = R.string.tut_fc_4_desc,
             visualType = TutorialVisualType.FC_CONTROLS
         )
     )
 
     GameDestination.SPIDER_SOLITAIRE -> listOf(
         TutorialStep(
-            title = "Complete 8 Full Suit Runs",
-            description = "Build 8 complete descending sequences from King (K) down to Ace (A) in the same suit. Completed runs clear automatically to the top!",
+            titleRes = R.string.tut_spider_1_title,
+            descriptionRes = R.string.tut_spider_1_desc,
             visualType = TutorialVisualType.SPIDER_RUNS
         ),
         TutorialStep(
-            title = "Mix Suits, Move Same-Suit",
-            description = "You can place any card on a rank 1 higher of any suit (e.g., 7♥ on 8♠), or move any card into an empty column—but only same-suit sequences slide together.",
+            titleRes = R.string.tut_spider_2_title,
+            descriptionRes = R.string.tut_spider_2_desc,
             visualType = TutorialVisualType.SPIDER_STACK
         ),
         TutorialStep(
-            title = "Deal 10 Cards from Stock",
-            description = "Tap the top-right Stock pile to deal 1 face-up card onto all 10 columns. Make sure no column is empty before dealing!",
+            titleRes = R.string.tut_spider_3_title,
+            descriptionRes = R.string.tut_spider_3_desc,
             visualType = TutorialVisualType.SPIDER_STOCK
         ),
         TutorialStep(
-            title = "Choose 1, 2, or 4 Suits",
-            description = "Start relaxed with 1 Suit (all Spades), or challenge yourself with 2 Suits or 4 Suits anytime in Game Settings.",
+            titleRes = R.string.tut_spider_4_title,
+            descriptionRes = R.string.tut_spider_4_desc,
             visualType = TutorialVisualType.SPIDER_MODES
         ),
         TutorialStep(
-            title = "Auto-Finish & Controls",
-            description = "Once the stock is empty and all cards are face up, tap Auto-Finish when it appears to wrap up a solved board. Use Undo to rewind moves, or tap the reset button to start a new deal or replay this one.",
+            titleRes = R.string.tut_spider_5_title,
+            descriptionRes = R.string.tut_spider_5_desc,
             visualType = TutorialVisualType.SPIDER_CONTROLS
         )
     )
 
     GameDestination.SUDOKU -> listOf(
         TutorialStep(
-            title = "Complete the 9×9 Grid",
-            description = "Fill every empty cell with a digit from 1 to 9. Tap any cell on the board, then tap a number on the bottom keypad to place it.",
+            titleRes = R.string.tut_sudoku_1_title,
+            descriptionRes = R.string.tut_sudoku_1_desc,
             visualType = TutorialVisualType.SUDOKU_GRID
         ),
         TutorialStep(
-            title = "Row, Column & Box Rule",
-            description = "Each digit 1–9 can appear only once in every row, every column, and every 3×3 outlined box. Selecting a cell highlights its peers.",
+            titleRes = R.string.tut_sudoku_2_title,
+            descriptionRes = R.string.tut_sudoku_2_desc,
             visualType = TutorialVisualType.SUDOKU_PEERS
         ),
         TutorialStep(
-            title = "Use Notes for Candidates",
-            description = "Toggle the Notes button to pencil small candidate digits inside an empty cell while narrowing down the right number.",
+            titleRes = R.string.tut_sudoku_3_title,
+            descriptionRes = R.string.tut_sudoku_3_desc,
             visualType = TutorialVisualType.SUDOKU_NOTES
         ),
         TutorialStep(
-            title = "Tools, Mistakes & Difficulty",
-            description = "Use Undo, Erase, or Notes anytime—and watch your mistakes, since 3 mistakes will clear and reset the board. Pick Easy to Expert in Game Settings.",
+            titleRes = R.string.tut_sudoku_4_title,
+            descriptionRes = R.string.tut_sudoku_4_desc,
             visualType = TutorialVisualType.SUDOKU_TOOLS
         )
     )
 
     GameDestination.WORD_GUESS -> listOf(
         TutorialStep(
-            title = "Guess the 5-Letter Word",
-            description = "Type any valid 5-letter English word and press ENTER. You have 6 tries to uncover the secret mystery word.",
+            titleRes = R.string.tut_wg_1_title,
+            descriptionRes = R.string.tut_wg_1_desc,
             visualType = TutorialVisualType.WORD_GUESS_GRID
         ),
         TutorialStep(
-            title = "Green Means Exact Match",
-            description = "A green tile means that letter is in the mystery word and in the exact right spot.",
+            titleRes = R.string.tut_wg_2_title,
+            descriptionRes = R.string.tut_wg_2_desc,
             visualType = TutorialVisualType.WORD_GUESS_GREEN
         ),
         TutorialStep(
-            title = "Yellow Means Wrong Spot",
-            description = "A yellow tile means the letter is in the word, but in a different position. Gray means it isn't in the word at all.",
+            titleRes = R.string.tut_wg_3_title,
+            descriptionRes = R.string.tut_wg_3_desc,
             visualType = TutorialVisualType.WORD_GUESS_YELLOW
         ),
         TutorialStep(
-            title = "Track Hints & Game Modes",
-            description = "The keyboard remembers every clue you've discovered. Switch between Standard, Hard, or Hurdle mode anytime in Game Settings.",
+            titleRes = R.string.tut_wg_4_title,
+            descriptionRes = R.string.tut_wg_4_desc,
             visualType = TutorialVisualType.WORD_GUESS_KEYBOARD
         ),
         TutorialStep(
-            title = "Hurdle Mode (5 Rounds)",
-            description = "Solve 5 words in a row! Each solved word carries over as the opening guess for the next round—then Round 5 pre-fills all 4 prior answers, leaving just 2 tries for the finale.",
+            titleRes = R.string.tut_wg_5_title,
+            descriptionRes = R.string.tut_wg_5_desc,
             visualType = TutorialVisualType.WORD_GUESS_HURDLE
         )
     )
 
     GameDestination.WORD_CONNECT -> listOf(
         TutorialStep(
-            title = "Swipe or Tap Letters",
-            description = "Drag across letters on the wheel and release to submit—or tap letters one by one, then tap the center ✓ button once you have 3 or more.",
+            titleRes = R.string.tut_wc_1_title,
+            descriptionRes = R.string.tut_wc_1_desc,
             visualType = TutorialVisualType.WC_WHEEL
         ),
         TutorialStep(
-            title = "Fill the Crossword Grid",
-            description = "Each target word snaps into its intersecting row or column. Fill every square on the board to solve the puzzle!",
+            titleRes = R.string.tut_wc_2_title,
+            descriptionRes = R.string.tut_wc_2_desc,
             visualType = TutorialVisualType.WC_CROSSWORD
         ),
         TutorialStep(
-            title = "Find Bonus Words for Hints",
-            description = "Valid extra words that aren't on the board go into your Bonus Words book. Every 3 bonus words earn +1 Hint!",
+            titleRes = R.string.tut_wc_3_title,
+            descriptionRes = R.string.tut_wc_3_desc,
             visualType = TutorialVisualType.WC_BONUS
         ),
         TutorialStep(
-            title = "Hints, Shuffle, Skip & Harder Wheels",
-            description = "Use the Lightbulb for a hint, Shuffle to view new combinations, or Skip to jump to a new puzzle. Harder difficulties pack up to 8 letters!",
+            titleRes = R.string.tut_wc_4_title,
+            descriptionRes = R.string.tut_wc_4_desc,
             visualType = TutorialVisualType.WC_HINTS
         )
     )
 
     GameDestination.NONOGRAM -> listOf(
         TutorialStep(
-            title = "Read the Line Clues",
-            description = "Each number tells you the length of a solid block of filled squares in that row or column. Tap squares to mark them—or enable Drag to Fill in Settings to paint across multiple squares in one stroke!",
+            titleRes = R.string.tut_nono_1_title,
+            descriptionRes = R.string.tut_nono_1_desc,
             visualType = TutorialVisualType.NONOGRAM_CLUES
         ),
         TutorialStep(
-            title = "Keep a Gap Between Blocks",
-            description = "Multiple numbers (like 2  1) appear in order from left to right or top to bottom, with at least one empty square separating each block.",
+            titleRes = R.string.tut_nono_2_title,
+            descriptionRes = R.string.tut_nono_2_desc,
             visualType = TutorialVisualType.NONOGRAM_GAP
         ),
         TutorialStep(
-            title = "Mark & Toggle Squares",
-            description = "Switch to Cross mode to mark squares you know stay empty. Tap any filled or crossed square again with its tool to remove it—completed clue numbers dim automatically!",
+            titleRes = R.string.tut_nono_3_title,
+            descriptionRes = R.string.tut_nono_3_desc,
             visualType = TutorialVisualType.NONOGRAM_CROSS
         ),
         TutorialStep(
-            title = "Grid Sizes & Mistake Check",
-            description = "Pick 5×5, 10×10, or 15×15 grids in Game Settings. Every puzzle is 100% logic-solvable, and 3 mistakes will reset the board.",
+            titleRes = R.string.tut_nono_4_title,
+            descriptionRes = R.string.tut_nono_4_desc,
             visualType = TutorialVisualType.NONOGRAM_SIZES
         ),
         TutorialStep(
-            title = "Zoom & Pan Larger Grids",
-            description = "Tap Zoom to cycle between 1×, 1.5×, and 2× for bigger squares. When zoomed in, pan on the grid (or with two fingers if Drag to Fill is enabled) or drag the clue bars—and tap the top-left zoom badge anytime to reset.",
+            titleRes = R.string.tut_nono_5_title,
+            descriptionRes = R.string.tut_nono_5_desc,
             visualType = TutorialVisualType.NONOGRAM_ZOOM_PAN
         )
     )
@@ -424,7 +426,7 @@ fun GameTutorialDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = step.title,
+                    text = stringResource(step.titleRes),
                     fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -436,7 +438,7 @@ fun GameTutorialDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = step.description,
+                    text = stringResource(step.descriptionRes),
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
                     color = colors.secondaryText,

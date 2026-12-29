@@ -113,8 +113,8 @@ class PerGameDailyStreakTest {
             val steps = tutorialStepsFor(game)
             assertTrue("Expected multi-step tutorial for $game", steps.size >= 3)
             steps.forEach { step ->
-                assertTrue(step.title.isNotBlank())
-                assertTrue(step.description.isNotBlank())
+                assertTrue(step.titleRes != 0)
+                assertTrue(step.descriptionRes != 0)
             }
         }
     }
@@ -351,17 +351,12 @@ class PerGameDailyStreakTest {
         val steps = welcomeTutorialSteps()
         assertTrue("Expected multi-step welcome tutorial", steps.size >= 3)
         steps.forEach { step ->
-            assertTrue(step.title.isNotBlank())
-            assertTrue(step.description.isNotBlank())
+            assertTrue(step.titleRes != 0)
+            assertTrue(step.descriptionRes != 0)
         }
-        assertTrue(steps.any { it.description.contains("Daily Sweep", ignoreCase = true) })
-        assertTrue(
-            steps.any {
-                it.description.contains("shared Daily board", ignoreCase = true) &&
-                    it.description.contains("Random deals", ignoreCase = true)
-            }
-        )
-        assertTrue(steps.any { it.description.contains("Other Games", ignoreCase = true) })
+        assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_2_desc })
+        assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_3_desc })
+        assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_4_desc })
 
         val fakeContext = InMemoryPrefsContext()
         AppSettingsStore.init(fakeContext)

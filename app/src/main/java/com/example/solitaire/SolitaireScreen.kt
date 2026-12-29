@@ -347,9 +347,18 @@ fun SolitaireScreen(
                     navigate(next)
                 }
             },
-            detailContent = if (uiState.isDailyChallenge) {
-                {
-                    val shareText = remember(context, solitaireTitle, drawModeLabel, activeDailyDateKey, uiState.timerSeconds, movesDetail) {
+            detailContent = {
+                val shareText = remember(
+                    context,
+                    uiState.isDailyChallenge,
+                    solitaireTitle,
+                    drawModeLabel,
+                    activeDailyDateKey,
+                    uiState.timerSeconds,
+                    showTimer,
+                    movesDetail
+                ) {
+                    if (uiState.isDailyChallenge) {
                         ShareResultUtils.buildDailyChallengeShareText(
                             context = context,
                             gameTitle = solitaireTitle,
@@ -358,18 +367,28 @@ fun SolitaireScreen(
                             timerSeconds = uiState.timerSeconds,
                             statDetail = movesDetail
                         )
+                    } else {
+                        ShareResultUtils.buildResultShareText(
+                            context = context,
+                            gameTitle = solitaireTitle,
+                            modeLabel = drawModeLabel,
+                            timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                            statDetail = movesDetail
+                        )
                     }
-                    ShareResultActionRow(
-                        shareText = shareText,
-                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, solitaireTitle),
-                        shareTag = "solitaire_daily_share_button",
-                        copyTag = "solitaire_daily_copy_button",
-                        collapsible = true,
-                        isOledMode = uiState.isOledMode
-                    )
                 }
-            } else {
-                null
+                ShareResultActionRow(
+                    shareText = shareText,
+                    clipboardLabel = stringResource(
+                        if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                        else R.string.game_result_clipboard_label,
+                        solitaireTitle
+                    ),
+                    shareTag = "solitaire_daily_share_button",
+                    copyTag = "solitaire_daily_copy_button",
+                    collapsible = true,
+                    isOledMode = uiState.isOledMode
+                )
             }
         )
     }

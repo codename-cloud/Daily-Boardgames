@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.R
+import com.example.ui.theme.OutfitFontFamily
 import com.example.cards.AnimatedBoardCard
 import com.example.cards.CardBackTheme
 import com.example.cards.BoardCardPlacement
@@ -529,6 +530,7 @@ internal fun SolitaireStatsDialog(
         title = {
             Text(
                 text = stringResource(R.string.stats_dialog_title, stringResource(R.string.game_title_solitaire)),
+                fontFamily = OutfitFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = colors.primaryText

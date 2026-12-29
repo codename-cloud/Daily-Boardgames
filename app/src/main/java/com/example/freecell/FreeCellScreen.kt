@@ -407,9 +407,18 @@ fun FreeCellScreen(
                     navigate(next)
                 }
             },
-            detailContent = if (uiState.isDailyChallenge) {
-                {
-                    val shareText = remember(context, freecellTitle, dealLabel, activeDailyDateKey, uiState.timerSeconds, movesDetail) {
+            detailContent = {
+                val shareText = remember(
+                    context,
+                    uiState.isDailyChallenge,
+                    freecellTitle,
+                    dealLabel,
+                    activeDailyDateKey,
+                    uiState.timerSeconds,
+                    showTimer,
+                    movesDetail
+                ) {
+                    if (uiState.isDailyChallenge) {
                         ShareResultUtils.buildDailyChallengeShareText(
                             context = context,
                             gameTitle = freecellTitle,
@@ -418,18 +427,28 @@ fun FreeCellScreen(
                             timerSeconds = uiState.timerSeconds,
                             statDetail = movesDetail
                         )
+                    } else {
+                        ShareResultUtils.buildResultShareText(
+                            context = context,
+                            gameTitle = freecellTitle,
+                            modeLabel = dealLabel,
+                            timerSeconds = if (showTimer) uiState.timerSeconds else null,
+                            statDetail = movesDetail
+                        )
                     }
-                    ShareResultActionRow(
-                        shareText = shareText,
-                        clipboardLabel = stringResource(R.string.daily_challenge_clipboard_label, freecellTitle),
-                        shareTag = "freecell_daily_share_button",
-                        copyTag = "freecell_daily_copy_button",
-                        collapsible = true,
-                        isOledMode = uiState.isOledMode
-                    )
                 }
-            } else {
-                null
+                ShareResultActionRow(
+                    shareText = shareText,
+                    clipboardLabel = stringResource(
+                        if (uiState.isDailyChallenge) R.string.daily_challenge_clipboard_label
+                        else R.string.game_result_clipboard_label,
+                        freecellTitle
+                    ),
+                    shareTag = "freecell_daily_share_button",
+                    copyTag = "freecell_daily_copy_button",
+                    collapsible = true,
+                    isOledMode = uiState.isOledMode
+                )
             }
         )
     }

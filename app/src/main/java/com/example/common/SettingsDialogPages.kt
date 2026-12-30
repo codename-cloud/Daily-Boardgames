@@ -90,6 +90,9 @@ internal fun AppSettingsLookAndFeelPage(
     forcedCompactCardsByFontScale: Boolean,
     compactHomeCards: Boolean,
     onToggleCompactHomeCards: ((Boolean) -> Unit)?,
+    showHomeTileArtworkOption: Boolean,
+    showHomeTileArtwork: Boolean,
+    onToggleShowHomeTileArtwork: ((Boolean) -> Unit)?,
     showSoundAndHapticsSection: Boolean,
     isSoundEnabled: Boolean?,
     onToggleSound: ((Boolean) -> Unit)?,
@@ -152,6 +155,22 @@ internal fun AppSettingsLookAndFeelPage(
             titleColor = titleColor,
             subTextColor = subTextColor,
             switchTestTag = "compact_home_cards_switch"
+        )
+        hasPrevious = true
+    }
+
+    if (showHomeTileArtworkOption && onToggleShowHomeTileArtwork != null) {
+        if (hasPrevious) {
+            SettingsOptionDivider()
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_home_tile_artwork_title),
+            subtitle = stringResource(R.string.settings_home_tile_artwork_desc),
+            checked = showHomeTileArtwork,
+            onCheckedChange = onToggleShowHomeTileArtwork,
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            switchTestTag = "home_tile_artwork_switch"
         )
         hasPrevious = true
     }

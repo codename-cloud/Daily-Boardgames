@@ -120,6 +120,7 @@ object AppSettingsStore {
             keepScreenOnWhilePlaying = prefs.getBoolean("keep_screen_on_while_playing", true),
             hideStatusBarMode = hideStatusBarMode,
             compactHomeCards = prefs.getBoolean("compact_home_cards", false),
+            showHomeTileArtwork = prefs.getBoolean("show_home_tile_artwork", true),
             solitaireSingleTapAutoMove = prefs.getBoolean(
                 "solitaire_single_tap_auto_move",
                 prefs.getBoolean("single_tap_auto_move", false)
@@ -314,6 +315,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("compact_home_cards", enabled).apply()
         _settings.update { it.copy(compactHomeCards = enabled) }
+    }
+
+    fun setShowHomeTileArtwork(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("show_home_tile_artwork", enabled).apply()
+        _settings.update { it.copy(showHomeTileArtwork = enabled) }
     }
 
     fun setAppLauncherIcon(context: Context, icon: AppLauncherIcon) {

@@ -96,6 +96,9 @@ fun SettingsDialog(
     showCompactHomeCardsOption: Boolean = false,
     compactHomeCards: Boolean = false,
     onToggleCompactHomeCards: ((Boolean) -> Unit)? = null,
+    showHomeTileArtworkOption: Boolean = false,
+    showHomeTileArtwork: Boolean = true,
+    onToggleShowHomeTileArtwork: ((Boolean) -> Unit)? = null,
     singleTapAutoMove: Boolean = false,
     onToggleSingleTapAutoMove: ((Boolean) -> Unit)? = null,
     cardBackTheme: CardBackTheme = CardBackTheme.BLUE,
@@ -270,6 +273,9 @@ fun SettingsDialog(
                             forcedCompactCardsByFontScale = forcedCompactCardsByFontScale,
                             compactHomeCards = compactHomeCards,
                             onToggleCompactHomeCards = onToggleCompactHomeCards,
+                            showHomeTileArtworkOption = showHomeTileArtworkOption,
+                            showHomeTileArtwork = showHomeTileArtwork,
+                            onToggleShowHomeTileArtwork = onToggleShowHomeTileArtwork,
                             showSoundAndHapticsSection = showSoundAndHapticsSection,
                             isSoundEnabled = isSoundEnabled,
                             onToggleSound = onToggleSound,
@@ -337,6 +343,7 @@ fun SettingsDialog(
                         onSelectBoardTheme != null ||
                         showThemeSection ||
                         (showCompactHomeCardsOption && onToggleCompactHomeCards != null) ||
+                        (showHomeTileArtworkOption && onToggleShowHomeTileArtwork != null) ||
                         (showAppIconSelector && onSelectAppIcon != null)
                     var hasPreviousSection = false
 
@@ -563,6 +570,22 @@ fun SettingsDialog(
                             titleColor = titleColor,
                             subTextColor = subTextColor,
                             switchTestTag = "compact_home_cards_switch"
+                        )
+                    }
+
+                    if (showHomeTileArtworkOption && onToggleShowHomeTileArtwork != null) {
+                        if (hasPreviousSection) {
+                            SettingsOptionDivider()
+                        }
+                        hasPreviousSection = true
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.settings_home_tile_artwork_title),
+                            subtitle = stringResource(R.string.settings_home_tile_artwork_desc),
+                            checked = showHomeTileArtwork,
+                            onCheckedChange = onToggleShowHomeTileArtwork,
+                            titleColor = titleColor,
+                            subTextColor = subTextColor,
+                            switchTestTag = "home_tile_artwork_switch"
                         )
                     }
 

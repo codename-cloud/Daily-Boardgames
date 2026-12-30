@@ -365,6 +365,7 @@ fun StartScreen(
                                     onStreakClick = {
                                         selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
                                     },
+                                    showArtwork = settings.showHomeTileArtwork,
                                     modifier = Modifier.animateItem()
                                 )
                             } else {
@@ -376,6 +377,7 @@ fun StartScreen(
                                     onStreakClick = {
                                         selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
                                     },
+                                    showArtwork = settings.showHomeTileArtwork,
                                     modifier = Modifier.animateItem()
                                 )
                             }
@@ -407,6 +409,7 @@ fun StartScreen(
                                             onStreakClick = {
                                                 selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
                                             },
+                                            showArtwork = settings.showHomeTileArtwork,
                                             modifier = Modifier.animateItem()
                                         )
                                     } else {
@@ -418,6 +421,7 @@ fun StartScreen(
                                             onStreakClick = {
                                                 selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
                                             },
+                                            showArtwork = settings.showHomeTileArtwork,
                                             modifier = Modifier.animateItem()
                                         )
                                     }
@@ -524,6 +528,9 @@ fun StartScreen(
             showCompactHomeCardsOption = true,
             compactHomeCards = settings.compactHomeCards,
             onToggleCompactHomeCards = { AppSettingsStore.setCompactHomeCards(context, it) },
+            showHomeTileArtworkOption = true,
+            showHomeTileArtwork = settings.showHomeTileArtwork,
+            onToggleShowHomeTileArtwork = { AppSettingsStore.setShowHomeTileArtwork(context, it) },
             colorblindMode = settings.colorblindMode,
             onToggleColorblindMode = { AppSettingsStore.setColorblindMode(context, it) },
             useCategorizedAppLanding = true,

@@ -81,6 +81,7 @@ data class AppSettings(
     val keepScreenOnWhilePlaying: Boolean = true,
     val hideStatusBarMode: HideStatusBarMode = HideStatusBarMode.LANDSCAPE,
     val compactHomeCards: Boolean = false,
+    val showHomeTileArtwork: Boolean = true,
     val solitaireSingleTapAutoMove: Boolean = false,
     val freecellSingleTapAutoMove: Boolean = false,
     val spiderSingleTapAutoMove: Boolean = false,

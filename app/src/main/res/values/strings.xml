@@ -126,6 +126,8 @@
     <string name="settings_compact_list_cards_title">Compact List Cards</string>
     <string name="settings_compact_list_cards_desc">Show single-row game cards on the home screen</string>
     <string name="settings_compact_list_cards_forced_desc">System font size is too large to disable Compact List Cards.</string>
+    <string name="settings_home_tile_artwork_title">Game Tile Artwork</string>
+    <string name="settings_home_tile_artwork_desc">Show illustrated previews on home screen game cards</string>
     <string name="settings_confirm_restart_title">Confirm Game Restart</string>
     <string name="settings_confirm_restart_desc">Ask before restarting an active game</string>
     <string name="settings_keep_screen_on_title">Keep Screen On</string>

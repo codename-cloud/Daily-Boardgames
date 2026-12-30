@@ -650,6 +650,7 @@ class PerGameDailyStreakTest {
         assertFalse(defaults.sudokuSwapActions)
         assertEquals(Handedness.RIGHT_HANDED, defaults.wordConnectHandedness)
         assertFalse(defaults.compactHomeCards)
+        assertTrue(defaults.showHomeTileArtwork)
 
         AppSettingsStore.setNonogramHandedness(fakeContext, Handedness.LEFT_HANDED)
         AppSettingsStore.setNonogramSwapTools(fakeContext, true)
@@ -657,6 +658,7 @@ class PerGameDailyStreakTest {
         AppSettingsStore.setSudokuSwapActions(fakeContext, true)
         AppSettingsStore.setWordConnectHandedness(fakeContext, Handedness.LEFT_HANDED)
         AppSettingsStore.setCompactHomeCards(fakeContext, true)
+        AppSettingsStore.setShowHomeTileArtwork(fakeContext, false)
 
         val updated = AppSettingsStore.settings.value
         assertEquals(Handedness.LEFT_HANDED, updated.nonogramHandedness)
@@ -665,6 +667,7 @@ class PerGameDailyStreakTest {
         assertTrue(updated.sudokuSwapActions)
         assertEquals(Handedness.LEFT_HANDED, updated.wordConnectHandedness)
         assertTrue(updated.compactHomeCards)
+        assertFalse(updated.showHomeTileArtwork)
 
         // Simulate app restart and confirm all preferences reload cleanly
         AppSettingsStore.resetForTesting()
@@ -676,6 +679,7 @@ class PerGameDailyStreakTest {
         assertTrue(reloaded.sudokuSwapActions)
         assertEquals(Handedness.LEFT_HANDED, reloaded.wordConnectHandedness)
         assertTrue(reloaded.compactHomeCards)
+        assertFalse(reloaded.showHomeTileArtwork)
     }
 
     @Test

@@ -111,6 +111,8 @@ internal fun WordGuessLossDialog(
     shareText: String? = null,
     isDailyChallenge: Boolean = false,
     isAnswerRevealed: Boolean = true,
+    totalDailyGuesses: Int? = null,
+    dailyAttemptNumber: Int = 1,
     onRevealAnswer: () -> Unit = {},
     onRetryDaily: () -> Unit = {},
     onPlayAgain: () -> Unit,
@@ -246,6 +248,25 @@ internal fun WordGuessLossDialog(
                         fontSize = 11.5.sp,
                         color = colors.secondaryText,
                         textAlign = TextAlign.Center
+                    )
+                }
+                if (isDailyChallenge && dailyAttemptNumber > 1) {
+                    val summaryText = if (hurdleRound == null && totalDailyGuesses != null) {
+                        stringResource(
+                            R.string.wg_loss_daily_retry_summary,
+                            totalDailyGuesses,
+                            dailyAttemptNumber
+                        )
+                    } else {
+                        stringResource(R.string.wg_loss_hurdle_retry_summary, dailyAttemptNumber)
+                    }
+                    Text(
+                        text = summaryText,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 11.5.sp,
+                        color = colors.secondaryText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("loss_daily_retry_summary")
                     )
                 }
                 if (!shareText.isNullOrBlank()) {

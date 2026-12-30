@@ -473,4 +473,92 @@ class DailyChallengeManagerTest {
         wgVm.startNewGame(mode = WordGuessMode.HURDLE, isDailyChallenge = true)
         assertTrue(wgVm.uiState.value.isDailyChallenge)
     }
+
+    @Test
+    fun testWordGuessDailyTracksCumulativeGuessesAcrossRetries() {
+        val vm = WordGuessViewModel(app)
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        val target = vm.uiState.value.game.targetWord
+        val wrongGuess = if (target == "AUDIO") "CRANE" else "AUDIO"
+
+        // Lose attempt 1 (6 guesses)
+        repeat(WordGuessEngine.MAX_GUESSES) {
+            wrongGuess.forEach { ch -> vm.onLetterClick(ch) }
+            vm.onEnterClick()
+        }
+        assertTrue(vm.uiState.value.game.isLost)
+        assertEquals(6, vm.uiState.value.totalDailyGuesses)
+        assertEquals(1, vm.uiState.value.dailyAttemptNumber)
+
+        // Retry daily, submit 2 wrong guesses, then win on guess 3 (6 + 3 = 9 total)
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        assertTrue(vm.uiState.value.isDailyChallenge)
+        assertEquals(6, vm.uiState.value.dailyPriorGuesses)
+        assertEquals(1, vm.uiState.value.dailyPriorAttempts)
+        assertEquals(2, vm.uiState.value.dailyAttemptNumber)
+
+        repeat(2) {
+            wrongGuess.forEach { ch -> vm.onLetterClick(ch) }
+            vm.onEnterClick()
+        }
+        target.forEach { ch -> vm.onLetterClick(ch) }
+        vm.onEnterClick()
+
+        val wonState = vm.uiState.value
+        assertTrue(wonState.game.isWon)
+        assertEquals(3, wonState.game.guessesUsed)
+        assertEquals(9, wonState.totalDailyGuesses)
+        assertEquals(2, wonState.dailyAttemptNumber)
+        assertEquals("Phew!", wonState.feedbackMessage)
+
+        val today = DailyChallengeSeeds.currentDailyDateKey()
+        val record = DailyChallengeStore.getRecord(today, GameDestination.WORD_GUESS, WordGuessMode.STANDARD.name)
+        assertEquals(9, record?.lastGuessesUsed)
+
+        val shareText = com.example.common.ShareResultUtils.buildWordGuessShareText(
+            context = context,
+            game = wonState.game,
+            colorblindMode = false,
+            timerSeconds = null,
+            dailyDate = today,
+            totalGuesses = wonState.totalDailyGuesses,
+            attemptNumber = wonState.dailyAttemptNumber
+        )
+        assertTrue(shareText.contains("3/6 (9 total • Attempt 2)"))
+
+        // Non-daily games must not include prior daily guesses
+        vm.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = false)
+        assertEquals(0, vm.uiState.value.dailyPriorGuesses)
+        assertEquals(1, vm.uiState.value.dailyAttemptNumber)
+    }
+
+    @Test
+    fun testWordGuessDailyAbandonAndRestorePreserveAttemptProgress() {
+        val vm1 = WordGuessViewModel(app)
+        vm1.startNewGame(mode = WordGuessMode.STANDARD, isDailyChallenge = true)
+        val target = vm1.uiState.value.game.targetWord
+        val wrongGuess = if (target == "AUDIO") "CRANE" else "AUDIO"
+
+        // Submit 2 guesses then abandon by switching to Hard daily (shared SINGLE group)
+        repeat(2) {
+            wrongGuess.forEach { ch -> vm1.onLetterClick(ch) }
+            vm1.onEnterClick()
+        }
+        vm1.startNewGame(mode = WordGuessMode.HARD, isDailyChallenge = true)
+        assertTrue(vm1.uiState.value.isDailyChallenge)
+        assertEquals(2, vm1.uiState.value.dailyPriorGuesses)
+        assertEquals(1, vm1.uiState.value.dailyPriorAttempts)
+
+        // Make 1 guess on attempt 2, pause to persist, and recreate ViewModel
+        wrongGuess.forEach { ch -> vm1.onLetterClick(ch) }
+        vm1.onEnterClick()
+        vm1.onScreenPaused()
+
+        val vm2 = WordGuessViewModel(app)
+        assertTrue(vm2.uiState.value.isDailyChallenge)
+        assertEquals(2, vm2.uiState.value.dailyPriorGuesses)
+        assertEquals(1, vm2.uiState.value.dailyPriorAttempts)
+        assertEquals(3, vm2.uiState.value.totalDailyGuesses)
+        assertEquals(2, vm2.uiState.value.dailyAttemptNumber)
+    }
 }

@@ -516,8 +516,12 @@
     <string name="wg_word_try_plural">tries</string>
     <string name="wg_hurdle_victory_timed">All 5 words solved in %1$s! Cracked %2$s on Round 5 (%3$d %4$s).</string>
     <string name="wg_hurdle_victory_untimed">All 5 words solved! Cracked %1$s on Round 5 (%2$d %3$s).</string>
+    <string name="wg_hurdle_victory_retry_timed">All 5 words solved on attempt %1$d in %2$s! Cracked %3$s on Round 5 (%4$d %5$s).</string>
+    <string name="wg_hurdle_victory_retry_untimed">All 5 words solved on attempt %1$d! Cracked %2$s on Round 5 (%3$d %4$s).</string>
     <string name="wg_victory_timed">You solved %1$s in %2$d %3$s (%4$s).</string>
     <string name="wg_victory_untimed">You solved %1$s in %2$d %3$s.</string>
+    <string name="wg_victory_retry_timed">You solved %1$s in %2$d %3$s (attempt %4$d, %5$s).</string>
+    <string name="wg_victory_retry_untimed">You solved %1$s in %2$d %3$s (attempt %4$d).</string>
     <string name="wg_share_clipboard_label">Word Guess Result</string>
     <string name="wg_settings_title">Word Guess Settings</string>
     <string name="wg_show_counter_title">Show Guesses Counter</string>
@@ -531,6 +535,8 @@
     <string name="wg_loss_solved_prefix">Solved: %1$s</string>
     <string name="wg_loss_daily_hidden_title">Answer hidden so you can retry today\'s daily.</string>
     <string name="wg_loss_daily_hidden_note">Revealing marks today\'s daily as missed and prevents earning today\'s win.</string>
+    <string name="wg_loss_daily_retry_summary">Total so far: %1$d guesses (attempt %2$d)</string>
+    <string name="wg_loss_hurdle_retry_summary">Attempt %1$d</string>
     <string name="wg_loss_action_reveal_answer">Reveal Answer</string>
     <string name="wg_loss_action_retry_daily">Retry Daily</string>
     <string name="wg_daily_revealed_locked_message">You revealed today\'s answer, so this daily can\'t be replayed for a win. Come back tomorrow!</string>
@@ -564,6 +570,8 @@
     <string name="share_wg_mode_hurdle">Hurdle R%1$d/%2$d</string>
     <string name="share_wg_header">Word Guess (%1$s) %2$s%3$s</string>
     <string name="share_wg_daily_header">Word Guess Daily (%1$s) • %2$s %3$s%4$s</string>
+    <string name="share_wg_score_retry_total">%1$s (%2$d total • Attempt %3$d)</string>
+    <string name="share_wg_score_retry_attempt">%1$s (Attempt %2$d)</string>
     <string name="share_daily_challenge_text">%1$s Daily (%2$s)\n%3$s • Solved in %4$s%5$s</string>
     <string name="share_daily_sweep_all_done">Daily Boardgames — Daily Sweep! (%1$d/%2$d)</string>
     <string name="share_daily_sweep_partial">Daily Boardgames — %1$d/%2$d completed today</string>

@@ -67,7 +67,9 @@ object ShareResultUtils {
         game: WordGuessGameState,
         colorblindMode: Boolean,
         timerSeconds: Int? = null,
-        dailyDate: String? = null
+        dailyDate: String? = null,
+        totalGuesses: Int? = null,
+        attemptNumber: Int = 1
     ): String {
         val modeLabel = when {
             game.isHurdleMode -> context.getString(
@@ -78,10 +80,28 @@ object ShareResultUtils {
             game.isHardMode -> context.getString(R.string.wg_mode_hard)
             else -> context.getString(R.string.wg_mode_standard)
         }
-        val scoreLabel = if (game.isWon) {
+        val baseScoreLabel = if (game.isWon) {
             "${game.guessesUsed}/${WordGuessEngine.MAX_GUESSES}"
         } else {
             "X/${WordGuessEngine.MAX_GUESSES}"
+        }
+        val scoreLabel = when {
+            attemptNumber > 1 && totalGuesses != null && totalGuesses > game.guessesUsed -> {
+                context.getString(
+                    R.string.share_wg_score_retry_total,
+                    baseScoreLabel,
+                    totalGuesses,
+                    attemptNumber
+                )
+            }
+            attemptNumber > 1 -> {
+                context.getString(
+                    R.string.share_wg_score_retry_attempt,
+                    baseScoreLabel,
+                    attemptNumber
+                )
+            }
+            else -> baseScoreLabel
         }
         val timeSuffix = if (timerSeconds != null && game.isWon) {
             " • ${formatGameTime(timerSeconds)}"

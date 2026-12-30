@@ -528,7 +528,11 @@ fun WordGuessScreen(
         )
     } else if (uiState.showVictoryDialog) {
         val guesses = uiState.game.guessesUsed
-        val guessWord = if (guesses == 1) {
+        val totalGuesses = uiState.totalDailyGuesses
+        val attemptNumber = uiState.dailyAttemptNumber
+        val isDailyRetry = uiState.isDailyChallenge && attemptNumber > 1
+        val displayGuesses = if (isDailyRetry && !uiState.game.isHurdleMode) totalGuesses else guesses
+        val guessWord = if (displayGuesses == 1) {
             stringResource(R.string.wg_word_guess_singular)
         } else {
             stringResource(R.string.wg_word_guess_plural)
@@ -536,7 +540,7 @@ fun WordGuessScreen(
         val title = if (uiState.game.isHurdleMode) {
             stringResource(R.string.wg_hurdle_victory_title)
         } else {
-            WordGuessEngine.winCompliment(guesses)
+            WordGuessEngine.winCompliment(displayGuesses)
         }
         val subtitle = if (uiState.game.isHurdleMode) {
             val finalTries = (guesses - (WordGuessEngine.HURDLE_ROUNDS - 1)).coerceIn(1, 2)
@@ -545,16 +549,30 @@ fun WordGuessScreen(
             } else {
                 stringResource(R.string.wg_word_try_plural)
             }
-            if (showTimer) {
-                stringResource(
+            when {
+                isDailyRetry && showTimer -> stringResource(
+                    R.string.wg_hurdle_victory_retry_timed,
+                    attemptNumber,
+                    formatGameTime(uiState.timerSeconds),
+                    uiState.game.targetWord,
+                    finalTries,
+                    tryWord
+                )
+                isDailyRetry -> stringResource(
+                    R.string.wg_hurdle_victory_retry_untimed,
+                    attemptNumber,
+                    uiState.game.targetWord,
+                    finalTries,
+                    tryWord
+                )
+                showTimer -> stringResource(
                     R.string.wg_hurdle_victory_timed,
                     formatGameTime(uiState.timerSeconds),
                     uiState.game.targetWord,
                     finalTries,
                     tryWord
                 )
-            } else {
-                stringResource(
+                else -> stringResource(
                     R.string.wg_hurdle_victory_untimed,
                     uiState.game.targetWord,
                     finalTries,
@@ -562,16 +580,30 @@ fun WordGuessScreen(
                 )
             }
         } else {
-            if (showTimer) {
-                stringResource(
+            when {
+                isDailyRetry && showTimer -> stringResource(
+                    R.string.wg_victory_retry_timed,
+                    uiState.game.targetWord,
+                    totalGuesses,
+                    guessWord,
+                    attemptNumber,
+                    formatGameTime(uiState.timerSeconds)
+                )
+                isDailyRetry -> stringResource(
+                    R.string.wg_victory_retry_untimed,
+                    uiState.game.targetWord,
+                    totalGuesses,
+                    guessWord,
+                    attemptNumber
+                )
+                showTimer -> stringResource(
                     R.string.wg_victory_timed,
                     uiState.game.targetWord,
                     guesses,
                     guessWord,
                     formatGameTime(uiState.timerSeconds)
                 )
-            } else {
-                stringResource(
+                else -> stringResource(
                     R.string.wg_victory_untimed,
                     uiState.game.targetWord,
                     guesses,
@@ -607,13 +639,24 @@ fun WordGuessScreen(
                 val colorblindMode = LocalColorblindMode.current
                 val context = LocalContext.current
                 val dailyDateForShare = uiState.dailyChallengeDate.takeIf { uiState.isDailyChallenge }
-                val shareText = remember(context, uiState.game, uiState.timerSeconds, showTimer, colorblindMode, dailyDateForShare) {
+                val shareText = remember(
+                    context,
+                    uiState.game,
+                    uiState.timerSeconds,
+                    showTimer,
+                    colorblindMode,
+                    dailyDateForShare,
+                    totalGuesses,
+                    attemptNumber
+                ) {
                     ShareResultUtils.buildWordGuessShareText(
                         context = context,
                         game = uiState.game,
                         colorblindMode = colorblindMode,
                         timerSeconds = if (showTimer) uiState.timerSeconds else null,
-                        dailyDate = dailyDateForShare
+                        dailyDate = dailyDateForShare,
+                        totalGuesses = if (isDailyRetry && !uiState.game.isHurdleMode) totalGuesses else null,
+                        attemptNumber = if (isDailyRetry) attemptNumber else 1
                     )
                 }
                 Column(
@@ -644,13 +687,25 @@ fun WordGuessScreen(
         val colorblindMode = LocalColorblindMode.current
         val context = LocalContext.current
         val dailyDateForShare = uiState.dailyChallengeDate.takeIf { uiState.isDailyChallenge }
-        val lossShareText = remember(context, uiState.game, colorblindMode, dailyDateForShare) {
+        val totalDailyGuesses = uiState.totalDailyGuesses
+        val attemptNumber = uiState.dailyAttemptNumber
+        val isDailyRetry = uiState.isDailyChallenge && attemptNumber > 1
+        val lossShareText = remember(
+            context,
+            uiState.game,
+            colorblindMode,
+            dailyDateForShare,
+            totalDailyGuesses,
+            attemptNumber
+        ) {
             ShareResultUtils.buildWordGuessShareText(
                 context = context,
                 game = uiState.game,
                 colorblindMode = colorblindMode,
                 timerSeconds = null,
-                dailyDate = dailyDateForShare
+                dailyDate = dailyDateForShare,
+                totalGuesses = if (isDailyRetry && !uiState.game.isHurdleMode) totalDailyGuesses else null,
+                attemptNumber = if (isDailyRetry) attemptNumber else 1
             )
         }
         WordGuessLossDialog(
@@ -662,6 +717,8 @@ fun WordGuessScreen(
             shareText = lossShareText,
             isDailyChallenge = uiState.isDailyChallenge,
             isAnswerRevealed = uiState.isLossAnswerRevealed,
+            totalDailyGuesses = if (uiState.isDailyChallenge && !uiState.game.isHurdleMode) totalDailyGuesses else null,
+            dailyAttemptNumber = attemptNumber,
             onRevealAnswer = { viewModel.revealLossAnswer() },
             onRetryDaily = { viewModel.startNewGame(mode = activeMode, isDailyChallenge = true) },
             onPlayAgain = { viewModel.startNewGame(mode = activeMode, isDailyChallenge = false) },

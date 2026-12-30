@@ -19,6 +19,11 @@ data class WordGuessStats(
         get() = if (played == 0) 0 else ((won * 100f) / played).toInt()
 }
 
+data class DailyAttemptProgress(
+    val priorGuesses: Int = 0,
+    val priorAttempts: Int = 0
+)
+
 class WordGuessStatsRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("word_guess_stats_prefs", Context.MODE_PRIVATE)
@@ -27,6 +32,7 @@ class WordGuessStatsRepository(context: Context) {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
         const val KEY_PREFERRED_MODE = "preferred_mode"
         const val KEY_REVEALED_DAILY_KEYS = "revealed_daily_keys"
+        const val KEY_DAILY_ATTEMPT_PROGRESS = "daily_attempt_progress_json"
         const val REVEALED_RETENTION_DAYS = 60L
     }
 
@@ -61,6 +67,63 @@ class WordGuessStatsRepository(context: Context) {
             .mapNotNullTo(mutableSetOf()) { entry ->
                 if (entry.startsWith(prefix)) entry.removePrefix(prefix) else null
             }
+    }
+
+    fun getDailyAttemptProgress(dateKey: String, mode: WordGuessMode): DailyAttemptProgress {
+        val entryKey = "$dateKey|${dailyWordGroupKey(mode)}"
+        val raw = prefs.getString(KEY_DAILY_ATTEMPT_PROGRESS, null) ?: return DailyAttemptProgress()
+        return try {
+            val root = JSONObject(raw)
+            val entry = root.optJSONObject(entryKey) ?: return DailyAttemptProgress()
+            DailyAttemptProgress(
+                priorGuesses = entry.optInt("guesses", 0).coerceAtLeast(0),
+                priorAttempts = entry.optInt("attempts", 0).coerceAtLeast(0)
+            )
+        } catch (_: Exception) {
+            DailyAttemptProgress()
+        }
+    }
+
+    fun recordDailyAttemptProgress(
+        dateKey: String,
+        mode: WordGuessMode,
+        guessesUsed: Int,
+        attemptsAdded: Int = 1
+    ): DailyAttemptProgress {
+        val entryKey = "$dateKey|${dailyWordGroupKey(mode)}"
+        val cutoff = EpochDayCalendar.epochDayToDateString(
+            EpochDayCalendar.currentLocalEpochDay() - REVEALED_RETENTION_DAYS
+        )
+        val root = try {
+            prefs.getString(KEY_DAILY_ATTEMPT_PROGRESS, null)?.let { JSONObject(it) } ?: JSONObject()
+        } catch (_: Exception) {
+            JSONObject()
+        }
+
+        val pruned = JSONObject()
+        val keys = root.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val datePart = key.substringBefore('|', "")
+            if (datePart >= cutoff) {
+                root.optJSONObject(key)?.let { pruned.put(key, it) }
+            }
+        }
+
+        val existing = pruned.optJSONObject(entryKey)
+        val updatedGuesses = (existing?.optInt("guesses", 0) ?: 0).coerceAtLeast(0) + guessesUsed.coerceAtLeast(0)
+        val updatedAttempts = (existing?.optInt("attempts", 0) ?: 0).coerceAtLeast(0) + attemptsAdded.coerceAtLeast(0)
+        pruned.put(
+            entryKey,
+            JSONObject()
+                .put("guesses", updatedGuesses)
+                .put("attempts", updatedAttempts)
+        )
+        prefs.edit().putString(KEY_DAILY_ATTEMPT_PROGRESS, pruned.toString()).apply()
+        return DailyAttemptProgress(
+            priorGuesses = updatedGuesses,
+            priorAttempts = updatedAttempts
+        )
     }
 
     fun isHardModePreferred(): Boolean = prefs.getBoolean("hard_mode", false)

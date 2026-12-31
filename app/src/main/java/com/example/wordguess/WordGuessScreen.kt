@@ -664,12 +664,25 @@ fun WordGuessScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    WordGuessDefinitionCard(
-                        word = uiState.game.targetWord,
-                        accentColor = themeInkAccent,
-                        isOledMode = uiState.isOledMode,
-                        showHeaderWord = true
-                    )
+                    if (uiState.game.isHurdleMode) {
+                        val hurdleWords = uiState.game.hurdleTargetWords.ifEmpty {
+                            uiState.game.hurdleSolvedAnswers
+                        }
+                        WordGuessHurdleWordsRecap(
+                            words = hurdleWords,
+                            solvedCount = hurdleWords.size,
+                            failedRound = null,
+                            accentColor = themeInkAccent,
+                            isOledMode = uiState.isOledMode
+                        )
+                    } else {
+                        WordGuessDefinitionCard(
+                            word = uiState.game.targetWord,
+                            accentColor = themeInkAccent,
+                            isOledMode = uiState.isOledMode,
+                            showHeaderWord = true
+                        )
+                    }
                     ShareResultActionRow(
                         shareText = shareText,
                         clipboardLabel = stringResource(R.string.wg_share_clipboard_label),
@@ -712,6 +725,7 @@ fun WordGuessScreen(
             targetWord = uiState.game.targetWord,
             hurdleRound = if (uiState.game.isHurdleMode) uiState.game.hurdleRound else null,
             solvedWords = uiState.game.hurdleSolvedAnswers,
+            hurdleTargetWords = if (uiState.game.isHurdleMode) uiState.game.hurdleTargetWords else emptyList(),
             isOledMode = uiState.isOledMode,
             accentColor = themeInkAccent,
             shareText = lossShareText,

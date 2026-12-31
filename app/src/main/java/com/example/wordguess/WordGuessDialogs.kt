@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -102,10 +104,196 @@ internal fun WordGuessDefinitionCard(
 }
 
 @Composable
+internal fun WordGuessHurdleWordsRecap(
+    words: List<String>,
+    solvedCount: Int,
+    failedRound: Int?,
+    accentColor: Color,
+    isOledMode: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val normalizedWords = remember(words) {
+        words.map { it.trim().uppercase() }.filter { it.isNotEmpty() }
+    }
+    if (normalizedWords.isEmpty()) return
+
+    val context = LocalContext.current
+    val appContext = remember(context) { context.applicationContext ?: context }
+    val colors = rememberArcadeThemeColors(isOledMode)
+    val correctColor = resolveCorrectTileColor(LocalColorblindMode.current)
+    val errorColor = MaterialTheme.colorScheme.error
+
+    val initialDefinitions = remember(normalizedWords) {
+        normalizedWords.associateWith { WordDefinitionRepository.lookupCached(it) }
+    }
+    var definitions by remember(normalizedWords) { mutableStateOf(initialDefinitions) }
+    var isLoaded by remember(normalizedWords) {
+        mutableStateOf(initialDefinitions.values.all { it != null })
+    }
+
+    LaunchedEffect(normalizedWords) {
+        if (!isLoaded) {
+            val loaded = withContext(Dispatchers.IO) {
+                normalizedWords.associateWith { word ->
+                    initialDefinitions[word] ?: WordDefinitionRepository.lookup(appContext, word)
+                }
+            }
+            definitions = loaded
+            isLoaded = true
+        }
+    }
+
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.pillInactiveBg.copy(alpha = 0.72f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, accentColor.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+            .testTag("hurdle_words_recap")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.wg_hurdle_all_words_title).uppercase(),
+                fontFamily = JetBrainsMonoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.8.sp,
+                color = accentColor,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+            )
+            HorizontalDivider(color = colors.primaryText.copy(alpha = 0.08f))
+            normalizedWords.forEachIndexed { index, word ->
+                val roundNumber = index + 1
+                val definition = definitions[word]
+                val statusLabel: String?
+                val statusColor: Color?
+                if (failedRound != null) {
+                    when {
+                        index < solvedCount -> {
+                            statusLabel = stringResource(R.string.wg_hurdle_status_solved)
+                            statusColor = correctColor
+                        }
+                        roundNumber == failedRound -> {
+                            statusLabel = stringResource(R.string.wg_hurdle_status_missed)
+                            statusColor = errorColor
+                        }
+                        else -> {
+                            statusLabel = stringResource(R.string.wg_hurdle_status_unreached)
+                            statusColor = colors.secondaryText
+                        }
+                    }
+                } else {
+                    statusLabel = null
+                    statusColor = null
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(
+                                    (statusColor ?: accentColor).copy(alpha = 0.16f)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.wg_hurdle_round_short, roundNumber),
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = statusColor ?: accentColor
+                            )
+                        }
+                        Text(
+                            text = word,
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText
+                        )
+                        if (definition != null) {
+                            Text(
+                                text = definition.expandedPartOfSpeech,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                color = colors.secondaryText,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                        if (statusLabel != null && statusColor != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(statusColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = statusLabel,
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    color = statusColor
+                                )
+                            }
+                        }
+                    }
+                    when {
+                        definition != null -> {
+                            if (definition.derivedFrom != null) {
+                                Text(
+                                    text = definition.derivedFrom,
+                                    fontSize = 11.sp,
+                                    fontStyle = FontStyle.Italic,
+                                    color = colors.secondaryText
+                                )
+                            }
+                            Text(
+                                text = definition.definition,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = colors.primaryText
+                            )
+                        }
+                        isLoaded -> {
+                            Text(
+                                text = stringResource(R.string.wc_no_definition),
+                                fontSize = 12.5.sp,
+                                fontStyle = FontStyle.Italic,
+                                color = colors.secondaryText
+                            )
+                        }
+                    }
+                }
+                if (index < normalizedWords.lastIndex) {
+                    HorizontalDivider(
+                        color = colors.primaryText.copy(alpha = 0.08f),
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun WordGuessLossDialog(
     targetWord: String,
     hurdleRound: Int?,
     solvedWords: List<String>,
+    hurdleTargetWords: List<String> = emptyList(),
     isOledMode: Boolean,
     accentColor: Color = Color(0xFFF43F5E),
     shareText: String? = null,
@@ -122,6 +310,7 @@ internal fun WordGuessLossDialog(
     val colors = rememberArcadeThemeColors(isOledMode)
     val correctColor = resolveCorrectTileColor(LocalColorblindMode.current)
     val showAnswer = !isDailyChallenge || isAnswerRevealed
+    val showHurdleRecap = showAnswer && hurdleRound != null && hurdleTargetWords.isNotEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -179,12 +368,22 @@ internal fun WordGuessLossDialog(
                             }
                         }
                     }
-                    WordGuessDefinitionCard(
-                        word = targetWord,
-                        accentColor = accentColor,
-                        isOledMode = isOledMode,
-                        showHeaderWord = false
-                    )
+                    if (showHurdleRecap) {
+                        WordGuessHurdleWordsRecap(
+                            words = hurdleTargetWords,
+                            solvedCount = solvedWords.size,
+                            failedRound = hurdleRound,
+                            accentColor = accentColor,
+                            isOledMode = isOledMode
+                        )
+                    } else {
+                        WordGuessDefinitionCard(
+                            word = targetWord,
+                            accentColor = accentColor,
+                            isOledMode = isOledMode,
+                            showHeaderWord = false
+                        )
+                    }
                 } else {
                     Surface(
                         color = colors.pillInactiveBg.copy(alpha = 0.72f),
@@ -241,7 +440,7 @@ internal fun WordGuessLossDialog(
                         }
                     }
                 }
-                if (solvedWords.isNotEmpty()) {
+                if (solvedWords.isNotEmpty() && !showHurdleRecap) {
                     Text(
                         text = stringResource(R.string.wg_loss_solved_prefix, solvedWords.joinToString(" → ")),
                         fontFamily = JetBrainsMonoFontFamily,

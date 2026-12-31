@@ -535,6 +535,11 @@
     <string name="wg_loss_title_standard">Out of Guesses</string>
     <string name="wg_loss_mystery_word">The mystery word was:</string>
     <string name="wg_loss_solved_prefix">Solved: %1$s</string>
+    <string name="wg_hurdle_all_words_title">All 5 Words</string>
+    <string name="wg_hurdle_round_short">R%1$d</string>
+    <string name="wg_hurdle_status_solved">Solved</string>
+    <string name="wg_hurdle_status_missed">Missed</string>
+    <string name="wg_hurdle_status_unreached">Up next</string>
     <string name="wg_loss_daily_hidden_title">Answer hidden so you can retry today\'s daily.</string>
     <string name="wg_loss_daily_hidden_note">Revealing marks today\'s daily as missed and prevents earning today\'s win.</string>
     <string name="wg_loss_daily_retry_summary">Total so far: %1$d guesses (attempt %2$d)</string>

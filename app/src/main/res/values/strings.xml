@@ -645,9 +645,9 @@
     </plurals>
     <string name="wc_victory_view_definitions">Word definitions</string>
     <string name="cd_no_more_moves_new_game">No more moves left. Tap to start a new game or replay</string>
-    <string name="streak_reset_hours_minutes">Resets in %1$dh %2$dm</string>
-    <string name="streak_reset_minutes">Resets in %1$dm</string>
-    <string name="streak_reset_under_minute">Resets in &lt;1m</string>
+    <string name="streak_reset_hours_minutes">Next daily reset in %1$dh %2$dm</string>
+    <string name="streak_reset_minutes">Next daily reset in %1$dm</string>
+    <string name="streak_reset_under_minute">Next daily reset in &lt;1m</string>
     <string name="widget_streak_days">%1$dd</string>
     <string name="widget_streak_days_with_freezes">%1$dd • %2$d&#x2744;</string>
     <string name="wg_feedback_daily_revealed_random">Daily answer revealed — playing a random word</string>
@@ -702,4 +702,8 @@
     <string name="stats_day_detail_none">No wins recorded</string>
     <string name="stats_day_detail_hint">Tap a day to view details</string>
     <string name="cd_activity_day">Activity for %1$s</string>
+    <string name="stats_hero_total_wins">Total\nWins</string>
+    <string name="stats_hero_total_played">Total\nPlayed</string>
+    <string name="stats_hero_win_rate">Win\nRate</string>
+    <string name="stats_hero_best_sweep">Best\nSweep</string>
 </resources>

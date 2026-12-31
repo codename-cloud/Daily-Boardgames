@@ -308,58 +308,60 @@ private fun LifetimeStatsHeroBanner(
             .border(1.dp, colors.cardBorder, shape)
             .padding(horizontal = 8.dp, vertical = 10.dp)
             .testTag("all_stats_hero_banner"),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         HeroStatSegment(
             value = totalWins.toString(),
-            label = stringResource(R.string.stats_total_wins),
+            label = stringResource(R.string.stats_hero_total_wins),
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
-            emphasize = true,
-            modifier = Modifier.weight(1.05f)
+            modifier = Modifier.weight(1f)
         )
         Box(
             modifier = Modifier
+                .padding(top = 6.dp)
                 .width(1.dp)
-                .height(28.dp)
+                .height(34.dp)
                 .background(colors.cardBorder)
         )
         HeroStatSegment(
             value = totalPlayed.toString(),
-            label = stringResource(R.string.stats_played),
+            label = stringResource(R.string.stats_hero_total_played),
             valueColor = colors.primaryText,
             labelColor = colors.secondaryText,
-            modifier = Modifier.weight(0.95f)
+            modifier = Modifier.weight(1f)
         )
         Box(
             modifier = Modifier
+                .padding(top = 6.dp)
                 .width(1.dp)
-                .height(28.dp)
+                .height(34.dp)
                 .background(colors.cardBorder)
         )
         HeroStatSegment(
             value = if (hasWinRate) "$winRatePercent%" else "—",
-            label = stringResource(R.string.stats_win_rate),
+            label = stringResource(R.string.stats_hero_win_rate),
             valueColor = if (hasWinRate) MaterialTheme.colorScheme.primary else colors.secondaryText,
             labelColor = colors.secondaryText,
-            modifier = Modifier.weight(0.95f)
+            modifier = Modifier.weight(1f)
         )
         Box(
             modifier = Modifier
+                .padding(top = 6.dp)
                 .width(1.dp)
-                .height(28.dp)
+                .height(34.dp)
                 .background(colors.cardBorder)
         )
         HeroStatSegment(
             value = stringResource(R.string.stats_days_short, bestSweepStreak),
-            label = stringResource(R.string.stats_best_sweep),
+            label = stringResource(R.string.stats_hero_best_sweep),
             valueColor = if (bestSweepStreak > 0) {
                 if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
             } else {
                 colors.secondaryText
             },
             labelColor = colors.secondaryText,
-            modifier = Modifier.weight(1.05f)
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -370,28 +372,30 @@ private fun HeroStatSegment(
     label: String,
     valueColor: Color,
     labelColor: Color,
-    modifier: Modifier = Modifier,
-    emphasize: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = value,
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = if (emphasize) 18.sp else 16.sp,
+            fontSize = 17.sp,
             color = valueColor,
             maxLines = 1
         )
         Text(
             text = label,
             fontSize = 10.5.sp,
+            lineHeight = 12.5.sp,
             fontWeight = FontWeight.Medium,
             color = labelColor,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            minLines = 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }

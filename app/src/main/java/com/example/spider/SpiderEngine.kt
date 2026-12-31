@@ -299,12 +299,18 @@ object SpiderEngine {
                 if (dstTop.suit == lead.suit && dstTop.rank.value == lead.rank.value + 1) {
                     val completesRun = srcLen + dstLen == 13
                     val emptiesCol = srcStart == 0
-                    val exposesHelpful = exposedCard != null && state.tableau.indices.any { other ->
-                        other != srcCol && other != dstCol &&
-                            state.tableau[other].isNotEmpty() &&
-                            state.tableau[other].last().suit == exposedCard.suit &&
-                            (state.tableau[other].last().rank.value == exposedCard.rank.value + 1 ||
-                                state.tableau[other].first().rank.value == exposedCard.rank.value - 1)
+                    val exposesHelpful = exposedCard != null && exposedCard.isFaceUp && state.tableau.indices.any { other ->
+                        if (other == srcCol || other == dstCol) return@any false
+                        val otherPile = state.tableau[other]
+                        if (otherPile.isEmpty()) return@any false
+                        val otherTop = otherPile.last()
+                        val otherLead = otherPile[tailRunStart(otherPile)]
+                        (otherTop.isFaceUp &&
+                            otherTop.suit == exposedCard.suit &&
+                            otherTop.rank.value == exposedCard.rank.value + 1) ||
+                            (otherLead.isFaceUp &&
+                                otherLead.suit == exposedCard.suit &&
+                                otherLead.rank.value == exposedCard.rank.value - 1)
                     }
                     // Score prioritizes completing a full 13-card run, then extending the longest run,
                     // emptying a column, or uncovering a same-suit link.

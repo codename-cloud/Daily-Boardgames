@@ -353,7 +353,7 @@ internal fun HideStatusBarSection(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = option.label,
+                                text = stringResource(option.labelRes),
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) Color.White else titleColor,
@@ -634,7 +634,10 @@ internal fun AppIconSelectorSection(
                                     ) {
                                         Image(
                                             painter = painterResource(id = icon.foregroundRes),
-                                            contentDescription = stringResource(R.string.settings_app_icon_preview_cd, icon.label),
+                                            contentDescription = stringResource(
+                                                R.string.settings_app_icon_preview_cd,
+                                                stringResource(icon.labelRes)
+                                            ),
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -646,7 +649,7 @@ internal fun AppIconSelectorSection(
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = icon.label,
+                                        text = stringResource(icon.labelRes),
                                         fontSize = 12.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         color = titleColor,

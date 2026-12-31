@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -29,9 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -39,14 +40,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.common.AppIcons
 import com.example.common.ArcadeThemeColors
 import com.example.common.DailyStreak
-import com.example.ui.theme.ColorblindSuccessDark
-import com.example.ui.theme.ColorblindSuccessLight
+import com.example.common.darkenForWhiteText
+import com.example.common.rememberArcadeStatusColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
-import com.example.common.AppIcons
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,62 +71,17 @@ internal fun DailySweepHeaderRow(
         label = "daily_sweep_pill_pulse"
     )
 
+    val statusColors = rememberArcadeStatusColors(isOledMode = false)
     val hasSweepStreak = dailySweepStreak.currentStreak > 0
-    val streakBg = if (hasSweepStreak) {
-        Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.12f)
-    } else {
-        colors.pillInactiveBg
-    }
-    val streakBorder = if (hasSweepStreak) {
-        Color(0xFFEA580C).copy(alpha = if (isDark) 0.45f else 0.35f)
-    } else {
-        colors.cardBorder
-    }
-    val streakIconTint = if (hasSweepStreak) {
-        Color(0xFFF97316)
-    } else {
-        colors.secondaryText
-    }
-    val streakTextColor = if (hasSweepStreak) {
-        if (isDark) Color(0xFFFDBA74) else Color(0xFFC2410C)
-    } else {
-        colors.secondaryText
-    }
+    val streakBg = if (hasSweepStreak) statusColors.streakBg else colors.pillInactiveBg
+    val streakBorder = if (hasSweepStreak) statusColors.streakBorder else colors.cardBorder
+    val streakIconTint = if (hasSweepStreak) statusColors.streakAccent else colors.secondaryText
+    val streakTextColor = if (hasSweepStreak) statusColors.streakText else colors.secondaryText
 
-    val colorblindMode = LocalColorblindMode.current
-    val sweepAccent = when {
-        colorblindMode && isDark -> ColorblindSuccessDark
-        colorblindMode -> ColorblindSuccessLight
-        else -> Color(0xFF16A34A)
-    }
-    val sweepBg = if (allCompleted) {
-        sweepAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
-    } else {
-        colors.pillInactiveBg
-    }
-    val sweepBorder = if (allCompleted) {
-        sweepAccent.copy(alpha = if (isDark) 0.55f else 0.38f)
-    } else {
-        colors.cardBorder
-    }
-    val sweepIconTint = if (allCompleted) {
-        when {
-            colorblindMode -> sweepAccent
-            isDark -> Color(0xFF22C55E)
-            else -> Color(0xFF15803D)
-        }
-    } else {
-        colors.secondaryText
-    }
-    val sweepTextColor = if (allCompleted) {
-        when {
-            colorblindMode -> sweepAccent
-            isDark -> Color(0xFF4ADE80)
-            else -> Color(0xFF15803D)
-        }
-    } else {
-        colors.primaryText
-    }
+    val sweepBg = if (allCompleted) statusColors.successBg else colors.pillInactiveBg
+    val sweepBorder = if (allCompleted) statusColors.successBorder else colors.cardBorder
+    val sweepIconTint = if (allCompleted) statusColors.successAccent else colors.secondaryText
+    val sweepTextColor = if (allCompleted) statusColors.successText else colors.primaryText
     val sweepLabel = if (allCompleted) {
         stringResource(R.string.home_daily_sweep_complete)
     } else {
@@ -199,7 +154,7 @@ internal fun DailySweepHeaderRow(
                         Icon(
                             imageVector = AppIcons.AcUnit,
                             contentDescription = streakFreezesCd,
-                            tint = Color(0xFF38BDF8),
+                            tint = statusColors.freezeAccent,
                             modifier = Modifier.size((pillIconSize.value - 1f).dp)
                         )
                         Text(
@@ -207,7 +162,7 @@ internal fun DailySweepHeaderRow(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = (pillTextSize.value - 0.5f).sp,
-                            color = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0284C7),
+                            color = statusColors.freezeText,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -270,13 +225,10 @@ internal fun DailySweepHeaderRow(
             } else {
                 stringResource(R.string.home_next_game, nextDailyGame.title)
             }
-            val nextPillBg = run {
-                var c = nextDailyGame.accentColor
-                repeat(8) {
-                    if (c.luminance() <= 0.17f) return@run c
-                    c = lerp(c, Color.Black, 0.12f)
-                }
-                c
+            val nextPillBg = if (nextDailyGame.isInProgress) {
+                statusColors.inProgressSolid
+            } else {
+                darkenForWhiteText(nextDailyGame.accentColor)
             }
             Box(
                 modifier = boxModifier
@@ -320,28 +272,31 @@ internal fun DailySweepHeaderRow(
         }
     }
 
-    if (forcedCompactCards) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            streakPill()
-            sweepPill()
-            if (nextDailyGame != null) {
-                nextPill(Modifier)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val shouldWrap = forcedCompactCards || maxWidth < 395.dp
+        if (shouldWrap) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                streakPill()
+                sweepPill()
+                if (nextDailyGame != null) {
+                    nextPill(Modifier)
+                }
             }
-        }
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            streakPill()
-            sweepPill()
-            if (nextDailyGame != null) {
-                nextPill(Modifier.weight(1f, fill = false))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(pillSpacing, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                streakPill()
+                sweepPill()
+                if (nextDailyGame != null) {
+                    nextPill(Modifier.weight(1f, fill = false))
+                }
             }
         }
     }
@@ -353,8 +308,10 @@ internal fun OtherGamesFolderHeader(
     isExpanded: Boolean,
     colors: ArcadeThemeColors,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pausedOtherGamesCount: Int = 0
 ) {
+    val statusColors = rememberArcadeStatusColors()
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         animationSpec = tween(durationMillis = 200),
@@ -414,6 +371,36 @@ internal fun OtherGamesFolderHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            if (pausedOtherGamesCount > 0 && !isExpanded) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(statusColors.inProgressBg)
+                        .border(1.dp, statusColors.inProgressBorder, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                        .testTag("other_games_paused_badge"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(statusColors.inProgressAccent)
+                    )
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.home_other_games_paused,
+                            pausedOtherGamesCount,
+                            pausedOtherGamesCount
+                        ),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColors.inProgressText,
+                        maxLines = 1
+                    )
+                }
+            }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(7.dp))

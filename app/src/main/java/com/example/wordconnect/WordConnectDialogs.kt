@@ -72,6 +72,8 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 import com.example.common.AppIcons
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -212,9 +214,22 @@ internal fun WordDefinitionDialog(
     if (words.isEmpty()) return
     val context = LocalContext.current
     val colors = rememberArcadeThemeColors(isOledMode)
+    val appContext = remember(context) { context.applicationContext ?: context }
     var selectedWord by remember(words) { mutableStateOf(words.first()) }
-    val definition = remember(selectedWord) {
-        WordDefinitionRepository.lookup(context, selectedWord)
+    val initialDefinition = remember(selectedWord) {
+        WordDefinitionRepository.lookupCached(selectedWord)
+    }
+    var definition by remember(selectedWord) { mutableStateOf(initialDefinition) }
+    var isDefinitionLoaded by remember(selectedWord) {
+        mutableStateOf(initialDefinition != null)
+    }
+    LaunchedEffect(selectedWord) {
+        if (!isDefinitionLoaded) {
+            definition = withContext(Dispatchers.IO) {
+                WordDefinitionRepository.lookup(appContext, selectedWord)
+            }
+            isDefinitionLoaded = true
+        }
     }
 
     AlertDialog(
@@ -277,15 +292,17 @@ internal fun WordDefinitionDialog(
                     }
                 }
 
-                WordDefinitionCard(
-                    word = selectedWord,
-                    definition = definition,
-                    accentColor = accentColor,
-                    bgColor = colors.pillInactiveBg.copy(alpha = 0.72f),
-                    titleColor = colors.primaryText,
-                    bodyColor = colors.secondaryText,
-                    showHeaderWord = false
-                )
+                if (isDefinitionLoaded) {
+                    WordDefinitionCard(
+                        word = selectedWord,
+                        definition = definition,
+                        accentColor = accentColor,
+                        bgColor = colors.pillInactiveBg.copy(alpha = 0.72f),
+                        titleColor = colors.primaryText,
+                        bodyColor = colors.secondaryText,
+                        showHeaderWord = false
+                    )
+                }
             }
         },
         confirmButton = {

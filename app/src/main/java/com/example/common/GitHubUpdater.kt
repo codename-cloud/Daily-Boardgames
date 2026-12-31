@@ -278,6 +278,7 @@ object GitHubUpdateManager {
                                 if (read < 0) break
                                 downloaded += read
                                 if (downloaded > MAX_APK_BYTES) {
+                                    partFile.delete()
                                     return ApkDownloadState.Error("Update file is too large to download safely.")
                                 }
                                 output.write(buffer, 0, read)

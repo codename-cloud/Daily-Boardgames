@@ -1,6 +1,7 @@
 package com.example.common
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.example.R
 import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
@@ -8,27 +9,27 @@ import com.example.cards.CourtCardStyle
 import com.example.home.GameDestination
 
 enum class AppLauncherIcon(
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val aliasClassName: String,
     @param:DrawableRes val foregroundRes: Int
 ) {
     MEDALLION(
-        label = "Circle Medallion",
+        labelRes = R.string.app_icon_medallion,
         aliasClassName = "com.example.LauncherAliasMedallion",
         foregroundRes = R.drawable.ic_launcher_foreground
     ),
     ROUNDED(
-        label = "Rounded Squircles",
+        labelRes = R.string.app_icon_rounded,
         aliasClassName = "com.example.LauncherAliasRounded",
         foregroundRes = R.drawable.ic_launcher_rounded_foreground
     ),
     OVERLAPPING(
-        label = "Fanned Tiles",
+        labelRes = R.string.app_icon_overlapping,
         aliasClassName = "com.example.LauncherAliasOverlapping",
         foregroundRes = R.drawable.ic_launcher_overlapping_foreground
     ),
     CLOVER(
-        label = "Clover Crest",
+        labelRes = R.string.app_icon_clover,
         aliasClassName = "com.example.LauncherAliasClover",
         foregroundRes = R.drawable.ic_launcher_clover_foreground
     )
@@ -40,15 +41,15 @@ enum class ThemeMode {
     DARK
 }
 
-enum class Handedness(val label: String) {
-    LEFT_HANDED("Left-Handed"),
-    RIGHT_HANDED("Right-Handed")
+enum class Handedness(@param:StringRes val labelRes: Int) {
+    LEFT_HANDED(R.string.handedness_left),
+    RIGHT_HANDED(R.string.handedness_right)
 }
 
-enum class HideStatusBarMode(val label: String) {
-    OFF("Off"),
-    LANDSCAPE("Landscape"),
-    ALWAYS("Always")
+enum class HideStatusBarMode(@param:StringRes val labelRes: Int) {
+    OFF(R.string.hide_status_bar_off),
+    LANDSCAPE(R.string.hide_status_bar_landscape),
+    ALWAYS(R.string.hide_status_bar_always)
 }
 
 internal const val COMPACT_CARDS_FONT_SCALE_THRESHOLD = 1.25f

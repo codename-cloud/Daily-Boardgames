@@ -145,6 +145,25 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(stats = statsRepository.getStats(), dailyStreak = streak) }
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        dealJob?.cancel()
+        noticeJob?.cancel()
+        autoFoundationJob?.cancel()
+        autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
+        currentGameRecorded = true
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                stats = statsRepository.getStats(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.FREECELL)
+            )
+        }
+        restoreOrStartNewGame()
+    }
+
     fun syncDailyChallengePreference(preferDaily: Boolean) {
         val state = _uiState.value
         if (state.status != GameStatus.READY || state.game.moves > 0) return

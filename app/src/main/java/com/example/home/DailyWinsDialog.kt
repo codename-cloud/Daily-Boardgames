@@ -52,11 +52,9 @@ import com.example.common.DailyStreak
 import com.example.common.ShareResultActionRow
 import com.example.common.ShareResultUtils
 import com.example.common.formatTimeUntilMidnight
+import com.example.common.rememberArcadeStatusColors
 import com.example.common.rememberArcadeThemeColors
-import com.example.ui.theme.ColorblindSuccessDark
-import com.example.ui.theme.ColorblindSuccessLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 import com.example.common.AppIcons
@@ -80,34 +78,13 @@ fun DailyWinsDialog(
     val remainingCount = (totalCount - completedCount).coerceAtLeast(0)
     val progress = if (totalCount > 0) completedCount.toFloat() / totalCount.toFloat() else 0f
 
-    val colorblindMode = LocalColorblindMode.current
-    val greenAccent = when {
-        colorblindMode && isDark -> ColorblindSuccessDark
-        colorblindMode -> ColorblindSuccessLight
-        else -> Color(0xFF16A34A)
-    }
-    val greenText = when {
-        colorblindMode -> greenAccent
-        isDark -> Color(0xFF4ADE80)
-        else -> Color(0xFF15803D)
-    }
-    val progressColor = if (allCompleted) greenAccent else MaterialTheme.colorScheme.primary
-    val iconTint = when {
-        allCompleted -> when {
-            colorblindMode -> greenAccent
-            isDark -> Color(0xFF22C55E)
-            else -> Color(0xFF15803D)
-        }
-        else -> Color(0xFFF59E0B)
-    }
-    val badgeBg = when {
-        allCompleted -> greenAccent.copy(alpha = if (isDark) 0.18f else 0.12f)
-        else -> colors.pillInactiveBg
-    }
-    val badgeBorder = when {
-        allCompleted -> greenAccent.copy(alpha = if (isDark) 0.5f else 0.35f)
-        else -> colors.cardBorder
-    }
+    val statusColors = rememberArcadeStatusColors(isOledMode)
+    val greenAccent = statusColors.successSolid
+    val greenText = statusColors.successText
+    val progressColor = if (allCompleted) statusColors.successAccent else MaterialTheme.colorScheme.primary
+    val iconTint = if (allCompleted) statusColors.successAccent else statusColors.sweepGold
+    val badgeBg = if (allCompleted) statusColors.successBg else colors.pillInactiveBg
+    val badgeBorder = if (allCompleted) statusColors.successBorder else colors.cardBorder
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -115,7 +92,8 @@ fun DailyWinsDialog(
             nowMillis = System.currentTimeMillis()
         }
     }
-    val resetLabel = remember(nowMillis) { formatTimeUntilMidnight(nowMillis) }
+    val context = LocalContext.current
+    val resetLabel = remember(context, nowMillis) { formatTimeUntilMidnight(context, nowMillis) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -326,7 +304,6 @@ fun DailyWinsDialog(
                 }
 
                 if (completedCount > 0) {
-                    val context = LocalContext.current
                     val completedTitles = trackedGames.filter { entry ->
                         (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
                     }.map { it.title }

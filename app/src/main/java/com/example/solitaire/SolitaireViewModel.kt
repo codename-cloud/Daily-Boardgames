@@ -175,6 +175,23 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        dealJob?.cancel()
+        autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
+        currentGameRecorded = true
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                statsByMode = statsRepository.getAllStats(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.SOLITAIRE)
+            )
+        }
+        restoreOrStartNewGame()
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         autoCompleteJob?.cancel()

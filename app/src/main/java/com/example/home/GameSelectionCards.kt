@@ -1,8 +1,9 @@
 package com.example.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,12 +40,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.common.DailyStreakBadge
+import com.example.common.rememberArcadeStatusColors
 import com.example.common.rememberArcadeThemeColors
-import com.example.ui.theme.ColorblindSuccessDark
-import com.example.ui.theme.ColorblindSuccessLight
-import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.OutfitFontFamily
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GameSelectionCard(
     entry: GameMenuEntry,
@@ -51,22 +53,17 @@ internal fun GameSelectionCard(
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showArtwork: Boolean = true
+    showArtwork: Boolean = true,
+    onLongClick: (() -> Unit)? = null
 ) {
-    val colorblindMode = LocalColorblindMode.current
     val colors = rememberArcadeThemeColors(isOledMode)
+    val statusColors = rememberArcadeStatusColors(isOledMode)
+    val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
     val isCompletedToday = entry.dailyStreak.isWinAwardedToday
-    val successColor = when {
-        colorblindMode && (isDark || isOledMode) -> ColorblindSuccessDark
-        colorblindMode -> ColorblindSuccessLight
-        isDark || isOledMode -> Color(0xFF4ADE80)
-        else -> Color(0xFF16A34A)
-    }
-    val successSolid = if (colorblindMode) ColorblindSuccessLight else Color(0xFF16A34A)
     val borderWidth = 1.25.dp
     val borderColor = if (isCompletedToday) {
-        successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+        statusColors.successBorder
     } else {
         colors.cardBorder
     }
@@ -80,17 +77,23 @@ internal fun GameSelectionCard(
             .then(
                 if (isCompletedToday) {
                     Modifier.background(
-                        successColor.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
+                        statusColors.successAccent.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
                     )
                 } else {
                     Modifier
                 }
             )
             .border(borderWidth, borderColor, shape)
-            .clickable(
+            .combinedClickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.cd_play_game, entry.title),
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick?.let { callback ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback()
+                    }
+                }
             )
     ) {
         if (showArtwork) {
@@ -111,13 +114,13 @@ internal fun GameSelectionCard(
                             .padding(6.dp)
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(if (isDark || isOledMode) Color(0xFF0F172A).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.94f)),
+                            .background(statusColors.badgeBackdrop),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = stringResource(R.string.home_completed_today),
-                            tint = successColor,
+                            tint = statusColors.successAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -129,7 +132,7 @@ internal fun GameSelectionCard(
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
                             .clip(RoundedCornerShape(11.dp))
-                            .background(successSolid)
+                            .background(statusColors.inProgressSolid)
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -189,34 +192,57 @@ internal fun GameSelectionCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 82.dp)
+                    .defaultMinSize(minHeight = 92.dp)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (isCompletedToday) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = stringResource(R.string.home_completed_today),
-                            tint = successColor,
-                            modifier = Modifier.size(16.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (isCompletedToday) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = stringResource(R.string.home_completed_today),
+                                tint = statusColors.successAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = entry.title,
+                            fontFamily = OutfitFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = colors.primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                     }
+                    val statusText = when {
+                        isCompletedToday -> stringResource(R.string.home_status_won_today)
+                        entry.isInProgress -> stringResource(R.string.home_status_paused)
+                        entry.wins > 0 -> stringResource(R.string.home_status_wins_count, entry.wins)
+                        else -> stringResource(R.string.home_status_ready)
+                    }
+                    val statusTextColor = when {
+                        isCompletedToday -> statusColors.successText
+                        entry.isInProgress -> statusColors.inProgressText
+                        else -> colors.secondaryText
+                    }
                     Text(
-                        text = entry.title,
-                        fontFamily = OutfitFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = colors.primaryText,
+                        text = statusText,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (isCompletedToday || entry.isInProgress) FontWeight.Medium else FontWeight.Normal,
+                        color = statusTextColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,7 +253,7 @@ internal fun GameSelectionCard(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(successSolid)
+                                .background(statusColors.inProgressSolid)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -263,6 +289,7 @@ internal fun GameSelectionCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CompactGameRowCard(
     entry: GameMenuEntry,
@@ -271,22 +298,17 @@ internal fun CompactGameRowCard(
     onClick: () -> Unit,
     onStreakClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showArtwork: Boolean = true
+    showArtwork: Boolean = true,
+    onLongClick: (() -> Unit)? = null
 ) {
-    val colorblindMode = LocalColorblindMode.current
     val colors = rememberArcadeThemeColors(isOledMode)
+    val statusColors = rememberArcadeStatusColors(isOledMode)
+    val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(12.dp)
     val isCompletedToday = entry.dailyStreak.isWinAwardedToday
-    val successColor = when {
-        colorblindMode && (isDark || isOledMode) -> ColorblindSuccessDark
-        colorblindMode -> ColorblindSuccessLight
-        isDark || isOledMode -> Color(0xFF4ADE80)
-        else -> Color(0xFF16A34A)
-    }
-    val successSolid = if (colorblindMode) ColorblindSuccessLight else Color(0xFF16A34A)
     val borderWidth = 1.25.dp
     val borderColor = if (isCompletedToday) {
-        successColor.copy(alpha = if (isDark || isOledMode) 0.50f else 0.55f)
+        statusColors.successBorder
     } else {
         colors.cardBorder
     }
@@ -300,17 +322,23 @@ internal fun CompactGameRowCard(
             .then(
                 if (isCompletedToday) {
                     Modifier.background(
-                        successColor.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
+                        statusColors.successAccent.copy(alpha = if (isDark || isOledMode) 0.05f else 0.04f)
                     )
                 } else {
                     Modifier
                 }
             )
             .border(borderWidth, borderColor, shape)
-            .clickable(
+            .combinedClickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.cd_play_game, entry.title),
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick?.let { callback ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback()
+                    }
+                }
             )
             .padding(
                 horizontal = if (showArtwork) 8.dp else 12.dp,
@@ -338,13 +366,13 @@ internal fun CompactGameRowCard(
                             .padding(4.dp)
                             .size(18.dp)
                             .clip(CircleShape)
-                            .background(if (isDark || isOledMode) Color(0xFF0F172A).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.94f)),
+                            .background(statusColors.badgeBackdrop),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = stringResource(R.string.home_completed_today),
-                            tint = successColor,
+                            tint = statusColors.successAccent,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -354,7 +382,7 @@ internal fun CompactGameRowCard(
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = stringResource(R.string.home_completed_today),
-                tint = successColor,
+                tint = statusColors.successAccent,
                 modifier = Modifier.size(20.dp)
             )
         } else {
@@ -385,7 +413,7 @@ internal fun CompactGameRowCard(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(successSolid)
+                        .background(statusColors.inProgressSolid)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)

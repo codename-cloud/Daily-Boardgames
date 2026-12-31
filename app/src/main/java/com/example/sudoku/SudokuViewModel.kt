@@ -261,6 +261,20 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(stats = loadAllStats(), dailyStreak = streak) }
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        currentGameRecorded = true
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                stats = loadAllStats(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.SUDOKU)
+            )
+        }
+        restoreOrStartNewGame()
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         persistCurrentBoardState()

@@ -765,7 +765,7 @@ fun NonogramScreen(
                         ) {
                             Handedness.entries.forEach { handedness ->
                                 ArcadePillButton(
-                                    label = handedness.label,
+                                    label = stringResource(handedness.labelRes),
                                     selected = uiState.handedness == handedness,
                                     isOledMode = uiState.isOledMode,
                                     accentColor = accent,

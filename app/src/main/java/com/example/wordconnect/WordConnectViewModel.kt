@@ -3,6 +3,7 @@ package com.example.wordconnect
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
@@ -190,6 +191,23 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         DailyChallengeStore.init(getApplication())
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
         _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
+    }
+
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        victoryDialogJob?.cancel()
+        puzzleWinRecorded = true
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                statsByMode = statsRepository.getAllStats(),
+                savedPuzzlesByMode = statsRepository.getAllSavedPuzzleNumbers(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
+            )
+        }
+        restoreOrLoadCurrentPuzzle()
     }
 
     fun onScreenPaused() {
@@ -623,8 +641,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (!state.game.unlimitedHints && state.game.hintsRemaining <= 0) {
             val needed = (WordConnectEngine.BONUS_WORDS_PER_HINT - state.game.bonusProgressTowardHint)
                 .coerceIn(1, WordConnectEngine.BONUS_WORDS_PER_HINT)
-            val wordLabel = if (needed == 1) "word" else "words"
-            triggerFeedback("Find $needed bonus $wordLabel to earn a hint!")
+            val app = getApplication<Application>()
+            triggerFeedback(
+                app.resources.getQuantityString(R.plurals.wc_feedback_bonus_for_hint, needed, needed)
+            )
             return
         }
 
@@ -785,7 +805,7 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val streak = AppSettingsStore.getDailyStreak(GameDestination.WORD_CONNECT)
 
         if (currentState.isSoundEnabled) soundManager.playVictory(viewModelScope)
-        triggerFeedback("Puzzle Solved!", durationMs = 2200L)
+        triggerFeedback(getApplication<Application>().getString(R.string.wc_feedback_puzzle_solved), durationMs = 2200L)
 
         _uiState.update {
             it.copy(

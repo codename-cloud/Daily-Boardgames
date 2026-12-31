@@ -64,9 +64,8 @@ import com.example.common.HomeDialogTarget
 import com.example.common.SettingsDialog
 import com.example.common.SoundManager
 import com.example.common.WelcomeTutorialDialog
+import com.example.common.rememberArcadeStatusColors
 import com.example.common.rememberArcadeThemeColors
-import com.example.ui.theme.ColorblindSuccessLight
-import com.example.ui.theme.LocalColorblindMode
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.OutfitFontFamily
 import com.example.common.AppIcons
@@ -87,9 +86,11 @@ fun StartScreen(
     val dailySweepStreak by AppSettingsStore.dailySweepStreak.collectAsStateWithLifecycle()
     val updateState by GitHubUpdateManager.uiState.collectAsStateWithLifecycle()
     val colors = rememberArcadeThemeColors(settings.isOledMode)
+    val statusColors = rememberArcadeStatusColors(settings.isOledMode)
     val isDark = LocalIsDarkTheme.current
 
     var selectedStreakEntry by remember { mutableStateOf<GameMenuEntry?>(null) }
+    var quickActionsEntry by remember { mutableStateOf<GameMenuEntry?>(null) }
     var showDailySweepStreakDialog by remember { mutableStateOf(false) }
     var showDailyWinsDialog by remember { mutableStateOf(false) }
     var showAllStatsDialog by remember { mutableStateOf(false) }
@@ -167,6 +168,9 @@ fun StartScreen(
     val otherGames = remember(orderedGames, trackedGames) {
         val trackedSet = trackedGames.map { it.destination }.toSet()
         orderedGames.filterNot { it.destination in trackedSet }
+    }
+    val pausedOtherGamesCount = remember(otherGames) {
+        otherGames.count { it.isInProgress }
     }
     val completedTodayCount = trackedGames.count { entry ->
         (dailyStreaks[entry.destination] ?: entry.dailyStreak).isWinAwardedToday
@@ -254,13 +258,7 @@ fun StartScreen(
                                         modifier = Modifier
                                             .defaultMinSize(minHeight = 36.dp)
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(
-                                                if (LocalColorblindMode.current) {
-                                                    ColorblindSuccessLight
-                                                } else {
-                                                    Color(0xFF16A34A)
-                                                }
-                                            )
+                                            .background(statusColors.successSolid)
                                             .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -356,27 +354,26 @@ fun StartScreen(
 
                         items(trackedGames, key = { it.destination.name }) { entry ->
                             val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                            val liveEntry = entry.copy(dailyStreak = liveStreak)
                             if (isCompactCards) {
                                 CompactGameRowCard(
-                                    entry = entry.copy(dailyStreak = liveStreak),
+                                    entry = liveEntry,
                                     isOledMode = settings.isOledMode,
                                     isDark = isDark,
                                     onClick = { onSelectGame(entry.destination) },
-                                    onStreakClick = {
-                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                    },
+                                    onStreakClick = { selectedStreakEntry = liveEntry },
+                                    onLongClick = { quickActionsEntry = liveEntry },
                                     showArtwork = settings.showHomeTileArtwork,
                                     modifier = Modifier.animateItem()
                                 )
                             } else {
                                 GameSelectionCard(
-                                    entry = entry.copy(dailyStreak = liveStreak),
+                                    entry = liveEntry,
                                     isOledMode = settings.isOledMode,
                                     isDark = isDark,
                                     onClick = { onSelectGame(entry.destination) },
-                                    onStreakClick = {
-                                        selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                    },
+                                    onStreakClick = { selectedStreakEntry = liveEntry },
+                                    onLongClick = { quickActionsEntry = liveEntry },
                                     showArtwork = settings.showHomeTileArtwork,
                                     modifier = Modifier.animateItem()
                                 )
@@ -392,6 +389,7 @@ fun StartScreen(
                                     otherGamesCount = otherGames.size,
                                     isExpanded = isOtherGamesExpanded,
                                     colors = colors,
+                                    pausedOtherGamesCount = pausedOtherGamesCount,
                                     onClick = { isOtherGamesExpanded = !isOtherGamesExpanded },
                                     modifier = Modifier.animateItem()
                                 )
@@ -400,27 +398,26 @@ fun StartScreen(
                             if (isOtherGamesExpanded) {
                                 items(otherGames, key = { it.destination.name }) { entry ->
                                     val liveStreak = dailyStreaks[entry.destination] ?: entry.dailyStreak
+                                    val liveEntry = entry.copy(dailyStreak = liveStreak)
                                     if (isCompactCards) {
                                         CompactGameRowCard(
-                                            entry = entry.copy(dailyStreak = liveStreak),
+                                            entry = liveEntry,
                                             isOledMode = settings.isOledMode,
                                             isDark = isDark,
                                             onClick = { onSelectGame(entry.destination) },
-                                            onStreakClick = {
-                                                selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                            },
+                                            onStreakClick = { selectedStreakEntry = liveEntry },
+                                            onLongClick = { quickActionsEntry = liveEntry },
                                             showArtwork = settings.showHomeTileArtwork,
                                             modifier = Modifier.animateItem()
                                         )
                                     } else {
                                         GameSelectionCard(
-                                            entry = entry.copy(dailyStreak = liveStreak),
+                                            entry = liveEntry,
                                             isOledMode = settings.isOledMode,
                                             isDark = isDark,
                                             onClick = { onSelectGame(entry.destination) },
-                                            onStreakClick = {
-                                                selectedStreakEntry = entry.copy(dailyStreak = liveStreak)
-                                            },
+                                            onStreakClick = { selectedStreakEntry = liveEntry },
+                                            onLongClick = { quickActionsEntry = liveEntry },
                                             showArtwork = settings.showHomeTileArtwork,
                                             modifier = Modifier.animateItem()
                                         )
@@ -449,6 +446,30 @@ fun StartScreen(
             isOledMode = settings.isOledMode,
             gameLabel = entry.title,
             onDismiss = { selectedStreakEntry = null }
+        )
+    }
+
+    quickActionsEntry?.let { entry ->
+        val isTracked = entry.destination in settings.dailyWinsGames
+        val canRemove = isTracked && settings.dailyWinsGames.size > 1
+        val currentIndex = orderedGames.indexOfFirst { it.destination == entry.destination }
+        HomeCardQuickActionsSheet(
+            entry = entry,
+            isTrackedInDailySweep = isTracked,
+            canRemoveFromDailySweep = canRemove,
+            canMoveToTop = currentIndex > 0,
+            isOledMode = settings.isOledMode,
+            onPlay = { onSelectGame(entry.destination) },
+            onViewStreak = { selectedStreakEntry = entry },
+            onToggleDailySweep = { enabled ->
+                AppSettingsStore.setGameCountsForDailyWins(context, entry.destination, enabled)
+            },
+            onMoveToTop = {
+                val reordered = listOf(entry.destination) +
+                    orderedGames.map { it.destination }.filterNot { it == entry.destination }
+                AppSettingsStore.setGameOrder(context, reordered)
+            },
+            onDismiss = { quickActionsEntry = null }
         )
     }
 

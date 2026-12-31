@@ -1,5 +1,6 @@
 package com.example.common
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -22,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -173,50 +175,59 @@ fun DailyStreakBadge(
     Box(
         modifier = modifier
             .testTag("daily_streak_badge")
-            .alpha(badgeAlpha)
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                when {
-                    isAwarded -> Color(0xFFE65100).copy(alpha = 0.25f)
-                    isOledMode -> Color(0xFF1E1E1E)
-                    isDark -> Color(0xFF334155)
-                    else -> Color(0xFFE2E8F0)
-                }
-            )
+            .minimumInteractiveComponentSize()
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.streak_view_cd, count),
                 onClick = onClick
-            )
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        Box(
+            modifier = Modifier
+                .alpha(badgeAlpha)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    when {
+                        isAwarded -> Color(0xFFE65100).copy(alpha = 0.25f)
+                        isOledMode -> Color(0xFF1E1E1E)
+                        isDark -> Color(0xFF334155)
+                        else -> Color(0xFFE2E8F0)
+                    }
+                )
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = AppIcons.LocalFireDepartment,
-                contentDescription = null,
-                tint = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF64748B),
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = stringResource(R.string.stats_days_short, count),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = AppIcons.LocalFireDepartment,
+                    contentDescription = null,
+                    tint = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color(0xFF94A3B8) else Color(0xFF64748B),
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = stringResource(R.string.stats_days_short, count),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isAwarded) Color(0xFFFF9800) else if (isDark || isOledMode) Color.White else Color(0xFF1E293B)
+                )
+            }
         }
     }
 }
 
-internal fun formatTimeUntilMidnight(nowMillis: Long = System.currentTimeMillis()): String {
+internal fun formatTimeUntilMidnight(
+    context: Context,
+    nowMillis: Long = System.currentTimeMillis()
+): String {
     val (hours, minutes) = hoursAndMinutesUntilMidnight(nowMillis)
     return when {
-        hours > 0 -> "Resets in ${hours}h ${minutes}m"
-        minutes > 0 -> "Resets in ${minutes}m"
-        else -> "Resets in <1m"
+        hours > 0 -> context.getString(R.string.streak_reset_hours_minutes, hours, minutes)
+        minutes > 0 -> context.getString(R.string.streak_reset_minutes, minutes)
+        else -> context.getString(R.string.streak_reset_under_minute)
     }
 }
 

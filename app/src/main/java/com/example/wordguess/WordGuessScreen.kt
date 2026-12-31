@@ -855,7 +855,7 @@ fun WordGuessScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ArcadePillButton(
-                                label = Handedness.LEFT_HANDED.label,
+                                label = stringResource(Handedness.LEFT_HANDED.labelRes),
                                 selected = uiState.handedness == Handedness.LEFT_HANDED,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = themeAccent,
@@ -864,7 +864,7 @@ fun WordGuessScreen(
                                 testTag = "wordguess_left_handed_pill"
                             )
                             ArcadePillButton(
-                                label = Handedness.RIGHT_HANDED.label,
+                                label = stringResource(Handedness.RIGHT_HANDED.labelRes),
                                 selected = uiState.handedness == Handedness.RIGHT_HANDED,
                                 isOledMode = uiState.isOledMode,
                                 accentColor = themeAccent,

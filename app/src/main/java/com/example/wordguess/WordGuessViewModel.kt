@@ -3,6 +3,7 @@ package com.example.wordguess
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
@@ -192,6 +193,25 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        feedbackJob?.cancel()
+        roundAdvanceJob?.cancel()
+        endDialogJob?.cancel()
+        currentGameRecorded = true
+        val todayKey = DailyChallengeSeeds.currentDailyDateKey()
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                statsByMode = statsRepository.getAllStats(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.WORD_GUESS),
+                revealedDailyGroupsToday = statsRepository.getRevealedDailyGroupsForDate(todayKey)
+            )
+        }
+        restoreOrStartNewGame()
+    }
+
     fun syncDailyChallengePreference(preferDaily: Boolean) {
         val state = _uiState.value
         val hasProgress = state.game.guessesUsed > 0 ||
@@ -291,14 +311,16 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         isDailyChallenge: Boolean = false
     ) {
         val previousState = _uiState.value
-        if (!currentGameRecorded && previousState.status == GameStatus.RUNNING) {
+        val hasSubstantiveProgress = previousState.game.guessesUsed > 0 ||
+            (previousState.game.isHurdleMode && previousState.game.hurdleRound > 1)
+        if (!currentGameRecorded && previousState.status == GameStatus.RUNNING && hasSubstantiveProgress) {
             statsRepository.recordGameFinished(
                 mode = previousState.game.activeMode,
                 won = false,
                 guessesUsed = previousState.game.guessesUsed,
                 timeSeconds = previousState.timerSeconds
             )
-            if (previousState.isDailyChallenge && previousState.game.guessesUsed > 0) {
+            if (previousState.isDailyChallenge) {
                 val prevDateKey = previousState.dailyChallengeDate ?: DailyChallengeSeeds.currentDailyDateKey()
                 statsRepository.recordDailyAttemptProgress(
                     dateKey = prevDateKey,
@@ -365,10 +387,11 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 dailyPriorAttempts = attemptProgress.priorAttempts
             )
         }
+        val app = getApplication<Application>()
         if (isBlockedByReveal) {
-            triggerFeedback("Daily answer revealed — playing a random word", durationMs = 2400L)
+            triggerFeedback(app.getString(R.string.wg_feedback_daily_revealed_random), durationMs = 2400L)
         } else if (isBlockedByCompletion) {
-            triggerFeedback("Daily already completed — playing a random word", durationMs = 2400L)
+            triggerFeedback(app.getString(R.string.wg_feedback_daily_completed_random), durationMs = 2400L)
         }
     }
 
@@ -471,7 +494,8 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
                 if (nextGame.isHurdleRoundCleared) {
-                    triggerFeedback("Round ${nextGame.hurdleRound} Cleared!", durationMs = 1200L)
+                    val app = getApplication<Application>()
+                    triggerFeedback(app.getString(R.string.wg_feedback_round_cleared, nextGame.hurdleRound), durationMs = 1200L)
                     _uiState.update {
                         it.copy(
                             game = nextGame,
@@ -575,13 +599,17 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                     val hideDailyAnswer = state.isDailyChallenge &&
                         !statsRepository.isDailyAnswerRevealed(lossDateKey, nextGame.activeMode)
+                    val app = getApplication<Application>()
                     if (hideDailyAnswer) {
                         triggerFeedback(
-                            if (nextGame.isHurdleMode) "Hurdle failed" else "Out of guesses",
+                            app.getString(
+                                if (nextGame.isHurdleMode) R.string.wg_feedback_loss_hurdle
+                                else R.string.wg_feedback_loss_standard
+                            ),
                             durationMs = 2400L
                         )
                     } else {
-                        triggerFeedback("Word: ${nextGame.targetWord}", durationMs = 3000L)
+                        triggerFeedback(app.getString(R.string.wg_feedback_loss_word, nextGame.targetWord), durationMs = 3000L)
                     }
 
                     _uiState.update {
@@ -636,10 +664,15 @@ class WordGuessViewModel(application: Application) : AndroidViewModel(applicatio
         } else {
             0
         }
+        val app = getApplication<Application>()
         val banner = if (advanced.hurdleRound == WordGuessEngine.HURDLE_ROUNDS) {
-            "Finale! 4 answers loaded • 2 tries left"
+            app.getString(R.string.wg_feedback_hurdle_finale)
         } else {
-            "Round ${advanced.hurdleRound}/5 • Carryover applied"
+            app.getString(
+                R.string.wg_feedback_hurdle_next_round,
+                advanced.hurdleRound,
+                WordGuessEngine.HURDLE_ROUNDS
+            )
         }
         if (current.isSoundEnabled) soundManager.playCardSlide()
         triggerFeedback(banner, durationMs = 2000L)

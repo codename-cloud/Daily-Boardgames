@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.common.DailyStreak
 import com.example.common.formatGameTime
-import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeThemeColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode

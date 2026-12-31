@@ -100,10 +100,15 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, outputViews)
         }
 
-        private fun formatStreakLabel(snapshot: DailySweepSnapshot): String = buildString {
-            append("${snapshot.sweepStreakDays}d")
-            if (snapshot.freezesAvailable > 0) {
-                append(" • ${snapshot.freezesAvailable}\u2744")
+        private fun formatStreakLabel(context: Context, snapshot: DailySweepSnapshot): String {
+            return if (snapshot.freezesAvailable > 0) {
+                context.getString(
+                    R.string.widget_streak_days_with_freezes,
+                    snapshot.sweepStreakDays,
+                    snapshot.freezesAvailable
+                )
+            } else {
+                context.getString(R.string.widget_streak_days, snapshot.sweepStreakDays)
             }
         }
 
@@ -124,7 +129,7 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
                 R.id.widget_progress_label,
                 "${snapshot.completedCount}/${snapshot.totalCount}"
             )
-            views.setTextViewText(R.id.widget_streak_label, formatStreakLabel(snapshot))
+            views.setTextViewText(R.id.widget_streak_label, formatStreakLabel(context, snapshot))
 
             val subtitleText = if (snapshot.allCompleted) {
                 context.getString(R.string.widget_all_done)
@@ -179,7 +184,7 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
                 R.id.widget_progress_label,
                 "${snapshot.completedCount}/${snapshot.totalCount}"
             )
-            views.setTextViewText(R.id.widget_streak_label, formatStreakLabel(snapshot))
+            views.setTextViewText(R.id.widget_streak_label, formatStreakLabel(context, snapshot))
 
             val rootIntent = DailySweepDeepLinks.buildLaunchPendingIntent(
                 context = context,

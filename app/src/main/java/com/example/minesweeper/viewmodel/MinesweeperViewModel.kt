@@ -126,6 +126,18 @@ class MinesweeperViewModel(application: Application) : AndroidViewModel(applicat
         loadStats()
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        generationJob?.cancel()
+        generationJob = null
+        timerJob?.cancel()
+        timerJob = null
+        _uiState.update { it.copy(status = GameStatus.READY) }
+        refreshSettingsAndStreak()
+        loadStats()
+        restoreOrStartNewGame()
+    }
+
     private fun loadStats() {
         val statsMap = DifficultyType.values().associateWith { statsRepository.getStats(it) }
         _uiState.update { it.copy(stats = statsMap) }

@@ -177,6 +177,23 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(statsByMode = statsRepository.getAllStats(), dailyStreak = streak) }
     }
 
+    fun reloadAfterBackupRestore() {
+        DailyChallengeStore.init(getApplication())
+        timerJob?.cancel()
+        noticeJob?.cancel()
+        autoCompleteJob?.cancel()
+        playabilityCheckJob?.cancel()
+        currentGameRecorded = true
+        _uiState.update {
+            it.copy(
+                status = GameStatus.READY,
+                statsByMode = statsRepository.getAllStats(),
+                dailyStreak = AppSettingsStore.getDailyStreak(GameDestination.SPIDER_SOLITAIRE)
+            )
+        }
+        restoreOrStartNewGame()
+    }
+
     fun onScreenPaused() {
         timerJob?.cancel()
         autoCompleteJob?.cancel()

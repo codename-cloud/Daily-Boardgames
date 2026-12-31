@@ -10,8 +10,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -213,9 +220,31 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Crossfade(
+                    AnimatedContent(
                         targetState = activeGame,
-                        animationSpec = tween(durationMillis = 200),
+                        transitionSpec = {
+                            val enteringGame = targetState != null && initialState == null
+                            val exitingToHome = targetState == null && initialState != null
+                            val duration = 220
+                            val slideOffset: (Int) -> Int = { fullWidth -> (fullWidth * 0.08f).toInt() }
+                            when {
+                                enteringGame -> (slideInHorizontally(
+                                    animationSpec = tween(duration, easing = FastOutSlowInEasing),
+                                    initialOffsetX = slideOffset
+                                ) + fadeIn(tween(duration))) togetherWith (slideOutHorizontally(
+                                    animationSpec = tween(duration, easing = FastOutSlowInEasing),
+                                    targetOffsetX = { -slideOffset(it) }
+                                ) + fadeOut(tween(duration / 2)))
+                                exitingToHome -> (slideInHorizontally(
+                                    animationSpec = tween(duration, easing = FastOutSlowInEasing),
+                                    initialOffsetX = { -slideOffset(it) }
+                                ) + fadeIn(tween(duration))) togetherWith (slideOutHorizontally(
+                                    animationSpec = tween(duration, easing = FastOutSlowInEasing),
+                                    targetOffsetX = slideOffset
+                                ) + fadeOut(tween(duration / 2)))
+                                else -> fadeIn(tween(180)) togetherWith fadeOut(tween(150))
+                            }
+                        },
                         label = "game_navigation"
                     ) { destination ->
                         when (destination) {
@@ -338,7 +367,7 @@ private fun HomeDestinationContent(
     val menuEntries = listOf(
         GameMenuEntry(
             destination = GameDestination.MINESWEEPER,
-            title = "Minesweeper",
+            title = stringResource(R.string.game_title_minesweeper),
             wins = mineWins,
             dailyStreak = mineState.dailyStreak,
             isInProgress = mineState.status == GameStatus.RUNNING,
@@ -356,7 +385,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.SOLITAIRE,
-            title = "Solitaire",
+            title = stringResource(R.string.game_title_solitaire),
             wins = solitaireWins,
             dailyStreak = solitaireState.dailyStreak,
             isInProgress = solitaireState.status == GameStatus.RUNNING,
@@ -374,7 +403,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.FREECELL,
-            title = "FreeCell",
+            title = stringResource(R.string.game_title_freecell),
             wins = freeCellState.stats.won,
             dailyStreak = freeCellState.dailyStreak,
             isInProgress = freeCellState.status == GameStatus.RUNNING,
@@ -389,7 +418,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.SPIDER_SOLITAIRE,
-            title = "Spider Solitaire",
+            title = stringResource(R.string.game_title_spider),
             wins = spiderWins,
             dailyStreak = spiderState.dailyStreak,
             isInProgress = spiderState.status == GameStatus.RUNNING,
@@ -407,7 +436,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.SUDOKU,
-            title = "Sudoku",
+            title = stringResource(R.string.game_title_sudoku),
             wins = sudokuWins,
             dailyStreak = sudokuState.dailyStreak,
             isInProgress = sudokuState.status == GameStatus.RUNNING,
@@ -425,7 +454,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_GUESS,
-            title = "Word Guess",
+            title = stringResource(R.string.game_title_word_guess),
             wins = wordGuessWins,
             dailyStreak = wordGuessState.dailyStreak,
             isInProgress = wordGuessState.status == GameStatus.RUNNING,
@@ -443,7 +472,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_CONNECT,
-            title = "Word Connect",
+            title = stringResource(R.string.game_title_word_connect),
             wins = wordConnectState.statsByMode.values.sumOf { it.puzzlesSolved },
             dailyStreak = wordConnectState.dailyStreak,
             isInProgress = wordConnectState.status == GameStatus.RUNNING,
@@ -459,7 +488,7 @@ private fun HomeDestinationContent(
         ),
         GameMenuEntry(
             destination = GameDestination.NONOGRAM,
-            title = "Nonogram",
+            title = stringResource(R.string.game_title_nonogram),
             wins = nonogramWins,
             dailyStreak = nonogramState.dailyStreak,
             isInProgress = nonogramState.status == GameStatus.RUNNING,
@@ -486,22 +515,20 @@ private fun HomeDestinationContent(
         onBackupRestored = {
             DailyChallengeStore.reloadFromPrefs()
             val restoredPreferDaily = AppSettingsStore.settings.value.preferDailyChallengeDeals
-            minesweeperViewModel.reloadStatsAndStreak()
-            solitaireViewModel.reloadStatsAndStreak()
-            freeCellViewModel.reloadStatsAndStreak()
-            spiderViewModel.reloadStatsAndStreak()
-            sudokuViewModel.reloadStatsAndStreak()
-            wordGuessViewModel.reloadStatsAndStreak()
-            wordConnectViewModel.reloadStatsAndStreak()
-            nonogramViewModel.reloadStatsAndStreak()
-            minesweeperViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            solitaireViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            freeCellViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            spiderViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            sudokuViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            wordGuessViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            wordConnectViewModel.syncDailyChallengePreference(restoredPreferDaily)
-            nonogramViewModel.syncDailyChallengePreference(restoredPreferDaily)
+            val restoreHooks: List<Pair<() -> Unit, (Boolean) -> Unit>> = listOf(
+                minesweeperViewModel::reloadAfterBackupRestore to minesweeperViewModel::syncDailyChallengePreference,
+                solitaireViewModel::reloadAfterBackupRestore to solitaireViewModel::syncDailyChallengePreference,
+                freeCellViewModel::reloadAfterBackupRestore to freeCellViewModel::syncDailyChallengePreference,
+                spiderViewModel::reloadAfterBackupRestore to spiderViewModel::syncDailyChallengePreference,
+                sudokuViewModel::reloadAfterBackupRestore to sudokuViewModel::syncDailyChallengePreference,
+                wordGuessViewModel::reloadAfterBackupRestore to wordGuessViewModel::syncDailyChallengePreference,
+                wordConnectViewModel::reloadAfterBackupRestore to wordConnectViewModel::syncDailyChallengePreference,
+                nonogramViewModel::reloadAfterBackupRestore to nonogramViewModel::syncDailyChallengePreference
+            )
+            restoreHooks.forEach { (reload, syncPreference) ->
+                reload()
+                syncPreference(restoredPreferDaily)
+            }
         }
     )
 }

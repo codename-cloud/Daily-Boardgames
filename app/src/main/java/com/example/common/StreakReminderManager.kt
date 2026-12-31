@@ -153,13 +153,22 @@ object StreakReminderManager {
         return "$h12 $suffix"
     }
 
+    internal fun isWithinReminderWindow(currentHourOfDay: Int, targetHourOfDay: Int): Boolean {
+        val current = currentHourOfDay.coerceIn(0, 23)
+        val target = targetHourOfDay.coerceIn(0, 23)
+        // Allow up to 1 hour early for AlarmManager.setInexactRepeating batching, while
+        // still rejecting post-midnight Doze wake-ups (0..target-2).
+        val earliestAllowed = (target - 1).coerceAtLeast(0)
+        return current >= earliestAllowed
+    }
+
     internal fun maybePostNotification(
         context: Context,
         currentHourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     ) {
         val prefs = readPrefs(context)
         if (!prefs.enabled) return
-        if (currentHourOfDay < prefs.hourOfDay) return
+        if (!isWithinReminderWindow(currentHourOfDay, prefs.hourOfDay)) return
         if (!hasNotificationPermission(context)) return
 
         val snapshot = DailySweepSnapshotReader.read(context)

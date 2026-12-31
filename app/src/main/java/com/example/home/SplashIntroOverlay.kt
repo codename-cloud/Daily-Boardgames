@@ -175,7 +175,7 @@ fun SplashIntroOverlay(
                 ) {
                     Image(
                         painter = painterResource(id = selectedIcon.foregroundRes),
-                        contentDescription = stringResource(R.string.splash_icon_cd, selectedIcon.label),
+                        contentDescription = stringResource(R.string.splash_icon_cd, stringResource(selectedIcon.labelRes)),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()

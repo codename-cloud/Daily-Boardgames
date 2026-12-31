@@ -510,7 +510,7 @@ fun SolitaireScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ArcadePillButton(
-                                label = Handedness.LEFT_HANDED.label,
+                                label = stringResource(Handedness.LEFT_HANDED.labelRes),
                                 selected = uiState.handedness == Handedness.LEFT_HANDED,
                                 isOledMode = uiState.isOledMode,
                                 onClick = { viewModel.setHandedness(Handedness.LEFT_HANDED) },
@@ -518,7 +518,7 @@ fun SolitaireScreen(
                                 testTag = "solitaire_left_handed_pill"
                             )
                             ArcadePillButton(
-                                label = Handedness.RIGHT_HANDED.label,
+                                label = stringResource(Handedness.RIGHT_HANDED.labelRes),
                                 selected = uiState.handedness == Handedness.RIGHT_HANDED,
                                 isOledMode = uiState.isOledMode,
                                 onClick = { viewModel.setHandedness(Handedness.RIGHT_HANDED) },

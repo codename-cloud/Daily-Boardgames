@@ -177,7 +177,6 @@ internal fun HomeCardQuickActionsSheet(
                     } else {
                         stringResource(R.string.home_quick_actions_play, entry.title)
                     },
-                    fontFamily = OutfitFontFamily,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

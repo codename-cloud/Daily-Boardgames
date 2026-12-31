@@ -691,7 +691,6 @@
     <string name="home_quick_actions_streak_label">Streak</string>
     <string name="home_quick_actions_best_label">Best</string>
     <string name="home_quick_actions_no_best">—</string>
-    <string name="cd_drag_to_reorder">Drag to reorder %1$s</string>
     <string name="stats_range_7d">7D</string>
     <string name="stats_range_30d">30D</string>
     <string name="stats_past_30_days">Past 30 Days</string>

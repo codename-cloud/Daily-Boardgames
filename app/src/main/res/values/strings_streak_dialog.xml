@@ -18,7 +18,7 @@
     <string name="streak_game_first_win_subtitle">You completed your first board today! Win a game every day to keep your streak burning.</string>
     <string name="streak_game_active_subtitle">You\'ve won a board %1$d days in a row! Come back tomorrow to keep the flame alive.</string>
 
-    <string name="streak_resets_in_hm">Resets in %1$dh %2$dm</string>
-    <string name="streak_resets_in_m">Resets in %1$dm</string>
-    <string name="streak_resets_in_lt_1m">Resets in &lt;1m</string>
+    <string name="streak_resets_in_hm">Next daily reset in %1$dh %2$dm</string>
+    <string name="streak_resets_in_m">Next daily reset in %1$dm</string>
+    <string name="streak_resets_in_lt_1m">Next daily reset in &lt;1m</string>
 </resources>

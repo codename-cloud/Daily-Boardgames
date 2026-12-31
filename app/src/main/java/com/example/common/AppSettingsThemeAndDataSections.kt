@@ -1,10 +1,8 @@
 package com.example.common
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,33 +28,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.example.BuildConfig
 import com.example.R
 import com.example.home.GameDestination
@@ -122,12 +105,6 @@ internal fun HomeOrderAndDailyWinsSection(
         val unique = gameOrder.distinct()
         unique + GameDestination.entries.filterNot { it in unique }
     }
-    val haptics = LocalHapticFeedback.current
-    var draggedGame by remember { mutableStateOf<GameDestination?>(null) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    var rowHeightPx by remember { mutableIntStateOf(0) }
-    val currentOrder by rememberUpdatedState(orderedGames)
-    val currentOnMove by rememberUpdatedState(onMoveGameOrder)
 
     Column(
         modifier = Modifier
@@ -166,108 +143,30 @@ internal fun HomeOrderAndDailyWinsSection(
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                 orderedGames.forEachIndexed { index, game ->
                     val isIncluded = game in dailyWinsGames
                     val canToggleOff = !(isIncluded && dailyWinsGames.size <= 1)
-                    val isDragging = draggedGame == game
                     val gameTitle = gameTitleFor(game)
-                    val dragCd = stringResource(R.string.cd_drag_to_reorder, gameTitle)
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .zIndex(if (isDragging) 1f else 0f)
-                            .graphicsLayer {
-                                translationY = if (isDragging) dragOffsetY else 0f
-                                scaleX = if (isDragging) 1.02f else 1f
-                                scaleY = if (isDragging) 1.02f else 1f
-                            }
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (isDragging) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                } else {
-                                    Color.Transparent
-                                }
-                            )
-                            .onSizeChanged { size ->
-                                if (size.height > 0 && rowHeightPx == 0) {
-                                    rowHeightPx = size.height
-                                }
-                            }
                             .padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
+                        Text(
+                            text = gameTitle,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = titleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp)
-                                .then(
-                                    if (onMoveGameOrder != null) {
-                                        Modifier
-                                            .semantics { contentDescription = dragCd }
-                                            .pointerInput(game) {
-                                                detectDragGestures(
-                                                    onDragStart = {
-                                                        draggedGame = game
-                                                        dragOffsetY = 0f
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    },
-                                                    onDragEnd = {
-                                                        draggedGame = null
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDragCancel = {
-                                                        draggedGame = null
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDrag = { change, dragAmount ->
-                                                        change.consume()
-                                                        dragOffsetY += dragAmount.y
-                                                        val stepPx = rowHeightPx.coerceAtLeast(100).toFloat()
-                                                        val idx = currentOrder.indexOf(game)
-                                                        if (dragOffsetY > stepPx * 0.65f && idx in 0 until currentOrder.lastIndex) {
-                                                            currentOnMove?.invoke(game, 1)
-                                                            dragOffsetY -= stepPx
-                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        } else if (dragOffsetY < -stepPx * 0.65f && idx > 0) {
-                                                            currentOnMove?.invoke(game, -1)
-                                                            dragOffsetY += stepPx
-                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                            .testTag("drag_handle_${game.name.lowercase()}")
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(start = if (onMoveGameOrder != null) 4.dp else 6.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (onMoveGameOrder != null) {
-                                DragHandleDots(
-                                    color = if (isDragging) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        subTextColor.copy(alpha = 0.65f)
-                                    }
-                                )
-                            }
-                            Text(
-                                text = gameTitle,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = titleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                                .padding(end = 4.dp)
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(0.dp)
@@ -329,20 +228,6 @@ internal fun HomeOrderAndDailyWinsSection(
                 fontSize = 11.sp,
                 color = subTextColor
             )
-        }
-    }
-}
-
-@Composable
-private fun DragHandleDots(color: Color) {
-    Canvas(modifier = Modifier.size(width = 12.dp, height = 18.dp)) {
-        val radius = 1.6.dp.toPx()
-        val xs = listOf(size.width * 0.28f, size.width * 0.72f)
-        val ys = listOf(size.height * 0.2f, size.height * 0.5f, size.height * 0.8f)
-        for (y in ys) {
-            for (x in xs) {
-                drawCircle(color = color, radius = radius, center = Offset(x, y))
-            }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.cards.CardBackTheme
@@ -60,34 +61,43 @@ internal fun SolitaireTilePreview(
 
 @Composable
 internal fun FreeCellTilePreview(tileH: Dp) {
-    val cardH = tileH * 0.42f
+    val cardH = tileH * 0.43f
     val cardW = cardH * 0.70f
     val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
+    val slotBorder = (cardW * 0.055f).coerceIn(0.6.dp, 1.dp)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(tileH * 0.06f)
+        verticalArrangement = Arrangement.spacedBy(tileH * 0.04f)
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(cardW * 0.22f),
+            horizontalArrangement = Arrangement.spacedBy(cardW * 0.24f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             EmptyCardSlot(
                 label = "",
+                onDarkFelt = true,
                 cornerRadius = corner,
-                modifier = Modifier.width(cardW)
+                borderWidth = slotBorder,
+                modifier = Modifier
+                    .width(cardW)
+                    .height(cardH)
             )
             EmptyCardSlot(
                 label = "",
+                onDarkFelt = true,
                 cornerRadius = corner,
-                modifier = Modifier.width(cardW)
+                borderWidth = slotBorder,
+                modifier = Modifier
+                    .width(cardW)
+                    .height(cardH)
             )
         }
 
         Box(
             modifier = Modifier
-                .width(cardW * 1.65f)
-                .height(cardH * 1.08f)
+                .width(cardW * 2.12f)
+                .height(cardH * 1.10f)
         ) {
             PlayingCardView(
                 card = PlayingCard(Suit.DIAMONDS, Rank.SEVEN, isFaceUp = true),
@@ -113,10 +123,13 @@ internal fun SpiderTilePreview(
     tileH: Dp,
     cardBackTheme: CardBackTheme = CardBackTheme.PURPLE
 ) {
-    val cardH = tileH * 0.43f
+    val density = LocalDensity.current
+    val cardH = tileH * 0.48f
     val cardW = cardH * 0.70f
     val corner = (cardW * 0.11f).coerceIn(2.dp, 4.5.dp)
     val stepY = cardH * 0.30f
+    val slotBorder = (cardW * 0.055f).coerceIn(0.6.dp, 1.dp)
+    val slotLabelSp = with(density) { (cardH * 0.38f).toSp() }
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(tileW * 0.055f),
@@ -160,7 +173,10 @@ internal fun SpiderTilePreview(
 
         EmptyCardSlot(
             label = "K",
+            onDarkFelt = true,
             cornerRadius = corner,
+            borderWidth = slotBorder,
+            labelFontSize = slotLabelSp,
             modifier = Modifier
                 .width(cardW)
                 .height(cardH)

@@ -306,9 +306,15 @@ private fun PlayingCardContent(
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(
-                        start = if (isCourt) artHPad else 2.dp,
-                        end = if (isCourt) artHPad else 2.dp,
-                        bottom = if (isCourt && courtCardStyle == CourtCardStyle.CLASSIC) 0.dp else 3.dp
+                        start = if (isCourt) artHPad else if (isTiny) 1.dp else 2.dp,
+                        end = if (isCourt) artHPad else if (isTiny) 1.dp else 2.dp,
+                        bottom = if (isCourt && courtCardStyle == CourtCardStyle.CLASSIC) {
+                            0.dp
+                        } else if (isTiny) {
+                            1.dp
+                        } else {
+                            3.dp
+                        }
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -376,7 +382,7 @@ private fun PlayingCardContent(
                 .clip(innerShape)
                 .background(backGradient)
                 .border(
-                    width = 0.8.dp,
+                    width = if (cardWidth < 20.dp) 0.5.dp else 0.8.dp,
                     color = Color.White.copy(alpha = 0.35f),
                     shape = innerShape
                 )
@@ -415,6 +421,8 @@ fun EmptyCardSlot(
     onDarkFelt: Boolean = false,
     tint: Color? = null,
     cornerRadius: Dp = 5.dp,
+    borderWidth: Dp = 1.dp,
+    labelFontSize: TextUnit = 15.sp,
     onClick: (() -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -446,7 +454,7 @@ fun EmptyCardSlot(
             .clip(shape)
             .background(slotBg)
             .border(
-                width = if (isHighlighted) 2.dp else 1.dp,
+                width = if (isHighlighted) 2.dp else borderWidth,
                 color = slotBorder,
                 shape = shape
             )
@@ -459,12 +467,24 @@ fun EmptyCardSlot(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = labelTint,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
+        if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                color = labelTint,
+                style = TextStyle(
+                    fontSize = labelFontSize,
+                    lineHeight = labelFontSize,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.Both
+                    )
+                ),
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }

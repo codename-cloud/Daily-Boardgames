@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,7 +44,11 @@ internal fun WelcomeTutorialIllustration(
     isOledMode: Boolean,
     trackedGames: Set<GameDestination>,
     gameOrder: List<GameDestination>,
-    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)?
+    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)?,
+    selectedStylePreset: AppStylePreset,
+    onSelectStylePreset: ((AppStylePreset) -> Unit)?,
+    selectedHandedness: Handedness,
+    onSelectHandedness: ((Handedness) -> Unit)?
 ) {
     val colors = rememberArcadeThemeColors(isOledMode)
     val isDark = LocalIsDarkTheme.current
@@ -327,30 +328,15 @@ internal fun WelcomeTutorialIllustration(
             )
         }
 
-        WelcomeTutorialVisualType.PERSONALIZE -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MiniFeatureChip(
-                    icon = Icons.Default.Settings,
-                    label = stringResource(R.string.welcome_chip_oled),
-                    accent = Color(0xFF38BDF8),
-                    colors = colors
-                )
-                MiniFeatureChip(
-                    icon = AppIcons.Tune,
-                    label = stringResource(R.string.welcome_chip_handedness),
-                    accent = Color(0xFF34D399),
-                    colors = colors
-                )
-                MiniFeatureChip(
-                    icon = AppIcons.HelpOutline,
-                    label = stringResource(R.string.welcome_chip_tutorials),
-                    accent = Color(0xFFFBBF24),
-                    colors = colors
-                )
-            }
+        WelcomeTutorialVisualType.STYLE_AND_HANDEDNESS -> {
+            StyleAndHandednessSelector(
+                selectedStylePreset = selectedStylePreset,
+                onSelectStylePreset = onSelectStylePreset,
+                selectedHandedness = selectedHandedness,
+                onSelectHandedness = onSelectHandedness,
+                colors = colors,
+                isDark = isDark
+            )
         }
     }
 }
@@ -480,39 +466,5 @@ private fun TrackedGamesSelector(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiniFeatureChip(
-    icon: ImageVector,
-    label: String,
-    accent: Color,
-    colors: ArcadeThemeColors
-) {
-    Column(
-        modifier = Modifier
-            .width(84.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.cardBackground)
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = label,
-            fontFamily = OutfitFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 10.5.sp,
-            color = colors.primaryText,
-            maxLines = 1
-        )
     }
 }

@@ -598,6 +598,58 @@ object AppSettingsStore {
         _settings.update { it.copy(leftCounterEnabledGames = updated) }
     }
 
+    fun applyStylePreset(context: Context, preset: AppStylePreset) {
+        init(context)
+        val isMinimal = preset == AppStylePreset.MINIMAL
+        val enabledGames = if (isMinimal) emptySet() else GameDestination.entries.toSet()
+        val showArtwork = !isMinimal
+        val courtStyle = if (isMinimal) CourtCardStyle.MINIMAL else CourtCardStyle.CLASSIC
+        val themeMode = ThemeMode.SYSTEM
+        val isOled = isMinimal
+        val editor = prefs.edit()
+            .putString("theme_mode", themeMode.name)
+            .putBoolean("oled_mode", isOled)
+            .putBoolean("show_home_tile_artwork", showArtwork)
+            .putString("court_card_style", courtStyle.name)
+        GameDestination.entries.forEach { game ->
+            editor.putBoolean(timerEnabledPrefKey(game), !isMinimal)
+            editor.putBoolean(leftCounterEnabledPrefKey(game), !isMinimal)
+        }
+        editor.apply()
+        _settings.update {
+            it.copy(
+                themeMode = themeMode,
+                isOledMode = isOled,
+                timerEnabledGames = enabledGames,
+                leftCounterEnabledGames = enabledGames,
+                showHomeTileArtwork = showArtwork,
+                courtCardStyle = courtStyle
+            )
+        }
+    }
+
+    fun setAllGamesHandedness(context: Context, handedness: Handedness) {
+        init(context)
+        prefs.edit()
+            .putString("solitaire_handedness", handedness.name)
+            .putString("spider_handedness", handedness.name)
+            .putString("word_guess_handedness", handedness.name)
+            .putString("nonogram_handedness", handedness.name)
+            .putString("sudoku_handedness", handedness.name)
+            .putString("word_connect_handedness", handedness.name)
+            .apply()
+        _settings.update {
+            it.copy(
+                solitaireHandedness = handedness,
+                spiderHandedness = handedness,
+                wordGuessHandedness = handedness,
+                nonogramHandedness = handedness,
+                sudokuHandedness = handedness,
+                wordConnectHandedness = handedness
+            )
+        }
+    }
+
     fun getDailyStreak(game: GameDestination): DailyStreak {
         return _dailyStreaks.value[game] ?: DailyStreak()
     }

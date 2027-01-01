@@ -46,6 +46,11 @@ enum class Handedness(@param:StringRes val labelRes: Int) {
     RIGHT_HANDED(R.string.handedness_right)
 }
 
+enum class AppStylePreset {
+    STANDARD,
+    MINIMAL
+}
+
 enum class HideStatusBarMode(@param:StringRes val labelRes: Int) {
     OFF(R.string.hide_status_bar_off),
     LANDSCAPE(R.string.hide_status_bar_landscape),
@@ -107,6 +112,38 @@ data class AppSettings(
     val wordConnectTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     val preferDailyChallengeDeals: Boolean = true
 ) {
+    val detectedStylePreset: AppStylePreset
+        get() = if (
+            isOledMode &&
+            themeMode != ThemeMode.LIGHT &&
+            !showHomeTileArtwork &&
+            courtCardStyle == CourtCardStyle.MINIMAL &&
+            timerEnabledGames.isEmpty() &&
+            leftCounterEnabledGames.isEmpty()
+        ) {
+            AppStylePreset.MINIMAL
+        } else {
+            AppStylePreset.STANDARD
+        }
+
+    val preferredHandedness: Handedness
+        get() {
+            val allHandedness = listOf(
+                solitaireHandedness,
+                spiderHandedness,
+                wordGuessHandedness,
+                nonogramHandedness,
+                sudokuHandedness,
+                wordConnectHandedness
+            )
+            val leftCount = allHandedness.count { it == Handedness.LEFT_HANDED }
+            return if (leftCount > allHandedness.size / 2) {
+                Handedness.LEFT_HANDED
+            } else {
+                Handedness.RIGHT_HANDED
+            }
+        }
+
     fun isTimerEnabled(game: GameDestination): Boolean = game in timerEnabledGames
 
     fun isLeftCounterEnabled(game: GameDestination): Boolean = game in leftCounterEnabledGames

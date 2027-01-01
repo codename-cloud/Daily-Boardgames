@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import com.example.common.AppLauncherIcon
 import com.example.common.AppSettingsStore
+import com.example.common.AppStylePreset
 import com.example.common.GameBoardTheme
 import com.example.common.Handedness
 import com.example.common.HideStatusBarMode
@@ -357,10 +358,34 @@ class PerGameDailyStreakTest {
         assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_2_desc })
         assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_3_desc })
         assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_4_desc })
+        assertTrue(steps.any { it.descriptionRes == R.string.welcome_step_style_desc })
 
         val fakeContext = InMemoryPrefsContext()
         AppSettingsStore.init(fakeContext)
         assertFalse(AppSettingsStore.hasSeenWelcomeTutorial())
+        assertEquals(AppStylePreset.STANDARD, AppSettingsStore.settings.value.detectedStylePreset)
+        assertEquals(Handedness.RIGHT_HANDED, AppSettingsStore.settings.value.preferredHandedness)
+
+        AppSettingsStore.applyStylePreset(fakeContext, AppStylePreset.MINIMAL)
+        val minimal = AppSettingsStore.settings.value
+        assertEquals(AppStylePreset.MINIMAL, minimal.detectedStylePreset)
+        assertEquals(ThemeMode.SYSTEM, minimal.themeMode)
+        assertTrue(minimal.isOledMode)
+        assertFalse(minimal.resolveIsOled(systemDark = false))
+        assertTrue(minimal.resolveIsOled(systemDark = true))
+        assertTrue(minimal.timerEnabledGames.isEmpty())
+        assertTrue(minimal.leftCounterEnabledGames.isEmpty())
+        assertFalse(minimal.showHomeTileArtwork)
+        assertEquals(com.example.cards.CourtCardStyle.MINIMAL, minimal.courtCardStyle)
+
+        AppSettingsStore.setAllGamesHandedness(fakeContext, Handedness.LEFT_HANDED)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.preferredHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.solitaireHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.spiderHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.sudokuHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.nonogramHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.wordGuessHandedness)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.wordConnectHandedness)
 
         AppSettingsStore.markWelcomeTutorialSeen(fakeContext)
         assertTrue(AppSettingsStore.hasSeenWelcomeTutorial())
@@ -368,6 +393,20 @@ class PerGameDailyStreakTest {
         AppSettingsStore.resetForTesting()
         AppSettingsStore.init(fakeContext)
         assertTrue(AppSettingsStore.hasSeenWelcomeTutorial())
+        assertEquals(AppStylePreset.MINIMAL, AppSettingsStore.settings.value.detectedStylePreset)
+        assertEquals(ThemeMode.SYSTEM, AppSettingsStore.settings.value.themeMode)
+        assertTrue(AppSettingsStore.settings.value.isOledMode)
+        assertEquals(Handedness.LEFT_HANDED, AppSettingsStore.settings.value.preferredHandedness)
+
+        AppSettingsStore.applyStylePreset(fakeContext, AppStylePreset.STANDARD)
+        val standard = AppSettingsStore.settings.value
+        assertEquals(AppStylePreset.STANDARD, standard.detectedStylePreset)
+        assertEquals(ThemeMode.SYSTEM, standard.themeMode)
+        assertFalse(standard.isOledMode)
+        assertEquals(GameDestination.entries.toSet(), standard.timerEnabledGames)
+        assertEquals(GameDestination.entries.toSet(), standard.leftCounterEnabledGames)
+        assertTrue(standard.showHomeTileArtwork)
+        assertEquals(com.example.cards.CourtCardStyle.CLASSIC, standard.courtCardStyle)
     }
 
     @Test

@@ -593,6 +593,14 @@ fun StartScreen(
             onToggleTrackedGame = { game, enabled ->
                 AppSettingsStore.setGameCountsForDailyWins(context, game, enabled)
             },
+            selectedStylePreset = settings.detectedStylePreset,
+            onSelectStylePreset = { preset ->
+                AppSettingsStore.applyStylePreset(context, preset)
+            },
+            selectedHandedness = settings.preferredHandedness,
+            onSelectHandedness = { handedness ->
+                AppSettingsStore.setAllGamesHandedness(context, handedness)
+            },
             onDismiss = {
                 AppSettingsStore.markWelcomeTutorialSeen(context)
                 showWelcomeTutorial = false

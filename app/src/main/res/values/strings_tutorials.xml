@@ -9,8 +9,8 @@
     <string name="welcome_step_3_desc">Play today\'s shared Daily board to compare times and share results, or switch to Random deals anytime from the header chip or game settings. Every win counts toward your streaks.</string>
     <string name="welcome_step_4_title">Choose Your Daily Games</string>
     <string name="welcome_step_4_desc">Pick which games count toward your Daily Sweep. Unselected games tuck into the Other Games folder—you can always change or reorder them later in App Settings.</string>
-    <string name="welcome_step_5_title">Tailored to Your Style</string>
-    <string name="welcome_step_5_desc">Switch between Light, Dark, and OLED Pure Black themes, adjust handedness for cards or Word Guess, and view any game\'s tutorial from its settings.</string>
+    <string name="welcome_step_style_title">Theme Mode &amp; Handedness</string>
+    <string name="welcome_step_style_desc">Choose a layout preset and handedness to start with. You can change any of the individual theme options in App Settings or each game\'s settings later.</string>
 
     <!-- Minesweeper tutorial -->
     <string name="tut_mine_1_title">Uncover Safe Tiles</string>

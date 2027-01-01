@@ -56,7 +56,7 @@ enum class WelcomeTutorialVisualType {
     DAILY_SWEEP,
     DAILY_CHALLENGE,
     TOGGLE_AND_ORDER,
-    PERSONALIZE
+    STYLE_AND_HANDEDNESS
 }
 
 internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
@@ -81,9 +81,9 @@ internal fun welcomeTutorialSteps(): List<WelcomeTutorialStep> = listOf(
         visualType = WelcomeTutorialVisualType.TOGGLE_AND_ORDER
     ),
     WelcomeTutorialStep(
-        titleRes = R.string.welcome_step_5_title,
-        descriptionRes = R.string.welcome_step_5_desc,
-        visualType = WelcomeTutorialVisualType.PERSONALIZE
+        titleRes = R.string.welcome_step_style_title,
+        descriptionRes = R.string.welcome_step_style_desc,
+        visualType = WelcomeTutorialVisualType.STYLE_AND_HANDEDNESS
     )
 )
 
@@ -93,7 +93,11 @@ fun WelcomeTutorialDialog(
     onDismiss: () -> Unit,
     trackedGames: Set<GameDestination> = GameDestination.entries.toSet(),
     gameOrder: List<GameDestination> = GameDestination.entries,
-    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)? = null
+    onToggleTrackedGame: ((GameDestination, Boolean) -> Unit)? = null,
+    selectedStylePreset: AppStylePreset = AppStylePreset.STANDARD,
+    onSelectStylePreset: ((AppStylePreset) -> Unit)? = null,
+    selectedHandedness: Handedness = Handedness.RIGHT_HANDED,
+    onSelectHandedness: ((Handedness) -> Unit)? = null
 ) {
     val steps = remember { welcomeTutorialSteps() }
     var currentStepIndex by remember { mutableIntStateOf(0) }
@@ -194,7 +198,11 @@ fun WelcomeTutorialDialog(
                             isOledMode = effectiveOled,
                             trackedGames = trackedGames,
                             gameOrder = gameOrder,
-                            onToggleTrackedGame = onToggleTrackedGame
+                            onToggleTrackedGame = onToggleTrackedGame,
+                            selectedStylePreset = selectedStylePreset,
+                            onSelectStylePreset = onSelectStylePreset,
+                            selectedHandedness = selectedHandedness,
+                            onSelectHandedness = onSelectHandedness
                         )
                     }
 

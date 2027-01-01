@@ -12,6 +12,7 @@ import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
+import com.example.common.launchElapsedTimer
 import com.example.home.GameDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -297,6 +298,11 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     fun reloadAfterBackupRestore() {
         DailyChallengeStore.init(getApplication())
         timerJob?.cancel()
+        generationJob?.cancel()
+        errorFlashJob?.cancel()
+        mistakeResetBannerJob?.cancel()
+        activeStrokeAction = null
+        strokeHalted = false
         currentGameRecorded = true
         _uiState.update {
             it.copy(
@@ -359,6 +365,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         generationJob?.cancel()
         errorFlashJob?.cancel()
         mistakeResetBannerJob?.cancel()
+        activeStrokeAction = null
+        strokeHalted = false
         currentGameRecorded = false
         statsRepository.clearInProgressGame()
         val effectiveDaily = isDailyChallenge &&
@@ -367,6 +375,20 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 difficulty = difficulty,
+                puzzle = null,
+                playerGrid = emptyList(),
+                rowClueTokens = emptyList(),
+                colClueTokens = emptyList(),
+                status = GameStatus.READY,
+                timerSeconds = 0,
+                mistakes = 0,
+                highlightedCoord = null,
+                errorFlashCoord = null,
+                completionBurst = null,
+                isPaused = false,
+                showMistakeResetBanner = false,
+                showVictoryDialog = false,
+                showDailyStreakDialog = false,
                 isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
@@ -464,7 +486,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectTool(tool: NonogramTool) {
-        if (_uiState.value.isPaused || _uiState.value.activeTool == tool) return
+        if (generationJob?.isActive == true || _uiState.value.isPaused || _uiState.value.activeTool == tool) return
         if (_uiState.value.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update { it.copy(activeTool = tool) }
         persistCurrentBoardState()
@@ -473,7 +495,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     fun beginStroke(row: Int, col: Int) {
         val state = _uiState.value
         val puzzle = state.puzzle ?: return
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
 
         val startCell = state.playerGrid[row][col]
@@ -495,7 +517,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         val action = activeStrokeAction ?: return
         val state = _uiState.value
         val puzzle = state.puzzle ?: return
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
 
         _uiState.update { it.copy(highlightedCoord = row to col) }
@@ -811,24 +833,10 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
 
     private fun startTimer() {
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            val baseSeconds = _uiState.value.timerSeconds
-            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
-            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
-                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
-                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
-                delay(delayMs)
-                if (!isActive) break
-                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
-                    .toInt()
-                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                if (actualSeconds > _uiState.value.timerSeconds) {
-                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
-                    if (actualSeconds % 5 == 0) {
-                        persistCurrentBoardState()
-                    }
-                }
+        timerJob = viewModelScope.launchElapsedTimer(_uiState.value.timerSeconds) { actualSeconds ->
+            _uiState.update { it.copy(timerSeconds = actualSeconds) }
+            if (actualSeconds % 5 == 0) {
+                persistCurrentBoardState()
             }
         }
     }

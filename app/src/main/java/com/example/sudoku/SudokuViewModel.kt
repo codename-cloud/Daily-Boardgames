@@ -11,7 +11,9 @@ import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
+import com.example.common.MAX_UNDO_STACK_SIZE
 import com.example.common.SoundManager
+import com.example.common.launchElapsedTimer
 import com.example.home.GameDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -264,6 +266,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     fun reloadAfterBackupRestore() {
         DailyChallengeStore.init(getApplication())
         timerJob?.cancel()
+        generationJob?.cancel()
+        mistakeResetBannerJob?.cancel()
         currentGameRecorded = true
         _uiState.update {
             it.copy(
@@ -326,6 +330,16 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
             it.copy(
                 difficulty = difficulty,
+                board = emptyList(),
+                status = GameStatus.READY,
+                selectedCell = null,
+                timerSeconds = 0,
+                mistakes = 0,
+                canUndo = false,
+                isPaused = false,
+                showMistakeResetBanner = false,
+                showVictoryDialog = false,
+                completionBurst = null,
                 isDailyChallenge = effectiveDaily,
                 dailyChallengeDate = dailyDate
             )
@@ -387,14 +401,14 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectCell(row: Int, col: Int) {
-        if (_uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || _uiState.value.isPaused || _uiState.value.status == GameStatus.WON) return
         if (_uiState.value.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update { it.copy(selectedCell = row to col) }
     }
 
     fun toggleNotesMode() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
         _uiState.update { it.copy(isNotesMode = !it.isNotesMode) }
         persistCurrentBoardState()
@@ -402,7 +416,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun enterDigit(digit: Int) {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         val (r, c) = state.selectedCell ?: return
         val cell = state.board.getOrNull(r)?.getOrNull(c) ?: return
         if (cell.isGiven) return
@@ -412,6 +426,9 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             startTimer()
         }
 
+        if (undoStack.size >= MAX_UNDO_STACK_SIZE) {
+            undoStack.removeAt(0)
+        }
         undoStack.add(state.board)
 
         if (state.isNotesMode) {
@@ -504,11 +521,14 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun eraseCell() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         val (r, c) = state.selectedCell ?: return
         val cell = state.board.getOrNull(r)?.getOrNull(c) ?: return
         if (cell.isGiven || (cell.value == 0 && cell.notes.isEmpty())) return
 
+        if (undoStack.size >= MAX_UNDO_STACK_SIZE) {
+            undoStack.removeAt(0)
+        }
         undoStack.add(state.board)
         val updatedBoard = state.board.mapIndexed { rowIdx, rowList ->
             rowList.mapIndexed { colIdx, cur ->
@@ -555,7 +575,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun undo() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (generationJob?.isActive == true || state.isPaused || state.status == GameStatus.WON) return
         val prev = undoStack.removeLastOrNull() ?: return
         if (state.isSoundEnabled) soundManager.playUndo()
         if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
@@ -683,24 +703,10 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun startTimer() {
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            val baseSeconds = _uiState.value.timerSeconds
-            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
-            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
-                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
-                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
-                delay(delayMs)
-                if (!isActive) break
-                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
-                    .toInt()
-                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                if (actualSeconds > _uiState.value.timerSeconds) {
-                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
-                    if (actualSeconds % 5 == 0) {
-                        persistCurrentBoardState()
-                    }
-                }
+        timerJob = viewModelScope.launchElapsedTimer(_uiState.value.timerSeconds) { actualSeconds ->
+            _uiState.update { it.copy(timerSeconds = actualSeconds) }
+            if (actualSeconds % 5 == 0) {
+                persistCurrentBoardState()
             }
         }
     }

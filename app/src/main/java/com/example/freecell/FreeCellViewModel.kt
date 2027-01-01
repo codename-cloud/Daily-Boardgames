@@ -3,6 +3,7 @@ package com.example.freecell
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.cards.CardPlayabilityStatus
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
@@ -11,7 +12,9 @@ import com.example.common.DailyStreak
 import com.example.common.GameStatus
 import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
+import com.example.common.MAX_UNDO_STACK_SIZE
 import com.example.common.SoundManager
+import com.example.common.launchElapsedTimer
 import com.example.home.GameDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -322,6 +325,7 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
             startNewGame(isDailyChallenge = false)
             return
         }
+        if (dealJob?.isActive == true) return
         timerJob?.cancel()
         dealJob?.cancel()
         noticeJob?.cancel()
@@ -575,7 +579,10 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
                 )
             }
         } else if (cardIndex in pile.indices && cardIndex < pile.lastIndex) {
-            showMoveBlockedNotice("Only alternating descending runs can be moved", nextSelection = null)
+            showMoveBlockedNotice(
+                getApplication<Application>().getString(R.string.freecell_blocked_run_order),
+                nextSelection = null
+            )
         } else {
             _uiState.update { it.copy(selection = null) }
         }
@@ -656,6 +663,9 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
     private fun applyMove(next: FreeCellGameState, recordUndo: Boolean = true) {
         val currentState = _uiState.value
         if (recordUndo) {
+            if (undoStack.size >= MAX_UNDO_STACK_SIZE) {
+                undoStack.removeAt(0)
+            }
             undoStack.add(currentState.game)
         }
         if (currentState.status == GameStatus.READY) {
@@ -908,24 +918,10 @@ class FreeCellViewModel(application: Application) : AndroidViewModel(application
 
     private fun startTimer() {
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            val baseSeconds = _uiState.value.timerSeconds
-            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
-            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
-                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
-                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
-                delay(delayMs)
-                if (!isActive) break
-                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
-                    .toInt()
-                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                if (actualSeconds > _uiState.value.timerSeconds) {
-                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
-                    if (actualSeconds % 5 == 0) {
-                        persistCurrentBoardState()
-                    }
-                }
+        timerJob = viewModelScope.launchElapsedTimer(_uiState.value.timerSeconds) { actualSeconds ->
+            _uiState.update { it.copy(timerSeconds = actualSeconds) }
+            if (actualSeconds % 5 == 0) {
+                persistCurrentBoardState()
             }
         }
     }

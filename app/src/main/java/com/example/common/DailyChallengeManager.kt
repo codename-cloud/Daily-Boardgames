@@ -211,15 +211,18 @@ object DailyChallengeStore {
                 game = game,
                 variantKey = variant,
                 completions = obj.optInt("completions", 1).coerceAtLeast(1),
-                bestTimeSeconds = if (obj.has("bestTime")) obj.getInt("bestTime") else null,
-                lastMoves = if (obj.has("lastMoves")) obj.getInt("lastMoves") else null,
-                lastMistakes = if (obj.has("lastMistakes")) obj.getInt("lastMistakes") else null,
-                lastGuessesUsed = if (obj.has("lastGuessesUsed")) obj.getInt("lastGuessesUsed") else null
+                bestTimeSeconds = obj.optNullableInt("bestTime"),
+                lastMoves = obj.optNullableInt("lastMoves"),
+                lastMistakes = obj.optNullableInt("lastMistakes"),
+                lastGuessesUsed = obj.optNullableInt("lastGuessesUsed")
             )
         } catch (_: Exception) {
             null
         }
     }
+
+    private fun JSONObject.optNullableInt(key: String): Int? =
+        if (has(key) && !isNull(key)) runCatching { getInt(key) }.getOrNull() else null
 
     internal fun resetForTesting() {
         synchronized(this) {

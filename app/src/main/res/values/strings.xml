@@ -701,8 +701,19 @@
     <string name="stats_day_detail_none">No wins recorded</string>
     <string name="stats_day_detail_hint">Tap a day to view details</string>
     <string name="cd_activity_day">Activity for %1$s</string>
+    <string name="cd_activity_game_day_won">%1$s, %2$s, won</string>
+    <string name="cd_activity_game_day_incomplete">%1$s, %2$s, not completed</string>
     <string name="stats_hero_total_wins">Total\nWins</string>
     <string name="stats_hero_total_played">Total\nPlayed</string>
     <string name="stats_hero_win_rate">Win\nRate</string>
     <string name="stats_hero_best_sweep">Best\nSweep</string>
+    <string name="spider_stock_blocked_empty_columns">Fill all empty columns before dealing from Stock</string>
+    <string name="freecell_blocked_run_order">Only alternating descending runs can be moved</string>
+    <string name="wc_feedback_puzzle_label_random">%1$dL · Puzzle #%2$d</string>
+    <string name="wc_feedback_puzzle_label">Puzzle #%1$d</string>
+    <string name="wc_feedback_puzzle_resumed">%1$s (Resumed)</string>
+    <string name="wc_feedback_bonus_earned_hint">Bonus word! +1 Hint earned</string>
+    <string name="wc_feedback_bonus_progress">Bonus word! (%1$d/%2$d to +1 Hint)</string>
+    <string name="wc_feedback_already_bonus">Already in bonus words</string>
+    <string name="wc_feedback_already_found">Already found</string>
 </resources>

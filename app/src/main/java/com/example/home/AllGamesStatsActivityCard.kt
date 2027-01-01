@@ -96,7 +96,7 @@ internal fun SevenDayActivityCard(
 
     val statusColors = rememberArcadeStatusColors()
     val colorblindMode = LocalColorblindMode.current
-    val todayEpochDay = remember(nowMillis) { EpochDayCalendar.currentLocalEpochDay() }
+    val todayEpochDay = remember(nowMillis) { EpochDayCalendar.currentLocalEpochDay(nowMillis) }
     val dayCount = if (showThirtyDays) 30 else 7
     val days = remember(todayEpochDay, dayCount) {
         List(dayCount) { idx ->
@@ -171,7 +171,12 @@ internal fun SevenDayActivityCard(
                     testTag = "stats_range_7d_button",
                     onClick = {
                         showThirtyDays = false
-                        if (selectedDateKey != null && days.none { it.dateKey == selectedDateKey }) {
+                        val minSevenDayKey = EpochDayCalendar.epochDayToDateString(todayEpochDay - 6L)
+                        val maxSevenDayKey = EpochDayCalendar.epochDayToDateString(todayEpochDay)
+                        val currentSelected = selectedDateKey
+                        if (currentSelected != null &&
+                            (currentSelected < minSevenDayKey || currentSelected > maxSevenDayKey)
+                        ) {
                             selectedDateKey = null
                         }
                     }
@@ -209,6 +214,7 @@ internal fun SevenDayActivityCard(
                 ) {
                     days.forEach { day ->
                         val isSelected = selectedDateKey == day.dateKey
+                        val dayCd = stringResource(R.string.cd_activity_day, formatShortDate(day.dateKey))
                         Text(
                             text = day.dayLetter,
                             fontFamily = JetBrainsMonoFontFamily,
@@ -222,9 +228,11 @@ internal fun SevenDayActivityCard(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .width(14.dp)
+                                .semantics { contentDescription = dayCd }
                                 .clickable(role = Role.Button) {
                                     selectedDateKey = if (isSelected) null else day.dateKey
                                 }
+                                .padding(vertical = 4.dp)
                         )
                     }
                 }
@@ -525,7 +533,7 @@ private fun RangeToggleChip(
             fontFamily = JetBrainsMonoFontFamily,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else colors.secondaryText,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else colors.secondaryText,
             maxLines = 1
         )
     }
@@ -662,6 +670,11 @@ private fun HeatmapGameRow(
             days.forEach { day ->
                 val won = day.dateKey in streak.recentWinDates
                 val isSelected = selectedDateKey == day.dateKey
+                val cellCd = stringResource(
+                    if (won) R.string.cd_activity_game_day_won else R.string.cd_activity_game_day_incomplete,
+                    entry.title,
+                    formatShortDate(day.dateKey)
+                )
                 Box(
                     modifier = Modifier
                         .size(14.dp)
@@ -674,6 +687,7 @@ private fun HeatmapGameRow(
                                 Modifier
                             }
                         )
+                        .semantics { contentDescription = cellCd }
                         .clickable(role = Role.Button) { onSelectDay(day.dateKey) }
                 )
             }

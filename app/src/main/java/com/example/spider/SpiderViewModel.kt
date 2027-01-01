@@ -3,6 +3,7 @@ package com.example.spider
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.cards.CardPlayabilityStatus
 import com.example.common.AppSettingsStore
 import com.example.common.DailyChallengeSeeds
@@ -12,7 +13,9 @@ import com.example.common.GameStatus
 import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
+import com.example.common.MAX_UNDO_STACK_SIZE
 import com.example.common.SoundManager
+import com.example.common.launchElapsedTimer
 import com.example.home.GameDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -348,13 +351,15 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onStockClick() {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         if (state.game.stock.isEmpty()) return
 
         if (SpiderEngine.isStockDealBlockedByEmptyColumn(state.game)) {
             if (state.isSoundEnabled) soundManager.playError()
             if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-            showStockBlockedNotice("Fill all empty columns before dealing from Stock")
+            showStockBlockedNotice(
+                getApplication<Application>().getString(R.string.spider_stock_blocked_empty_columns)
+            )
             return
         }
 
@@ -364,7 +369,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onTableauCardClick(col: Int, cardIndex: Int) {
         val state = _uiState.value
-        if (state.isPaused || state.status == GameStatus.WON) return
+        if (state.isPaused || state.status == GameStatus.WON || state.isAutoCompleting) return
         val pile = state.game.tableau.getOrNull(col) ?: return
 
         val sel = state.selection
@@ -476,6 +481,7 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
                     _uiState.update {
                         it.copy(
                             game = next,
+                            status = GameStatus.WON,
                             selection = null,
                             canUndo = false,
                             canAutoComplete = false,
@@ -650,6 +656,9 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val currentState = _uiState.value
         if (recordUndo) {
+            if (undoStack.size >= MAX_UNDO_STACK_SIZE) {
+                undoStack.removeAt(0)
+            }
             undoStack.add(currentState.game)
         }
         if (currentState.status == GameStatus.READY) {
@@ -658,10 +667,10 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
         val completedSuitRun = next.completedSuits.size > currentState.game.completedSuits.size
         if (currentState.isSoundEnabled && !next.isWon) {
-            when {
-                completedSuitRun -> soundManager.playAscendingChime((next.completedSuits.size - 1).coerceIn(0, 6) * 2)
-                isCardPlace -> soundManager.playCardSlide()
-                else -> soundManager.playCardSlide()
+            if (completedSuitRun) {
+                soundManager.playAscendingChime((next.completedSuits.size - 1).coerceIn(0, 6) * 2)
+            } else {
+                soundManager.playCardSlide()
             }
         }
         if (performHaptic && currentState.isHapticsEnabled) {
@@ -715,24 +724,10 @@ class SpiderViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun startTimer() {
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            val baseSeconds = _uiState.value.timerSeconds
-            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
-            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
-                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
-                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
-                delay(delayMs)
-                if (!isActive) break
-                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
-                    .toInt()
-                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                if (actualSeconds > _uiState.value.timerSeconds) {
-                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
-                    if (actualSeconds % 5 == 0) {
-                        persistCurrentBoardState()
-                    }
-                }
+        timerJob = viewModelScope.launchElapsedTimer(_uiState.value.timerSeconds) { actualSeconds ->
+            _uiState.update { it.copy(timerSeconds = actualSeconds) }
+            if (actualSeconds % 5 == 0) {
+                persistCurrentBoardState()
             }
         }
     }

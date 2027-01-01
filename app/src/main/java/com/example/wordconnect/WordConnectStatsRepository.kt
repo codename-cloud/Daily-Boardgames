@@ -2,6 +2,7 @@ package com.example.wordconnect
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.common.EpochDayCalendar
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,6 +24,7 @@ class WordConnectStatsRepository(context: Context) {
         const val KEY_IN_PROGRESS_GAME = "in_progress_board_json"
         const val PREFIX_SAVED_PUZZLE = "saved_puzzle_"
         const val PREFIX_SAVED_DAILY = "saved_daily_"
+        const val DAILY_RETENTION_DAYS = 60L
     }
 
     fun getDifficulty(): WordConnectDifficulty {
@@ -182,12 +184,26 @@ class WordConnectStatsRepository(context: Context) {
         val encoded = encodeSavedBoard(board)
         val editor = prefs.edit().putString(KEY_IN_PROGRESS_GAME, encoded)
         val perPuzzleKey = if (board.isDailyChallenge && board.dailyChallengeDate != null) {
+            pruneOldSavedDailyEntries(editor)
             dailyProgressKey(board.dailyChallengeDate, board.difficulty)
         } else {
             val resolvedSize = WordConnectDifficulty.fromWordLength(board.seedWord.length)
             puzzleProgressKey(resolvedSize, board.puzzleNumber)
         }
         editor.putString(perPuzzleKey, encoded).apply()
+    }
+
+    private fun pruneOldSavedDailyEntries(editor: SharedPreferences.Editor) {
+        val cutoff = EpochDayCalendar.epochDayToDateString(
+            EpochDayCalendar.currentLocalEpochDay() - DAILY_RETENTION_DAYS
+        )
+        prefs.all.keys.forEach { key ->
+            if (!key.startsWith(PREFIX_SAVED_DAILY)) return@forEach
+            val datePart = key.removePrefix(PREFIX_SAVED_DAILY).take(10)
+            if (EpochDayCalendar.parseDateToEpochDay(datePart) != null && datePart < cutoff) {
+                editor.remove(key)
+            }
+        }
     }
 
     fun loadInProgressGame(): WordConnectSavedBoard? {
@@ -234,7 +250,19 @@ class WordConnectStatsRepository(context: Context) {
     }
 
     fun getAllSavedPuzzleNumbers(): Map<WordConnectDifficulty, Set<Int>> {
-        return WordConnectDifficulty.FIXED_SIZES.associateWith { getSavedPuzzleNumbers(it) }
+        val buckets = WordConnectDifficulty.FIXED_SIZES.associateWith { mutableSetOf<Int>() }
+        for (key in prefs.all.keys) {
+            if (!key.startsWith(PREFIX_SAVED_PUZZLE)) continue
+            val remainder = key.removePrefix(PREFIX_SAVED_PUZZLE)
+            val sepIdx = remainder.lastIndexOf('_')
+            if (sepIdx <= 0) continue
+            val diffName = remainder.substring(0, sepIdx)
+            val num = remainder.substring(sepIdx + 1).toIntOrNull() ?: continue
+            if (num < 1) continue
+            val diff = WordConnectDifficulty.FIXED_SIZES.firstOrNull { it.name == diffName } ?: continue
+            buckets[diff]?.add(num)
+        }
+        return buckets
     }
 
     private fun encodeSavedBoard(board: WordConnectSavedBoard): String {
@@ -360,11 +388,30 @@ class WordConnectStatsRepository(context: Context) {
                 remove("bonus_words_total")
                 remove("best_time")
             }
+            val inProgress = loadInProgressGame()
+            if (inProgress != null) {
+                val matchesDifficulty = inProgress.difficulty == difficulty ||
+                    (!inProgress.isDailyChallenge &&
+                        WordConnectDifficulty.fromWordLength(inProgress.seedWord.length) == difficulty)
+                if (matchesDifficulty) {
+                    remove(KEY_IN_PROGRESS_GAME)
+                }
+            }
             apply()
         }
     }
 
     fun resetStats() {
+        val randomDailySuffix = "_${WordConnectDifficulty.RANDOM.name}"
         WordConnectDifficulty.FIXED_SIZES.forEach { resetStats(it) }
+        prefs.edit().apply {
+            remove(KEY_IN_PROGRESS_GAME)
+            prefs.all.keys.forEach { key ->
+                if (key.startsWith(PREFIX_SAVED_DAILY) && key.endsWith(randomDailySuffix)) {
+                    remove(key)
+                }
+            }
+            apply()
+        }
     }
 }

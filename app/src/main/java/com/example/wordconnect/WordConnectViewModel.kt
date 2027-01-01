@@ -13,6 +13,7 @@ import com.example.common.Handedness
 import com.example.common.HapticManager
 import com.example.common.MAX_GAME_TIMER_SECONDS
 import com.example.common.SoundManager
+import com.example.common.launchElapsedTimer
 import com.example.home.GameDestination
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -212,10 +213,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     fun onScreenPaused() {
         timerJob?.cancel()
-        persistCurrentBoardState()
+        persistCurrentBoardState(refreshSavedIndex = true)
     }
 
-    private fun persistCurrentBoardState() {
+    private fun persistCurrentBoardState(refreshSavedIndex: Boolean = false) {
         val state = _uiState.value
         if (state.game.isWon || state.game.puzzle.seedWord.isEmpty()) return
         val hasProgress = state.status == GameStatus.RUNNING ||
@@ -241,7 +242,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 dailyChallengeDate = state.dailyChallengeDate
             )
         )
-        _uiState.update { it.copy(savedPuzzlesByMode = statsRepository.getAllSavedPuzzleNumbers()) }
+        val shouldRefresh = refreshSavedIndex || (
+            !state.isDailyChallenge &&
+                state.game.puzzle.puzzleNumber !in state.savedPuzzlesByMode[
+                    WordConnectDifficulty.fromWordLength(state.game.puzzle.seedWord.length)
+                ].orEmpty()
+            )
+        if (shouldRefresh) {
+            _uiState.update { it.copy(savedPuzzlesByMode = statsRepository.getAllSavedPuzzleNumbers()) }
+        }
     }
 
     fun loadCurrentPuzzle(
@@ -353,13 +362,18 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             dailyDate = null,
             allowSavedRestore = true
         )
-        val sizePrefix = "${resolvedSize.label.substringBefore(' ')}L · "
-        val label = if (nextMode == WordConnectDifficulty.RANDOM) {
-            "${sizePrefix}Puzzle #$safeNumber"
+        val app = getApplication<Application>()
+        val lengthDigits = resolvedSize.label.substringBefore(' ').toIntOrNull()
+        val label = if (nextMode == WordConnectDifficulty.RANDOM && lengthDigits != null) {
+            app.getString(R.string.wc_feedback_puzzle_label_random, lengthDigits, safeNumber)
         } else {
-            "Puzzle #$safeNumber"
+            app.getString(R.string.wc_feedback_puzzle_label, safeNumber)
         }
-        val feedback = if (restoredFromSaved) "$label (Resumed)" else label
+        val feedback = if (restoredFromSaved) {
+            app.getString(R.string.wc_feedback_puzzle_resumed, label)
+        } else {
+            label
+        }
         triggerFeedback(feedback, durationMs = 1500L)
     }
 
@@ -508,10 +522,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         if (state.isDailyChallenge) {
             loadCurrentPuzzle(state.difficulty, isDailyChallenge = false)
             val loadedPuzzle = _uiState.value.game.puzzle
+            val app = getApplication<Application>()
             val feedback = if (state.difficulty == WordConnectDifficulty.RANDOM) {
-                "${loadedPuzzle.wheelLetters.size}L · Puzzle #${loadedPuzzle.puzzleNumber}"
+                app.getString(
+                    R.string.wc_feedback_puzzle_label_random,
+                    loadedPuzzle.wheelLetters.size,
+                    loadedPuzzle.puzzleNumber
+                )
             } else {
-                "Puzzle #${loadedPuzzle.puzzleNumber}"
+                app.getString(R.string.wc_feedback_puzzle_label, loadedPuzzle.puzzleNumber)
             }
             triggerFeedback(feedback, durationMs = 1400L)
             return
@@ -530,10 +549,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             )
         }
         val loadedPuzzle = _uiState.value.game.puzzle
+        val app = getApplication<Application>()
         val feedback = if (state.difficulty == WordConnectDifficulty.RANDOM) {
-            "${loadedPuzzle.wheelLetters.size}L · Puzzle #${loadedPuzzle.puzzleNumber}"
+            app.getString(
+                R.string.wc_feedback_puzzle_label_random,
+                loadedPuzzle.wheelLetters.size,
+                loadedPuzzle.puzzleNumber
+            )
         } else {
-            "Puzzle #$nextNumber"
+            app.getString(R.string.wc_feedback_puzzle_label, nextNumber)
         }
         triggerFeedback(feedback, durationMs = 1400L)
     }
@@ -585,10 +609,15 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
                 if (state.isSoundEnabled) soundManager.playFlag()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
 
+                val app = getApplication<Application>()
                 val msg = if (result.earnedHint) {
-                    "Bonus word! +1 Hint earned"
+                    app.getString(R.string.wc_feedback_bonus_earned_hint)
                 } else {
-                    "Bonus word! (${result.nextState.bonusProgressTowardHint}/${WordConnectEngine.BONUS_WORDS_PER_HINT} to +1 Hint)"
+                    app.getString(
+                        R.string.wc_feedback_bonus_progress,
+                        result.nextState.bonusProgressTowardHint,
+                        WordConnectEngine.BONUS_WORDS_PER_HINT
+                    )
                 }
                 triggerFeedback(msg)
 
@@ -606,7 +635,11 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
             is WordConnectSubmitResult.AlreadyFound -> {
                 if (state.isSoundEnabled) soundManager.playNoteTick()
                 if (state.isHapticsEnabled) hapticManager.performRevealHaptic()
-                val msg = if (result.isBonus) "Already in bonus words" else "Already found"
+                val app = getApplication<Application>()
+                val msg = app.getString(
+                    if (result.isBonus) R.string.wc_feedback_already_bonus
+                    else R.string.wc_feedback_already_found
+                )
                 triggerFeedback(msg, durationMs = 1300L)
                 _uiState.update {
                     it.copy(
@@ -697,9 +730,12 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
         val state = _uiState.value
         if (state.isPaused || state.game.isWon) return
         val current = state.keyboardPreview
-        if (current.isNotEmpty()) {
-            submitWord(current)
+        if (current.isEmpty()) return
+        if (current.length < 2) {
+            _uiState.update { it.copy(keyboardPreview = "") }
+            return
         }
+        submitWord(current)
     }
 
     fun setDifficulty(difficulty: WordConnectDifficulty) {
@@ -844,24 +880,10 @@ class WordConnectViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun startTimer() {
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            val baseSeconds = _uiState.value.timerSeconds
-            val startNano = System.nanoTime() - baseSeconds * 1_000_000_000L
-            while (isActive && _uiState.value.timerSeconds < MAX_GAME_TIMER_SECONDS) {
-                val elapsedNanos = (System.nanoTime() - startNano).coerceAtLeast(0L)
-                val targetSeconds = (elapsedNanos / 1_000_000_000L).toInt() + 1
-                val delayMs = ((targetSeconds * 1_000_000_000L - elapsedNanos) / 1_000_000L).coerceIn(1L, 1000L)
-                delay(delayMs)
-                if (!isActive) break
-                val actualSeconds = (((System.nanoTime() - startNano).coerceAtLeast(0L)) / 1_000_000_000L)
-                    .toInt()
-                    .coerceAtMost(MAX_GAME_TIMER_SECONDS)
-                if (actualSeconds > _uiState.value.timerSeconds) {
-                    _uiState.update { it.copy(timerSeconds = actualSeconds) }
-                    if (actualSeconds % 5 == 0) {
-                        persistCurrentBoardState()
-                    }
-                }
+        timerJob = viewModelScope.launchElapsedTimer(_uiState.value.timerSeconds) { actualSeconds ->
+            _uiState.update { it.copy(timerSeconds = actualSeconds) }
+            if (actualSeconds % 5 == 0) {
+                persistCurrentBoardState(refreshSavedIndex = false)
             }
         }
     }

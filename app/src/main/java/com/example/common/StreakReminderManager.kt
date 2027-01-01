@@ -84,21 +84,22 @@ object StreakReminderManager {
         val appContext = context.applicationContext
         ensureChannel(appContext)
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val now = System.currentTimeMillis()
         val triggerAt = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hourOfDay.coerceIn(0, 23))
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis() + 60_000L) {
+            if (timeInMillis <= now + 5 * 60_000L) {
                 add(Calendar.DAY_OF_YEAR, 1)
             }
         }.timeInMillis
-        alarmManager.setInexactRepeating(
-            AlarmManager.RTC_WAKEUP,
-            triggerAt,
-            AlarmManager.INTERVAL_DAY,
-            reminderPendingIntent(appContext)
-        )
+        val pendingIntent = reminderPendingIntent(appContext)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        } else {
+            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        }
     }
 
     fun syncSchedule(context: Context) {
@@ -217,6 +218,7 @@ class StreakReminderReceiver : BroadcastReceiver() {
             }
             StreakReminderManager.ACTION_FIRE_REMINDER -> {
                 StreakReminderManager.maybePostNotification(context)
+                StreakReminderManager.syncSchedule(context)
             }
         }
     }

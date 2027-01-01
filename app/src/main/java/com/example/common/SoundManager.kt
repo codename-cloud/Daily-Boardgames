@@ -83,17 +83,17 @@ class SoundManager {
         private const val SAMPLE_RATE = 22050
         private const val STALE_SOUND_DROP_MS = 180L
         private const val MAX_CACHED_TRACKS = 8
+        private const val MAX_PENDING_QUEUE = 4
         private val audioExecutor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "DailyBoardgames-Audio").apply { isDaemon = true }
         }
 
         private val lock = Any()
-        private var pendingPlay: PendingPlay? = null
+        private val pendingQueue = ArrayDeque<PendingPlay>(MAX_PENDING_QUEUE)
         private var isDrainScheduled = false
         private val lastQueuedMsByClip = EnumMap<SoundClip, Long>(SoundClip::class.java)
 
         private val cachedTracks = LinkedHashMap<SoundClip, AudioTrack>(16, 0.75f, true)
-        private var activeClip: SoundClip? = null
 
         @Volatile
         private var masterVolume: Float = 1.0f
@@ -143,15 +143,24 @@ class SoundManager {
                 if (minIntervalMs > 0L && lastMs != null && nowMs - lastMs < minIntervalMs) {
                     return
                 }
-                val existing = pendingPlay
-                if (existing != null && existing.minIntervalMs == 0L && minIntervalMs > 0L) {
+                if (pendingQueue.any { it.minIntervalMs == 0L } && minIntervalMs > 0L) {
                     return
                 }
+                if (pendingQueue.size >= MAX_PENDING_QUEUE) {
+                    val dropIdx = pendingQueue.indexOfFirst { it.minIntervalMs > 0L }
+                    if (dropIdx >= 0) {
+                        pendingQueue.removeAt(dropIdx)
+                    } else {
+                        pendingQueue.removeFirst()
+                    }
+                }
                 lastQueuedMsByClip[clip] = nowMs
-                pendingPlay = PendingPlay(
-                    clip = clip,
-                    minIntervalMs = minIntervalMs,
-                    requestedAtMs = nowMs
+                pendingQueue.addLast(
+                    PendingPlay(
+                        clip = clip,
+                        minIntervalMs = minIntervalMs,
+                        requestedAtMs = nowMs
+                    )
                 )
                 shouldSchedule = !isDrainScheduled
                 if (shouldSchedule) {
@@ -164,7 +173,7 @@ class SoundManager {
                 } catch (_: Exception) {
                     synchronized(lock) {
                         isDrainScheduled = false
-                        pendingPlay = null
+                        pendingQueue.clear()
                     }
                 }
             }
@@ -173,8 +182,7 @@ class SoundManager {
         private fun drainPending() {
             while (true) {
                 val request = synchronized(lock) {
-                    val next = pendingPlay
-                    pendingPlay = null
+                    val next = pendingQueue.removeFirstOrNull()
                     if (next == null) {
                         isDrainScheduled = false
                     }
@@ -192,14 +200,15 @@ class SoundManager {
             val samples = samplesFor(clip)
             if (samples.isEmpty()) return
             try {
-                val prevClip = activeClip
-                if (prevClip != null && prevClip != clip) {
-                    cachedTracks[prevClip]?.let { prevTrack ->
-                        try {
-                            if (prevTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
-                                prevTrack.stop()
-                            }
-                        } catch (_: Exception) {}
+                if (clip == SoundClip.EXPLOSION || clip == SoundClip.VICTORY) {
+                    cachedTracks.forEach { (otherClip, track) ->
+                        if (otherClip != clip) {
+                            try {
+                                if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
+                                    track.stop()
+                                }
+                            } catch (_: Exception) {}
+                        }
                     }
                 }
 
@@ -214,7 +223,6 @@ class SoundManager {
                         }
                         existing.setVolume(masterVolume)
                         existing.play()
-                        activeClip = clip
                         return
                     } catch (_: Exception) {
                         try {
@@ -242,9 +250,8 @@ class SoundManager {
                 created.setVolume(masterVolume)
                 created.play()
                 cachedTracks[clip] = created
-                activeClip = clip
             } catch (_: Exception) {
-                activeClip = null
+                // Ignore transient audio hardware failures
             }
         }
 
@@ -273,19 +280,17 @@ class SoundManager {
 
         fun stopCurrentTrack() {
             synchronized(lock) {
-                pendingPlay = null
+                pendingQueue.clear()
             }
             try {
                 audioExecutor.execute {
-                    val clip = activeClip ?: return@execute
-                    cachedTracks[clip]?.let { track ->
+                    cachedTracks.values.forEach { track ->
                         try {
                             if (track.playState != AudioTrack.PLAYSTATE_STOPPED) {
                                 track.stop()
                             }
                         } catch (_: Exception) {}
                     }
-                    activeClip = null
                 }
             } catch (_: Exception) {
             }
@@ -293,7 +298,7 @@ class SoundManager {
 
         fun releaseAllTracks() {
             synchronized(lock) {
-                pendingPlay = null
+                pendingQueue.clear()
             }
             try {
                 audioExecutor.execute {
@@ -308,7 +313,6 @@ class SoundManager {
                         } catch (_: Exception) {}
                     }
                     cachedTracks.clear()
-                    activeClip = null
                 }
             } catch (_: Exception) {
             }

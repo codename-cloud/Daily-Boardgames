@@ -195,8 +195,9 @@ class DailyStreakManager(
         return freezeIntervalDays - (currentStreak % freezeIntervalDays)
     }
 
-    fun getStreak(): DailyStreak {
-        val todayEpochDay = todayEpochDayProvider()
+    fun getStreak(): DailyStreak = getStreak(todayEpochDayProvider())
+
+    private fun getStreak(todayEpochDay: Long): DailyStreak {
         val today = EpochDayCalendar.epochDayToDateString(todayEpochDay)
         val yesterday = EpochDayCalendar.epochDayToDateString(todayEpochDay - 1L)
         val lastWinDate = prefs.getString(KEY_LAST_WIN_DATE, null)
@@ -264,7 +265,7 @@ class DailyStreakManager(
         val todayEpochDay = todayEpochDayProvider()
         val today = EpochDayCalendar.epochDayToDateString(todayEpochDay)
         val yesterday = EpochDayCalendar.epochDayToDateString(todayEpochDay - 1L)
-        val currentStreakData = getStreak()
+        val currentStreakData = getStreak(todayEpochDay)
 
         if (currentStreakData.lastWinDate == today) {
             // Board already won today; ensure today is in recentWinDates and preserve streak
@@ -282,6 +283,17 @@ class DailyStreakManager(
         val lastWinDate = currentStreakData.lastWinDate
         val lastEpochDay = lastWinDate?.let { EpochDayCalendar.parseDateToEpochDay(it) }
         if (lastEpochDay != null && lastEpochDay > todayEpochDay) {
+            if (today !in currentStreakData.recentWinDates) {
+                val cutoff = getCutoffDateString(todayEpochDay, HISTORY_RETENTION_DAYS)
+                val updatedDates = (currentStreakData.recentWinDates + today)
+                    .filter { it >= cutoff }
+                    .toSet()
+                prefs.edit().putStringSet(KEY_WIN_DATES, updatedDates).apply()
+                return StreakWinResult(
+                    currentStreakData.copy(recentWinDates = updatedDates),
+                    isFirstWinToday = false
+                )
+            }
             return StreakWinResult(currentStreakData, isFirstWinToday = false)
         }
         val gapDates = if (lastWinDate != null) datesBetweenExclusive(lastWinDate, todayEpochDay) else null

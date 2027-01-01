@@ -34,8 +34,10 @@ object GitHubUpdateManager {
     private const val UPDATE_APK_FILENAME = "update.apk"
     private const val UPDATE_PART_FILENAME = "update.apk.part"
     private const val MAX_APK_BYTES = 150L * 1024L * 1024L
+    private const val MAX_REDIRECTS = 5
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val cacheLock = Any()
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
@@ -43,8 +45,8 @@ object GitHubUpdateManager {
     private val downloadClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     private val _uiState = MutableStateFlow(GitHubUpdateUiState())
@@ -53,6 +55,8 @@ object GitHubUpdateManager {
     private var hasAutoCheckedForRepo: String? = null
     private var activeCheckJob: Job? = null
     private var activeDownloadJob: Job? = null
+    @Volatile
+    private var isDownloadInFlight: Boolean = false
 
     fun currentVersionSummary(): String = "v${BuildConfig.VERSION_NAME}"
 
@@ -99,10 +103,15 @@ object GitHubUpdateManager {
             }
             if (!isActive) return@launch
             _uiState.update { current ->
+                val samePendingBuild = result is GitHubCheckStatus.UpdateAvailable &&
+                    current.status is GitHubCheckStatus.UpdateAvailable &&
+                    result.build.tagOrVersion == current.status.build.tagOrVersion &&
+                    result.build.apkDownloadUrl == current.status.build.apkDownloadUrl &&
+                    result.build.publishedAt == current.status.build.publishedAt
                 current.copy(
                     status = result,
                     lastCheckedRepo = normalized,
-                    downloadState = if (result is GitHubCheckStatus.UpdateAvailable) {
+                    downloadState = if (samePendingBuild) {
                         current.downloadState
                     } else {
                         ApkDownloadState.Idle
@@ -205,9 +214,18 @@ object GitHubUpdateManager {
             )
         }
 
+        synchronized(cacheLock) {
+            isDownloadInFlight = true
+        }
         val job = scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                performApkDownload(appContext, url, build.tagOrVersion)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    performApkDownload(appContext, url, build.tagOrVersion)
+                }
+            } finally {
+                synchronized(cacheLock) {
+                    isDownloadInFlight = false
+                }
             }
             if (!isActive) return@launch
             _uiState.update { it.copy(downloadState = result) }
@@ -233,31 +251,63 @@ object GitHubUpdateManager {
         val partFile = File(updatesDir, UPDATE_PART_FILENAME)
         val apkFile = File(updatesDir, UPDATE_APK_FILENAME)
         return try {
-            clearCachedUpdates(context)
-            updatesDir.mkdirs()
+            synchronized(cacheLock) {
+                clearCachedUpdatesLocked(context)
+                updatesDir.mkdirs()
+            }
 
-            val request = Request.Builder()
-                .url(url)
-                .header("Accept", "application/octet-stream")
-                .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
-                .build()
-
-            val call = downloadClient.newCall(request)
-            val cancelHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
+            var currentUrl = url
+            var finalResponse: okhttp3.Response? = null
+            var activeCall: okhttp3.Call? = null
+            var cancelHandle = kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion { cause ->
                 if (cause is CancellationException) {
-                    call.cancel()
+                    activeCall?.cancel()
                 }
             }
             try {
-                call.execute().use { response ->
-                    val finalUrl = response.request.url.toString()
+                for (hop in 0..MAX_REDIRECTS) {
+                    if (!isTrustedApkDownloadUrl(currentUrl)) {
+                        return ApkDownloadState.Error("Refused redirect to an untrusted host.")
+                    }
+                    val request = Request.Builder()
+                        .url(currentUrl)
+                        .header("Accept", "application/octet-stream")
+                        .header("User-Agent", "DailyBoardgames-Android/${BuildConfig.VERSION_NAME}")
+                        .build()
+                    val call = downloadClient.newCall(request)
+                    activeCall = call
+                    val response = call.execute()
+                    if (response.isRedirect) {
+                        val location = response.header("Location")
+                        val nextUrl = location?.let { response.request.url.resolve(it)?.toString() }
+                        response.close()
+                        if (nextUrl.isNullOrBlank()) {
+                            return ApkDownloadState.Error("Download redirect was missing a valid location.")
+                        }
+                        if (!isTrustedApkDownloadUrl(nextUrl)) {
+                            return ApkDownloadState.Error("Refused redirect to an untrusted host.")
+                        }
+                        if (hop == MAX_REDIRECTS) {
+                            return ApkDownloadState.Error("Too many redirects while downloading update.")
+                        }
+                        currentUrl = nextUrl
+                        continue
+                    }
+                    finalResponse = response
+                    break
+                }
+
+                val response = finalResponse
+                    ?: return ApkDownloadState.Error("Download failed to receive a response.")
+                response.use { res ->
+                    val finalUrl = res.request.url.toString()
                     if (!isTrustedApkDownloadUrl(finalUrl)) {
                         return ApkDownloadState.Error("Refused redirect to an untrusted host.")
                     }
-                    if (!response.isSuccessful) {
-                        return ApkDownloadState.Error("Download failed (HTTP ${response.code}).")
+                    if (!res.isSuccessful) {
+                        return ApkDownloadState.Error("Download failed (HTTP ${res.code}).")
                     }
-                    val body = response.body
+                    val body = res.body
                         ?: return ApkDownloadState.Error("Download returned an empty response.")
                     val totalBytes = body.contentLength()
                     if (totalBytes > MAX_APK_BYTES) {
@@ -409,21 +459,37 @@ object GitHubUpdateManager {
             return "Downloaded APK is for a different app (${archiveInfo.packageName})."
         }
 
-        val installedCerts = extractCertSha256Digests(installedInfo)
-        val archiveCerts = extractCertSha256Digests(archiveInfo)
-        if (installedCerts.isEmpty() || archiveCerts.isEmpty()) {
+        val installedSig = extractCertDigestInfo(installedInfo)
+        val archiveSig = extractCertDigestInfo(archiveInfo)
+        if (installedSig.digests.isEmpty() || archiveSig.digests.isEmpty()) {
             return "Could not verify APK signing certificates."
         }
-        if (installedCerts != archiveCerts) {
+        val compatible = if (!installedSig.hasMultipleSigners && !archiveSig.hasMultipleSigners &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        ) {
+            // Accept exact match or a rotated key whose history links back to the installed current signer.
+            val installedCurrent = installedSig.digests.last()
+            installedSig.digests == archiveSig.digests || installedCurrent in archiveSig.digests
+        } else {
+            installedSig.digests.toSet() == archiveSig.digests.toSet()
+        }
+        if (!compatible) {
             return "This APK is signed with a different key than the installed app, so Android can't install it as an update."
         }
         return null
     }
 
-    private fun extractCertSha256Digests(packageInfo: PackageInfo): Set<String> {
+    private data class CertDigestInfo(
+        val digests: List<String>,
+        val hasMultipleSigners: Boolean
+    )
+
+    private fun extractCertDigestInfo(packageInfo: PackageInfo): CertDigestInfo {
+        var multiple = false
         val rawSignatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = packageInfo.signingInfo ?: return emptySet()
-            if (signingInfo.hasMultipleSigners()) {
+            val signingInfo = packageInfo.signingInfo ?: return CertDigestInfo(emptyList(), false)
+            multiple = signingInfo.hasMultipleSigners()
+            if (multiple) {
                 signingInfo.apkContentsSigners
             } else {
                 signingInfo.signingCertificateHistory
@@ -431,29 +497,40 @@ object GitHubUpdateManager {
         } else {
             @Suppress("DEPRECATION")
             packageInfo.signatures
-        } ?: return emptySet()
+        } ?: return CertDigestInfo(emptyList(), multiple)
 
         val digest = MessageDigest.getInstance("SHA-256")
-        return rawSignatures.mapNotNull { signature ->
+        val digests = rawSignatures.mapNotNull { signature ->
             runCatching {
                 digest.reset()
                 digest.digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
             }.getOrNull()
-        }.toSet()
+        }
+        return CertDigestInfo(digests, multiple)
     }
 
     fun clearCachedUpdatesIfIdle(context: Context) {
         val currentDownload = _uiState.value.downloadState
-        if (activeDownloadJob?.isActive == true || currentDownload is ApkDownloadState.Downloading) {
+        if (isDownloadInFlight || activeDownloadJob?.isActive == true || currentDownload is ApkDownloadState.Downloading) {
             return
         }
         val appContext = context.applicationContext
         scope.launch(Dispatchers.IO) {
-            clearCachedUpdates(appContext)
+            synchronized(cacheLock) {
+                if (!isDownloadInFlight && activeDownloadJob?.isActive != true) {
+                    clearCachedUpdatesLocked(appContext)
+                }
+            }
         }
     }
 
     fun clearCachedUpdates(context: Context) {
+        synchronized(cacheLock) {
+            clearCachedUpdatesLocked(context)
+        }
+    }
+
+    private fun clearCachedUpdatesLocked(context: Context) {
         runCatching {
             val updatesDir = File(context.cacheDir, UPDATES_SUBDIR)
             if (updatesDir.exists()) {

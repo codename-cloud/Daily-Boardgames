@@ -7,8 +7,8 @@ import kotlin.random.Random
 object GuessFreeBoardGenerator {
 
     /**
-     * Generates a Minesweeper board guaranteed to be 100% solvable through pure deduction
-     * with zero guessing required.
+     * Generates a Minesweeper board using pure logical deduction. When the search budget is
+     * exhausted on dense boards, falls back to the highest-progress candidate discovered.
      */
     fun generate(
         safeRow: Int,
@@ -158,7 +158,14 @@ object GuessFreeBoardGenerator {
             }
         }
 
-        // Fallback to the highest-progress board seen (should not be reached under normal play)
+        // Fallback to the highest-progress board discovered when the repair budget is exhausted.
+        val fallbackReport = globalBestReport
+        if (fallbackReport != null && !fallbackReport.isSolved) {
+            android.util.Log.w(
+                "GuessFreeBoardGenerator",
+                "Search budget exhausted for ${rows}x${cols} ($totalMines mines); using best partial candidate"
+            )
+        }
         return buildBoard(globalBestGrid ?: randomCandidateGrid(), rows, cols, existingBoard)
     }
 

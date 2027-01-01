@@ -9,10 +9,14 @@ import com.example.cards.CardBackTheme
 import com.example.cards.CardTableFelt
 import com.example.cards.CourtCardStyle
 import com.example.home.GameDestination
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 object AppSettingsStore {
     private const val PREFS_NAME = "minesweeper_settings_prefs"
@@ -31,6 +35,7 @@ object AppSettingsStore {
     private lateinit var prefs: SharedPreferences
     private lateinit var streakManagers: Map<GameDestination, DailyStreakManager>
     private lateinit var dailySweepStreakManager: DailyStreakManager
+    private val widgetUpdateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun init(context: Context) {
         if (initialized) return
@@ -645,10 +650,13 @@ object AppSettingsStore {
     }
 
     private fun notifyWidgetsSafely(context: Context) {
-        try {
-            com.example.widget.DailySweepWidgetProvider.updateAllWidgets(context.applicationContext)
-        } catch (_: Exception) {
-            // Ignored in environments where AppWidgetService is unavailable
+        val appContext = context.applicationContext ?: return
+        widgetUpdateScope.launch {
+            try {
+                com.example.widget.DailySweepWidgetProvider.updateAllWidgets(appContext)
+            } catch (_: Exception) {
+                // Ignored in environments where AppWidgetService is unavailable
+            }
         }
     }
 

@@ -125,6 +125,22 @@ object WordDefinitionRepository {
                 add(word.dropLast(3) to "Superlative form")
                 add(word.dropLast(2) to "Superlative form")
             }
+            if (word.length >= 5 && word.endsWith("ER")) {
+                add(word.dropLast(2) to "Comparative or agent form")
+                add(word.dropLast(1) to "Comparative or agent form")
+                if (word.length >= 6 && word[word.length - 3] == word[word.length - 4]) {
+                    add(word.dropLast(3) to "Comparative or agent form")
+                }
+            }
+            if (word.length >= 5 && word.endsWith("IER")) {
+                add(word.dropLast(3) + "Y" to "Comparative form")
+            }
+            if (word.length >= 5 && word.endsWith("LY")) {
+                add(word.dropLast(2) to "Adverb form")
+                if (word.length >= 6 && word.endsWith("ILY")) {
+                    add(word.dropLast(3) + "Y" to "Adverb form")
+                }
+            }
         }
 
         for ((base, formLabel) in candidates) {

@@ -192,53 +192,32 @@ internal fun GameSelectionCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 92.dp)
+                    .defaultMinSize(minHeight = 82.dp)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (isCompletedToday) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = stringResource(R.string.home_completed_today),
-                                tint = statusColors.successAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        Text(
-                            text = entry.title,
-                            fontFamily = OutfitFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = colors.primaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isCompletedToday) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = stringResource(R.string.home_completed_today),
+                            tint = statusColors.successAccent,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-                    val statusText = when {
-                        isCompletedToday -> stringResource(R.string.home_status_won_today)
-                        entry.isInProgress -> stringResource(R.string.home_status_paused)
-                        entry.wins > 0 -> stringResource(R.string.home_status_wins_count, entry.wins)
-                        else -> stringResource(R.string.home_status_ready)
-                    }
-                    val statusTextColor = when {
-                        isCompletedToday -> statusColors.successText
-                        entry.isInProgress -> statusColors.inProgressText
-                        else -> colors.secondaryText
-                    }
                     Text(
-                        text = statusText,
-                        fontSize = 11.5.sp,
-                        fontWeight = if (isCompletedToday || entry.isInProgress) FontWeight.Medium else FontWeight.Normal,
-                        color = statusTextColor,
+                        text = entry.title,
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = colors.primaryText,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -273,7 +252,27 @@ internal fun GameSelectionCard(
                             )
                         }
                     } else {
-                        Spacer(modifier = Modifier.size(1.dp))
+                        val statusText = when {
+                            isCompletedToday -> stringResource(R.string.home_status_won_today)
+                            entry.wins > 0 -> stringResource(R.string.home_status_wins_count, entry.wins)
+                            else -> stringResource(R.string.home_status_ready)
+                        }
+                        val statusTextColor = if (isCompletedToday) {
+                            statusColors.successText
+                        } else {
+                            colors.secondaryText
+                        }
+                        Text(
+                            text = statusText,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isCompletedToday) FontWeight.Medium else FontWeight.Normal,
+                            color = statusTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 6.dp)
+                        )
                     }
                     DailyStreakBadge(
                         streak = entry.dailyStreak,

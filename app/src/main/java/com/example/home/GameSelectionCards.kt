@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -187,7 +188,7 @@ internal fun GameSelectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(3.dp)
-                    .background(entry.accentColor)
+                    .background(if (isCompletedToday) Color.Transparent else entry.accentColor)
             )
             Column(
                 modifier = Modifier
@@ -356,14 +357,15 @@ internal fun CompactGameRowCard(
             ) {
                 GameTileArtwork(
                     entry = entry,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 )
                 if (isCompletedToday) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(4.dp)
-                            .size(18.dp)
+                            .padding(3.dp)
+                            .size(16.dp)
                             .clip(CircleShape)
                             .background(statusColors.badgeBackdrop),
                         contentAlignment = Alignment.Center
@@ -372,7 +374,7 @@ internal fun CompactGameRowCard(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = stringResource(R.string.home_completed_today),
                             tint = statusColors.successAccent,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                 }

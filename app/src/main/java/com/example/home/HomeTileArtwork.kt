@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,7 +94,8 @@ private fun centeredTileTextStyle(
 @Composable
 fun GameTileArtwork(
     entry: GameMenuEntry,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     val appSettings by AppSettingsStore.settings.collectAsStateWithLifecycle()
     val tileBackground = when (entry.destination) {
@@ -110,7 +112,8 @@ fun GameTileArtwork(
         BoxWithConstraints(
             modifier = modifier
                 .background(tileBackground)
-                .semantics { contentDescription = "${entry.title} preview" },
+                .semantics { contentDescription = "${entry.title} preview" }
+                .padding(contentPadding),
             contentAlignment = Alignment.Center
         ) {
             val tileW = maxWidth

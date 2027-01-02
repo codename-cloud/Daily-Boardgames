@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,6 +97,7 @@ fun DailySweepCelebrationOverlay(
 ) {
     if (!visible) return
 
+    val reduceMotion = LocalReduceMotion.current
     val progress = remember { Animatable(0f) }
     val bannerScale = remember { Animatable(0.76f) }
     val bannerAlpha = remember { Animatable(0f) }
@@ -142,7 +144,15 @@ fun DailySweepCelebrationOverlay(
         }
     }
 
-    LaunchedEffect(visible) {
+    LaunchedEffect(visible, reduceMotion) {
+        if (reduceMotion) {
+            progress.snapTo(1f)
+            bannerScale.snapTo(1f)
+            bannerAlpha.snapTo(1f)
+            delay(2200)
+            onFinished()
+            return@LaunchedEffect
+        }
         progress.snapTo(0f)
         bannerScale.snapTo(0.76f)
         bannerAlpha.snapTo(0f)

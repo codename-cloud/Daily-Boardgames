@@ -181,6 +181,13 @@ object DailyChallengeStore {
         return getRecordForToday(game, variantKey) != null
     }
 
+    fun isAnyCompletedToday(
+        game: GameDestination,
+        dateKey: String = DailyChallengeSeeds.currentDailyDateKey()
+    ): Boolean {
+        return _records.value.values.any { it.date == dateKey && it.game == game }
+    }
+
     fun recordKey(dateKey: String, game: GameDestination, variantKey: String): String {
         return "${dateKey}|${game.name}|${variantKey.trim().uppercase()}"
     }

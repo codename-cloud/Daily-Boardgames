@@ -288,6 +288,176 @@ internal fun ThemeSettingsSection(
 }
 
 @Composable
+internal fun StylePresetSettingsSection(
+    selectedPreset: AppStylePreset,
+    onSelectPreset: (AppStylePreset) -> Unit,
+    effectiveOledMode: Boolean,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val trackBg = if (effectiveOledMode) {
+        Color(0xFF1A1A1A)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = stringResource(R.string.settings_style_preset_title),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = stringResource(R.string.settings_style_preset_desc),
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+
+        Surface(
+            color = trackBg,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, subTextColor.copy(alpha = 0.16f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("style_preset_selector")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppStylePreset.entries.forEach { option ->
+                    val isSelected = selectedPreset == option
+                    val labelRes = if (option == AppStylePreset.STANDARD) {
+                        R.string.settings_style_standard
+                    } else {
+                        R.string.settings_style_minimal
+                    }
+                    val selectedContainer = if (effectiveOledMode) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    val selectedTextColor = if (effectiveOledMode) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onPrimary
+                    }
+                    Surface(
+                        color = if (isSelected) selectedContainer else Color.Transparent,
+                        shape = RoundedCornerShape(9.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable { onSelectPreset(option) }
+                            .testTag("style_preset_${option.name.lowercase()}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(labelRes),
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) selectedTextColor else titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DefaultHandednessSettingsSection(
+    selectedHandedness: Handedness,
+    onSelectHandedness: (Handedness) -> Unit,
+    effectiveOledMode: Boolean,
+    titleColor: Color,
+    subTextColor: Color
+) {
+    val trackBg = if (effectiveOledMode) {
+        Color(0xFF1A1A1A)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column {
+            Text(
+                text = stringResource(R.string.settings_default_handedness_title),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = titleColor
+            )
+            Text(
+                text = stringResource(R.string.settings_default_handedness_desc),
+                fontSize = 12.sp,
+                color = subTextColor
+            )
+        }
+
+        Surface(
+            color = trackBg,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, subTextColor.copy(alpha = 0.16f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("default_handedness_selector")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Handedness.entries.forEach { option ->
+                    val isSelected = selectedHandedness == option
+                    val selectedContainer = if (effectiveOledMode) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    Surface(
+                        color = if (isSelected) selectedContainer else Color.Transparent,
+                        shape = RoundedCornerShape(9.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable { onSelectHandedness(option) }
+                            .testTag("default_handedness_${option.name.lowercase()}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(option.labelRes),
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else titleColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun HideStatusBarSection(
     mode: HideStatusBarMode,
     onSelectMode: (HideStatusBarMode) -> Unit,

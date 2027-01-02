@@ -177,7 +177,7 @@ object StreakReminderManager {
 
         ensureChannel(context)
         val remaining = (snapshot.totalCount - snapshot.completedCount).coerceAtLeast(1)
-        val nextTitle = snapshot.nextUnfinishedGame?.let { gameTitleFor(it) }
+        val nextTitle = snapshot.nextUnfinishedGame?.let { gameTitleFor(context, it) }
         val body = if (nextTitle != null) {
             context.getString(R.string.reminder_notif_body_with_next, remaining, nextTitle)
         } else {

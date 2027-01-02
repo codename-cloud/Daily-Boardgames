@@ -165,7 +165,8 @@ object AppSettingsStore {
             nonogramTheme = loadEnum("nonogram_board_theme", GameBoardTheme.DEFAULT),
             wordGuessTheme = loadEnum("word_guess_board_theme", GameBoardTheme.DEFAULT),
             wordConnectTheme = loadEnum("word_connect_board_theme", GameBoardTheme.DEFAULT),
-            preferDailyChallengeDeals = prefs.getBoolean("prefer_daily_challenge_deals", true)
+            preferDailyChallengeDeals = prefs.getBoolean("prefer_daily_challenge_deals", true),
+            reduceMotion = prefs.getBoolean("reduce_motion", false)
         )
         SoundManager.setMasterVolume(_settings.value.soundVolume)
         HapticManager.setGlobalStrength(_settings.value.hapticStrength)
@@ -529,6 +530,12 @@ object AppSettingsStore {
         init(context)
         prefs.edit().putBoolean("colorblind_mode", enabled).apply()
         _settings.update { it.copy(colorblindMode = enabled) }
+    }
+
+    fun setReduceMotion(context: Context, enabled: Boolean) {
+        init(context)
+        prefs.edit().putBoolean("reduce_motion", enabled).apply()
+        _settings.update { it.copy(reduceMotion = enabled) }
     }
 
     fun setGameBoardTheme(context: Context, game: GameDestination, theme: GameBoardTheme) {

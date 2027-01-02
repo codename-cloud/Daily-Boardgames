@@ -43,7 +43,7 @@ internal fun StyleAndHandednessSelector(
     colors: ArcadeThemeColors,
     isDark: Boolean
 ) {
-    val accent = Color(0xFF2563EB)
+    val accent = if (isDark) Color(0xFF3B82F6) else Color(0xFF2563EB)
 
     Column(
         modifier = Modifier

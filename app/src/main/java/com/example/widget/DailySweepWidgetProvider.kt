@@ -134,7 +134,7 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
             val subtitleText = if (snapshot.allCompleted) {
                 context.getString(R.string.widget_all_done)
             } else {
-                val nextTitle = snapshot.nextUnfinishedGame?.let { gameTitleFor(it) }
+                val nextTitle = snapshot.nextUnfinishedGame?.let { gameTitleFor(context, it) }
                 if (nextTitle != null) {
                     context.getString(R.string.widget_next_game, nextTitle)
                 } else {
@@ -229,7 +229,7 @@ class DailySweepWidgetProvider : AppWidgetProvider() {
                 for (i in rowIds.indices) {
                     val game = if (i < maxGames) remaining.getOrNull(i) else null
                     if (game != null) {
-                        val title = gameTitleFor(game)
+                        val title = gameTitleFor(context, game)
                         val label = context.getString(R.string.widget_play_game_item, title)
                         views.setViewVisibility(rowIds[i], View.VISIBLE)
                         views.setTextViewText(rowIds[i], label)

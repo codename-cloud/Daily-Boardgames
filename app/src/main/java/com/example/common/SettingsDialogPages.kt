@@ -84,8 +84,14 @@ internal fun AppSettingsLookAndFeelPage(
     effectiveOledMode: Boolean,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleOledMode: (Boolean) -> Unit,
+    showStylePresetOption: Boolean,
+    selectedStylePreset: AppStylePreset,
+    onSelectStylePreset: ((AppStylePreset) -> Unit)?,
     colorblindMode: Boolean,
     onToggleColorblindMode: ((Boolean) -> Unit)?,
+    showReduceMotionOption: Boolean,
+    reduceMotion: Boolean,
+    onToggleReduceMotion: ((Boolean) -> Unit)?,
     showCompactHomeCardsOption: Boolean,
     forcedCompactCardsByFontScale: Boolean,
     compactHomeCards: Boolean,
@@ -121,6 +127,20 @@ internal fun AppSettingsLookAndFeelPage(
         hasPrevious = true
     }
 
+    if (showStylePresetOption && onSelectStylePreset != null) {
+        if (hasPrevious) {
+            SettingsOptionDivider()
+        }
+        StylePresetSettingsSection(
+            selectedPreset = selectedStylePreset,
+            onSelectPreset = onSelectStylePreset,
+            effectiveOledMode = effectiveOledMode,
+            titleColor = titleColor,
+            subTextColor = subTextColor
+        )
+        hasPrevious = true
+    }
+
     if (onToggleColorblindMode != null) {
         if (hasPrevious) {
             SettingsOptionDivider()
@@ -130,6 +150,22 @@ internal fun AppSettingsLookAndFeelPage(
             onToggle = onToggleColorblindMode,
             titleColor = titleColor,
             subTextColor = subTextColor
+        )
+        hasPrevious = true
+    }
+
+    if (showReduceMotionOption && onToggleReduceMotion != null) {
+        if (hasPrevious) {
+            SettingsOptionDivider()
+        }
+        SettingsSwitchRow(
+            title = stringResource(R.string.settings_reduce_motion_title),
+            subtitle = stringResource(R.string.settings_reduce_motion_desc),
+            checked = reduceMotion,
+            onCheckedChange = onToggleReduceMotion,
+            titleColor = titleColor,
+            subTextColor = subTextColor,
+            switchTestTag = "reduce_motion_switch"
         )
         hasPrevious = true
     }
@@ -221,6 +257,9 @@ internal fun AppSettingsHomeAndGamesPage(
     showHideStatusBarOption: Boolean,
     hideStatusBarMode: HideStatusBarMode,
     onSelectHideStatusBarMode: ((HideStatusBarMode) -> Unit)?,
+    showDefaultHandednessOption: Boolean,
+    preferredHandedness: Handedness,
+    onSelectDefaultHandedness: ((Handedness) -> Unit)?,
     showDailyWinsSelector: Boolean,
     gameOrder: List<GameDestination>,
     dailyWinsGames: Set<GameDestination>,
@@ -293,6 +332,20 @@ internal fun AppSettingsHomeAndGamesPage(
         HideStatusBarSection(
             mode = hideStatusBarMode,
             onSelectMode = onSelectHideStatusBarMode,
+            effectiveOledMode = effectiveOledMode,
+            titleColor = titleColor,
+            subTextColor = subTextColor
+        )
+        hasPrevious = true
+    }
+
+    if (showDefaultHandednessOption && onSelectDefaultHandedness != null) {
+        if (hasPrevious) {
+            SettingsOptionDivider()
+        }
+        DefaultHandednessSettingsSection(
+            selectedHandedness = preferredHandedness,
+            onSelectHandedness = onSelectDefaultHandedness,
             effectiveOledMode = effectiveOledMode,
             titleColor = titleColor,
             subTextColor = subTextColor

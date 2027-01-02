@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -43,6 +45,7 @@ import com.example.cards.LocalCourtCardStyle
 import com.example.cards.LocalFourColorDeck
 import com.example.common.AppSettingsStore
 import com.example.common.AppShortcutHelper
+import com.example.common.DailyChallengeSeeds
 import com.example.common.DailyChallengeStore
 import com.example.common.DailySweepDeepLinks
 import com.example.common.GameBoardTheme
@@ -68,6 +71,7 @@ import com.example.spider.SpiderViewModel
 import com.example.sudoku.SudokuScreen
 import com.example.sudoku.SudokuViewModel
 import com.example.ui.theme.LocalColorblindMode
+import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.MyApplicationTheme
 import com.example.wordconnect.WordConnectScreen
 import com.example.wordconnect.WordConnectViewModel
@@ -206,7 +210,8 @@ class MainActivity : ComponentActivity() {
                     LocalContainerIsLandscape provides isLandscape,
                     LocalColorblindMode provides appSettings.colorblindMode,
                     LocalFourColorDeck provides (appSettings.fourColorDeck || appSettings.colorblindMode),
-                    LocalCourtCardStyle provides appSettings.courtCardStyle
+                    LocalCourtCardStyle provides appSettings.courtCardStyle,
+                    LocalReduceMotion provides appSettings.reduceMotion
                 ) {
                 DisposableEffect(shouldKeepScreenOn) {
                     if (shouldKeepScreenOn) {
@@ -223,6 +228,9 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(
                         targetState = activeGame,
                         transitionSpec = {
+                            if (appSettings.reduceMotion) {
+                                return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
+                            }
                             val enteringGame = targetState != null && initialState == null
                             val exitingToHome = targetState == null && initialState != null
                             val duration = 220
@@ -357,6 +365,12 @@ private fun HomeDestinationContent(
     val wordConnectState by wordConnectViewModel.uiState.collectAsStateWithLifecycle()
     val nonogramState by nonogramViewModel.uiState.collectAsStateWithLifecycle()
 
+    val dailyRecords by DailyChallengeStore.records.collectAsStateWithLifecycle()
+    val completedDailyGamesToday = remember(dailyRecords) {
+        val today = DailyChallengeSeeds.currentDailyDateKey()
+        dailyRecords.values.filter { it.date == today }.map { it.game }.toSet()
+    }
+
     val mineWins = mineState.stats.values.sumOf { it.won }
     val solitaireWins = solitaireState.statsByMode.values.sumOf { it.won }
     val spiderWins = spiderState.statsByMode.values.sumOf { it.won }
@@ -381,7 +395,8 @@ private fun HomeDestinationContent(
                     mineState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
                     mineState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.MINESWEEPER in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.SOLITAIRE,
@@ -399,7 +414,8 @@ private fun HomeDestinationContent(
                     solitaireState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
                     solitaireState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.SOLITAIRE in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.FREECELL,
@@ -414,7 +430,8 @@ private fun HomeDestinationContent(
                 won = freeCellState.stats.won,
                 bestTimeSeconds = freeCellState.stats.bestTimeSeconds,
                 bestStreak = maxOf(freeCellState.stats.maxStreak, freeCellState.dailyStreak.longestStreak)
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.FREECELL in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.SPIDER_SOLITAIRE,
@@ -432,7 +449,8 @@ private fun HomeDestinationContent(
                     spiderState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
                     spiderState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.SPIDER_SOLITAIRE in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.SUDOKU,
@@ -450,7 +468,8 @@ private fun HomeDestinationContent(
                     sudokuState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
                     sudokuState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.SUDOKU in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_GUESS,
@@ -468,7 +487,8 @@ private fun HomeDestinationContent(
                     wordGuessState.statsByMode.values.maxOfOrNull { it.maxStreak } ?: 0,
                     wordGuessState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.WORD_GUESS in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.WORD_CONNECT,
@@ -484,7 +504,8 @@ private fun HomeDestinationContent(
                 bestTimeSeconds = wordConnectState.statsByMode.values.mapNotNull { it.bestTimeSeconds }.minOrNull(),
                 bestStreak = wordConnectState.dailyStreak.longestStreak,
                 isSolvedOnlyStyle = true
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.WORD_CONNECT in completedDailyGamesToday
         ),
         GameMenuEntry(
             destination = GameDestination.NONOGRAM,
@@ -502,7 +523,8 @@ private fun HomeDestinationContent(
                     nonogramState.stats.values.maxOfOrNull { it.maxStreak } ?: 0,
                     nonogramState.dailyStreak.longestStreak
                 )
-            )
+            ),
+            isDailyChallengeCompletedToday = GameDestination.NONOGRAM in completedDailyGamesToday
         )
     )
 

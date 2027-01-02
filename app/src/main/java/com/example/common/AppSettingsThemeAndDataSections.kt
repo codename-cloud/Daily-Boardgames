@@ -147,7 +147,7 @@ internal fun HomeOrderAndDailyWinsSection(
                 orderedGames.forEachIndexed { index, game ->
                     val isIncluded = game in dailyWinsGames
                     val canToggleOff = !(isIncluded && dailyWinsGames.size <= 1)
-                    val gameTitle = gameTitleFor(game)
+                    val gameTitle = stringResource(gameTitleResFor(game))
 
                     Row(
                         modifier = Modifier

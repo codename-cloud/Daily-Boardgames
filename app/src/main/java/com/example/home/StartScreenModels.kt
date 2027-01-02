@@ -33,5 +33,6 @@ data class GameMenuEntry(
     val isInProgress: Boolean,
     val accentColor: Color,
     val testTag: String,
-    val statsSummary: GameOverviewStats = GameOverviewStats()
+    val statsSummary: GameOverviewStats = GameOverviewStats(),
+    val isDailyChallengeCompletedToday: Boolean = false
 )

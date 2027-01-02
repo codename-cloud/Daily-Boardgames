@@ -21,7 +21,7 @@ object AppShortcutHelper {
 
             val shortcuts = buildList {
                 if (nextGame != null) {
-                    val gameTitle = gameTitleFor(nextGame)
+                    val gameTitle = gameTitleFor(appContext, nextGame)
                     add(
                         ShortcutInfoCompat.Builder(appContext, ID_NEXT_GAME)
                             .setShortLabel(appContext.getString(R.string.shortcut_next_game_named_short, gameTitle))

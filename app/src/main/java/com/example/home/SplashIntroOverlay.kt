@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.common.AppLauncherIcon
+import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,9 +68,10 @@ fun SplashIntroOverlay(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(visible) {
+    val reduceMotion = LocalReduceMotion.current
+    LaunchedEffect(visible, reduceMotion) {
         if (!visible) return@LaunchedEffect
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (reduceMotion || !ValueAnimator.areAnimatorsEnabled()) {
             onFinished()
             return@LaunchedEffect
         }

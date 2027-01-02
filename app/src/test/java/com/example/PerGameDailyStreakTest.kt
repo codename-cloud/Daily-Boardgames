@@ -1039,6 +1039,24 @@ class PerGameDailyStreakTest {
         assertEquals("00:00", com.example.common.StreakReminderManager.formatHourLabel(0, is24Hour = true))
     }
 
+    @Test
+    fun testReduceMotionAndTitleResources() {
+        val fakeContext = InMemoryPrefsContext()
+        AppSettingsStore.init(fakeContext)
+        assertFalse(AppSettingsStore.settings.value.reduceMotion)
+
+        AppSettingsStore.setReduceMotion(fakeContext, true)
+        assertTrue(AppSettingsStore.settings.value.reduceMotion)
+
+        AppSettingsStore.resetForTesting()
+        AppSettingsStore.init(fakeContext)
+        assertTrue(AppSettingsStore.settings.value.reduceMotion)
+
+        val titleResIds = GameDestination.entries.map { com.example.common.gameTitleResFor(it) }
+        assertEquals(GameDestination.entries.size, titleResIds.distinct().size)
+        titleResIds.forEach { resId -> assertTrue(resId != 0) }
+    }
+
     private class InMemoryPrefsContext : ContextWrapper(null) {
         private val prefsMap = mutableMapOf<String, InMemorySharedPreferences>()
 

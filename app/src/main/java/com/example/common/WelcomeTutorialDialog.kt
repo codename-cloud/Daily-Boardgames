@@ -103,8 +103,10 @@ fun WelcomeTutorialDialog(
     var currentStepIndex by remember { mutableIntStateOf(0) }
     val step = steps[currentStepIndex]
     val colors = rememberArcadeThemeColors(isOledMode)
-    val effectiveOled = LocalIsDarkTheme.current && isOledMode
-    val accent = Color(0xFF2563EB)
+    val isDark = LocalIsDarkTheme.current
+    val effectiveOled = isDark && isOledMode
+    val accent = if (effectiveOled) Color(0xFF3B82F6) else Color(0xFF2563EB)
+    val accentContainer = if (effectiveOled) Color(0xFF2563EB).copy(alpha = 0.88f) else accent
     val isLastStep = currentStepIndex == steps.lastIndex
 
     AlertDialog(
@@ -273,7 +275,7 @@ fun WelcomeTutorialDialog(
                             currentStepIndex++
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = accent),
+                    colors = ButtonDefaults.buttonColors(containerColor = accentContainer),
                     modifier = Modifier.testTag(
                         if (isLastStep) "welcome_tutorial_done_button" else "welcome_tutorial_next_button"
                     )

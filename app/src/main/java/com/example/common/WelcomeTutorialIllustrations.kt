@@ -449,7 +449,7 @@ private fun TrackedGamesSelector(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = gameTitleFor(game),
+                            text = stringResource(gameTitleResFor(game)),
                             fontFamily = OutfitFontFamily,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             fontSize = 11.5.sp,

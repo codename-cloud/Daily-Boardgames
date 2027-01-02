@@ -110,7 +110,8 @@ data class AppSettings(
     val nonogramTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     val wordGuessTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
     val wordConnectTheme: GameBoardTheme = GameBoardTheme.DEFAULT,
-    val preferDailyChallengeDeals: Boolean = true
+    val preferDailyChallengeDeals: Boolean = true,
+    val reduceMotion: Boolean = false
 ) {
     val detectedStylePreset: AppStylePreset
         get() = if (

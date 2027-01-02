@@ -561,4 +561,18 @@ class DailyChallengeManagerTest {
         assertEquals(3, vm2.uiState.value.totalDailyGuesses)
         assertEquals(2, vm2.uiState.value.dailyAttemptNumber)
     }
+
+    @Test
+    fun testIsAnyCompletedTodayMatchesAnyVariantForGame() {
+        val today = DailyChallengeSeeds.currentDailyDateKey()
+        assertFalse(DailyChallengeStore.isAnyCompletedToday(GameDestination.SUDOKU, today))
+        DailyChallengeStore.recordCompletion(
+            context = app,
+            game = GameDestination.SUDOKU,
+            variantKey = SudokuDifficulty.MEDIUM.name,
+            dateKey = today
+        )
+        assertTrue(DailyChallengeStore.isAnyCompletedToday(GameDestination.SUDOKU, today))
+        assertFalse(DailyChallengeStore.isAnyCompletedToday(GameDestination.MINESWEEPER, today))
+    }
 }

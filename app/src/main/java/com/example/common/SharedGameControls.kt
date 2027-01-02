@@ -1,6 +1,8 @@
 package com.example.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -336,10 +338,11 @@ fun CardAutoFinishBar(
         Color(0xFF16A34A)
     }
 
+    val reduceMotion = com.example.ui.theme.LocalReduceMotion.current
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
+        enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
+        exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
         modifier = modifier
     ) {
         Box(

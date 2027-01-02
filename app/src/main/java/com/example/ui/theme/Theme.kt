@@ -13,6 +13,7 @@ import com.example.common.GameBoardTheme
 
 val LocalIsDarkTheme = compositionLocalOf { false }
 val LocalColorblindMode = compositionLocalOf { false }
+val LocalReduceMotion = compositionLocalOf { false }
 
 // High-contrast Okabe-Ito-inspired tokens for protanopia, deuteranopia, and tritanopia
 val ColorblindCorrectOrange = Color(0xFFF5793A)

@@ -401,7 +401,7 @@ fun ArcadeVictoryDialog(
                             .testTag("victory_next_game_button")
                     ) {
                         Text(
-                            text = stringResource(R.string.dialog_next_game, gameTitleFor(nextDailyGame)),
+                            text = stringResource(R.string.dialog_next_game, stringResource(gameTitleResFor(nextDailyGame))),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

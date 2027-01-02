@@ -722,4 +722,14 @@
     <string name="wc_feedback_bonus_progress">Bonus word! (%1$d/%2$d to +1 Hint)</string>
     <string name="wc_feedback_already_bonus">Already in bonus words</string>
     <string name="wc_feedback_already_found">Already found</string>
+    <string name="settings_style_preset_title">Style Preset</string>
+    <string name="settings_style_preset_desc">Quickly switch between Standard and Minimal defaults across the app</string>
+    <string name="settings_style_standard">Standard</string>
+    <string name="settings_style_minimal">Minimal</string>
+    <string name="settings_default_handedness_title">Default Handedness</string>
+    <string name="settings_default_handedness_desc">Apply Left- or Right-Handed layout to all games at once</string>
+    <string name="settings_reduce_motion_title">Reduce Motion</string>
+    <string name="settings_reduce_motion_desc">Minimize screen transitions, expanding panels, and celebration animations</string>
+    <string name="home_daily_challenge_done">Daily Challenge done</string>
+    <string name="home_daily_challenge_open">Daily Challenge open</string>
 </resources>

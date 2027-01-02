@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -146,6 +147,66 @@ internal fun HomeCardQuickActionsSheet(
                     value = entry.statsSummary.bestTimeSeconds?.let { formatBestTimeCompact(it) }
                         ?: stringResource(R.string.home_quick_actions_no_best),
                     colors = colors
+                )
+            }
+
+            // Daily Challenge status indicator
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (entry.isDailyChallengeCompletedToday) {
+                            statusColors.successBg
+                        } else {
+                            colors.pillInactiveBg
+                        }
+                    )
+                    .border(
+                        1.dp,
+                        if (entry.isDailyChallengeCompletedToday) {
+                            statusColors.successBorder
+                        } else {
+                            colors.cardBorder
+                        },
+                        RoundedCornerShape(10.dp)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("quick_action_daily_challenge_status"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = if (entry.isDailyChallengeCompletedToday) {
+                        Icons.Default.CheckCircle
+                    } else {
+                        Icons.Default.DateRange
+                    },
+                    contentDescription = null,
+                    tint = if (entry.isDailyChallengeCompletedToday) {
+                        statusColors.successAccent
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = stringResource(
+                        if (entry.isDailyChallengeCompletedToday) {
+                            R.string.home_daily_challenge_done
+                        } else {
+                            R.string.home_daily_challenge_open
+                        }
+                    ),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (entry.isDailyChallengeCompletedToday) {
+                        statusColors.successText
+                    } else {
+                        colors.primaryText
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

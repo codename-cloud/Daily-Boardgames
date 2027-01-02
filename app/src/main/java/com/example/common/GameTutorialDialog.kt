@@ -1,5 +1,6 @@
 package com.example.common
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -298,16 +299,20 @@ internal fun tutorialStepsFor(game: GameDestination): List<TutorialStep> = when 
     )
 }
 
-fun gameTitleFor(game: GameDestination): String = when (game) {
-    GameDestination.MINESWEEPER -> "Minesweeper"
-    GameDestination.SOLITAIRE -> "Solitaire"
-    GameDestination.FREECELL -> "FreeCell"
-    GameDestination.SPIDER_SOLITAIRE -> "Spider Solitaire"
-    GameDestination.SUDOKU -> "Sudoku"
-    GameDestination.WORD_GUESS -> "Word Guess"
-    GameDestination.WORD_CONNECT -> "Word Connect"
-    GameDestination.NONOGRAM -> "Nonogram"
+@StringRes
+fun gameTitleResFor(game: GameDestination): Int = when (game) {
+    GameDestination.MINESWEEPER -> R.string.game_title_minesweeper
+    GameDestination.SOLITAIRE -> R.string.game_title_solitaire
+    GameDestination.FREECELL -> R.string.game_title_freecell
+    GameDestination.SPIDER_SOLITAIRE -> R.string.game_title_spider
+    GameDestination.SUDOKU -> R.string.game_title_sudoku
+    GameDestination.WORD_GUESS -> R.string.game_title_word_guess
+    GameDestination.WORD_CONNECT -> R.string.game_title_word_connect
+    GameDestination.NONOGRAM -> R.string.game_title_nonogram
 }
+
+fun gameTitleFor(context: Context, game: GameDestination): String =
+    context.getString(gameTitleResFor(game))
 
 internal fun gameAccentFor(game: GameDestination): Color = when (game) {
     GameDestination.MINESWEEPER -> Color(0xFF2563EB)
@@ -366,7 +371,7 @@ fun GameTutorialDialog(
                     }
                     Column {
                         Text(
-                            text = stringResource(R.string.tutorial_dialog_title, gameTitleFor(game)),
+                            text = stringResource(R.string.tutorial_dialog_title, stringResource(gameTitleResFor(game))),
                             fontFamily = OutfitFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,

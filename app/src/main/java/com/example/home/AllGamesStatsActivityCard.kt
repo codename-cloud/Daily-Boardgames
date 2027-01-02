@@ -1,6 +1,8 @@
 package com.example.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -29,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,12 +47,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.common.AppIcons
-import com.example.common.ArcadeStatusColors
 import com.example.common.ArcadeThemeColors
 import com.example.common.DailyStreak
 import com.example.common.EpochDayCalendar
@@ -62,18 +58,10 @@ import com.example.common.formatTimeUntilMidnight
 import com.example.common.rememberArcadeStatusColors
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalColorblindMode
+import com.example.ui.theme.LocalReduceMotion
 import com.example.ui.theme.OutfitFontFamily
 import kotlinx.coroutines.delay
 
-private data class CalendarDayInfo(
-    val dateKey: String,
-    val epochDay: Long,
-    val dayLetter: String,
-    val dayNumber: String,
-    val isToday: Boolean
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SevenDayActivityCard(
     games: List<GameMenuEntry>,
@@ -96,6 +84,7 @@ internal fun SevenDayActivityCard(
 
     val statusColors = rememberArcadeStatusColors()
     val colorblindMode = LocalColorblindMode.current
+    val reduceMotion = LocalReduceMotion.current
     val todayEpochDay = remember(nowMillis) { EpochDayCalendar.currentLocalEpochDay(nowMillis) }
     val dayCount = if (showThirtyDays) 30 else 7
     val days = remember(todayEpochDay, dayCount) {
@@ -124,7 +113,7 @@ internal fun SevenDayActivityCard(
             .border(1.dp, colors.cardBorder, cardShape)
             .padding(horizontal = 10.dp, vertical = 8.dp)
             .testTag("seven_day_streak_calendar"),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -198,47 +187,53 @@ internal fun SevenDayActivityCard(
             fontFamily = JetBrainsMonoFontFamily,
             fontSize = 10.sp,
             color = colors.secondaryText,
-            modifier = Modifier.testTag("all_games_reset_countdown")
+            modifier = Modifier
+                .padding(top = 2.dp, bottom = 2.dp)
+                .testTag("all_games_reset_countdown")
         )
 
         if (!showThirtyDays) {
-            // Weekday headers (tappable to pick any day)
+            // Weekday headers (enlarged tap target matching column pitch)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     days.forEach { day ->
                         val isSelected = selectedDateKey == day.dateKey
                         val dayCd = stringResource(R.string.cd_activity_day, formatShortDate(day.dateKey))
-                        Text(
-                            text = day.dayLetter,
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 9.5.sp,
-                            fontWeight = if (day.isToday || isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                            color = when {
-                                isSelected -> statusColors.sweepText
-                                day.isToday -> MaterialTheme.colorScheme.primary
-                                else -> colors.secondaryText
-                            },
-                            textAlign = TextAlign.Center,
+                        Box(
                             modifier = Modifier
-                                .width(14.dp)
+                                .width(HeatmapColumnTouchWidth)
+                                .defaultMinSize(minHeight = 28.dp)
                                 .semantics { contentDescription = dayCd }
                                 .clickable(role = Role.Button) {
                                     selectedDateKey = if (isSelected) null else day.dateKey
-                                }
-                                .padding(vertical = 4.dp)
-                        )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = day.dayLetter,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 9.5.sp,
+                                fontWeight = if (day.isToday || isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = when {
+                                    isSelected -> statusColors.sweepText
+                                    day.isToday -> MaterialTheme.colorScheme.primary
+                                    else -> colors.secondaryText
+                                },
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
 
-            // Daily Sweep row
+            // Daily Sweep row (enlarged tap targets centered around 14dp visual cells)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -251,7 +246,10 @@ internal fun SevenDayActivityCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     days.forEach { day ->
                         val swept = day.dateKey in dailySweepStreak.recentWinDates
                         val frozen = !swept && day.dateKey in dailySweepStreak.frozenDates
@@ -263,31 +261,8 @@ internal fun SevenDayActivityCard(
                         val dayCd = stringResource(R.string.cd_activity_day, formatShortDate(day.dateKey))
                         Box(
                             modifier = Modifier
-                                .size(14.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(
-                                    when {
-                                        swept -> statusColors.sweepGold
-                                        frozen -> statusColors.freezeAccent
-                                        someWon -> statusColors.sweepPartialBg
-                                        else -> emptyCellColor
-                                    }
-                                )
-                                .then(
-                                    when {
-                                        isSelected -> Modifier.border(
-                                            1.5.dp,
-                                            colors.primaryText,
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        day.isToday && !swept -> Modifier.border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        else -> Modifier
-                                    }
-                                )
+                                .width(HeatmapColumnTouchWidth)
+                                .defaultMinSize(minHeight = HeatmapRowTouchHeight)
                                 .semantics { contentDescription = dayCd }
                                 .clickable(role = Role.Button) {
                                     selectedDateKey = if (isSelected) null else day.dateKey
@@ -295,20 +270,50 @@ internal fun SevenDayActivityCard(
                                 .testTag("activity_day_${day.dateKey}"),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (frozen) {
-                                Icon(
-                                    imageVector = AppIcons.AcUnit,
-                                    contentDescription = stringResource(R.string.stats_streak_freeze_used),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(9.dp)
-                                )
-                            } else if (colorblindMode && swept) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(R.string.stats_daily_sweep_completed),
-                                    tint = Color(0xFF0F172A),
-                                    modifier = Modifier.size(10.dp)
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(
+                                        when {
+                                            swept -> statusColors.sweepGold
+                                            frozen -> statusColors.freezeAccent
+                                            someWon -> statusColors.sweepPartialBg
+                                            else -> emptyCellColor
+                                        }
+                                    )
+                                    .then(
+                                        when {
+                                            isSelected -> Modifier.border(
+                                                1.5.dp,
+                                                colors.primaryText,
+                                                RoundedCornerShape(4.dp)
+                                            )
+                                            day.isToday && !swept -> Modifier.border(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                                RoundedCornerShape(4.dp)
+                                            )
+                                            else -> Modifier
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (frozen) {
+                                    Icon(
+                                        imageVector = AppIcons.AcUnit,
+                                        contentDescription = stringResource(R.string.stats_streak_freeze_used),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(9.dp)
+                                    )
+                                } else if (colorblindMode && swept) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = stringResource(R.string.stats_daily_sweep_completed),
+                                        tint = Color(0xFF0F172A),
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -474,8 +479,8 @@ internal fun SevenDayActivityCard(
         // Selected day details or subtle hint
         AnimatedVisibility(
             visible = selectedDateKey != null,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
+            exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut()
         ) {
             selectedDateKey?.let { dateKey ->
                 val swept = dateKey in dailySweepStreak.recentWinDates
@@ -504,203 +509,8 @@ internal fun SevenDayActivityCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 2.dp)
+                    .padding(top = 4.dp)
             )
         }
     }
-}
-
-@Composable
-private fun RangeToggleChip(
-    label: String,
-    selected: Boolean,
-    colors: ArcadeThemeColors,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-            .testTag(testTag),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontFamily = JetBrainsMonoFontFamily,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else colors.secondaryText,
-            maxLines = 1
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SelectedDayDetailCard(
-    dateKey: String,
-    swept: Boolean,
-    frozen: Boolean,
-    wonGames: List<GameMenuEntry>,
-    totalTracked: Int,
-    colors: ArcadeThemeColors,
-    statusColors: ArcadeStatusColors
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.cardBackground)
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .testTag("activity_day_detail_card"),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = formatShortDate(dateKey),
-                fontFamily = OutfitFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.5.sp,
-                color = colors.primaryText
-            )
-            val badgeLabel = when {
-                swept -> stringResource(R.string.stats_day_detail_sweep)
-                frozen -> stringResource(R.string.stats_day_detail_frozen)
-                wonGames.isNotEmpty() -> stringResource(R.string.stats_day_detail_partial, wonGames.size, totalTracked)
-                else -> stringResource(R.string.stats_day_detail_none)
-            }
-            val badgeBg = when {
-                swept -> statusColors.sweepGold.copy(alpha = 0.2f)
-                frozen -> statusColors.freezeAccent.copy(alpha = 0.2f)
-                wonGames.isNotEmpty() -> statusColors.successBg
-                else -> colors.pillInactiveBg
-            }
-            val badgeColor = when {
-                swept -> statusColors.sweepText
-                frozen -> statusColors.freezeText
-                wonGames.isNotEmpty() -> statusColors.successText
-                else -> colors.secondaryText
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(badgeBg)
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = badgeLabel,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeColor,
-                    maxLines = 1
-                )
-            }
-        }
-
-        if (wonGames.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                wonGames.forEach { entry ->
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(entry.accentColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(entry.accentColor)
-                        )
-                        Text(
-                            text = entry.title,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.primaryText,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeatmapGameRow(
-    entry: GameMenuEntry,
-    days: List<CalendarDayInfo>,
-    dailyStreaks: Map<GameDestination, DailyStreak>,
-    emptyCellColor: Color,
-    labelColor: Color,
-    selectedDateKey: String?,
-    onSelectDay: (String) -> Unit
-) {
-    val streak = dailyStreaks[entry.destination] ?: entry.dailyStreak
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = entry.title,
-            fontSize = 10.5.sp,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 6.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            days.forEach { day ->
-                val won = day.dateKey in streak.recentWinDates
-                val isSelected = selectedDateKey == day.dateKey
-                val cellCd = stringResource(
-                    if (won) R.string.cd_activity_game_day_won else R.string.cd_activity_game_day_incomplete,
-                    entry.title,
-                    formatShortDate(day.dateKey)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (won) entry.accentColor else emptyCellColor)
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(1.dp, labelColor, RoundedCornerShape(4.dp))
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .semantics { contentDescription = cellCd }
-                        .clickable(role = Role.Button) { onSelectDay(day.dateKey) }
-                )
-            }
-        }
-    }
-}
-
-private fun formatShortDate(dateKey: String): String {
-    if (dateKey.length != 10) return dateKey
-    val month = dateKey.substring(5, 7).toIntOrNull() ?: return dateKey
-    val day = dateKey.substring(8, 10).toIntOrNull() ?: return dateKey
-    if (month !in 1..12) return dateKey
-    val shortMonths = java.text.DateFormatSymbols.getInstance().shortMonths
-    val monthName = shortMonths.getOrNull(month - 1)?.takeIf { it.isNotBlank() } ?: return dateKey
-    return "$monthName $day"
 }
